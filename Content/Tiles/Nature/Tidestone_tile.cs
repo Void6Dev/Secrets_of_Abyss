@@ -7,7 +7,8 @@ using SoA.Content.Items.Placeables;
 namespace SoA.Content.Tiles.Nature
 {
     // Приливный камень: скальное основание Прилива Теней.
-    // Текстура — программная перекраска Tidesand_tile (можно заменить своим артом)
+    // Текстура — донная порода (Docs/art_refs/tidestone/make_tidestone.py): тёмный базальт,
+    // ил и известковые водоросли на гранях, открытых воде
     public class Tidestone_tile : ModTile
     {
         public override void SetStaticDefaults()
@@ -25,7 +26,7 @@ namespace SoA.Content.Tiles.Nature
             HitSound = SoundID.Tink;
 
             // Контрастный серо-стальной цвет карты: скалы должны отличаться от Tidesand
-            AddMapEntry(new Color(108, 116, 134), CreateMapEntryName());
+            AddMapEntry(new Color(84, 96, 102), CreateMapEntryName());
             RegisterItemDrop(ModContent.ItemType<Tidestone>());
         }
 

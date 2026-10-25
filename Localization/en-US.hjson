@@ -83,7 +83,7 @@ Mods: {
 				Tooltip:
 					'''
 					Rusted hooks and rotten netting from the village on stilts
-					Still good for building a rod
+					Still good for rod parts
 					'''
 			}
 
@@ -97,7 +97,36 @@ Mods: {
 				Tooltip:
 					'''
 					Its bobber lights the black water
-					Fishes better inside the Tide of Shadows
+					The fishing line will never break
+					{0}% chance not to consume bait
+					+{1} fishing power inside the Tide of Shadows
+					'''
+			}
+
+			TidewovenLine: {
+				DisplayName: Tidewoven Line
+				Tooltip:
+					'''
+					Village netting unpicked and soaked in dark lumen
+					Used to build a Tidecaller Rod
+					'''
+			}
+
+			ClawReel: {
+				DisplayName: Claw Reel
+				Tooltip:
+					'''
+					The King Crab's knuckle still snaps shut on its own
+					Used to build a Tidecaller Rod
+					'''
+			}
+
+			FangHook: {
+				DisplayName: Fang Hook
+				Tooltip:
+					'''
+					Whatever bites it does not let go
+					Used to build a Tidecaller Rod
 					'''
 			}
 
@@ -338,6 +367,7 @@ Mods: {
 			CursedExplosion.DisplayName: Cursed Explosion
 			KingCrabShockwave.DisplayName: Crushing Wave
 			KingCrabBubble.DisplayName: Royal Bubble
+			ShadowJellyDischarge.DisplayName: Shadow Discharge
 			FireTornadoProjectile.DisplayName: Lava Maelstrom
 			TidesandBallFalling.DisplayName: Tidesand Ball
 			AbyssArrowProjectile.DisplayName: Abyss Arrow
@@ -481,7 +511,20 @@ Mods: {
 					Tooltip: Camera shake from mod weapons, explosions and bosses. Turn off if it makes you dizzy.
 				}
 
-				Headers.Experimental: Experimental
+				Headers: {
+					Atmosphere: Atmosphere
+					Experimental: Experimental
+				}
+
+				SwampAtmosphere: {
+					Label: Swamp atmosphere
+					Tooltip: Strength of the haze, ground mist, light shafts and fireflies around the jungle stilt village.
+				}
+
+				SwampBackdrop: {
+					Label: Swamp backdrop
+					Tooltip: Dense swamp forest in the background around the jungle stilt village.
+				}
 
 				ExperimentalWaterPhysics: {
 					Label: Experimental water physics
@@ -585,7 +628,6 @@ Mods: {
 				StatsTiles: Blocks: {0} ({1} kinds)
 				StatsWalls: Walls: {0}, liquid cells: {1}
 				WarnChests: Chests are saved without contents
-				WarnWires: Wires and actuators are not saved
 				WarnOverwrite: A file with this name exists
 				Cancel: Cancel
 				Save: Save

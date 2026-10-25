@@ -12,9 +12,6 @@ namespace SoA.Content.Items.Consumables
     // под снятыми печатями, по одной на ступень
     public class DepthPearl : ModItem
     {
-        // Временная подмена: своего спрайта нет
-        public override string Texture => "Terraria/Images/Item_" + ItemID.BlackPearl;
-
         private static readonly Color AbsorbColor = new(140, 220, 255);
 
         public override void SetDefaults()

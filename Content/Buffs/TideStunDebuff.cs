@@ -8,6 +8,14 @@ using SoA.Common.Graphics;
 
 namespace SoA.Content.Buffs
 {
+    // Моб со своей позой оглушения: вместо заморозки ИИ он входит в неё на время дебаффа,
+    // и анимация играет. ИИ при этом крутится — моб сам держит позу ticks тиков.
+    // false — позы сейчас нет (например, моб под землёй): тогда обычная заморозка
+    public interface IStunReactive
+    {
+        bool TryEnterStun(int ticks);
+    }
+
     public class TideStunDebuff : ModBuff
     {
         public const int NormalTicks = 180;
@@ -22,11 +30,13 @@ namespace SoA.Content.Buffs
             Main.buffNoSave[Type] = true;
         }
 
-        // Боссы и сегменты червей оглушаются коротко: полная пауза ломала бы их фазы
+        // Боссы и сегменты червей оглушаются коротко и без своей анимации: полная пауза
+        // и чужой стейт посреди атаки ломали бы их фазы
+        public static bool BossLike(NPC npc) => npc.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.type] || npc.realLife >= 0;
+
         public static void Apply(NPC npc)
         {
-            bool bossLike = npc.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.type] || npc.realLife >= 0;
-            npc.AddBuff(ModContent.BuffType<TideStunDebuff>(), bossLike ? BossTicks : NormalTicks);
+            npc.AddBuff(ModContent.BuffType<TideStunDebuff>(), BossLike(npc) ? BossTicks : NormalTicks);
         }
     }
 
@@ -36,13 +46,35 @@ namespace SoA.Content.Buffs
         private const float SparkOrbitHeight = 7f;
         private static readonly Color SparkColor = new(120, 205, 255, 0);
 
+        public override bool InstancePerEntity => true;
+
+        // Моб сам играет позу оглушения (IStunReactive) — тогда его ИИ не замораживаем
+        private bool _ownPose;
+        private int _lastStunTime;
+
         private static bool Stunned(NPC npc) => npc.HasBuff<TideStunDebuff>();
 
-        // ИИ не крутится вовсе: цель не бьёт, не стреляет и не бежит. Физику оставляем —
-        // наземный враг тормозит и падает, летающий зависает, а не замирает в рывке
+        // Без своей позы ИИ не крутится вовсе: цель не бьёт, не стреляет и не бежит. Физику
+        // оставляем — наземный враг тормозит и падает, летающий зависает, а не замирает в рывке.
+        // Начало оглушения ловим здесь, а не в Apply: PreAI идёт на всех сторонах, а Apply —
+        // только у того, кто ударил, и сервер о позе бы не узнал
         public override bool PreAI(NPC npc)
         {
-            if (!Stunned(npc))
+            int index = npc.FindBuffIndex(ModContent.BuffType<TideStunDebuff>());
+            if (index < 0)
+            {
+                _ownPose = false;
+                _lastStunTime = 0;
+                return true;
+            }
+
+            // Новое оглушение или продлённое повторным ударом — поза заново на весь срок
+            int time = npc.buffTime[index];
+            if (time > _lastStunTime)
+                _ownPose = !TideStunDebuff.BossLike(npc) && npc.ModNPC is IStunReactive reactive && reactive.TryEnterStun(time);
+            _lastStunTime = time;
+
+            if (_ownPose)
                 return true;
 
             npc.velocity.X *= 0.85f;

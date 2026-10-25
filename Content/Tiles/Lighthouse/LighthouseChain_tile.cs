@@ -20,7 +20,7 @@ namespace SoA.Content.Tiles.Lighthouse
     // Вешается сверху на блок или на другое звено, как гирлянда.
     // Рисуется не тайлами, а целиком от верхнего звена по физике
     // (LighthouseChainPhysics): держишь — цепь тянется за курсором и раскачивается.
-    // Текстура — ванильная цепь (placeholder до собственного арта)
+    // Лист собирает Docs/tools/lighthouse_chain_sprite.py: звено и концевое звено с ручкой
     public class LighthouseChain_tile : ModTile
     {
         // Насколько выше верхнего звена ищется лампа: цепь может висеть
@@ -29,7 +29,10 @@ namespace SoA.Content.Tiles.Lighthouse
         private const int LampSearchHalfWidth = 2;
         private const int MaxLinks = 64;
 
-        public override string Texture => "Terraria/Images/Tiles_" + TileID.Chain;
+        // Кадры листа. Концевое звено выше обычного: ручка висит под последним отрезком,
+        // а начало координат у обоих кадров одно — центр звена (8, 8)
+        private static readonly Rectangle LinkFrame = new(0, 0, 16, 16);
+        private static readonly Rectangle EndFrame = new(0, 18, 16, 28);
 
         public override void SetStaticDefaults()
         {
@@ -130,7 +133,6 @@ namespace SoA.Content.Tiles.Lighthouse
             LighthouseChainPhysics.Rope rope = LighthouseChainPhysics.Get(i, j, links);
 
             Texture2D texture = TextureAssets.Tile[Type].Value;
-            var frame = new Rectangle(0, 0, 16, 16);
             var origin = new Vector2(8f, 8f);
 
             for (int k = 0; k < links; k++)
@@ -142,6 +144,7 @@ namespace SoA.Content.Tiles.Lighthouse
 
                 Point lightAt = middle.ToTileCoordinates();
                 Color light = Lighting.GetColor(lightAt.X, lightAt.Y);
+                Rectangle frame = k == links - 1 ? EndFrame : LinkFrame;
                 spriteBatch.Draw(texture, middle - Main.screenPosition, frame, light, rotation, origin, 1f,
                     SpriteEffects.None, 0f);
             }

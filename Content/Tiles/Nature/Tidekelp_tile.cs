@@ -1,16 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
 using Terraria;
-using Terraria.GameContent;
-using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Kelp;
-using SoA.Common.Systems;
 
 namespace SoA.Content.Tiles.Nature
 {
@@ -25,27 +19,12 @@ namespace SoA.Content.Tiles.Nature
     // в KillTile — так же устроены ванильные лианы.
     //
     // Рамка тайла (TileFrameX/Y) — логическая: форма * 50 и вид * 18, так её пишет
-    // генератор и хранят миры. Лист нарисован крупнее и шагом не совпадает: клетка
-    // 64x40 при шаге 66x42 — в четыре тайла шириной (листья расходятся на соседей, и
-    // заросли читаются зарослями, а не палками по колонкам) и с запасом сверху и снизу:
-    // листья поднимаются над сегментом, плоды свисают на сегменты ниже. На проходимость
-    // это не влияет — тайл не твёрдый, свисает только рисунок.
-    //
-    // Стебель — косичка из лент с периодом в два сегмента, поэтому у каждого вида два
-    // ряда листа (две фазы косички): ряд = вид * 2 + (j & 1). У соседних по высоте тайлов
-    // чётность j всегда разная — косичка идёт без шва. Лист, маску свечения и таблицу
-    // ореолов (Tidekelp_tile.Blooms.cs) собирает Docs/art_refs/tidekelp/make_tidekelp.py,
-    // концепт — concept.png рядом с ним.
+    // генератор и хранят миры. Рисунка по рамке нет: весь лес рисует KelpForestRenderer,
+    // а текстура тайла — его атлас (Tidekelp_tile.png с _Glow и _Haze, области — KelpAtlas).
     public partial class Tidekelp_tile : ModTile
     {
         public const int FrameStepX = 50;
         public const int FrameStepY = 18;
-
-        private const int DrawCellWidth = 64;
-        private const int DrawCellHeight = 40;
-        private const int DrawStepX = DrawCellWidth + 2;
-        private const int DrawStepY = DrawCellHeight + 2;
-        private const int DrawAnchorY = 24; // низ сегмента в клетке: 8 px над ним — поднятые листья, 16 под — свисающие
 
         // Столбцы листа — форма сегмента
         public const int VariantBase = 0;         // комель: камни у грунта
@@ -67,21 +46,7 @@ namespace SoA.Content.Tiles.Nature
 
         private const float GlowPulseSpeed = 0.02f;
         private const float GlowPulseDepth = 0.18f;
-        private const float GlowMaskStrength = 0.85f;
-        private const float BloomStrength = 0.4f;
         private const int ClusterChance = 6;      // 1 из N сегментов лозы — пара плодов
-
-        // Маска свечения: плоды и слабый контур по светлым кромкам лент и листьев.
-        // Рисуется поверх аддитивно и не зависит от света — в тёмной воде светится сам рисунок
-        private static Asset<Texture2D> _glowMask;
-
-        // Ореол вокруг плода: позиции плодов — в Tidekelp_tile.Blooms.cs (пишет генератор листа)
-        private readonly record struct Bloom(int Species, int Variant, Vector2 Offset, float Size);
-
-        private const float BloomScale = 1.8f;    // ореол шире самой точки свечения
-        private static readonly Color FruitColor = new(90, 210, 255);
-        private static readonly Vector3 FruitGlow = new(0.10f, 0.30f, 0.42f); // свет одного плода
-        private static int[,] _fruitCount;
 
         // Биолюминесценция: стебель тлеет ровно, верхушка светит заметно ярче.
         // Свет держится на верхушках намеренно — в Чёрных лесах стебли уходят
@@ -208,11 +173,8 @@ namespace SoA.Content.Tiles.Nature
         {
             Tile tile = Main.tile[i, j];
             SpeciesTraits traits = Traits[SpeciesAt(tile)];
-            int variant = VariantOf(tile);
-            // Плоды светят сами из KelpForestRenderer — там они и висят; здесь только запасной путь
-            Vector3 glow = variant == VariantCrown ? traits.CrownGlow : traits.StemGlow;
-            if (!KelpForestRenderer.Active)
-                glow += FruitGlow * FruitCount(SpeciesAt(tile), variant);
+            // Плоды светят сами из KelpForestRenderer — там они и висят
+            Vector3 glow = VariantOf(tile) == VariantCrown ? traits.CrownGlow : traits.StemGlow;
             float pulse = GlowPulse(i, j);
 
             r += glow.X * pulse;
@@ -253,90 +215,7 @@ namespace SoA.Content.Tiles.Nature
         }
 
         // Весь лес рисует KelpForestRenderer: стебель целиком одной лентой вдоль физической
-        // цепи, с листьями и плодами. Лист тайла ниже — запасной путь, если рендер не готов
-        // (атлас ещё грузится) или сломался.
-        // Тайлы движок рисует в кэш-текстуру раз в несколько кадров — нарисованное здесь
-        // двигалось бы рывками. Поэтому здесь сегмент только регистрируется особой точкой
-        // (как ванильные лианы и трава), а рисуется в SpecialDraw — каждый кадр
-        public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
-        {
-            if (!KelpForestRenderer.Active)
-                Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomNonSolid);
-            return false;
-        }
-
-        // Клетка шире тайла (рисунок центрируется по стеблю и свисает на соседей),
-        // поза — из физики стебля: сегмент стоит на верхушке нижнего и повёрнут вдоль
-        // своего отрезка цепи
-        public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch)
-        {
-            Tile tile = Main.tile[i, j];
-            if (!tile.HasTile || tile.TileType != Type)
-                return;
-
-            // Стебель, который физика ещё не видела (посадили в этот кадр), стоит прямо
-            if (!TideKelpPhysics.TryGetPose(i, j, out Vector2 anchor, out float rotation))
-            {
-                anchor = new Vector2(i * 16 + 8, j * 16 + 16);
-                rotation = 0f;
-            }
-
-            int species = SpeciesAt(tile);
-            int variant = VariantOf(tile);
-            Texture2D texture = TextureAssets.Tile[Type].Value;
-            Vector2 origin = new(DrawCellWidth / 2f, DrawAnchorY);
-            int row = species * 2 + (j & 1); // фаза косички: у соседей по высоте всегда разная
-            var frame = new Rectangle(variant * DrawStepX, row * DrawStepY, DrawCellWidth, DrawCellHeight);
-            Vector3 floor = Traits[species].SelfLight;
-            Color light = new(Vector3.Max(Lighting.GetColor(anchor.ToTileCoordinates()).ToVector3(), floor));
-            Vector2 at = anchor - Main.screenPosition;
-
-            spriteBatch.Draw(texture, at, frame, light, rotation, origin, 1f, SpriteEffects.None, 0f);
-
-            // A = 0 под premultiplied-смешением — чистое сложение поверх рисунка
-            float pulse = GlowPulse(i, j);
-            _glowMask ??= ModContent.Request<Texture2D>(Texture + "_Glow");
-            Color glow = Color.White * (GlowMaskStrength * pulse);
-            glow.A = 0;
-            spriteBatch.Draw(_glowMask.Value, at, frame, glow, rotation, origin, 1f, SpriteEffects.None, 0f);
-
-            DrawBloom(spriteBatch, species, variant, at, rotation, pulse);
-        }
-
-        private static void DrawBloom(SpriteBatch spriteBatch, int species, int variant, Vector2 at,
-            float rotation, float pulse)
-        {
-            Texture2D soft = SoAVfx.SoftGlow;
-            if (soft == null)
-                return;
-            foreach (Bloom bloom in Blooms)
-            {
-                if (bloom.Species != species || bloom.Variant != variant)
-                    continue;
-                Color color = FruitColor * (BloomStrength * pulse);
-                color.A = 0;
-                spriteBatch.Draw(soft, at + bloom.Offset.RotatedBy(rotation), null, color, 0f, soft.Size() / 2f,
-                    bloom.Size * BloomScale / soft.Width, SpriteEffects.None, 0f);
-            }
-        }
-
-        // Сколько плодов на форме — от него свет сегмента
-        private static int FruitCount(int species, int variant)
-        {
-            if (_fruitCount == null)
-            {
-                var count = new int[SpeciesCount, VariantCount];
-                foreach (Bloom bloom in Blooms)
-                    count[bloom.Species, bloom.Variant]++;
-                _fruitCount = count;
-            }
-            return _fruitCount[species, variant];
-        }
-
-        public override void Unload()
-        {
-            _glowMask = null;
-            _fruitCount = null;
-        }
+        // цепи, с листьями и плодами. Сам тайл не рисуется
+        public override bool PreDraw(int i, int j, SpriteBatch spriteBatch) => false;
     }
 }

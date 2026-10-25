@@ -16,7 +16,9 @@ namespace SoA.Common.Utils
     // v3: маска клеток — постройка может быть любой формы, невыделенные клетки
     // внутри габаритного прямоугольника при размещении не трогаются вообще.
     // v4: кадры стен ("wf") и флаг "framed" — только для превью, размещение их не требует.
-    // Ограничения: содержимое сундуков и провода не сохраняются; сущности модовых
+    // v5: состояния клеток ("st"): провода, актуатор и «выключен актуатором». Без него
+    // выключенный (проходимый) блок после размещения снова становился сплошным.
+    // Ограничения: содержимое сундуков не сохраняется; сущности модовых
     // блоков (лампа маяка) создаются заново при размещении.
     public static class StructureIO
     {
@@ -25,7 +27,7 @@ namespace SoA.Common.Utils
         public const string Extension = ".str";
         public const string ModFolder = "Assets/Structures/";
 
-        private const int FormatVersion = 4;
+        private const int FormatVersion = 5;
 
         public static string ExportDirectory => Path.Combine(Main.SavePath, "SoAStructures");
 
@@ -93,8 +95,9 @@ namespace SoA.Common.Utils
                         data.Liquids[idx] = (tile.LiquidType << 8) | tile.LiquidAmount;
 
                     data.Paint[idx] = PackPaint(tile);
-                    data.HasWires |= tile.RedWire || tile.BlueWire || tile.GreenWire || tile.YellowWire
-                        || tile.HasActuator;
+                    // Выключенность без блока бессмысленна — у пустой клетки её не пишем
+                    data.States[idx] = PackState(tile, data.TileTypes[idx] != StructureData.NoType);
+                    data.HasWires |= data.States[idx] != 0;
                 }
             }
 
@@ -147,6 +150,7 @@ namespace SoA.Common.Utils
                 ["lq"] = data.Liquids,
                 ["sl"] = slope,
                 ["pt"] = data.Paint,
+                ["st"] = data.States,
             };
 
             if (data.WallFrames != null)
@@ -220,6 +224,7 @@ namespace SoA.Common.Utils
             int[] paint = tag.GetIntArray("pt");     // v1-файлы без покраски → пустой массив
             int[] wallFrames = tag.GetIntArray("wf");
             byte[] mask = tag.ContainsKey("mask") ? tag.GetByteArray("mask") : null;
+            byte[] states = tag.ContainsKey("st") ? tag.GetByteArray("st") : null;   // до v5 состояний нет
             if (wallFrames.Length == count)
                 data.WallFrames = wallFrames;
             if (mask != null && mask.Length == count)  // до v3 постройки прямоугольные
@@ -238,6 +243,11 @@ namespace SoA.Common.Utils
                 data.Liquids[i] = liquid[i];
                 if (paint.Length == count)
                     data.Paint[i] = paint[i];
+                if (states != null && states.Length == count)
+                {
+                    data.States[i] = states[i];
+                    data.HasWires |= states[i] != 0;
+                }
 
                 if (data.TileTypes[i] != StructureData.NoType)
                     data.HasChests |= Main.tileContainer[data.TileTypes[i]];
@@ -316,6 +326,8 @@ namespace SoA.Common.Utils
                     tile.LiquidAmount = (byte)(data.Liquids[idx] & 0xFF);
 
                     UnpackPaint(tile, data.Paint[idx]);
+                    // После ResetToType: тот сбрасывает тайл, в том числе выключенность
+                    UnpackState(tile, data.States[idx]);
                 }
             }
 
@@ -368,6 +380,27 @@ namespace SoA.Common.Utils
             tile.IsWallFullbright = (packed & 1 << 17) != 0;
             tile.IsTileInvisible = (packed & 1 << 18) != 0;
             tile.IsWallInvisible = (packed & 1 << 19) != 0;
+        }
+
+        private static byte PackState(Tile tile, bool hasTile)
+        {
+            int state = (tile.HasActuator ? StructureData.StateActuator : 0)
+                | (hasTile && tile.IsActuated ? StructureData.StateActuated : 0)
+                | (tile.RedWire ? StructureData.StateRedWire : 0)
+                | (tile.BlueWire ? StructureData.StateBlueWire : 0)
+                | (tile.GreenWire ? StructureData.StateGreenWire : 0)
+                | (tile.YellowWire ? StructureData.StateYellowWire : 0);
+            return (byte)state;
+        }
+
+        private static void UnpackState(Tile tile, byte state)
+        {
+            tile.HasActuator = (state & StructureData.StateActuator) != 0;
+            tile.IsActuated = tile.HasTile && (state & StructureData.StateActuated) != 0;
+            tile.RedWire = (state & StructureData.StateRedWire) != 0;
+            tile.BlueWire = (state & StructureData.StateBlueWire) != 0;
+            tile.GreenWire = (state & StructureData.StateGreenWire) != 0;
+            tile.YellowWire = (state & StructureData.StateYellowWire) != 0;
         }
 
         // Горизонтальный обмен склонов: Down/Up-Left <-> Down/Up-Right (сырые id 1..4)

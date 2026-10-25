@@ -84,10 +84,45 @@ namespace SoA.Common.Graphics.Atmosphere
 
         public static bool IsActive => Presence > 0.001f;
 
+        // С Чёрных лесов и глубже музыка биома уходит, остаётся только звук глубины.
+        // Порог с запасом: на границе зон музыка не дёргается.
+        // Гасим сами: ваниль на «тишине» (музыка 0) обрывает трек сразу, без затухания. Пока
+        // MusicLevel > 0, биом держит свой трек, а громкость его прижимается сверху (ClampTideMusic);
+        // тишину биом просит, только когда трек уже беззвучен
+        public static bool MusicHushed { get; private set; }
+        public static float MusicLevel { get; private set; } = 1f;
+        public static bool MusicSilent => MusicLevel <= 0f;
+        private const float HushDepth = 1.0f;       // вход во II зону
+        private const float UnhushDepth = 0.8f;     // назад — уже в верхней зоне
+        private const float MusicFadePerTick = 1f / 240f;   // ~4 с
+        private static int _tideMusicSlot;
+
+        public override void Load()
+        {
+            if (!Main.dedServ)
+                On_Main.UpdateAudio += ClampTideMusic;
+        }
+
+        public override void PostSetupContent()
+        {
+            _tideMusicSlot = MusicLoader.GetMusicSlot(Mod, TideOfShadowsBiome.MusicPath);
+        }
+
+        // musicFade трека — его громкость в этом кадре; ваниль поднимает её на 0.005 за тик,
+        // мы каждый тик прижимаем обратно к своему уровню
+        private static void ClampTideMusic(On_Main.orig_UpdateAudio orig, Main self)
+        {
+            if (MusicLevel < 1f && !Main.gameMenu && _tideMusicSlot > 0 && _tideMusicSlot < Main.musicFade.Length)
+                Main.musicFade[_tideMusicSlot] = Math.Min(Main.musicFade[_tideMusicSlot], MusicLevel);
+            orig(self);
+        }
+
         public override void OnWorldUnload()
         {
             Presence = 0f;
             Submersion = 0f;
+            MusicHushed = false;
+            MusicLevel = 1f;
             DepthLevel = 0f;
             Profile = ZoneProfiles[0];
         }
@@ -111,6 +146,16 @@ namespace SoA.Common.Graphics.Atmosphere
                 DepthLevel += (targetDepth - DepthLevel) * DepthFollowRate;
 
             Profile = SampleProfile(DepthLevel);
+
+            if (!inBiome)
+                MusicHushed = false;
+            else if (DepthLevel >= HushDepth)
+                MusicHushed = true;
+            else if (DepthLevel < UnhushDepth)
+                MusicHushed = false;
+
+            // Вне биома трек и так уходит ванильным затуханием — отпускаем сразу
+            MusicLevel = inBiome ? Approach(MusicLevel, MusicHushed ? 0f : 1f, MusicFadePerTick) : 1f;
         }
 
         // Середина зоны N (0-based) лежит на глубине N + 0.5

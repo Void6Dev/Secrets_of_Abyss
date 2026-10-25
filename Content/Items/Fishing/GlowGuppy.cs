@@ -5,12 +5,10 @@ using Terraria.ModLoader;
 namespace SoA.Content.Items.Fishing
 {
     // Светлячковая гуппи: мелочь верхних зон, светится в руках и идёт в зелья света.
-    // Спрайт — ванильная неоновая тетра (placeholder до собственного арта)
+    // Спрайт — сгенерированная заглушка (pixelgen) до собственного арта
     public class GlowGuppy : ModItem
     {
         private const int ShinePotionsPerFish = 2;
-
-        public override string Texture => "Terraria/Images/Item_" + ItemID.NeonTetra;
 
         public override void SetDefaults()
         {

@@ -11,12 +11,13 @@ using Microsoft.Xna.Framework.Graphics;
 using SoA.Common.Graphics;
 using SoA.Content.Items.Materials;
 using SoA.Content.Biomes;
+using SoA.Content.Buffs;
 
 namespace SoA.Content.NPCs.Enemies
 {
     // Угорь: кружит вокруг жертвы змейкой, заряжается и бьёт рывком, после разряда
     // на мгновение беззащитен. Хитбокс только на голове — тело рисуется мешем по следу головы
-    internal class Eel : ModNPC
+    internal class Eel : ModNPC, IStunReactive
     {
         private enum EelState
         {
@@ -308,6 +309,15 @@ namespace SoA.Content.NPCs.Enemies
                 OrbitDirection = Main.rand.NextBool() ? 1f : -1f;
                 NPC.netUpdate = true;
             }
+        }
+
+        // Оглушение молотом — поза разрядки: свечение гаснет, дрейфует, защиты нет
+        public bool TryEnterStun(int ticks)
+        {
+            State = EelState.Recover;
+            Timer = ticks;
+            NPC.netUpdate = true;
+            return true;
         }
 
         private void EnterRecover()

@@ -14,11 +14,11 @@ namespace SoA.Common.Commands
         public override CommandType Type => CommandType.Chat;
         public override string Command => "soa";
         public override string Usage => "/soa";
-        public override string Description => "Список команд Secrets of Abyss";
+        public override string Description => "List Secrets of Abyss commands";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
-            caller.Reply("Команды Secrets of Abyss:", Title);
+            caller.Reply("Secrets of Abyss commands:", Title);
             foreach (ModCommand command in Mod.GetContent<ModCommand>())
             {
                 if (command == this)

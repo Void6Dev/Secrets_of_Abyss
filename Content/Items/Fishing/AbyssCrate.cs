@@ -13,11 +13,8 @@ using SoA.Content.Tiles.Shrines;
 namespace SoA.Content.Items.Fishing
 {
     // Ящик бездны: ловится в затопленных пещерах зон 3-5, то есть только за печатями.
-    // Спрайт — ванильный океанский ящик хардмода (placeholder до собственного арта)
     public class AbyssCrate : ModItem
     {
-        public override string Texture => "Terraria/Images/Item_" + ItemID.OceanCrateHard;
-
         public override void SetStaticDefaults()
         {
             ItemID.Sets.IsFishingCrate[Type] = true;

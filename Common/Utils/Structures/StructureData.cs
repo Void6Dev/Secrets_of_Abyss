@@ -18,6 +18,15 @@ namespace SoA.Common.Utils
         public readonly int[] Liquids;      // тип << 8 | количество
         public readonly byte[] Slopes;      // SlopeType | 8 за полублок
         public readonly int[] Paint;
+        // Провода, актуатор и «выключен актуатором» — биты State*
+        public readonly byte[] States;
+
+        public const byte StateActuator = 1;
+        public const byte StateActuated = 2;   // выключен актуатором: проходимый и затемнённый
+        public const byte StateRedWire = 4;
+        public const byte StateBlueWire = 8;
+        public const byte StateGreenWire = 16;
+        public const byte StateYellowWire = 32;
 
         // frameX | frameY << 16; null — файл без кадров стен (старый экспорт или скрипт)
         public int[] WallFrames;
@@ -45,6 +54,7 @@ namespace SoA.Common.Utils
             Liquids = new int[count];
             Slopes = new byte[count];
             Paint = new int[count];
+            States = new byte[count];
         }
 
         public int CellCount => Width * Height;

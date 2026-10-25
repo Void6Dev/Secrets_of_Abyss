@@ -32,6 +32,24 @@ namespace SoA.Common.Players
             }
         }
 
+        // Удочка прилива держит рыбу, как с прочной леской: флаг сбрасывается каждый кадр,
+        // поэтому выставляем его, пока удочка в руках
+        public override void PostUpdateEquips()
+        {
+            if (HoldsTidecallerRod)
+                Player.accFishingLine = true;
+        }
+
+        public override bool? CanConsumeBait(Item bait)
+        {
+            if (HoldsTidecallerRod && Main.rand.Next(100) < TidecallerRod.BaitSaveChancePercent)
+                return false;
+
+            return null;
+        }
+
+        private bool HoldsTidecallerRod => Player.HeldItem.type == ModContent.ItemType<TidecallerRod>();
+
         public override void CatchFish(FishingAttempt attempt, ref int itemDrop, ref int npcSpawn,
             ref AdvancedPopupRequest sonar, ref Vector2 sonarPosition)
         {

@@ -24,6 +24,7 @@ namespace SoA.Common.UI
         // Средний кадр стандартного листа блока: у блоков из скрипта кадров нет
         private const int CenterFrame = 18;
 
+        private static readonly Color ActuatedTint = new(110, 110, 120);
         private static readonly Color WaterColor = new(30, 90, 210, 190);
         private static readonly Color LavaColor = new(240, 110, 30, 210);
         private static readonly Color HoneyColor = new(230, 180, 40, 210);
@@ -157,7 +158,10 @@ namespace SoA.Common.UI
             bool halfBlock = (Data.Slopes[idx] & 8) != 0;
             int height = halfBlock ? TileSize / 2 : TileSize;
             var source = new Rectangle(frameX, frameY, TileSize, height);
-            spriteBatch.Draw(texture, position + new Vector2(0f, TileSize - height), source, Color.White);
+            // Выключенный актуатором блок затемнён, как в игре: видно, что сквозь него проходят
+            bool actuated = (Data.States[idx] & StructureData.StateActuated) != 0;
+            spriteBatch.Draw(texture, position + new Vector2(0f, TileSize - height), source,
+                actuated ? ActuatedTint : Color.White);
         }
 
         // Жидкость — цветной блок по высоте заполнения, спрайты воды тут не нужны

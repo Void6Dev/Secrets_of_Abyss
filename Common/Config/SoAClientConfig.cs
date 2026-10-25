@@ -15,6 +15,19 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool ScreenShake { get; set; }
 
+        // Болото у деревни на сваях: сила дымки, тумана, грейда и лучей (SwampHazeFx)
+        // и живности в воздухе (SwampAmbience), в процентах
+        [Header("Atmosphere")]
+        [Range(0, 100)]
+        [Increment(5)]
+        [Slider]
+        [DefaultValue(100)]
+        public int SwampAtmosphere { get; set; }
+
+        // Густой лес на заднике болота (SwampBackdrop)
+        [DefaultValue(true)]
+        public bool SwampBackdrop { get; set; }
+
         // Инерция, плавучесть и течения в воде Прилива (TideWaterFeelPlayer, TideCurrents).
         // Меняет только движение своего персонажа: позицию игра и так шлёт от владельца
         [Header("Experimental")]

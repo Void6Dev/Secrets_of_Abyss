@@ -12,7 +12,7 @@ namespace SoA.Common.Commands
         public override CommandType Type => CommandType.Chat;
         public override string Command => "soaseal";
         public override string Usage => "/soaseal <1-4>";
-        public override string Description => "Вернуть печать ступени в «готовое» состояние, чтобы проверить сцену снятия (одиночная игра)";
+        public override string Description => "Reset a seal step to ready to test the unsealing scene (single player)";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {

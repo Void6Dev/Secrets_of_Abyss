@@ -377,8 +377,6 @@ namespace SoA.Common.UI
             StructureData data = _preview.Data;
             if (data != null && data.HasChests)
                 Line(ToolText.Get("Dialog.WarnChests"), Color.Orange);
-            if (data != null && data.HasWires)
-                Line(ToolText.Get("Dialog.WarnWires"), Color.Orange);
             if (_fileExists)
                 Line(ToolText.Get("Dialog.WarnOverwrite"), Color.Orange);
         }

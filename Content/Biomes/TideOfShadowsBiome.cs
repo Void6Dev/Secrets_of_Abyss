@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using SoA.Common.Graphics.Atmosphere;
 using SoA.Content.Items.Placeables;
 using SoA.Content.Tiles.Nature;
 using SoA.Content.Water;
@@ -307,9 +308,13 @@ namespace SoA.Content.Biomes
         // BiomeHigh: иначе ванильный океан перебивает наш задний фон у побережья
         public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
 
-        // ВРЕМЕННО: ИИ-заглушка верхней зоны, пока не найден композитор. Играет на весь биом.
-        // Петля (вступление играет один раз) задана тегами LOOPSTART/LOOPEND внутри .ogg
-        public override int Music => MusicLoader.GetMusicSlot(Mod, "Assets/Music/DuskResolve");
+        // ВРЕМЕННО: ИИ-заглушка верхней зоны, пока не найден композитор.
+        // Петля (вступление играет один раз) задана тегами LOOPSTART/LOOPEND внутри .ogg.
+        // С Чёрных лесов вниз трек затухает (TideAtmosphere.MusicLevel), потом — 0, тишина:
+        // слышна только глубина (AmbientSoundscape). Музыку боссов это не трогает — приоритет выше
+        public const string MusicPath = "Assets/Music/DuskResolve";
+
+        public override int Music => TideAtmosphere.MusicSilent ? 0 : MusicLoader.GetMusicSlot(Mod, MusicPath);
 
         public override bool IsBiomeActive(Player player)
         {

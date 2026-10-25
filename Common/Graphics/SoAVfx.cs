@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
@@ -246,6 +247,30 @@ namespace SoA.Common.Graphics
             Vector2 topLeft = bottomCenter - new Vector2(sizePx.X / 2f, sizePx.Y);
             Main.EntitySpriteDraw(tex, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
                 sizePx / tex.Size(), SpriteEffects.None, 0);
+        }
+
+        // Электрическое поле (SoA:ElectricField): круг диаметром diameterPx с искрящей кромкой
+        // и трескучими нитями внутри. progress 0..1 — доля заряда до разряда: кромка смыкается,
+        // нитей больше, в конце мигает. active — разряд идёт: поле целое и трещит без мигания.
+        // Вызывать внутри BeginAlphaImmediate/EndAdditive
+        public static void DrawElectricField(SpriteBatch sb, Vector2 center, float diameterPx, float progress,
+            Color color, float opacity = 1f, bool active = false)
+        {
+            if (diameterPx < 2f || opacity <= 0f)
+                return;
+            MiscShaderData shader = GameShaders.Misc["SoA:ElectricField"];
+            shader.UseOpacity(opacity);
+            shader.UseColor(color);
+            shader.Shader.Parameters["uProgress"]?.SetValue(MathHelper.Clamp(progress, 0f, 1f));
+            shader.Shader.Parameters["uSizePx"]?.SetValue(new Vector2(diameterPx));
+            shader.Shader.Parameters["uActive"]?.SetValue(active ? 1f : 0f);
+            shader.Apply();
+            Texture2D tex = Quad;
+            // Угол квада — на сетке арт-пикселей мира: пиксели поля не плавают относительно тайлов
+            Vector2 topLeft = center - new Vector2(diameterPx / 2f);
+            topLeft = new Vector2(MathF.Floor(topLeft.X / 2f) * 2f, MathF.Floor(topLeft.Y / 2f) * 2f);
+            Main.EntitySpriteDraw(tex, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
+                new Vector2(diameterPx) / tex.Size(), SpriteEffects.None, 0);
         }
 
         private static readonly RasterizerState ScissorRasterizer = new()

@@ -6,14 +6,16 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Graphics;
 using SoA.Common.Graphics.Animation;
 using SoA.Common.Utils;
+using SoA.Content.Buffs;
 using SoA.Content.Projectiles;
 
 namespace SoA.Content.NPCs.Bosses.KingCrab
 {
 
-    public class CrabKnight : ModNPC
+    public class CrabKnight : ModNPC, IStunReactive
     {
         private enum PaladinState
         {
@@ -21,8 +23,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ShieldBash,    // короткий удар щитом в упор
             ChargeWindup,  // роет грунт перед разгоном
             Charge,        // таран
-            Stagger,       // застрял после тарана: щита нет, урон повышенный
-            Slam           // прыжок с накрытием и волнами по земле
+            Stagger,       // застрял после тарана или щит пробит: щита нет, урон повышенный
+            Slam,          // прыжок с накрытием и волнами по земле
+            WarCry         // переход во вторую фазу: клич и волны в обе стороны, щит опущен
         }
 
         // ---------- Статы ----------
@@ -58,6 +61,35 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float GuardDamageMult = 0.15f;   // лобовой урон режется вчетверо
         private const float StaggerDamageMult = 1.6f;  // зато в оглушении бьют больнее
         private const int GuardBreakThreshold = 45;    // сильный лобовой удар всё же качает щит
+
+        // ---------- Стойкость щита ----------
+        // Каждый удар в щит копит стойкость (по урону до блока). Переполнил — щит пробит:
+        // долгое оглушение. Давить в лоб можно, но это гонка с контратакой
+        private const float PoiseMax = 150f;
+        private const float PoiseDecay = 0.8f;         // в тик, после паузы без ударов
+        private const int PoiseDecayDelay = 90;
+        private const int GuardBreakTicks = 240;
+
+        // ---------- Контратака ----------
+        // Бьют в щит в упор — мгновенный ответ щитом. Кулдаун, чтобы это было окно, а не стена
+        private const float RiposteRange = 150f;
+        private const int RiposteWindupTicks = 8;
+        private const int RiposteCooldownTicks = 150;
+        private const float RiposteBashSpeed = 9.5f;
+
+        // ---------- Отражение ----------
+        // Снаряд, влетевший в щит спереди, рикошетит в стрелка (ванильный NPC.ReflectProjectile:
+        // урон вчетверо меньше). Стрелку приходится заходить сверху или со спины
+        private const int ShieldReach = 22;            // насколько щит выступает перед корпусом
+
+        // ---------- Вторая фаза ----------
+        private const float EnrageLifeFraction = 0.5f;
+        private const float EnrageMarchMult = 1.25f;
+        private const int WarCryTicks = 44;
+        private const int WarCryBlastTick = 22;        // на каком тике клича бьют волны
+        private const int SkidTurnTicks = 16;          // разворот с заносом перед вторым тараном
+        private const int SecondSlamCrouchTicks = 6;
+        private const float SecondSlamPower = 0.65f;
 
         // ---------- Выбор действия ----------
         private const float BashRange = 110f;
@@ -113,11 +145,24 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         private PaladinState _lastAction = PaladinState.March;
-        private bool _blockedLastHit;
 
-        // Щит держится всегда, кроме разгона, оглушения и полёта в прыжке:
+        // Решает сервер, по сети — в SendExtraAI
+        private bool _enraged;        // вторая фаза
+        private bool _followUp;       // идёт второй таран / второй прыжок связки
+        private bool _riposting;      // текущий удар щитом — контратака
+        private bool _guardBroken;    // текущее оглушение — от пробитого щита
+
+        // Стойкость копится в HitEffect, который зовётся на всех сторонах с одним и тем же
+        // ударом, — поэтому у сервера и клиентов она одинаковая без отдельной синхронизации
+        private float _poise;
+        private int _poiseIdle;
+        private int _riposteCooldown;
+
+        // Щит держится всегда, кроме разгона, оглушения, клича и полёта в прыжке:
         // именно эти окна и есть ответ игрока на «непробиваемого» паладина
         private bool GuardUp => State is PaladinState.March or PaladinState.ShieldBash or PaladinState.ChargeWindup;
+
+        private bool Server => Main.netMode != NetmodeID.MultiplayerClient;
 
         public override void SetStaticDefaults()
         {
@@ -182,12 +227,25 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             UpdateStats();
             ApplyGravity();
+            UpdatePoise();
 
             if (Timer > 0f)
                 Timer--;
 
+            // Половина здоровья — клич и вторая фаза. Только с земли и не посреди атаки
+            if (Server && !_enraged && NPC.life < NPC.lifeMax * EnrageLifeFraction
+                && State == PaladinState.March && OnGround)
+            {
+                _enraged = true;
+                EnterState(PaladinState.WarCry, WarCryTicks);
+            }
+
+            if (GuardUp)
+                ReflectShots();
+
             switch (State)
             {
+                case PaladinState.WarCry: AIWarCry(target); break;
                 case PaladinState.ShieldBash: AIShieldBash(target); break;
                 case PaladinState.ChargeWindup: AIChargeWindup(target); break;
                 case PaladinState.Charge: AICharge(target); break;
@@ -200,6 +258,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // засчитывался как «влетел в стену» и паладин оглушался на три секунды
             NPC.gfxOffY *= StepVisualDecay;
             NPC.gfxOffY += SoAPhysics.TryStepUp(NPC, MaxStepUp);
+        }
+
+        private void UpdatePoise()
+        {
+            if (_riposteCooldown > 0)
+                _riposteCooldown--;
+            if (++_poiseIdle > PoiseDecayDelay)
+                _poise = Math.Max(0f, _poise - PoiseDecay);
+
+            // Щит на пределе — панцирь трещит: видно, что ещё чуть-чуть
+            float strain = _poise / PoiseMax;
+            if (!Main.dedServ && GuardUp && strain > 0.5f && Main.rand.NextFloat() < (strain - 0.5f) * 0.5f)
+            {
+                Dust chip = Dust.NewDustDirect(NPC.Center + new Vector2(NPC.direction * 14f - 6f, -12f), 12, 20, DustID.Stone);
+                chip.velocity = new Vector2(NPC.direction * Main.rand.NextFloat(0.5f, 2f), -Main.rand.NextFloat(0.5f, 2f));
+                chip.scale = 0.8f;
+            }
         }
 
         private void UpdateStats()
@@ -248,7 +323,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void AIMarch(Player target)
         {
             FaceTarget(target);
-            Walk(NPC.direction * MarchSpeed);
+            Walk(NPC.direction * MarchSpeed * (_enraged ? EnrageMarchMult : 1f));
 
             if (Timer > 0f || Main.netMode == NetmodeID.MultiplayerClient)
                 return;
@@ -329,7 +404,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (Timer <= 0f)
                 {
                     SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.4f, Volume = 0.5f }, NPC.Center);
-                    NPC.velocity.X = NPC.direction * BashSpeed;
+                    NPC.velocity.X = NPC.direction * (_riposting ? RiposteBashSpeed : BashSpeed);
                     EnterSubState(1f, BashLungeTicks);
                 }
                 return;
@@ -344,7 +419,19 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             Walk(0f);
             if (Timer <= 0f)
+            {
+                _riposting = false;
                 EnterState(PaladinState.March, Main.rand.Next(MarchMinTicks, MarchMaxTicks));
+            }
+        }
+
+        // Контратака: бьют в щит в упор — короткий замах и удар щитом быстрее обычного
+        private void Riposte()
+        {
+            _riposteCooldown = RiposteCooldownTicks;
+            _riposting = true;
+            _lastAction = PaladinState.ShieldBash;
+            EnterState(PaladinState.ShieldBash, RiposteWindupTicks);
         }
 
         // --- Таран ---
@@ -397,18 +484,28 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
-            // Проскочил мимо — тормозит сам, без наказания
+            // Проскочил мимо — тормозит сам, без наказания. Во второй фазе — разворот
+            // с заносом и второй таран: увернулся от первого — не значит, что всё
             bool overshot = Math.Sign(target.Center.X - NPC.Center.X) != NPC.direction
                             && Math.Abs(target.Center.X - NPC.Center.X) > 220f;
             if (overshot || Timer <= 0f)
             {
                 NPC.velocity.X *= 0.4f;
+                if (Server && _enraged && !_followUp)
+                {
+                    _followUp = true;
+                    Feint = false;
+                    EnterState(PaladinState.ChargeWindup, SkidTurnTicks);
+                    return;
+                }
+                _followUp = false;
                 EnterState(PaladinState.March, Main.rand.Next(MarchMinTicks, MarchMaxTicks));
             }
         }
 
         private void Stagger()
         {
+            _followUp = false;
             NPC.velocity.X = 0f;
             SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.4f }, NPC.Center);
             if (!Main.dedServ)
@@ -435,7 +532,93 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
 
             if (Timer <= 0f)
+            {
+                _guardBroken = false;
+                _poise = 0f;
                 EnterState(PaladinState.March, Main.rand.Next(MarchMinTicks, MarchMaxTicks));
+            }
+        }
+
+        // Щит пробит: звон, осколки панциря, долгое оглушение
+        private void GuardBreak()
+        {
+            _poise = 0f;
+            if (!Main.dedServ)
+            {
+                SoundEngine.PlaySound(SoundID.Shatter with { Pitch = -0.3f }, NPC.Center);
+                SoundEngine.PlaySound(SoundID.NPCHit4 with { Pitch = -0.6f, Volume = 1.2f }, NPC.Center);
+                for (int i = 0; i < 26; i++)
+                {
+                    Dust shard = Dust.NewDustDirect(NPC.Center + new Vector2(NPC.direction * 12f - 10f, -14f), 20, 24,
+                        i % 3 == 0 ? DustID.Silver : DustID.Sand);
+                    shard.velocity = new Vector2(NPC.direction * Main.rand.NextFloat(-1f, 5f), -Main.rand.NextFloat(1f, 6f));
+                    shard.scale = Main.rand.NextFloat(1f, 1.8f);
+                }
+                ScreenShake.Punch(NPC.Center, new Vector2(NPC.direction, 0f), 5f, 8f, 14, 900f);
+            }
+
+            if (!Server)
+                return;
+            _guardBroken = true;
+            _riposting = false;
+            _followUp = false;
+            NPC.velocity.X = -NPC.direction * 3f;
+            EnterState(PaladinState.Stagger, GuardBreakTicks);
+        }
+
+        // Оглушение молотом — то же оглушение, что после тарана в стену: щита нет
+        public bool TryEnterStun(int ticks)
+        {
+            _followUp = false;
+            _riposting = false;
+            EnterState(PaladinState.Stagger, ticks);
+            return true;
+        }
+
+        // --- Клич ---
+
+        // Вторая фаза: щит опущен (окно), клич, на середине — волны в обе стороны
+        private void AIWarCry(Player target)
+        {
+            FaceTarget(target);
+            Walk(0f);
+
+            float elapsed = WarCryTicks - Timer;
+            if (elapsed == 1f)
+                SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.3f }, NPC.Center);
+
+            if (elapsed == WarCryBlastTick)
+            {
+                SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.6f }, NPC.Center);
+                if (!Main.dedServ)
+                {
+                    ScreenShake.Punch(NPC.Center, -Vector2.UnitY, 6f, 7f, 18, 1000f);
+                    for (int i = 0; i < 30; i++)
+                    {
+                        Dust burst = Dust.NewDustDirect(NPC.Bottom - new Vector2(NPC.width, 4f), NPC.width * 2, 6, DustID.Sand);
+                        burst.velocity = new Vector2(Main.rand.NextFloatDirection() * 6f, -Main.rand.NextFloat(2f, 6f));
+                        burst.scale = Main.rand.NextFloat(1.2f, 2f);
+                    }
+                }
+                SpawnShockwaves();
+            }
+
+            if (Timer <= 0f)
+                EnterState(PaladinState.March, MarchMinTicks);
+        }
+
+        private void SpawnShockwaves()
+        {
+            if (!Server)
+                return;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                int wave = Projectile.NewProjectile(NPC.GetSource_FromAI(),
+                    NPC.Bottom + new Vector2(side * 20f, -8f), new Vector2(side * 5.5f, 0f),
+                    ModContent.ProjectileType<KingCrabShockwave>(), BashContactDamage / 2, 3f, Main.myPlayer);
+                if (wave < Main.maxProjectiles && Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncProjectile, number: wave);
+            }
         }
 
         // --- Прыжок с накрытием ---
@@ -449,8 +632,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (Timer > 0f)
                     return;
 
+                // Второй прыжок связки — ниже и короче: добивание, а не новый заход
+                float power = _followUp ? SecondSlamPower : 1f;
                 float toTarget = target.Center.X - NPC.Center.X;
-                NPC.velocity = new Vector2(MathHelper.Clamp(toTarget * 0.035f, -9f, 9f), -11f);
+                NPC.velocity = new Vector2(MathHelper.Clamp(toTarget * 0.035f, -9f, 9f), -11f * power);
                 SoundEngine.PlaySound(SoundID.Item32 with { Pitch = -0.3f }, NPC.Center);
                 EnterSubState(1f, SlamMaxAirTicks);
                 return;
@@ -466,17 +651,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.velocity.X = 0f;
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.5f }, NPC.Center);
 
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    int wave = Projectile.NewProjectile(NPC.GetSource_FromAI(),
-                        NPC.Bottom + new Vector2(side * 20f, -8f), new Vector2(side * 5.5f, 0f),
-                        ModContent.ProjectileType<KingCrabShockwave>(), BashContactDamage / 2, 3f, Main.myPlayer);
-                    if (wave < Main.maxProjectiles && Main.netMode == NetmodeID.Server)
-                        NetMessage.SendData(MessageID.SyncProjectile, number: wave);
-                }
-            }
+            SpawnShockwaves();
 
             if (!Main.dedServ)
             {
@@ -489,7 +664,49 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 }
             }
 
+            // Во второй фазе за приземлением сразу второй, низкий прыжок
+            if (Server && _enraged && !_followUp)
+            {
+                _followUp = true;
+                EnterState(PaladinState.Slam, SecondSlamCrouchTicks);
+                return;
+            }
+
+            _followUp = false;
             EnterState(PaladinState.March, Main.rand.Next(MarchMinTicks, MarchMaxTicks));
+        }
+
+        // Снаряды, влетающие в щит спереди, рикошетят в стрелка. Снаряд считает попадания
+        // у своего владельца — там же его и отражаем, а сеть разносит новую скорость
+        private void ReflectShots()
+        {
+            if (Main.dedServ)
+                return;
+
+            int front = NPC.direction;
+            Rectangle shield = new((int)(front == 1 ? NPC.Right.X - 8f : NPC.Left.X - ShieldReach),
+                (int)NPC.Top.Y - 6, ShieldReach + 8, NPC.height + 6);
+
+            for (int i = 0; i < Main.maxProjectiles; i++)
+            {
+                Projectile shot = Main.projectile[i];
+                if (!shot.active || shot.owner != Main.myPlayer || !shot.CanBeReflected())
+                    continue;
+                // Летит в лицо щиту, а не догоняет со спины и не падает сверху отвесно
+                if (Math.Sign(shot.velocity.X) != -front || Math.Abs(shot.velocity.X) < Math.Abs(shot.velocity.Y) * 0.35f)
+                    continue;
+
+                // За тик быстрый снаряд может перескочить щит — проверяем и точку через тик
+                Rectangle now = shot.Hitbox;
+                Rectangle next = now;
+                next.Offset((int)shot.velocity.X, (int)shot.velocity.Y);
+                if (!shield.Intersects(now) && !shield.Intersects(next))
+                    continue;
+
+                NPC.ReflectProjectile(shot);
+                shot.netUpdate = true;
+                GuardDust(3);
+            }
         }
 
         // --- Служебное ---
@@ -523,59 +740,54 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // --- Урон по паладину ---
 
         // Щит закрывает ту сторону, куда паладин смотрит. Заходить приходится за спину,
-        // а он всё время разворачивается — отсюда и вся возня вокруг него
-        private void ApplyGuard(float attackerX, ref NPC.HitModifiers modifiers)
-        {
-            _blockedLastHit = false;
+        // а он всё время разворачивается — отсюда и вся возня вокруг него.
+        // Удар спереди — тот, чья отдача толкает паладина назад, против взгляда
+        private bool HitsShield(int hitDirection) => GuardUp && hitDirection == -NPC.direction;
 
+        public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
+        {
             if (State == PaladinState.Stagger)
             {
                 modifiers.FinalDamage *= StaggerDamageMult;
                 return;
             }
 
-            if (!GuardUp)
-                return;
-
-            bool fromFront = Math.Sign(attackerX - NPC.Center.X) == NPC.direction;
-            if (!fromFront)
-                return;
-
-            modifiers.FinalDamage *= GuardDamageMult;
-            _blockedLastHit = true;
+            if (HitsShield(modifiers.HitDirection))
+                modifiers.FinalDamage *= GuardDamageMult;
         }
 
-        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers)
-            => ApplyGuard(player.Center.X, ref modifiers);
-
-        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
+        // Зовётся на всех сторонах с одним и тем же ударом: стойкость у всех одинаковая,
+        // а решения (пробой, контратака) принимает сервер
+        private void OnShieldHit(NPC.HitInfo hit)
         {
-            // Для снаряда «откуда пришёл» честнее считать по скорости, а не по позиции:
-            // на момент попадания снаряд уже внутри хитбокса
-            float from = projectile.velocity.X != 0f
-                ? NPC.Center.X - Math.Sign(projectile.velocity.X)
-                : projectile.Center.X;
-            ApplyGuard(from, ref modifiers);
-        }
+            _poise += hit.SourceDamage;
+            _poiseIdle = 0;
 
-        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
-            => ReactToHit(damageDone);
-
-        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-            => ReactToHit(damageDone);
-
-        private void ReactToHit(int damageDone)
-        {
-            if (!_blockedLastHit || Main.dedServ)
-                return;
-
-            GuardDust(6);
-            SoundEngine.PlaySound(SoundID.Dig with { Pitch = 0.8f, Volume = 0.5f }, NPC.Center);
+            if (!Main.dedServ)
+            {
+                GuardDust(6);
+                SoundEngine.PlaySound(SoundID.Dig with { Pitch = 0.8f, Volume = 0.5f }, NPC.Center);
+            }
 
             // Тяжёлый удар в щит всё-таки качает паладина: полностью глухая стена
             // не даёт игроку обратной связи, что он вообще что-то делает
-            if (damageDone >= GuardBreakThreshold && State == PaladinState.March)
+            if (hit.Damage >= GuardBreakThreshold && State == PaladinState.March)
                 NPC.velocity.X -= NPC.direction * 1.5f;
+
+            if (_poise >= PoiseMax)
+            {
+                GuardBreak();
+                return;
+            }
+
+            Player target = Main.player[NPC.target];
+            if (Server && _riposteCooldown <= 0 && State == PaladinState.March && OnGround
+                && target.active && Vector2.Distance(target.Center, NPC.Center) < RiposteRange)
+            {
+                if (!Main.dedServ)
+                    SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.2f }, NPC.Center);
+                Riposte();
+            }
         }
 
         // Кадр выбирается стейтом, а не скоростью: именно по нему игрок читает,
@@ -611,6 +823,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     return ClipStagger;
 
                 case PaladinState.ChargeWindup:
+                case PaladinState.WarCry:
                     return ClipChargeWindup;
 
                 case PaladinState.Charge:
@@ -663,15 +876,26 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return Color.Lerp(drawColor, new Color(255, 90, 70), 0.45f * pulse);
             }
 
-            // В оглушении бледнеет — видно, что щита нет
+            // Замах контратаки вспыхивает белым — короткое, но честное предупреждение
+            if (_riposting && State == PaladinState.ShieldBash && SubState == 0f)
+                return Color.Lerp(drawColor, Color.White, 0.55f);
+
+            // Клич — накаляется
+            if (State == PaladinState.WarCry)
+                return Color.Lerp(drawColor, new Color(255, 120, 60), 0.5f);
+
+            // В оглушении бледнеет — видно, что щита нет; щит пробит — бледнеет сильнее
             if (State == PaladinState.Stagger)
-                return Color.Lerp(drawColor, new Color(190, 200, 230), 0.4f);
+                return Color.Lerp(drawColor, new Color(190, 200, 230), _guardBroken ? 0.6f : 0.4f);
 
             return drawColor;
         }
 
         public override void HitEffect(NPC.HitInfo hit)
         {
+            if (NPC.life > 0 && HitsShield(hit.HitDirection))
+                OnShieldHit(hit);
+
             if (Main.netMode == NetmodeID.Server || NPC.life > 0)
                 return;
 
@@ -686,11 +910,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         public override void SendExtraAI(System.IO.BinaryWriter writer)
         {
             writer.Write((byte)_lastAction);
+            writer.Write((byte)((_enraged ? 1 : 0) | (_followUp ? 2 : 0) | (_riposting ? 4 : 0) | (_guardBroken ? 8 : 0)));
         }
 
         public override void ReceiveExtraAI(System.IO.BinaryReader reader)
         {
             _lastAction = (PaladinState)reader.ReadByte();
+            byte flags = reader.ReadByte();
+            _enraged = (flags & 1) != 0;
+            _followUp = (flags & 2) != 0;
+            _riposting = (flags & 4) != 0;
+            _guardBroken = (flags & 8) != 0;
         }
     }
 }

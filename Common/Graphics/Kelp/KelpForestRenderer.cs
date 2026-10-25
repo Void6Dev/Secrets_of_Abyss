@@ -7,6 +7,7 @@ using Terraria;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems;
+using SoA.Content.Tiles.Nature;
 using Strand = SoA.Common.Systems.TideKelpPhysics.Strand;
 
 namespace SoA.Common.Graphics.Kelp
@@ -25,11 +26,12 @@ namespace SoA.Common.Graphics.Kelp
     // ещё не начат, переключать цели безопасно. На экран она ложится после нетвёрдых тайлов:
     // за твёрдыми тайлами, игроком и существами, под водой — как и прежний рисунок тайла.
     //
-    // Чисто клиентское. Атлас и его области — Docs/art_refs/tidekelp/make_kelp_atlas.py,
+    // Чисто клиентское. Атлас лежит текстурой самого тайла (Tidekelp_tile.png, + _Glow, _Haze),
+    // он и его области — Docs/art_refs/tidekelp/make_kelp_atlas.py,
     // превью этого же рендера на Python — preview_forest.py рядом
     public sealed partial class KelpForestRenderer : ModSystem
     {
-        // Работает — тайл сам себя не рисует (иначе старый лист тайла как запасной путь)
+        // Пока атлас не загружен, леса не видно — у тайла своего рисунка нет
         public static bool Active => !_failed && _atlas is { IsLoaded: true } && _atlasGlow is { IsLoaded: true }
             && _atlasHaze is { IsLoaded: true };
 
@@ -133,7 +135,7 @@ namespace SoA.Common.Graphics.Kelp
             _perf = !_perf;
             _perfMs = 0;
             _perfFrames = 0;
-            Main.NewText(_perf ? "Замер подводного леса: включён" : "Замер подводного леса: выключен", 150, 220, 255);
+            Main.NewText(_perf ? "Kelp forest profiling: on" : "Kelp forest profiling: off", 150, 220, 255);
         }
         private static Vector2 _origin;             // мировая точка пикселя (0, 0) цели
         private static Vector3 _fog;
@@ -176,9 +178,11 @@ namespace SoA.Common.Graphics.Kelp
             if (Main.dedServ)
                 return;
 
-            _atlas = ModContent.Request<Texture2D>("SoA/Assets/Textures/Kelp/KelpAtlas");
-            _atlasGlow = ModContent.Request<Texture2D>("SoA/Assets/Textures/Kelp/KelpAtlas_Glow");
-            _atlasHaze = ModContent.Request<Texture2D>("SoA/Assets/Textures/Kelp/KelpAtlas_Haze");
+            // Путь из типа, не из экземпляра: система грузится раньше тайла, и GetInstance здесь ещё null
+            string atlas = typeof(Tidekelp_tile).FullName.Replace('.', '/');
+            _atlas = ModContent.Request<Texture2D>(atlas);
+            _atlasGlow = ModContent.Request<Texture2D>(atlas + "_Glow");
+            _atlasHaze = ModContent.Request<Texture2D>(atlas + "_Haze");
             On_Main.CheckMonoliths += RenderBeforeFrame;
             On_Main.DoDraw_Tiles_NonSolid += DrawAfterNonSolidTiles;
             On_Main.DoDraw_WallsAndBlacks += DrawBackdropBehindWalls;
@@ -336,8 +340,8 @@ namespace SoA.Common.Graphics.Kelp
             _perfMs += _watch.Elapsed.TotalMilliseconds;
             if (++_perfFrames < 120)
                 return;
-            Main.NewText($"Лес: {_perfMs / _perfFrames:F2} мс/кадр, квадов {_lastQuads}, перестроено за кадр {_rebuilt}, " +
-                $"стеблей {_drawList.Count}", 150, 220, 255);
+            Main.NewText($"Kelp: {_perfMs / _perfFrames:F2} ms/frame, quads {_lastQuads}, rebuilt per frame {_rebuilt}, " +
+                $"strands {_drawList.Count}", 150, 220, 255);
             _perfMs = 0;
             _perfFrames = 0;
         }

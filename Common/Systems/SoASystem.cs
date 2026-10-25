@@ -81,6 +81,12 @@ namespace SoA.Common.Systems
                 "ZonePass"
             );
 
+            // Электрическое поле: телеграф разряда медузы-тени (рваная кромка, трескучие нити)
+            GameShaders.Misc["SoA:ElectricField"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/ElectricField", AssetRequestMode.ImmediateLoad),
+                "FieldPass"
+            );
+
             // Ударная волна короля: грунт вздымается шипами у фронта и оседает позади
             GameShaders.Misc["SoA:GroundRupture"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/GroundRupture", AssetRequestMode.ImmediateLoad),

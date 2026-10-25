@@ -10,7 +10,7 @@ namespace SoA.Common.Commands
         public override CommandType Type => CommandType.Chat;
         public override string Command => "kelpperf";
         public override string Usage => "/kelpperf";
-        public override string Description => "Замер подводного леса: мс на кадр, квады, перестроенные стебли. Повторно — выключить";
+        public override string Description => "Kelp forest profiling: ms per frame, quads, rebuilt strands. Run again to turn off";
 
         public override void Action(CommandCaller caller, string input, string[] args) => KelpForestRenderer.TogglePerf();
     }

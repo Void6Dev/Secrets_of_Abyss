@@ -43,7 +43,7 @@ public override string Texture => "SoA/Content/Projectiles/Aquasaw/AquasawProjec
 | `Projectiles/<Владелец>/` | снаряды, сгруппированные по оружию/боссу, которому принадлежат |
 | `NPCs/Bosses/KingCrab` | босс: `King_crab.*.cs` — части одного класса (Claws, Crown, Legs, Vfx, Rig; Feast — поедание жемчужины в интро, Stagger — оглушение на промахе, SandClaw — клешня из песка под землёй) |
 | `NPCs/Enemies`, `NPCs/Critters`, `NPCs/Friendly_NPCs` | остальные NPC |
-| `Tiles/Nature` | природа биома: грунт, кораллы, ракушки, приливная флора (`Tidekelp_tile` — сам тайл и запасной лист; рисует лес `Common/Graphics/Kelp`) |
+| `Tiles/Nature` | природа биома: грунт, кораллы, ракушки, приливная флора (`Tidekelp_tile` — тайл, его текстура — атлас подводного леса с `_Glow` и `_Haze`; рисует лес `Common/Graphics/Kelp`) |
 | `Tiles/Furniture` | мебель и утварь: факел, костёр, ящик |
 | `Tiles/Lighthouse` | маяк: лампа (+ её TileEntity) и цепь |
 | `Tiles/Shrines` | сюжетные тайлы: алтарь краба, святилище жемчужины, печати прилива и их барьер |
@@ -59,26 +59,28 @@ public override string Texture => "SoA/Content/Projectiles/Aquasaw/AquasawProjec
 | Папка | Что внутри |
 |---|---|
 | `Players` | ModPlayer'ы; `RoyalSpear/` — состояние копья и полоска приливного удара |
-| `Systems` | `SoASystem` (регистрация шейдеров), `DownedBossSystem`, мелкие системы |
+| `Systems` | `SoASystem` (регистрация шейдеров), `DownedBossSystem`, `SwampWater` — вязкая вода озера у деревни (растекание как у лавы, мобы вязнут; игрока держит `Players/SwampWaterPlayer`), мелкие системы |
 | `Systems/Tide` | механика Прилива Теней: печати (`TideSealSystem`), течения, возмущения воды пловцами, физика стеблей водорослей (`TideKelpPhysics`) |
 | `Commands` | чат-команды; `/soa` — список всех команд мода (собирается сам из `Description`) |
 | `Systems/Worldgen` | генерация: проходы, `TideOcean/` — океан Прилива Теней |
-| `Graphics` | `SoAVfx` (примитивы поверх шейдеров), `ScreenShake` (вся тряска экрана — только через него, её выключает конфиг), `SpriteSpine` (кадр спрайта, натянутый на гнущийся позвоночник — угорь), `TideGeyserFx` (гейзер), эффекты рёва и камеры, `Animation/`, `Kelp/` — подводный лес (стебли-меши по физической цепи, пиксельный рендер в цель, дальний лес вместо стен II зоны; атлас и превью — `Docs/art_refs/tidekelp`), `Atmosphere/` — атмосфера Прилива Теней (экранный фильтр воды, фоновые частицы и биолюминесцентный след, сцена снятия печати `TideSealCinematic`, поверхность воды `TideWaterFx` — всплески, капли, рябь) |
+| `Graphics` | `SoAVfx` (примитивы поверх шейдеров), `ScreenShake` (вся тряска экрана — только через него, её выключает конфиг), `SpriteSpine` (кадр спрайта, натянутый на гнущийся позвоночник — угорь), `TideGeyserFx` (гейзер), эффекты рёва и камеры, `Animation/`, `Kelp/` — подводный лес (стебли-меши по физической цепи, пиксельный рендер в цель, дальний лес вместо стен II зоны; атлас и превью — `Docs/art_refs/tidekelp`), `Atmosphere/` — атмосфера Прилива Теней (экранный фильтр воды, фоновые частицы и биолюминесцентный след, сцена снятия печати `TideSealCinematic`, поверхность воды `TideWaterFx` — всплески, капли, рябь; болото у деревни на сваях — `SwampAtmosphere` (присутствие, вид по времени суток, карта поверхности `SwampSurface`), экранная дымка `SwampHazeFx`, шестислойный задник `SwampBackdrop` (под слоями — непрозрачная вода текстурой ванильных водных блоков), светлячки, споры, листья и пузыри газа `SwampAmbience`; слои, шум и офлайн-превью — `Docs/art_refs/swamp`) |
+| `Audio` | `AmbientSoundscape` — звуковой фон: петли болота (день, ночь, плеск у свай) и Прилива Теней (прибой, гул глубины, гул Бездны) плавно смешиваются по присутствию, времени суток и глубине; разовые лягушки и далёкий рёв снизу. Громкость — ванильный ползунок «Окружение» |
 | `UI/DevMenu`, `UI/StructureTool` | самодельный интерфейс инструментов разработки; у построек — тулбар, окна сохранения и библиотеки, интерактивное превью (`StructureViewport`) и рендер в RenderTarget |
 | `UI` (плоско) | `SoAHudDraw`, `ToolText` — общие примитивы рисования интерфейса |
 | `Utils` | `SoACombat` (проверка «промок»), `SoAEasing` (кривые плавности), шум |
 | `Utils/Structures` | структуры: `StructureData`/`StructureIO`, библиотека, выделение, размещение, история отмены, фильтры |
 | `Weapons` | общие основы оружия: `ClubItem` + `ClubProjectile` — тяжёлое оружие «замах → зарядка по ступеням → взмах» (Зубодробилка, Коса огненной бури); `HeldProjectiles` — удержание снаряда в руке и зеркалирование рук |
 | `Config` | `SoAClientConfig` — настройки игрока (тряска экрана), `SoADevConfig` — для разработки |
-| `CustomClasses`, `Backgrounds` | по одному файлу на назначение |
+| `CustomClasses` | по одному файлу на назначение |
+| `Backgrounds` | фоны: `TideOfShadows_background*` — слоты фона биома; `Swamp/` — слои-данные задника болота у деревни (`SwampLayer_0..4` и `2b`, у каждого `_Motion`: тон, материал, блик + карта качания; рисует `SwampBackdrop`). Рисовать — в `SwampLayer_*_Color.png` (настоящие цвета), данные из них собирает `Docs/art_refs/swamp/build_swamp_layers.sh`. tML регистрирует как фоновый слот всё, что лежит под `Backgrounds/` |
 
 ### Assets — то, что не привязано к классу
 
 | Папка | Что внутри |
 |---|---|
 | `Effects` | шейдеры: `.fx` (источник), `.fxo`, `.xnb` (то, что грузит игра), `Compiler/fxc.exe` |
-| `Textures` | текстуры для шейдеров и интерфейса: `WaveNoise`, `BeamDistortion`, `TideGeyser` (лист струи), `RoyalTideBar*` |
-| `Textures/Kelp` | атлас подводного леса (+ `_Glow`, `_Haze`) — генерирует `Docs/art_refs/tidekelp/make_kelp_atlas.py` |
+| `Textures` | текстуры для шейдеров и интерфейса: `WaveNoise`, `BeamDistortion`, `TideGeyser` (лист струи), `RoyalTideBar*`; `Swamp/SwampNoise` — шум тумана болота (слои задника — в `Common/Backgrounds/Swamp`) |
+| `Sounds` | эмбиент: `Swamp/` и `Tide/` — ogg из Sonniss GDC 2026 (лицензия GDC Game Audio, указание авторства не требуется); нарезка, громкость и швы петель — `Docs/art_refs/audio/make_ambience.py` |
 | `Gores`, `Structures` | горы, файлы структур: `sunken_ship`, `breakwater_ruin` (руины волнолома у края мира, ждёт постройки; без файла там голый риф), `lighthouse` (маяк, восстановлен скриптом `Docs/tools/structures/lighthouse.py` по скриншоту) |
 
 ## Общие компоненты — не растаскивать по владельцам

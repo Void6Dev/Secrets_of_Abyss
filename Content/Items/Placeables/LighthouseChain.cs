@@ -8,11 +8,8 @@ using SoA.Content.Tiles.Shrines;
 namespace SoA.Content.Items.Placeables
 {
     // Маячная цепь: вешается под лампой маяка, зажатой ПКМ поворачивает луч за мышью.
-    // Текстура — ванильная цепь (placeholder до собственного арта)
     public class LighthouseChain : ModItem
     {
-        public override string Texture => "Terraria/Images/Item_" + ItemID.Chain;
-
         public override void SetDefaults()
         {
             Item.DefaultToPlaceableTile(ModContent.TileType<LighthouseChain_tile>());
