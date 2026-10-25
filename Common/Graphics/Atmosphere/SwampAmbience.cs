@@ -66,6 +66,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float BubbleChance = 0.06f;       // за тик на зеркале в кадре
         private const int BubbleGrowTicks = 26;
         private const int RippleTicks = 26;
+        private const float PopImpulse = -0.35f;        // толчок по живому зеркалу на мерку размера пузыря
         private static readonly Color BubbleColor = new(170, 200, 150);
 
         private static readonly Mote[] _motes = new Mote[MaxMotes];
@@ -308,15 +309,23 @@ namespace SoA.Common.Graphics.Atmosphere
             m.Position += new Vector2(m.Velocity.X + sway * 0.9f, m.Velocity.Y * (0.7f + 0.3f * Math.Abs(sway)));
         }
 
+        // Живое зеркало (SwampWaterSurface) — круг расходится по нему самому; иначе рисуем рябь
         private static void Pop(ref Mote m)
         {
-            Add(new Mote
+            if (SwampWaterSurface.Active)
             {
-                Kind = Kind.Ripple,
-                Position = m.Position,
-                Size = m.Size,
-                MaxLife = RippleTicks,
-            });
+                SwampWaterSurface.Poke(m.Position.X, PopImpulse * m.Size);
+            }
+            else
+            {
+                Add(new Mote
+                {
+                    Kind = Kind.Ripple,
+                    Position = m.Position,
+                    Size = m.Size,
+                    MaxLife = RippleTicks,
+                });
+            }
             if (Main.rand.NextBool(3) && Vector2.Distance(m.Position, Main.LocalPlayer.Center) < 40f * 16f)
                 SoundEngine.PlaySound(SoundID.Drip with { Volume = 0.22f, Pitch = -0.5f, PitchVariance = 0.3f }, m.Position);
         }
@@ -447,7 +456,7 @@ namespace SoA.Common.Graphics.Atmosphere
             float grow = Math.Min(m.Life / (float)BubbleGrowTicks, 1f);
             float size = m.Size * 2f * (0.3f + 0.7f * grow);
             Color color = LitBy(m.Position, BubbleColor) * 0.85f;
-            Vector2 at = Snap(m.Position) - Main.screenPosition;
+            Vector2 at = Snap(m.Position - new Vector2(0f, SwampWaterSurface.WaveAt(m.Position.X))) - Main.screenPosition;
             sb.Draw(bubble, at, null, color, 0f, new Vector2(bubble.Width / 2f, bubble.Height * 0.75f),
                 size / bubble.Width, SpriteEffects.None, 0f);
         }

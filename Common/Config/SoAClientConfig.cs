@@ -28,6 +28,10 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool SwampBackdrop { get; set; }
 
+        // Вязкая рябь, ряска и пузыри на болотном озере (SwampWaterSurface)
+        [DefaultValue(true)]
+        public bool SwampWaterSurface { get; set; }
+
         // Инерция, плавучесть и течения в воде Прилива (TideWaterFeelPlayer, TideCurrents).
         // Меняет только движение своего персонажа: позицию игра и так шлёт от владельца
         [Header("Experimental")]

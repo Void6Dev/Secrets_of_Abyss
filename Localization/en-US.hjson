@@ -526,6 +526,11 @@ Mods: {
 					Tooltip: Dense swamp forest in the background around the jungle stilt village.
 				}
 
+				SwampWaterSurface: {
+					Label: Swamp water surface
+					Tooltip: Slow, viscous ripples, duckweed and gas bubbles on the lake by the jungle stilt village.
+				}
+
 				ExperimentalWaterPhysics: {
 					Label: Experimental water physics
 					Tooltip: Inertia, buoyancy and currents in the Tide of Shadows water: you glide instead of stopping dead, drift up near the surface, high dives carry you deeper, and the deep zones push you around. Unfinished, may feel off.

@@ -5,6 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
+using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Config;
 using SoA.Common.Systems.JungleLake;
@@ -72,6 +73,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float BuriedFadeEnd = 6f;
         private const float PresenceStep = 0.015f;     // вход/выход ~ секунда
         private const float TwilightNightShare = 0.1f; // доля ночи в начале и в конце, где ещё сумерки
+        private const float MaxRaySlant = 0.75f;       // утром и вечером лучи наклонены на столько px вбок на px вниз
 
         // 0..1: игрок в болоте (под открытым небом у деревни)
         public static float Presence { get; private set; }
@@ -83,6 +85,10 @@ namespace SoA.Common.Graphics.Atmosphere
         public static float Rain { get; private set; }
 
         public static SwampLook Look { get; private set; } = Noon;
+
+        // Наклон лучей: на столько px вбок на каждый px вниз. Солнце идёт по небу слева
+        // направо — утром лучи падают вправо, в полдень почти отвесно, вечером влево
+        public static float RaySlant { get; private set; }
 
         // Ползунок «Атмосфера болота» в конфиге
         public static float Strength => SoAClientConfig.Instance.SwampAtmosphere / 100f;
@@ -135,6 +141,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 float sun = (float)Math.Sin(progress * Math.PI);
                 daylight = MathHelper.Lerp(0.35f, 1f, MathHelper.SmoothStep(0f, 1f, Math.Min(sun / 0.45f, 1f)));
                 duskness = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((sun - 0.05f) / 0.3f, 0f, 1f));
+                RaySlant = MathHelper.Lerp(MaxRaySlant, -MaxRaySlant, progress);
             }
             else
             {
@@ -236,16 +243,18 @@ namespace SoA.Common.Graphics.Atmosphere
             => tile.HasTile && !tile.IsActuated && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
     }
 
-    // Экранная дымка болота (SwampHaze.fx): грейд, туман по рельефу, лучи, виньетка
+    // Экранная дымка болота (SwampHaze.fx): грейд, туман по рельефу, лучи, виньетка — и вода
+    // озера (SwampWaterSurface): одним проходом, чтобы туман и грейд ложились поверх ряби.
+    // Работает, пока игрок в болоте или у озера
     public class SwampHazeFx : ModSystem
     {
         public const string FilterKey = "SoA:SwampHaze";
 
-        private const float LiftAmount = 0.14f;
+        private const float LiftAmount = 0.07f;
         private const float GradeStrength = 0.6f;
-        private const float Darken = 0.18f;
-        private const float FogDensity = 0.48f;
-        private const float GroundMistTiles = 5f;
+        private const float Darken = 0.14f;
+        private const float FogDensity = 0.5f;
+        private const float GroundMistTiles = 3f;
         private const float Vignette = 0.22f;
         private const float RainFog = 0.5f;            // в дождь туман гуще на столько
         private const float RainDarken = 0.08f;
@@ -279,7 +288,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
             Filter filter = Filters.Scene[FilterKey];
             float opacity = SwampAtmosphere.Presence * SwampAtmosphere.Strength;
-            if (opacity <= 0.001f)
+            if (opacity <= 0.001f && !SwampWaterSurface.Active)
             {
                 if (filter.IsActive())
                     Filters.Scene.Deactivate(FilterKey);
@@ -305,6 +314,8 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uFogDensity"]?.SetValue(FogDensity * (1f + RainFog * rain));
             parameters["uGroundMistTiles"]?.SetValue(GroundMistTiles);
             parameters["uRays"]?.SetValue(look.Rays * (1f - rain));
+            parameters["uRaySlant"]?.SetValue(SwampAtmosphere.RaySlant);
+            parameters["uRayPivotY"]?.SetValue(JungleLakeWorldData.WaterTopY * 16f);
             parameters["uVignette"]?.SetValue(Vignette);
         }
     }
@@ -314,7 +325,8 @@ namespace SoA.Common.Graphics.Atmosphere
     // Маска — тексель на тайл: R — туман (в грунт гаснет за FogFadeTiles), G — высота над
     // землёй до MaskHeightTiles, B — грейд (гаснет за GradeFadeTiles: цвет уходит в землю
     // плавно, без полосы по линии поверхности). В доме ослаблено. Маска размывается
-    // (BlurPasses x BlurRadius) — на обрывах, краях ям и стенах домов нет ступенек
+    // (BlurPasses x BlurRadius) — на обрывах, краях ям и стенах домов нет ступенек.
+    // A — солнце: сколько света доходит до тайла по лучу сквозь всё, что выше (FillSun)
     public class SwampHazeShaderData : ScreenShaderData
     {
         private const int MarginTiles = 8;             // запас под размытие
@@ -326,6 +338,18 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float MaskHeightTiles = 32f;     // = MaskHeightTiles в SwampHaze.fx
         private const int MaskSampler = 1;
         private const int NoiseSampler = 2;
+        private const int WaterSampler = 3;
+
+        // Тень лучей: от солнца по наклону лучей вниз, ряд за рядом
+        private const int SunReachTiles = 48;          // тень бросает и то, что выше кадра на столько тайлов
+        private const float SunScatter = 0.08f;        // свет расползается вбок — тень мягчеет с расстоянием
+        private const float PlatformTransmit = 0.55f;
+        private const float TrunkTransmit = 0.45f;
+        private const float PlantTransmit = 0.8f;      // лианы, трава, мебель
+        private const float LeafTransmit = 0.35f;      // крона дерева: рисуется спрайтом, тайлов у неё нет
+        private const float CanopyRadiusX = 3f;        // крона над верхушкой — 80x80 px
+        private const float CanopyRadiusY = 2.5f;
+        private const float BranchRadius = 1.5f;       // листва на ветке — 40x40 px
 
         private static Texture2D _mask;
         private static Color[] _pixels = Array.Empty<Color>();
@@ -333,6 +357,10 @@ namespace SoA.Common.Graphics.Atmosphere
         private static float[] _grade = Array.Empty<float>();
         private static float[] _height = Array.Empty<float>();
         private static float[] _scratch = Array.Empty<float>();
+        private static float[] _sun = Array.Empty<float>();
+        private static float[] _transmit = Array.Empty<float>();
+        private static float[] _sunRow = Array.Empty<float>();
+        private static float[] _sunNext = Array.Empty<float>();
         private static Asset<Texture2D> _noise;
 
         public SwampHazeShaderData(Asset<Effect> shader, string passName) : base(shader, passName)
@@ -372,6 +400,21 @@ namespace SoA.Common.Graphics.Atmosphere
             device.SamplerStates[MaskSampler] = SamplerState.LinearClamp;
             device.Textures[NoiseSampler] = _noise.Value;
             device.SamplerStates[NoiseSampler] = SamplerState.LinearWrap;
+            ApplyWater(parameters, device);
+        }
+
+        // Без воды в кадре сэмплер всё равно чем-то занят — шейдер читает его всегда
+        private static void ApplyWater(EffectParameterCollection parameters, GraphicsDevice device)
+        {
+            Texture2D columns = SwampWaterSurface.Texture;
+            bool water = SwampWaterSurface.Active && columns != null && !columns.IsDisposed;
+            // Ставим и без воды: ширина 0 в шейдере — деление на ноль, NaN, чёрный кадр
+            parameters["uWater"]?.SetValue(water ? Filters.Scene[SwampHazeFx.FilterKey].Opacity : 0f);
+            parameters["uWaveLeft"]?.SetValue(water ? SwampWaterSurface.LeftPx : 0f);
+            parameters["uWaveWidth"]?.SetValue(water ? Math.Max(SwampWaterSurface.WidthPx, 1f) : 1f);
+            parameters["uSurfaceBase"]?.SetValue(water ? SwampWaterSurface.SurfaceBasePx : 0f);
+            device.Textures[WaterSampler] = water ? columns : _mask;
+            device.SamplerStates[WaterSampler] = SamplerState.PointClamp;
         }
 
         private static void FillMask(Point origin, int width, int height)
@@ -386,7 +429,10 @@ namespace SoA.Common.Graphics.Atmosphere
                 _grade = new float[count];
                 _height = new float[count];
                 _scratch = new float[count];
+                _sun = new float[count];
             }
+
+            FillSun(origin, width, height);
 
             for (int x = 0; x < width; x++)
             {
@@ -415,8 +461,123 @@ namespace SoA.Common.Graphics.Atmosphere
             }
 
             for (int i = 0; i < count; i++)
-                _pixels[i] = new Color(_fog[i], _height[i], _grade[i], 1f);
+                _pixels[i] = new Color(_fog[i], _height[i], _grade[i], _sun[i]);
             _mask.SetData(_pixels);
+        }
+
+        // Солнце в каждом тайле кадра. Идём рядами сверху вниз, начиная выше кадра на
+        // SunReachTiles: свет приходит из ряда выше, сдвинутого на наклон лучей, чуть
+        // расползается вбок и проходит тайл с его проницаемостью. Над верхним рядом — небо
+        private static void FillSun(Point origin, int width, int height)
+        {
+            float slant = SwampAtmosphere.RaySlant;
+            int top = origin.Y - SunReachTiles;
+            int rows = height + SunReachTiles;
+            int drift = (int)MathF.Ceiling(Math.Abs(slant) * rows) + 1;
+            int left = origin.X - (slant > 0f ? drift : 0);
+            int sweep = width + drift;
+            if (_transmit.Length < sweep * rows)
+                _transmit = new float[sweep * rows];
+            if (_sunRow.Length < sweep)
+            {
+                _sunRow = new float[sweep];
+                _sunNext = new float[sweep];
+            }
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < sweep; c++)
+                    _transmit[r * sweep + c] = Transmit(left + c, top + r);
+            }
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < sweep; c++)
+                    StampFoliage(left + c, top + r, left, top, sweep, rows);
+            }
+
+            Array.Fill(_sunRow, 1f, 0, sweep);
+            int maskLeft = origin.X - left;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < sweep; c++)
+                {
+                    float source = c - slant;
+                    int i0 = (int)MathF.Floor(source);
+                    float a = i0 >= 0 && i0 < sweep ? _sunRow[i0] : 1f;
+                    float b = i0 + 1 >= 0 && i0 + 1 < sweep ? _sunRow[i0 + 1] : 1f;
+                    _sunNext[c] = a + (b - a) * (source - i0);
+                }
+                for (int c = 0; c < sweep; c++)
+                {
+                    float l = c > 0 ? _sunNext[c - 1] : _sunNext[c];
+                    float rr = c < sweep - 1 ? _sunNext[c + 1] : _sunNext[c];
+                    float light = _sunNext[c] * (1f - 2f * SunScatter) + (l + rr) * SunScatter;
+                    _sunRow[c] = light * _transmit[r * sweep + c];
+                }
+
+                int y = r - SunReachTiles;
+                if (y < 0)
+                    continue;
+                Array.Copy(_sunRow, maskLeft, _sun, y * width, width);
+            }
+        }
+
+        private static float Transmit(int x, int y)
+        {
+            if (!WorldGen.InWorld(x, y))
+                return 1f;
+            Tile tile = Main.tile[x, y];
+            if (tile.LiquidAmount >= 128)
+                return 0f;                             // вода озера непрозрачная — свет под ней рисует сама вода
+            if (!tile.HasTile || tile.IsActuated)
+                return 1f;
+            ushort type = tile.TileType;
+            if (Main.tileSolid[type])
+                return Main.tileSolidTop[type] ? PlatformTransmit : 0f;
+            return TileID.Sets.IsATreeTrunk[type] ? TrunkTransmit : PlantTransmit;
+        }
+
+        // Крона рисуется спрайтом над верхушкой ствола, листва — у веток (рамки как в TileDrawing):
+        // в тайлах их нет, тень от них кладём сами
+        private static void StampFoliage(int x, int y, int left, int top, int sweep, int rows)
+        {
+            if (!WorldGen.InWorld(x, y))
+                return;
+            Tile tile = Main.tile[x, y];
+            if (!tile.HasTile || !TileID.Sets.IsATreeTrunk[tile.TileType] || tile.TileFrameY < 198 || tile.TileFrameX < 22)
+                return;
+
+            float cx = x, cy = y, rx = BranchRadius, ry = BranchRadius;
+            switch (tile.TileFrameX)
+            {
+                case 22:
+                    cy = y - CanopyRadiusY;
+                    rx = CanopyRadiusX;
+                    ry = CanopyRadiusY;
+                    break;
+                case 44:
+                    cx = x - 1;
+                    break;
+                case 66:
+                    cx = x + 1;
+                    break;
+                default:
+                    return;
+            }
+
+            for (int ty = (int)MathF.Floor(cy - ry); ty <= (int)MathF.Ceiling(cy + ry); ty++)
+            {
+                int r = ty - top;
+                if (r < 0 || r >= rows)
+                    continue;
+                for (int tx = (int)MathF.Floor(cx - rx); tx <= (int)MathF.Ceiling(cx + rx); tx++)
+                {
+                    int c = tx - left;
+                    float dx = (tx - cx) / rx, dy = (ty - cy) / ry;
+                    if (c >= 0 && c < sweep && dx * dx + dy * dy <= 1f)
+                        _transmit[r * sweep + c] *= LeafTransmit;
+                }
+            }
         }
 
         // Над землёй 1, в грунт плавно гаснет за depth тайлов
