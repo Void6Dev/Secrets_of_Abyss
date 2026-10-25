@@ -22,7 +22,10 @@ namespace SoA.Common.Graphics.Atmosphere
     // (~/Programs/pixelgen/tools/backdrop.py → to_layer.py, тот же формат данных); 2b — гиганты
     // обоих вариантов слоя 3, перетасованные и уменьшенные (tools/shuffle_raw.py); у подножия 2b
     // и 3 — подлесок из низа слоя 2, иначе между стволами виден плоский грунт слоя за ними.
-    // Слой 4 — процедурный. Превью — preview_swamp.py (числа те же). Чистая косметика на клиенте
+    // Слой 4 — процедурный. Ветер: кроны, пряди мха и тростник качаются целыми объектами по
+    // картам движения (Docs/art_refs/swamp/make_motion.py), порывы бегут по слоям туда, куда
+    // дует ванильный ветер; дальний слой стоит, размах растёт к ближним. Превью —
+    // preview_swamp.py (числа те же, математика — swamp_sim.py). Чистая косметика на клиенте
     public class SwampBackdrop : ModSystem
     {
         private readonly struct LayerInfo
@@ -34,7 +37,7 @@ namespace SoA.Common.Graphics.Atmosphere
             public readonly Vector3 Lit;
             public readonly Vector3 Moss;
             public readonly float FogAmount;   // воздушная перспектива
-            public readonly float SwayArtPx;   // размах качания свободного конца (мох, лоза, тростник)
+            public readonly float SwayArtPx;   // размах качания свободного конца (мох, лоза, тростник); 0 — слой стоит
             public readonly float MistDensity; // туман перед слоем; 0 — без него
             public readonly float MistBandPx;
 
@@ -57,11 +60,11 @@ namespace SoA.Common.Graphics.Atmosphere
         private static readonly LayerInfo[] Layers =
         {
             new("SwampLayer_0", 0.10f, -7, new(0.34f, 0.43f, 0.38f), new(0.46f, 0.55f, 0.46f), new(0.56f, 0.61f, 0.53f), 0.55f, 0f, 0f, 0f),
-            new("SwampLayer_1", 0.22f, -4, new(0.19f, 0.28f, 0.22f), new(0.36f, 0.48f, 0.31f), new(0.56f, 0.61f, 0.50f), 0.36f, 2f, 0.55f, 200f),
-            new("SwampLayer_2", 0.38f, -1, new(0.09f, 0.16f, 0.11f), new(0.28f, 0.41f, 0.20f), new(0.49f, 0.54f, 0.43f), 0.18f, 2.5f, 0.46f, 180f),
-            new("SwampLayer_2b", 0.47f, 0, new(0.06f, 0.115f, 0.08f), new(0.22f, 0.34f, 0.16f), new(0.43f, 0.47f, 0.37f), 0.12f, 2.5f, 0.40f, 165f),
-            new("SwampLayer_3", 0.56f, 1, new(0.04f, 0.08f, 0.06f), new(0.17f, 0.27f, 0.12f), new(0.37f, 0.41f, 0.32f), 0.07f, 2.5f, 0.36f, 150f),
-            new("SwampLayer_4", 0.74f, 3, new(0.015f, 0.035f, 0.025f), new(0.09f, 0.16f, 0.07f), new(0.25f, 0.30f, 0.20f), 0.02f, 3f, 0.30f, 110f),
+            new("SwampLayer_1", 0.22f, -4, new(0.19f, 0.28f, 0.22f), new(0.36f, 0.48f, 0.31f), new(0.56f, 0.61f, 0.50f), 0.36f, 0.6f, 0.55f, 200f),
+            new("SwampLayer_2", 0.38f, -1, new(0.09f, 0.16f, 0.11f), new(0.28f, 0.41f, 0.20f), new(0.49f, 0.54f, 0.43f), 0.18f, 1f, 0.46f, 180f),
+            new("SwampLayer_2b", 0.47f, 0, new(0.06f, 0.115f, 0.08f), new(0.22f, 0.34f, 0.16f), new(0.43f, 0.47f, 0.37f), 0.12f, 1.3f, 0.40f, 165f),
+            new("SwampLayer_3", 0.56f, 1, new(0.04f, 0.08f, 0.06f), new(0.17f, 0.27f, 0.12f), new(0.37f, 0.41f, 0.32f), 0.07f, 1.6f, 0.36f, 150f),
+            new("SwampLayer_4", 0.74f, 3, new(0.015f, 0.035f, 0.025f), new(0.09f, 0.16f, 0.07f), new(0.25f, 0.30f, 0.20f), 0.02f, 2.4f, 0.30f, 110f),
         };
 
         private const float MistBaseLift = 20f;         // полоса тумана садится чуть выше подножия слоя
@@ -73,6 +76,16 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int WaterFrames = 17;
         private const float ScreenMargin = 64f;
         private const float ArtPx = 2f;
+
+        // Ветер: порывы бегут по слоям туда же, куда дует ванильный ветер (трава и деревья мира)
+        private const float FarReachSway = 0.9f;        // слой качается меньше чем на арт-пиксель — короткий проход
+        private const float GustShiftPx = 811f;         // у соседних слоёв порыв приходит не одновременно
+        private const float WindForFullGusts = 0.6f;    // |windSpeedCurrent|: с такого ветра порывы в полную силу
+        private const float CalmGusts = 0.45f;          // в безветрие порывы слабее во столько раз
+        private const float RainGusts = 0.4f;           // в дождь — сильнее на столько
+        private const float WindTurnPerTick = 1f / 120f; // ветер сменился — лес за ~2 с стихает и клонится в другую сторону
+
+        private static float _windDir = 1f;
 
         private static Asset<Texture2D>[] _layers;
         private static Asset<Texture2D>[] _motion;      // карты движения слоёв: фаза объекта и гибкость
@@ -94,6 +107,23 @@ namespace SoA.Common.Graphics.Atmosphere
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/SwampBackdrop");
             _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Swamp/SwampNoise");
             On_Main.DoDraw_WallsAndBlacks += DrawBeforeWalls;
+        }
+
+        // Знак ветра меняется скачком; лес поворачивается плавно, через затишье
+        public override void PostUpdateEverything()
+        {
+            if (Main.dedServ || Main.windSpeedCurrent == 0f)
+                return;
+            float target = Math.Sign(Main.windSpeedCurrent);
+            _windDir = _windDir < target ? Math.Min(_windDir + WindTurnPerTick, target) : Math.Max(_windDir - WindTurnPerTick, target);
+        }
+
+        // Сила порывов: ветер мира, ветреные и тихие минуты (два медленных колебания), дождь
+        private static float GustPower(float time)
+        {
+            float spell = 0.6f + 0.4f * MathF.Sin(time * 0.043f + 1.1f) * MathF.Sin(time * 0.017f + 0.4f);
+            float wind = MathHelper.Clamp(Math.Abs(Main.windSpeedCurrent) / WindForFullGusts, 0f, 1f);
+            return spell * (CalmGusts + (1.25f - CalmGusts) * wind) * (1f + RainGusts * SwampAtmosphere.Rain) * Math.Abs(_windDir);
         }
 
         public override void Unload()
@@ -128,6 +158,8 @@ namespace SoA.Common.Graphics.Atmosphere
             Effect effect = _effect.Value;
             EffectParameterCollection p = effect.Parameters;
             EffectPass layerPass = effect.CurrentTechnique.Passes["LayerPass"];
+            EffectPass farPass = effect.CurrentTechnique.Passes["LayerPassFar"];
+            EffectPass stillPass = effect.CurrentTechnique.Passes["StillPass"];
             EffectPass mistPass = effect.CurrentTechnique.Passes["MistPass"];
             EffectPass waterPass = effect.CurrentTechnique.Passes["WaterPass"];
 
@@ -147,6 +179,8 @@ namespace SoA.Common.Graphics.Atmosphere
             p["uFog"]?.SetValue(look.Fog);
             p["uRim"]?.SetValue(look.Rim);
             p["uTime"]?.SetValue(time);
+            p["uGustPower"]?.SetValue(GustPower(time));
+            p["uWindDir"]?.SetValue(_windDir);
             Texture2D liquid = TextureAssets.Liquid[Main.waterStyle < TextureAssets.Liquid.Length ? Main.waterStyle : 0].Value;
             device.Textures[3] = liquid;
             device.SamplerStates[3] = SamplerState.PointClamp;
@@ -182,13 +216,19 @@ namespace SoA.Common.Graphics.Atmosphere
                 p["uMoss"]?.SetValue(layer.Moss * look.Light * look.Tint);
                 p["uFogAmount"]?.SetValue(fogAmount);
                 p["uTexSize"]?.SetValue(texture.Size());
-                p["uSway"]?.SetValue(layer.SwayArtPx * ArtPx);
-                p["uPhase"]?.SetValue(i * 0.37f);
+                p["uSway"]?.SetValue(layer.SwayArtPx);
+                p["uGustShift"]?.SetValue(i * GustShiftPx);
                 device.Textures[2] = _motion[i].Value;
                 device.SamplerStates[2] = SamplerState.PointWrap;
-                layerPass.Apply();
-                for (float x = startX; x < Main.screenWidth; x += texture.Width)
-                    sb.Draw(texture, new Vector2(x, top), opacity);
+                EffectPass pass = layer.SwayArtPx <= 0f ? stillPass : layer.SwayArtPx < FarReachSway ? farPass : layerPass;
+                // Порыв бежит по самому слою: каждой плитке — её место в слое
+                float firstTile = MathF.Floor(camera.X * layer.Closeness / texture.Width) * texture.Width;
+                for (int tile = 0; startX + tile * texture.Width < Main.screenWidth; tile++)
+                {
+                    p["uTileX"]?.SetValue(firstTile + tile * texture.Width);
+                    pass.Apply();
+                    sb.Draw(texture, new Vector2(startX + tile * texture.Width, top), opacity);
+                }
 
                 if (bottom >= Main.screenHeight + ScreenMargin)
                     continue;
