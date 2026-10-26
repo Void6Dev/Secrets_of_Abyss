@@ -3,7 +3,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.ModLoader;
 using SoA.Common.Config;
 using SoA.Common.Systems.JungleLake;
@@ -13,7 +12,9 @@ namespace SoA.Common.Graphics.Atmosphere
     // Задник болота у деревни: шесть слоёв густого леса с параллаксом поверх ванильного фона
     // джунглей — горизонт в дымке, роща кипарисов с бородами мха, стена джунглей под сплошным
     // пологом, дальние гиганты, ближние гиганты, прибрежные травы. Перед каждым слоем — полоса
-    // тумана у его подножия, под каждым — вода, как водные блоки мира (слои стоят на озере).
+    // тумана у его подножия. Дальние слои стоят на земле джунглей (полоса данных _Ground:
+    // кочки, папоротник, корни от стволов, сырая почва с лужами — make_swamp_ground.py), ближние
+    // гиганты и тростник — в озере: под ними тёмное зеркало с их отражением.
     // Слои — данные (тон, мох, блик), цвет даёт SwampBackdrop.fx по времени суток (SwampLook):
     // днём зелёный в дымке, на закате тёплый, ночью почти чёрный с лунной кромкой.
     // Рисуется перед стенами (до DoDraw_WallsAndBlacks): небо и фон уже лежат, а стены, блоки
@@ -40,9 +41,10 @@ namespace SoA.Common.Graphics.Atmosphere
             public readonly float SwayArtPx;   // размах качания свободного конца (мох, лоза, тростник); 0 — слой стоит
             public readonly float MistDensity; // туман перед слоем; 0 — без него
             public readonly float MistBandPx;
+            public readonly bool InWater;      // под слоем озеро; иначе — земля (_Ground)
 
             public LayerInfo(string texture, float closeness, int bottomTiles, Vector3 shadow, Vector3 lit, Vector3 moss,
-                float fogAmount, float swayArtPx, float mistDensity, float mistBandPx)
+                float fogAmount, float swayArtPx, float mistDensity, float mistBandPx, bool inWater)
             {
                 Texture = texture;
                 Closeness = closeness;
@@ -54,26 +56,30 @@ namespace SoA.Common.Graphics.Atmosphere
                 SwayArtPx = swayArtPx;
                 MistDensity = mistDensity;
                 MistBandPx = mistBandPx;
+                InWater = inWater;
             }
         }
 
         private static readonly LayerInfo[] Layers =
         {
-            new("SwampLayer_0", 0.10f, -7, new(0.34f, 0.43f, 0.38f), new(0.46f, 0.55f, 0.46f), new(0.56f, 0.61f, 0.53f), 0.55f, 0f, 0f, 0f),
-            new("SwampLayer_1", 0.22f, -4, new(0.19f, 0.28f, 0.22f), new(0.36f, 0.48f, 0.31f), new(0.56f, 0.61f, 0.50f), 0.36f, 0.6f, 0.55f, 200f),
-            new("SwampLayer_2", 0.38f, -1, new(0.09f, 0.16f, 0.11f), new(0.28f, 0.41f, 0.20f), new(0.49f, 0.54f, 0.43f), 0.18f, 1f, 0.46f, 180f),
-            new("SwampLayer_2b", 0.47f, 0, new(0.06f, 0.115f, 0.08f), new(0.22f, 0.34f, 0.16f), new(0.43f, 0.47f, 0.37f), 0.12f, 1.3f, 0.40f, 165f),
-            new("SwampLayer_3", 0.56f, 1, new(0.04f, 0.08f, 0.06f), new(0.17f, 0.27f, 0.12f), new(0.37f, 0.41f, 0.32f), 0.07f, 1.6f, 0.36f, 150f),
-            new("SwampLayer_4", 0.74f, 3, new(0.015f, 0.035f, 0.025f), new(0.09f, 0.16f, 0.07f), new(0.25f, 0.30f, 0.20f), 0.02f, 2.4f, 0.30f, 110f),
+            new("SwampLayer_0", 0.10f, -7, new(0.34f, 0.43f, 0.38f), new(0.46f, 0.55f, 0.46f), new(0.56f, 0.61f, 0.53f), 0.55f, 0f, 0f, 0f, false),
+            new("SwampLayer_1", 0.22f, -4, new(0.19f, 0.28f, 0.22f), new(0.36f, 0.48f, 0.31f), new(0.56f, 0.61f, 0.50f), 0.36f, 0.6f, 0.55f, 200f, false),
+            new("SwampLayer_2", 0.38f, -1, new(0.09f, 0.16f, 0.11f), new(0.28f, 0.41f, 0.20f), new(0.49f, 0.54f, 0.43f), 0.18f, 1f, 0.46f, 180f, false),
+            new("SwampLayer_2b", 0.47f, 0, new(0.06f, 0.115f, 0.08f), new(0.22f, 0.34f, 0.16f), new(0.43f, 0.47f, 0.37f), 0.12f, 1.3f, 0.40f, 165f, false),
+            new("SwampLayer_3", 0.56f, 1, new(0.04f, 0.08f, 0.06f), new(0.17f, 0.27f, 0.12f), new(0.37f, 0.41f, 0.32f), 0.07f, 1.6f, 0.36f, 150f, true),
+            new("SwampLayer_4", 0.74f, 3, new(0.015f, 0.035f, 0.025f), new(0.09f, 0.16f, 0.07f), new(0.25f, 0.30f, 0.20f), 0.02f, 2.4f, 0.30f, 110f, true),
         };
 
         private const float MistBaseLift = 20f;         // полоса тумана садится чуть выше подножия слоя
         private const float MistReach = 2.4f;           // выше uBand * MistReach тумана уже нет
         private const float MistParallax = 0.9f;        // туман чуть дальше своего слоя
         private const float MistDriftPx = 3.6f;         // px в секунду
-        private const float WaterShade = 0.55f;         // вода непрозрачная: как блок воды над тёмным фоном
-        private const float WaterFrameRate = 2f;        // кадров волны в секунду — вода вязкая
-        private const int WaterFrames = 17;
+        private const int GroundSoilTop = 18;           // = SOIL_TOP в make_swamp_ground.py: строка полосы на подножии слоя, арт-пикс
+        private static readonly Vector3 WaterTop = new(0.16f, 0.17f, 0.085f);   // чайная вода у кромки днём
+        private static readonly Vector3 WaterDeep = new(0.035f, 0.045f, 0.025f);
+        private const float WaterMirror = 0.75f;        // сила зеркала у кромки
+        private const float WaterRiseArtPx = 4f;        // вода выше подножия слоя: корни гигантов уходят в неё
+        private const float RainBreaksMirror = 0.6f;    // в ливень рябь гасит отражение на столько
         private const float ScreenMargin = 64f;
         private const float ArtPx = 2f;
 
@@ -88,7 +94,8 @@ namespace SoA.Common.Graphics.Atmosphere
         private static float _windDir = 1f;
 
         private static Asset<Texture2D>[] _layers;
-        private static Asset<Texture2D>[] _motion;      // карты движения слоёв: фаза объекта и гибкость
+        private static Asset<Texture2D>[] _motion;      // карты движения слоёв: якорь объекта, род, гибкость
+        private static Asset<Texture2D>[] _ground;      // земля под дальними слоями (null у слоёв в воде)
         private static Asset<Effect> _effect;
         private static Asset<Texture2D> _noise;
 
@@ -99,10 +106,14 @@ namespace SoA.Common.Graphics.Atmosphere
 
             _layers = new Asset<Texture2D>[Layers.Length];
             _motion = new Asset<Texture2D>[Layers.Length];
+            _ground = new Asset<Texture2D>[Layers.Length];
             for (int i = 0; i < Layers.Length; i++)
             {
-                _layers[i] = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Swamp/" + Layers[i].Texture);
-                _motion[i] = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Swamp/" + Layers[i].Texture + "_Motion");
+                string path = "SoA/Common/Backgrounds/Swamp/" + Layers[i].Texture;
+                _layers[i] = ModContent.Request<Texture2D>(path);
+                _motion[i] = ModContent.Request<Texture2D>(path + "_Motion");
+                if (!Layers[i].InWater)
+                    _ground[i] = ModContent.Request<Texture2D>(path + "_Ground");
             }
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/SwampBackdrop");
             _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Swamp/SwampNoise");
@@ -130,6 +141,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             _layers = null;
             _motion = null;
+            _ground = null;
             _effect = null;
             _noise = null;
         }
@@ -147,7 +159,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 return false;
             for (int i = 0; i < _layers.Length; i++)
             {
-                if (!_layers[i].IsLoaded || !_motion[i].IsLoaded)
+                if (!_layers[i].IsLoaded || !_motion[i].IsLoaded || _ground[i]?.IsLoaded == false)
                     return false;
             }
             return true;
@@ -181,12 +193,10 @@ namespace SoA.Common.Graphics.Atmosphere
             p["uTime"]?.SetValue(time);
             p["uGustPower"]?.SetValue(GustPower(time));
             p["uWindDir"]?.SetValue(_windDir);
-            Texture2D liquid = TextureAssets.Liquid[Main.waterStyle < TextureAssets.Liquid.Length ? Main.waterStyle : 0].Value;
-            device.Textures[3] = liquid;
-            device.SamplerStates[3] = SamplerState.PointClamp;
-            p["uLiquidSize"]?.SetValue(liquid.Size());
-            p["uLiquidFrame"]?.SetValue(MathF.Floor(time * WaterFrameRate) % WaterFrames);
-            p["uWaterLight"]?.SetValue(look.Light * look.Tint * WaterShade);
+            Vector3 waterLight = look.Light * look.Tint;
+            p["uWaterTop"]?.SetValue(WaterTop * waterLight);
+            p["uWaterDeep"]?.SetValue(WaterDeep * waterLight);
+            p["uMirror"]?.SetValue(WaterMirror * (1f - RainBreaksMirror * SwampAtmosphere.Rain));
 
             Vector2 half = new(Main.screenWidth / 2f, Main.screenHeight / 2f);
             Vector2 camera = Main.screenPosition + half;
@@ -233,20 +243,49 @@ namespace SoA.Common.Graphics.Atmosphere
                 if (bottom >= Main.screenHeight + ScreenMargin)
                     continue;
 
-                // Ниже слоя — вода до низа кадра, как водные блоки мира: под слоем не просвечивает
-                // небо. Квад на арт-пиксель выше подножия — кромка вспучивается
-                var rect = new Vector4(-ScreenMargin, bottom - ArtPx, Main.screenWidth + ScreenMargin * 2f,
-                    Main.screenHeight + ScreenMargin - bottom + ArtPx);
-                p["uRect"]?.SetValue(rect);
-                p["uScroll"]?.SetValue(new Vector2(camera.X * layer.Closeness, 0f));
-                p["uBaseY"]?.SetValue(bottom);
-                waterPass.Apply();
-                sb.Draw(SoAVfx.Quad, new Rectangle((int)rect.X, (int)rect.Y, (int)rect.Z, (int)rect.W), opacity);
+                // Ниже слоя до низа кадра: под слоем не просвечивает небо
+                if (layer.InWater)
+                    DrawWater(sb, p, waterPass, device, texture, layer, bottom, startX, camera, opacity);
+                else
+                    DrawGround(sb, stillPass, _ground[i].Value, bottom, startX, opacity);
             }
 
             sb.End();
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
+        }
+
+        // Земля: полоса лежит строкой GroundSoilTop на подножии — кочки и папоротник поверх корней
+        // стволов, — её последняя строка (голая почва) тянется до низа кадра
+        private static void DrawGround(SpriteBatch sb, EffectPass pass, Texture2D ground, float bottom, float startX, Color opacity)
+        {
+            float top = bottom - GroundSoilTop * ArtPx;
+            float fillTop = top + ground.Height;
+            int fillHeight = (int)(Main.screenHeight + ScreenMargin - fillTop);
+            pass.Apply();
+            for (float x = startX; x < Main.screenWidth; x += ground.Width)
+            {
+                sb.Draw(ground, new Vector2(x, top), opacity);
+                if (fillHeight > 0)
+                    sb.Draw(ground, new Rectangle((int)x, (int)fillTop, ground.Width, fillHeight), new Rectangle(0, ground.Height - 1, ground.Width, 1), opacity);
+            }
+        }
+
+        // Озеро под ближним слоем: тёмное зеркало, в нём сам слой (данные — в сэмплер 3)
+        private static void DrawWater(SpriteBatch sb, EffectParameterCollection p, EffectPass pass, GraphicsDevice device,
+            Texture2D texture, in LayerInfo layer, float bottom, float startX, Vector2 camera, Color opacity)
+        {
+            float level = bottom - WaterRiseArtPx * ArtPx;
+            var rect = new Vector4(-ScreenMargin, level, Main.screenWidth + ScreenMargin * 2f, Main.screenHeight + ScreenMargin - level);
+            p["uRect"]?.SetValue(rect);
+            p["uScroll"]?.SetValue(new Vector2(camera.X * layer.Closeness, 0f));
+            p["uBaseY"]?.SetValue(level);
+            p["uLayerStartX"]?.SetValue(startX);
+            p["uWaterRise"]?.SetValue(WaterRiseArtPx * ArtPx);
+            device.Textures[3] = texture;
+            device.SamplerStates[3] = SamplerState.PointWrap;
+            pass.Apply();
+            sb.Draw(SoAVfx.Quad, new Rectangle((int)rect.X, (int)rect.Y, (int)rect.Z, (int)rect.W), opacity);
         }
 
         // Полоса тумана перед слоем: густая у подножия, вверх редеет клочьями

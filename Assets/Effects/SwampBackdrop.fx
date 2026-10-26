@@ -15,10 +15,12 @@
 //     StillPass — то же без ветра: самый дальний слой.
 //   MistPass — полоса тумана перед слоем: густая у его подножия, вверх редеет клочьями.
 //     Узор — два слоя шума (uImage1), сетка 2x2 едет вместе с туманом, а не стоит на экране.
-//   WaterPass — вода под слоем, от его подножия до низа кадра, как водные блоки мира: та же
-//     текстура ванильного стиля воды (светлая кромка, полоса волны, тело), только непрозрачная
-//     и под светом задника. Вязкая: кадры волны сменяются медленно, кромка лениво вспучивается
-//     на арт-пиксель, в толще ползут мутные пятна; вглубь темнее, вдали тонет в тумане слоя.
+//   WaterPass — вода под ближними слоями (гиганты и тростник стоят в озере; дальние слои —
+//     на земле, её рисует StillPass полосой данных _Ground): от подножия слоя до низа кадра
+//     тёмное чайное зеркало. В нём — сам слой вверх ногами (стволы и корни уходят в воду), а
+//     где слой пуст — блик неба; отражение дрожит рябью и тем слабее, чем ниже (ближе к нам:
+//     на мелком угле зеркало ярче). Кромка — тонкий блик неба, над ней стелется туман; в толще
+//     ползёт муть, вглубь темнее, вдали тонет в тумане слоя.
 // Рисовать в SpriteSortMode.Immediate + AlphaBlend (premultiplied), пасс — вручную.
 
 sampler uImage0 : register(s0);   // LayerPass: данные слоя (точечно, по кругу); MistPass: квад
@@ -26,7 +28,7 @@ sampler uImage1 : register(s1);   // шум SwampNoise (линейно, по к�
 sampler uImage2 : register(s2);   // LayerPass: карта движения — R якорь объекта (128 + сдвиг до него,
                                   // арт-пикс), G род * 64 + гибкость * 63, B тон того, что позади
                                   // (0 — пусто) (точечно, по кругу)
-sampler uImage3 : register(s3);   // WaterPass: текстура воды текущего стиля (точечно)
+sampler uImage3 : register(s3);   // WaterPass: данные слоя над водой — отражение (точечно, по кругу)
 
 // --- LayerPass ---
 float3 uShadow;       // цвет тона 0
@@ -52,9 +54,11 @@ float uBand;          // высота, на которой туман редее
 float uDensity;       // 0..1
 
 // --- WaterPass ---
-float2 uLiquidSize;   // размер текстуры воды, тексели (кадры по 16 px с зазором 2)
-float uLiquidFrame;   // кадр волны на кромке
-float3 uWaterLight;   // свет и оттенок времени суток для воды
+float3 uWaterTop;     // вода у кромки и в глубине — уже под светом времени суток
+float3 uWaterDeep;
+float uLayerStartX;   // px кадра, где начинается плитка слоя: отражение — тот же слой
+float uWaterRise;     // px: вода стоит выше подножия слоя — корни уходят в неё
+float uMirror;        // сила зеркала у кромки (дождь рвёт его рябью)
 
 static const float ArtPx = 2.0;
 static const float MassFlex = 0.5;     // = MASS_FLEX в make_motion.py: на нём висят пряди
@@ -184,23 +188,36 @@ float4 MistPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 float4 WaterPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 {
     float2 screen = uRect.xy + uv * uRect.zw;
-    float x = floor((screen.x + uScroll.x) / ArtPx) * ArtPx;
-    // Кромка лениво вспучивается на арт-пиксель (квад начинается на арт-пиксель выше подножия)
-    float swell = step(0.55, 0.5 + 0.5 * sin(x / 70.0 + uTime * 0.5) * sin(x / 23.0 - uTime * 0.3));
-    float depth = floor((screen.y - uBaseY) / ArtPx) * ArtPx + swell * ArtPx;
+    float x = floor((screen.x + uScroll.x) / ArtPx) * ArtPx;   // px слоя: узор едет вместе со слоем
+    float depth = floor((screen.y - uBaseY) / ArtPx) * ArtPx;
     if (depth < 0.0)
         return float4(0.0, 0.0, 0.0, 0.0);
 
-    // Текстура воды как у блока: столбец 16 px со своим кадром волны, ниже 16 px — тело
-    float column = floor(x / 16.0);
-    float frame = fmod(uLiquidFrame + floor(frac(sin(column * 12.9898) * 43758.5453) * 17.0), 17.0);
-    float2 texel = float2(frame * 18.0 + (x - column * 16.0), min(depth, 15.0));
-    float3 color = tex2D(uImage3, (texel + 0.5) / uLiquidSize).rgb;
+    // Рябь: длинные пологие полосы, отражение в них съезжает вбок на арт-пиксель-два
+    float ripple = tex2D(uImage1, float2(x / 380.0 + uTime * 0.01, depth / 9.0 - uTime * 0.05)).g;
+    float wobble = floor((ripple - 0.5) * (2.0 + depth * 0.03) + 0.5) * ArtPx;
 
-    // Мутная толща: медленные пятна, вглубь темнее
+    // Зеркало: тот же слой вверх ногами от уровня воды вниз
+    float mx = screen.x + wobble - uLayerStartX;
+    float my = uTexSize.y - 1.0 - uWaterRise - depth;
+    float4 d = tex2D(uImage3, float2(mx, my + 0.5) / uTexSize);
+    d = my < 0.0 ? float4(0.0, 0.0, 0.0, 0.0) : d;
+    float4 tree = LayerColor(d, 0.0, 1.0);
+    // где слой пуст — отражается лес за ним: у кромки тёмный подлесок, ниже — кроны и небо
+    float3 far = lerp(uShadow, uFog, 0.4 + 0.45 * smoothstep(0.0, 220.0, depth));
+    float3 mirror = tree.rgb + far * (1.0 - tree.a);
+    float grazing = uMirror * (1.0 - smoothstep(0.0, 260.0, depth));
+
+    // Своя вода: чайная у кромки, вглубь почти чёрная, в толще ползут мутные пятна
     float murk = tex2D(uImage1, float2(x / 520.0 + uTime * 0.003, depth / 300.0 - uTime * 0.002)).r;
-    color *= uWaterLight * (0.88 + 0.24 * murk) * lerp(1.0, 0.7, saturate(depth / 320.0));
-    color = lerp(color, uFog, uFogAmount);
+    float3 color = lerp(uWaterTop, uWaterDeep, saturate(depth / 140.0)) * (0.85 + 0.3 * murk);
+    color = lerp(color, mirror * lerp(0.45, 0.7, ripple), grazing);
+
+    // Кромка ловит небо — тонкая рваная черта; над водой у берега стелется туман
+    float edge = step(depth, 0.5) * step(0.6, ripple);
+    color += uFog * 0.3 * edge;
+    float mist = 0.3 * exp(-depth / 10.0);
+    color = lerp(color, uFog, saturate(uFogAmount + mist * (1.0 - uFogAmount)));
     float alpha = vertexColor.a;
     return float4(color * alpha, alpha);
 }
