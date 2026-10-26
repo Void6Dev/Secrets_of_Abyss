@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Content.Tiles.Furniture;
@@ -10,10 +11,16 @@ namespace SoA.Content.Items.Placeables
 {
     public class Ttorch : ModItem
     {
+        private const int FrameTicks = 6;
         public override void SetStaticDefaults()
         {
             ItemID.Sets.Torches[Type] = true;      // участвует в торч-свапе и удаче факелов
             ItemID.Sets.WaterTorches[Type] = true; // умный курсор ставит его под водой
+
+            // Пламя мерцает: три кадра по 22x22 друг под другом, по FrameTicks тиков. В инвентаре,
+            // в руке и выброшенным на землю (AnimatesAsSoul)
+            Main.RegisterItemAnimation(Type, new DrawAnimationVertical(FrameTicks, 3));
+            ItemID.Sets.AnimatesAsSoul[Type] = true;
         }
 
         public override void SetDefaults()
