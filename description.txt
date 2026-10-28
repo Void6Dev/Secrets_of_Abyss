@@ -1,13 +1,16 @@
-Mod about ocean and quality of life(maybe also rework shimmer biome)
+Secrets of Abyss — a mod about the ocean, its depths and the shores around it.
+
 Features:
--1 PreH-Bosses
--10 Items
--5 enemy's
--1 biome(in the ocean(jungle side))
+- Tide of Shadows: a new ocean biome on the jungle side, with kelp forests, a sunken ship and its own water
+- King Crab: a pre-Hardmode boss who calls his royal court (a shield-bearing paladin and a sand mage) in the second phase
+- Fishing fight: a hooked fish has to be reeled in — follow its moves, keep the line from overheating, don't tear the hook out
+- New fish, crates, rods, lines and tackle
+- A swamp stilt village by a jungle lake, with haze, light shafts and fireflies
+- 5 new enemies and a critter
+- Weapons, accessories, armor and materials — around 30 items in total
+- Russian and English translations
 
-in the future:
--10 Bosses(3 PreH, 6 Hardmode, 1 PostML)
--100 Items(maybe more)
--30 enemy's
--2 biomes
-
+Planned:
+- More bosses (pre-Hardmode, Hardmode and post-Moon Lord)
+- More items, enemies and a second biome
+- A rework of the Shimmer biome
