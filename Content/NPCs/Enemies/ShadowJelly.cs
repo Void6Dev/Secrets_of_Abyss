@@ -31,24 +31,39 @@ namespace SoA.Content.NPCs.Enemies
             Drift,
             Charge,
             Discharge,
-            Spent
+            Spent,
+            Hunt
         }
 
-        // Спрайт — Docs/art_refs/shadowjelly/make_shadowjelly.py. Кадры — один цикл колокола:
-        // 0 расслаблен, 1 сжимается, 2 сжат, 3 расслабляется. Под колоколом висят щупальца,
-        // поэтому кадр выше хитбокса: центр хитбокса — центр колокола
-        private const int FrameCount = 4;
-        private const float BellCenterFrameY = 11f;
+        // Спрайт — Docs/art_refs/shadowjelly/build_shadowjelly.py из листа PixelLab.
+        // Кадры: 0–3 дрейф (щупальца колышутся), 4–7 заряд (колокол светлеет, мятные искры),
+        // 8 пустая (тёмная). Замах и сжатие колокола при толчке — масштабом в PreDraw.
+        // Под колоколом висят щупальца, поэтому кадр выше хитбокса: центр хитбокса — центр колокола
+        private const int FrameCount = 9;
+        private const int DriftFrames = 4;
+        private const int ChargeFrame = 4;
+        private const int SpentFrame = 8;
+        private const float BellCenterFrameY = 28f;
+        private const int PulseSquashTicks = 14;
+        private const float PulseSquash = 0.14f;
+        private const float WindupSpread = 0.16f;
 
         // Дрейф: скорость тянется к течению, сверху — толчки колокола
         private const float Drag = 0.972f;
         private const int PulsePeriod = 60;
         private const float PulseImpulse = 2.8f;
-        private const float ApproachImpulse = 2.3f;   // к игроку — слабее: подплывает, а не гонится
-        private const float ApproachJitter = 0.6f;
         private const float WanderUpBias = 1.1f;      // разброс вокруг «вверх»: медузы всплывают и тонут
         private const float NoticeRange = 340f;
         private const float BobAmplitude = 0.025f;
+
+        // Охота: заметив игрока, бросается рывками. Колокол раскрывается (замах — видно, когда
+        // уходить в сторону), рывок, скольжение до почти полной остановки, снова замах
+        private const int HuntPeriod = 42;
+        private const int WindupTicks = 14;
+        private const float DashSpeed = 8f;
+        private const float DashJitter = 0.15f;
+        private const float HuntDrag = 0.95f;
+        private const float LoseRange = 480f;
 
         // Заряд и разряд
         private const float TriggerRange = 110f;
@@ -61,13 +76,22 @@ namespace SoA.Content.NPCs.Enemies
 
         private const int ContactDamage = 14;
         private const int DischargeDamage = 22;
+        private const int TetherDamage = 12;
+
+        // Стайка связана током: соседки ближе LinkRange соединяются дугой (ShadowJellyTether),
+        // пересёк — получил разряд. Дуга сама рвётся, если растянуть её дальше BreakRange
+        private const float LinkRange = 150f;
+        public const float BreakRange = 220f;
+        private const int MaxLinks = 2;
+        private const int LinkCheckTicks = 15;
 
         // Стайка: при обычном спавне рядом появляются ещё 1–2
         private const int SchoolMin = 1;
         private const int SchoolMax = 2;
         private const float SchoolSpread = 48f;
 
-        private static readonly Color GlowColor = new(150, 90, 255);
+        private static readonly Color GlowColor = new(180, 80, 230);
+        private static readonly Color SparkColor = new(146, 220, 186);
         private static readonly Color ArcColor = new(190, 170, 255);
         private static Asset<Texture2D> _glowMask;
 
@@ -91,8 +115,8 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void SetDefaults()
         {
-            NPC.width = 24;
-            NPC.height = 28;
+            NPC.width = 40;
+            NPC.height = 32;
             NPC.damage = ContactDamage;
             NPC.defense = 4;
             NPC.lifeMax = 60;
@@ -149,6 +173,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.damage = State == JellyState.Spent ? 0 : ContactDamage;
             NPC.TargetClosest(faceTarget: false);
             Player target = Main.player[NPC.target];
+            UpdateRotation(target);
 
             if (!NPC.wet)
             {
@@ -172,6 +197,9 @@ namespace SoA.Content.NPCs.Enemies
                 case JellyState.Drift:
                     UpdateDrift(target);
                     break;
+                case JellyState.Hunt:
+                    UpdateHunt(target);
+                    break;
                 case JellyState.Charge:
                     UpdateCharge();
                     break;
@@ -183,12 +211,40 @@ namespace SoA.Content.NPCs.Enemies
                     break;
             }
 
+            LinkSchool();
             EmitLight();
+        }
+
+        // Пустая медуза и медуза на суше току не проводят — так сеть и рвут: разряд или молот
+        public bool CanTether => NPC.wet && State != JellyState.Spent;
+
+        // Дугу заводит медуза с меньшим whoAmI — у пары она одна
+        private void LinkSchool()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient || (Main.GameUpdateCount + NPC.whoAmI) % LinkCheckTicks != 0
+                || !CanTether || ShadowJellyTether.LinksOf(NPC.whoAmI) >= MaxLinks)
+                return;
+
+            for (int i = NPC.whoAmI + 1; i < Main.maxNPCs; i++)
+            {
+                NPC other = Main.npc[i];
+                if (!other.active || other.ModNPC is not ShadowJelly jelly || !jelly.CanTether
+                    || Vector2.Distance(NPC.Center, other.Center) > LinkRange
+                    || !Collision.CanHitLine(NPC.Center, 1, 1, other.Center, 1, 1)
+                    || ShadowJellyTether.Linked(NPC.whoAmI, i) || ShadowJellyTether.LinksOf(i) >= MaxLinks)
+                    continue;
+
+                int damage = NPC.GetAttackDamage_ForProjectiles(TetherDamage, TetherDamage * 0.75f);
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), (NPC.Center + other.Center) / 2f, Vector2.Zero,
+                    ModContent.ProjectileType<ShadowJellyTether>(), damage, 0f, Main.myPlayer, ai0: NPC.whoAmI, ai1: i);
+                if (ShadowJellyTether.LinksOf(NPC.whoAmI) >= MaxLinks)
+                    return;
+            }
         }
 
         private void UpdateDrift(Player target)
         {
-            Drift();
+            Drift(Drag);
 
             // Толчок колокола: направление случайное, поэтому решает сервер и шлёт скорость
             PulseTimer++;
@@ -197,42 +253,77 @@ namespace SoA.Content.NPCs.Enemies
                 PulseTimer = 0f;
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    NPC.velocity += PulseDirection(target);
+                    NPC.velocity += WanderDirection();
                     NPC.netUpdate = true;
                 }
-                PlayPulseEffects();
+                PlayPulseEffects(false);
             }
 
-            bool targetValid = target.active && !target.dead;
-            if (!targetValid)
+            if (!target.active || target.dead)
             {
                 NPC.EncourageDespawn(300);
                 return;
             }
 
-            if (Cooldown <= 0f && Main.netMode != NetmodeID.MultiplayerClient
-                && Vector2.Distance(NPC.Center, target.Center) < TriggerRange
-                && Collision.CanHitLine(NPC.position, NPC.width, NPC.height, target.position, target.width, target.height))
+            if (TryStartCharge(target) || Main.netMode == NetmodeID.MultiplayerClient || !CanSee(target, NoticeRange))
+                return;
+
+            // Заметила — сразу замах, без долгой паузы
+            State = JellyState.Hunt;
+            PulseTimer = HuntPeriod - WindupTicks - 6;
+            NPC.netUpdate = true;
+        }
+
+        // Рывки к игроку. Направление — в момент рывка, с небольшим разбросом: от рывка уходят вбок
+        private void UpdateHunt(Player target)
+        {
+            Drift(HuntDrag);
+
+            PulseTimer++;
+            if (PulseTimer >= HuntPeriod)
             {
-                State = JellyState.Charge;
-                Timer = ChargeTicks;
+                PulseTimer = 0f;
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    Vector2 toward = (target.Center - NPC.Center).SafeNormalize(-Vector2.UnitY);
+                    NPC.velocity = toward.RotatedBy(Main.rand.NextFloat(-DashJitter, DashJitter)) * DashSpeed;
+                    NPC.netUpdate = true;
+                }
+                PlayPulseEffects(true);
+            }
+
+            if (TryStartCharge(target) || Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            if (!target.active || target.dead || !CanSee(target, LoseRange))
+            {
+                State = JellyState.Drift;
+                PulseTimer = 0f;
                 NPC.netUpdate = true;
             }
         }
 
-        private Vector2 PulseDirection(Player target)
+        private bool TryStartCharge(Player target)
         {
-            bool notice = target.active && !target.dead
-                && Vector2.Distance(NPC.Center, target.Center) < NoticeRange
+            if (Cooldown > 0f || Main.netMode == NetmodeID.MultiplayerClient || !CanSee(target, TriggerRange))
+                return false;
+
+            State = JellyState.Charge;
+            Timer = ChargeTicks;
+            NPC.netUpdate = true;
+            return true;
+        }
+
+        private bool CanSee(Player target, float range)
+        {
+            return target.active && !target.dead
+                && Vector2.Distance(NPC.Center, target.Center) < range
                 && Collision.CanHitLine(NPC.position, NPC.width, NPC.height, target.position, target.width, target.height);
+        }
 
-            if (notice)
-            {
-                Vector2 toward = (target.Center - NPC.Center).SafeNormalize(-Vector2.UnitY);
-                return toward.RotatedBy(Main.rand.NextFloat(-ApproachJitter, ApproachJitter)) * ApproachImpulse;
-            }
-
-            // Блуждание: в основном вверх-вниз, у поверхности — только вниз
+        // Блуждание: в основном вверх-вниз, у поверхности — только вниз
+        private Vector2 WanderDirection()
+        {
             float angle = -MathHelper.PiOver2 + Main.rand.NextFloat(-WanderUpBias, WanderUpBias);
             Vector2 direction = angle.ToRotationVector2();
             if (Main.rand.NextBool(3) || NearSurface())
@@ -240,11 +331,25 @@ namespace SoA.Content.NPCs.Enemies
             return direction * PulseImpulse;
         }
 
+        // Охотясь, плывёт колоколом вперёд и на замахе разворачивается к цели;
+        // в остальное время держится почти прямо. Только картинка — у каждого своя
+        private void UpdateRotation(Player target)
+        {
+            float goal;
+            if (State == JellyState.Hunt && PulseTimer > HuntPeriod - WindupTicks)
+                goal = (target.Center - NPC.Center).ToRotation() + MathHelper.PiOver2;
+            else if (State == JellyState.Hunt && NPC.velocity.Length() > 1f)
+                goal = NPC.velocity.ToRotation() + MathHelper.PiOver2;
+            else
+                goal = MathHelper.Clamp(NPC.velocity.X * 0.08f, -0.3f, 0.3f);
+            NPC.rotation = NPC.rotation.AngleLerp(goal, 0.15f);
+        }
+
         // Скорость тянется к течению Прилива; поверх — лёгкое покачивание
-        private void Drift()
+        private void Drift(float drag)
         {
             Vector2 current = TideCurrents.At(NPC.Center);
-            NPC.velocity = NPC.velocity * Drag + current * (1f - Drag);
+            NPC.velocity = NPC.velocity * drag + current * (1f - drag);
             NPC.velocity.Y += (float)Math.Sin((Main.GameUpdateCount + NPC.whoAmI * 53) * 0.05f) * BobAmplitude;
 
             // Обычным дрейфом из воды не выходит
@@ -266,7 +371,8 @@ namespace SoA.Content.NPCs.Enemies
                 if (ChargeTicks - Timer > DimTicks && Main.rand.NextBool(2))
                 {
                     Vector2 from = NPC.Center + Main.rand.NextVector2CircularEdge(DischargeRadius * 0.7f, DischargeRadius * 0.7f);
-                    Dust spark = Dust.NewDustPerfect(from, DustID.PurpleTorch, (NPC.Center - from) * 0.08f);
+                    Dust spark = Dust.NewDustPerfect(from, DustID.TintableDustLighted, (NPC.Center - from) * 0.08f,
+                        newColor: SparkColor);
                     spark.noGravity = true;
                     spark.scale = 0.9f;
                 }
@@ -361,37 +467,65 @@ namespace SoA.Content.NPCs.Enemies
             Lighting.AddLight(NPC.Center, GlowColor.ToVector3() * (0.55f * GlowIntensity()));
         }
 
-        private void PlayPulseEffects()
+        private void PlayPulseEffects(bool dash)
         {
             if (Main.netMode == NetmodeID.Server)
                 return;
 
-            // Колокол выталкивает воду вниз — пара пузырьков из-под юбки
-            for (int i = 0; i < 2; i++)
+            if (dash)
+                SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.6f, Pitch = 0.4f }, NPC.Center);
+
+            // Колокол выталкивает воду назад — пузырьки из-под юбки, с поворотом
+            Vector2 back = (NPC.rotation + MathHelper.PiOver2).ToRotationVector2();
+            Vector2 side = back.RotatedBy(MathHelper.PiOver2);
+            for (int i = 0; i < (dash ? 5 : 2); i++)
             {
-                Dust bubble = Dust.NewDustPerfect(NPC.Bottom + new Vector2(Main.rand.NextFloat(-8f, 8f), -4f),
-                    DustID.BreatheBubble, new Vector2(Main.rand.NextFloat(-0.3f, 0.3f), Main.rand.NextFloat(0.5f, 1.2f)));
+                Dust bubble = Dust.NewDustPerfect(NPC.Center + back * 14f + side * Main.rand.NextFloat(-10f, 10f),
+                    DustID.BreatheBubble, back * Main.rand.NextFloat(0.5f, dash ? 2.5f : 1.2f) + side * Main.rand.NextFloat(-0.3f, 0.3f));
                 bubble.scale = 0.7f;
             }
         }
 
-        // Кадр следует за толчком: сжатие ровно в момент толчка, а не по своему таймеру
         public override void FindFrame(int frameHeight)
         {
             int frame;
-            if (State == JellyState.Charge)
-                frame = (int)(Main.GameUpdateCount / 3 % FrameCount);   // на заряде колокол трепещет
-            else if (State == JellyState.Spent)
-                frame = 0;
-            else if (PulseTimer < 8f)
-                frame = 2;
-            else if (PulseTimer < 18f)
-                frame = 3;
-            else if (PulseTimer > PulsePeriod - 8f)
-                frame = 1;
-            else
-                frame = 0;
+            switch (State)
+            {
+                case JellyState.Charge:
+                    // Пока свет гаснет — тёмный кадр, дальше искры: сперва слабые, потом колокол горит
+                    float elapsed = ChargeTicks - Timer;
+                    if (elapsed < DimTicks)
+                        frame = SpentFrame;
+                    else
+                    {
+                        bool bright = elapsed - DimTicks > (ChargeTicks - DimTicks) / 2f;
+                        frame = ChargeFrame + (bright ? 2 : 0) + (int)(Main.GameUpdateCount / 4 % 2);
+                    }
+                    break;
+                case JellyState.Discharge:
+                    frame = ChargeFrame + 2 + (int)(Main.GameUpdateCount / 3 % 2);
+                    break;
+                case JellyState.Spent:
+                    // Под конец оживает чуть раньше первого толчка
+                    frame = Timer > 20f ? SpentFrame : 0;
+                    break;
+                default:
+                    frame = (int)((Main.GameUpdateCount + NPC.whoAmI * 7) / 8 % DriftFrames);
+                    break;
+            }
             NPC.frame.Y = frame * frameHeight;
+        }
+
+        // Замах перед рывком — колокол раскрывается вширь; толчок — сжимается и вытягивается
+        // вдоль хода (спрайт повёрнут колоколом вперёд, так что «вдоль» — это его Y)
+        private Vector2 DrawScale()
+        {
+            float stretch = 0f;
+            if (State == JellyState.Hunt && PulseTimer > HuntPeriod - WindupTicks)
+                stretch = -WindupSpread * (PulseTimer - (HuntPeriod - WindupTicks)) / WindupTicks;
+            else if ((State == JellyState.Drift || State == JellyState.Hunt) && PulseTimer < PulseSquashTicks)
+                stretch = PulseSquash * (1f - PulseTimer / PulseSquashTicks);
+            return NPC.scale * new Vector2(1f - stretch, 1f + stretch);
         }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -400,7 +534,7 @@ namespace SoA.Content.NPCs.Enemies
             float glow = GlowIntensity();
             Vector2 origin = new(NPC.frame.Width / 2f, BellCenterFrameY);
             Vector2 at = NPC.Center - screenPos;
-            float scale = NPC.scale;
+            Vector2 scale = DrawScale();
             if (State == JellyState.Charge && ChargeTicks - Timer > DimTicks)
                 at += Main.rand.NextVector2Circular(1f, 1f) * (1f + ChargeProgress);
 
@@ -427,17 +561,17 @@ namespace SoA.Content.NPCs.Enemies
             // Медуза светится сама: в чёрной воде её видно силуэтом своего цвета
             Color self = Color.Lerp(Color.Black, GlowColor, MathHelper.Clamp(0.55f * glow, 0f, 1f));
             Color body = new(Math.Max(drawColor.R, self.R), Math.Max(drawColor.G, self.G), Math.Max(drawColor.B, self.B));
-            spriteBatch.Draw(texture, at, NPC.frame, NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(body)), 0f,
+            spriteBatch.Draw(texture, at, NPC.frame, NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(body)), NPC.rotation,
                 origin, scale, SpriteEffects.None, 0f);
 
             // Органы, кромка и кончики щупалец светятся сами и разгораются вместе с зарядом
             _glowMask ??= ModContent.Request<Texture2D>(Texture + "_Glow");
             spriteBatch.Draw(_glowMask.Value, at, NPC.frame, SoAVfx.Additive(Color.White * MathHelper.Clamp(0.7f * glow, 0f, 1f)),
-                0f, origin, scale, SpriteEffects.None, 0f);
+                NPC.rotation, origin, scale, SpriteEffects.None, 0f);
 
             if (glow > 1f)
             {
-                spriteBatch.Draw(texture, at, NPC.frame, SoAVfx.Additive(ArcColor * (0.5f * (glow - 1f))), 0f,
+                spriteBatch.Draw(texture, at, NPC.frame, SoAVfx.Additive(ArcColor * (0.5f * (glow - 1f))), NPC.rotation,
                     origin, scale, SpriteEffects.None, 0f);
             }
 
