@@ -98,6 +98,7 @@ Mods: {
 					'''
 					Its bobber lights the black water
 					The fishing line will never break
+					Holds a fighting fish better than any other rod
 					{0}% chance not to consume bait
 					+{1} fishing power inside the Tide of Shadows
 					'''
@@ -368,6 +369,7 @@ Mods: {
 			KingCrabShockwave.DisplayName: Crushing Wave
 			KingCrabBubble.DisplayName: Royal Bubble
 			ShadowJellyDischarge.DisplayName: Shadow Discharge
+			ShadowJellyTether.DisplayName: Shadow Current
 			FireTornadoProjectile.DisplayName: Lava Maelstrom
 			TidesandBallFalling.DisplayName: Tidesand Ball
 			AbyssArrowProjectile.DisplayName: Abyss Arrow
@@ -513,6 +515,7 @@ Mods: {
 
 				Headers: {
 					Atmosphere: Atmosphere
+					Fishing: Fishing
 					Experimental: Experimental
 				}
 
@@ -529,6 +532,16 @@ Mods: {
 				SwampWaterSurface: {
 					Label: Swamp water surface
 					Tooltip: Slow, viscous ripples, duckweed and gas bubbles on the lake by the jungle stilt village.
+				}
+
+				FishingFights: {
+					Label: Fish fight back
+					Tooltip: A "!" pops up over your head when a fish bites. After the hook it has to be reeled in (15-20 seconds): hold the use button and keep the cursor on the arrow circling around the bobber - on the arrow you pull at full strength, closer to the bobber softer. The fish turns (the arrow drifts to the faded target, follow it; clever fish feint first), dashes (the arrow is outlined orange - ease off, the line heats up) and swims toward the shore (a "||" sign - let go, or you tear the hook out). Pulling off the arrow heats the line fast; a red-hot line snaps. Near the end the fish makes a last run. A clean fight can bring more than one item. Off: catches come in instantly, as in vanilla.
+				}
+
+				ChargedCasts: {
+					Label: Charged casts
+					Tooltip: Hold the use button to wind up a cast: the bobber spins at the rod tip and a power meter swings over your head. Let go to cast - the meter sets the distance, and hitting the golden zone boosts fishing power for that cast (x1.15, the bright middle x1.3), on top of potions and bait. Off: the rod casts on click, as in vanilla.
 				}
 
 				ExperimentalWaterPhysics: {
@@ -706,6 +719,14 @@ Mods: {
 				SaveFailed: Save failed: {0}
 				SavedToSources: Saved {0}x{1}, {2} tiles into mod sources (rebuild the mod): {3}
 			}
+		}
+
+		Fishing: {
+			LineSnapped: Line snapped!
+			FishUnhooked: It tore free
+			CastGood: Good cast
+			CastPerfect: Perfect cast!
+			FishEscaped: It got away
 		}
 
 		DevMenu: {

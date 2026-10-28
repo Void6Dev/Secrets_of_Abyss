@@ -98,6 +98,7 @@ Mods: {
 					'''
 					Its bobber lights the black water
 					The fishing line will never break
+					Holds a fighting fish better than any other rod
 					{0}% chance not to consume bait
 					+{1} fishing power inside the Tide of Shadows
 					''' */
@@ -368,6 +369,7 @@ Mods: {
 			// KingCrabShockwave.DisplayName: Crushing Wave
 			// KingCrabBubble.DisplayName: Royal Bubble
 			// ShadowJellyDischarge.DisplayName: Shadow Discharge
+			// ShadowJellyTether.DisplayName: Shadow Current
 			// FireTornadoProjectile.DisplayName: Lava Maelstrom
 			// TidesandBallFalling.DisplayName: Tidesand Ball
 			// AbyssArrowProjectile.DisplayName: Abyss Arrow
@@ -513,6 +515,7 @@ Mods: {
 
 				Headers: {
 					Atmosphere: Атмосфера
+					Fishing: Рыбалка
 					Experimental: Экспериментальное
 				}
 
@@ -529,6 +532,16 @@ Mods: {
 				SwampWaterSurface: {
 					Label: Поверхность болотной воды
 					Tooltip: Медленная вязкая рябь, ряска и пузыри газа на озере у деревни на сваях в джунглях.
+				}
+
+				FishingFights: {
+					Label: Рыба сопротивляется
+					Tooltip: Когда рыба клюёт, над головой загорается «!». После подсечки её нужно вытащить (15-20 секунд): зажмите кнопку использования и держите курсор на стрелке, что ходит по дуге вокруг поплавка — на стрелке тяга полная, ближе к поплавку слабее. Рыба поворачивает (стрелка плывёт к бледной цели — ведите курсор следом; хитрая рыба сначала обманывает), делает рывок (стрелка в рыжей обводке — ослабьте тягу, леска греется) и бросается к берегу (значок «||» — отпустите, иначе вырвете крючок). Тяга мимо стрелки быстро раскаляет леску, раскалённая докрасна лопается. Под конец рыба делает последний рывок. Чистая схватка может принести больше одной вещи. Выключено — улов сразу в руках, как в ванилле.
+				}
+
+				ChargedCasts: {
+					Label: Заброс с замахом
+					Tooltip: Зажмите кнопку использования, чтобы замахнуться: поплавок раскручивается у кончика удочки, над головой качается шкала силы. Отпустите — заброс: шкала задаёт дальность, а попадание в золотую зону поднимает силу ловли на этот заброс (x1.15, светлая середина x1.3) поверх зелий и наживки. Выключено — удочка бросает сразу по клику, как в ванилле.
 				}
 
 				ExperimentalWaterPhysics: {
@@ -707,6 +720,14 @@ Mods: {
 				SaveFailed: Не удалось сохранить: {0}
 				SavedToSources: Сохранено {0}x{1}, {2} тайлов в исходники мода (пересобери мод): {3}
 			}
+		}
+
+		Fishing: {
+			LineSnapped: Леска лопнула!
+			FishUnhooked: Рыба сорвалась с крючка
+			CastGood: Хороший заброс
+			CastPerfect: Идеальный заброс!
+			FishEscaped: Рыба ушла
 		}
 
 		DevMenu: {

@@ -32,6 +32,17 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool SwampWaterSurface { get; set; }
 
+        // Вываживание (FishingFight). Выключено — подсечка сразу отдаёт улов, как в ванилле.
+        // Схватку ведёт клиент владельца поплавка, поэтому настройка клиентская
+        [Header("Fishing")]
+        [DefaultValue(true)]
+        public bool FishingFights { get; set; }
+
+        // Заброс с замахом и шкалой силы (FishingCastPlayer). Выключено — удочка бросает
+        // сразу по клику, как в ванилле. Ввод локальный, поэтому настройка клиентская
+        [DefaultValue(true)]
+        public bool ChargedCasts { get; set; }
+
         // Инерция, плавучесть и течения в воде Прилива (TideWaterFeelPlayer, TideCurrents).
         // Меняет только движение своего персонажа: позицию игра и так шлёт от владельца
         [Header("Experimental")]
