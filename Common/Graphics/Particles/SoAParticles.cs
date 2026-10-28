@@ -12,7 +12,8 @@ namespace SoA.Common.Graphics.Particles
     //   • Streak — штрихи вдоль скорости: брызги воды, искры; светятся (аддитив);
     //   • Glow   — мягкое светящееся пятно, гаснет и сжимается;
     //   • Bubble — пузырь в воде: всплывает, покачивается, лопается у поверхности;
-    //   • Flake  — снежинка: медленно падает, покачиваясь, тает, коснувшись блока.
+    //   • Flake  — снежинка: медленно падает, покачиваясь, тает, коснувшись блока;
+    //   • Ember  — уголёк: пиксельная искра, всплывает завиваясь, остывает и мерцает.
     // Плюс световые импульсы: настоящий свет на мир (Lighting.AddLight) на несколько тиков —
     // вспышка удара освещает грунт и стены вокруг, а не только рисуется поверх.
     //
@@ -33,8 +34,11 @@ namespace SoA.Common.Graphics.Particles
         private const float FlakeMaxFall = 1.1f;
         private const float FlakeSway = 0.45f;           // размах покачивания, px за тик
         private const int FlakeMeltTicks = 12;           // коснулась блока — тает за столько тиков
+        private const float EmberSway = 0.5f;            // размах завихрения к концу жизни, px за тик
+        private const int EmberGustChance = 14;          // раз в ~столько тиков уголёк дёргает вбок
+        private const float EmberGust = 0.5f;
 
-        public enum Kind : byte { Debris, Smoke, Streak, Glow, Bubble, Flake }
+        public enum Kind : byte { Debris, Smoke, Streak, Glow, Bubble, Flake, Ember }
 
         private struct Particle
         {
@@ -182,6 +186,26 @@ namespace SoA.Common.Graphics.Particles
             p.Life = p.MaxLife = life;
         }
 
+        // Уголёк. size — сторона в px мира, кратна 2 (пиксель арта); крупный к середине жизни
+        // крошится на пиксель. Рождается почти белым и остывает до color, всплывает и завивается
+        public static void SpawnEmber(Vector2 position, Vector2 velocity, Color color, float size = 2f, int life = 50)
+        {
+            if (!TryAllocate(out int index))
+                return;
+            ref Particle p = ref _particles[index];
+            p.Kind = Kind.Ember;
+            p.Position = position;
+            p.Velocity = velocity;
+            p.Rotation = Main.rand.NextFloat(MathHelper.TwoPi);   // фаза завихрения
+            p.Spin = Main.rand.NextFloat(0.07f, 0.16f);           // частота завихрения
+            p.Size = new Vector2(size);
+            p.Color = color;
+            p.Opacity = 1f;
+            p.Gravity = -0.03f * Main.rand.NextFloat(0.6f, 1.4f); // тёплый — всплывает
+            p.Drag = 0.95f;
+            p.Life = p.MaxLife = life;
+        }
+
         // Пузырь в воде. size — диаметр в px мира. Вне воды лопается сразу
         public static void SpawnBubble(Vector2 position, Vector2 velocity, float size, Color color, int life = 90)
         {
@@ -260,6 +284,10 @@ namespace SoA.Common.Graphics.Particles
                 {
                     MoveFlake(ref p);
                 }
+                else if (p.Kind == Kind.Ember)
+                {
+                    MoveEmber(ref p);
+                }
                 else
                 {
                     p.Position += p.Velocity;
@@ -318,6 +346,17 @@ namespace SoA.Common.Graphics.Particles
                 return;
             }
             p.Position += p.Velocity + new Vector2((float)Math.Sin(p.Rotation) * FlakeSway, 0f);
+        }
+
+        // Завивается всё шире по мере подъёма, изредка его дёргает порывом; в блоке гаснет
+        private static void MoveEmber(ref Particle p)
+        {
+            if (Main.rand.NextBool(EmberGustChance))
+                p.Velocity.X += Main.rand.NextFloatDirection() * EmberGust;
+            p.Position += p.Velocity + new Vector2((float)Math.Sin(p.Rotation) * EmberSway * Age(p), 0f);
+
+            if (Collision.SolidCollision(p.Position - new Vector2(1f), 2, 2))
+                p.Life = Math.Min(p.Life, 3);
         }
 
         // Всплывает с покачиванием; false — вышел из воды или упёрся в блок и лопнул
@@ -384,6 +423,8 @@ namespace SoA.Common.Graphics.Particles
                     DrawBubble(sb, ref p);
                 else if (p.Kind == Kind.Flake)
                     DrawFlake(sb, ref p);
+                else if (p.Kind == Kind.Ember)
+                    DrawEmber(sb, ref p);
             }
             sb.End();
         }
@@ -400,6 +441,26 @@ namespace SoA.Common.Graphics.Particles
             Vector2 at = p.Position - Main.screenPosition;
             sb.Draw(tex, at, null, tint * (alpha * 0.6f), 0f, tex.Size() / 2f, p.Size.X * 1.8f / tex.Width, SpriteEffects.None, 0f);
             sb.Draw(tex, at, null, tint * alpha, 0f, tex.Size() / 2f, p.Size.X * 0.7f / tex.Width, SpriteEffects.None, 0f);
+        }
+
+        // Уголёк: мягкий ореол цвета color и резкое ядро на сетке пикселей арта (2 px мира).
+        // Ядро остывает от почти белого к color, мерцает и к концу гаснет
+        private static void DrawEmber(SpriteBatch sb, ref Particle p)
+        {
+            float age = Age(p);
+            float twinkle = 0.65f + 0.35f * (float)Math.Sin(p.Rotation * 4.3f);
+            float alpha = (1f - age * age) * twinkle * p.Opacity;
+            Color core = Color.Lerp(Color.Lerp(Color.White, p.Color, 0.3f), p.Color, Math.Min(age * 2.5f, 1f));
+            float size = age > 0.5f && p.Size.X > 2f ? p.Size.X - 2f : p.Size.X;
+
+            Texture2D glow = SoAVfx.SoftGlow;
+            sb.Draw(glow, p.Position - Main.screenPosition, null, p.Color * (alpha * 0.3f), 0f, glow.Size() / 2f,
+                size * 3.5f / glow.Width, SpriteEffects.None, 0f);
+
+            Vector2 cell = new((float)Math.Floor(p.Position.X / 2f) * 2f, (float)Math.Floor(p.Position.Y / 2f) * 2f);
+            Texture2D quad = SoAVfx.Quad;
+            sb.Draw(quad, cell - Main.screenPosition.Floor(), null, core * alpha, 0f, Vector2.Zero,
+                size / quad.Width, SpriteEffects.None, 0f);
         }
 
         private static float Age(in Particle p) => 1f - p.Life / (float)p.MaxLife; // 0 → 1

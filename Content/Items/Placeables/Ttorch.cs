@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Graphics.Particles;
 using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
 using SoA.Content.Tiles.Shrines;
@@ -12,6 +13,15 @@ namespace SoA.Content.Items.Placeables
     public class Ttorch : ModItem
     {
         private const int FrameTicks = 6;
+
+        // Палитра угольков: голубой, глубокий синий, бирюза — общая с поставленным факелом
+        internal static readonly Color[] EmberColors = { new(70, 200, 255), new(40, 110, 255), new(60, 230, 215) };
+        private static readonly Color WispColor = new(30, 110, 190);
+        private static readonly Color BubbleColor = new(150, 225, 255);
+
+        // Ваниль зовёт HoldItem у факелов дважды за тик (ItemCheck и EmitHeldItemLight) —
+        // частицы выпускаем один раз
+        private static readonly uint[] _lastEmitTick = new uint[Main.maxPlayers + 1];
         public override void SetStaticDefaults()
         {
             ItemID.Sets.Torches[Type] = true;      // участвует в торч-свапе и удаче факелов
@@ -45,19 +55,52 @@ namespace SoA.Content.Items.Placeables
 
         public override void HoldItem(Player player)
         {
-            // Свет и искры в руке (в том числе под водой)
-            if (Main.rand.NextBool(player.itemAnimation > 0 ? 40 : 15))
-            {
-                Dust d = Dust.NewDustDirect(
-                    new Vector2(player.itemLocation.X + (player.direction == -1 ? -12f : 6f), player.itemLocation.Y - 14f),
-                    4, 4, player.wet ? DustID.Water : DustID.BlueTorch);
-                d.noGravity = true;
-                d.velocity *= 0.3f;
-            }
-
             Vector2 flamePos = player.RotatedRelativePoint(
                 new Vector2(player.itemLocation.X + 12f * player.direction, player.itemLocation.Y - 14f), true);
             Lighting.AddLight(flamePos, 0.15f, 0.65f, 0.95f);
+
+            if (Main.dedServ || _lastEmitTick[player.whoAmI] == Main.GameUpdateCount)
+                return;
+            _lastEmitTick[player.whoAmI] = Main.GameUpdateCount;
+
+            Vector2 flame = player.RotatedRelativePoint(new Vector2(
+                player.itemLocation.X + (player.direction == -1 ? -14f : 12f), player.itemLocation.Y - 14f * player.gravDir), true);
+            bool underwater = player.wet && !player.lavaWet && !player.honeyWet;
+
+            // Угольки: стоят на месте рождения, поэтому на бегу тянутся за факелом шлейфом
+            float speed = player.velocity.Length();
+            int emberChance = underwater ? 7 : speed > 3f ? 2 : 3;
+            if (Main.rand.NextBool(emberChance))
+                SpawnEmber(flame, new Vector2(Main.rand.NextFloatDirection() * 0.4f - player.velocity.X * 0.1f,
+                    -Main.rand.NextFloat(0.6f, 1.6f) * player.gravDir));
+
+            // Мягкий «выдох» пламени — светлое марево над огнём
+            if (Main.rand.NextBool(6))
+                SoAParticles.SpawnGlow(flame + Main.rand.NextVector2Circular(2f, 2f), new Vector2(0f, -0.6f * player.gravDir),
+                    WispColor * 0.5f, 8f, 20f, 24);
+
+            if (underwater && Main.rand.NextBool(8))
+                SoAParticles.SpawnBubble(flame, new Vector2(Main.rand.NextFloatDirection() * 0.3f, -0.5f),
+                    Main.rand.NextFloat(2f, 4f), BubbleColor, 90);
+
+            // Взмах: сноп искр по ходу удара
+            if (player.itemAnimation == player.itemAnimationMax - 1)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector2 velocity = new(player.direction * Main.rand.NextFloat(1.5f, 3.5f), -Main.rand.NextFloat(0.5f, 2.5f) * player.gravDir);
+                    SpawnEmber(flame, velocity, 60);
+                    if (i % 2 == 0)
+                        SoAParticles.SpawnStreak(flame, velocity * 1.4f, EmberColors[0] * 0.8f, 1.5f, 0.05f, 14, 2.5f);
+                }
+            }
+        }
+
+        // Уголёк случайного цвета из палитры; изредка крупный — крошится на лету
+        internal static void SpawnEmber(Vector2 position, Vector2 velocity, int life = 0)
+        {
+            SoAParticles.SpawnEmber(position, velocity, EmberColors[Main.rand.Next(EmberColors.Length)],
+                Main.rand.NextBool(10) ? 4f : 2f, life > 0 ? life : Main.rand.Next(40, 80));
         }
 
         public override void PostUpdate()
