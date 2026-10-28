@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Content.Dusts;
 
 namespace SoA.Content.Water
 {
@@ -14,7 +15,8 @@ namespace SoA.Content.Water
         public override int ChooseWaterfallStyle()
             => ModContent.GetInstance<SwampWaterfallStyle>().Slot;
 
-        public override int GetSplashDust() => DustID.Water;
+        // Брызги вязкие и тёмные: тяжёлые капли, а не ванильная водяная пыль
+        public override int GetSplashDust() => ModContent.DustType<SwampSplash>();
 
         public override int GetDropletGore() => GoreID.WaterDrip;
 

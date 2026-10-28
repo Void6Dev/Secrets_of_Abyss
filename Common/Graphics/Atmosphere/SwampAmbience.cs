@@ -15,7 +15,13 @@ namespace SoA.Common.Graphics.Atmosphere
     //               по-настоящему подсвечивают мир;
     //   • Spore   — днём бледные пылинки медленно парят в воздухе, освещены миром;
     //   • Leaf    — листья слетают с полога, кружась, и ложатся на воду или землю;
+    //   • Twig    — изредка падает сухая ветка, быстрее листа;
+    //   • Floater — лист или ветка на воде: качается на волне, еле дрейфует по ветру, игрок
+    //               их расталкивает; через полминуты набухает и тонет;
+    //   • Strider — днём по зеркалу скользят водомерки: толчок — скольжение — замерла, от
+    //               каждого толчка по воде разбегается микрорябь;
     //   • Bubble  — пузыри болотного газа вспухают на зеркале озера и лопаются с рябью.
+    // Всё, что на воде, рисуется над кромкой: ниже неё воду целиком красит дымка (SwampHaze.fx).
     // Всё только под открытым небом (SwampSurface). Сила — SwampAtmosphere.Presence и ползунок
     // «Атмосфера болота». Свой пул: фоновых частиц много и живут они долго. Только клиент
     public class SwampAmbience : ModSystem
@@ -26,7 +32,10 @@ namespace SoA.Common.Graphics.Atmosphere
             Spore,
             Leaf,
             Bubble,
-            Ripple
+            Ripple,
+            Twig,
+            Floater,
+            Strider
         }
 
         private struct Mote
@@ -62,6 +71,19 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             new(86, 112, 44), new(112, 128, 52), new(132, 118, 48), new(70, 96, 40),
         };
+
+        private const float TwigChance = 0.006f;        // за тик
+        private static readonly Color TwigColor = new(74, 56, 36);
+        private const int FloatTicks = 2400;            // лист на воде плавает ~40 с и тонет
+        private const float FloaterDrift = 0.04f;       // px за тик на единицу ванильного ветра
+        private const float FloaterPushPx = 36f;        // игрок ближе — расталкивает
+        private const float FloaterPush = 0.5f;
+
+        private const int StriderCount = 7;             // на экран днём
+        private const int StriderKickMin = 40, StriderKickMax = 130;   // тиков между толчками
+        private const float StriderKick = 2.6f;         // px за тик в начале скольжения
+        private const float StriderGlide = 0.93f;
+        private static readonly Color StriderColor = new(38, 30, 20);
 
         private const float BubbleChance = 0.06f;       // за тик на зеркале в кадре
         private const int BubbleGrowTicks = 26;
@@ -101,8 +123,12 @@ namespace SoA.Common.Graphics.Atmosphere
             float night = 1f - SwampAtmosphere.Daylight;
             SpawnUpTo(Kind.Firefly, (int)(FireflyCount * night * strength * AreaScale()), view);
             SpawnUpTo(Kind.Spore, (int)(SporeCount * SwampAtmosphere.Daylight * strength * AreaScale()), view);
+            float day = MathHelper.Clamp((SwampAtmosphere.Daylight - 0.5f) / 0.5f, 0f, 1f) * (1f - SwampAtmosphere.Rain);
+            SpawnStriders((int)(StriderCount * day * strength * AreaScale()), view);
             if (Main.rand.NextFloat() < LeafChance * strength)
-                SpawnLeaf(view);
+                SpawnLeaf(view, Kind.Leaf);
+            if (Main.rand.NextFloat() < TwigChance * strength)
+                SpawnLeaf(view, Kind.Twig);
             if (Main.rand.NextFloat() < BubbleChance * strength)
                 SpawnBubble(view);
 
@@ -163,20 +189,54 @@ namespace SoA.Common.Graphics.Atmosphere
             }
         }
 
-        private static void SpawnLeaf(Rectangle view)
+        // Лист или ветка слетает с полога. Size листа — его цвет, ветки — длина в арт-пикселях
+        private static void SpawnLeaf(Rectangle view, Kind kind)
         {
             Vector2 at = new(Main.rand.Next(view.Left, view.Right), view.Top + SpawnMarginPx * 0.5f);
             if (!AirAt(at, out _))
                 return;
+            bool twig = kind == Kind.Twig;
             Add(new Mote
             {
-                Kind = Kind.Leaf,
+                Kind = kind,
                 Position = at,
-                Velocity = new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), Main.rand.NextFloat(0.5f, 0.9f)),
+                Velocity = new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), twig ? Main.rand.NextFloat(1.1f, 1.5f) : Main.rand.NextFloat(0.5f, 0.9f)),
                 Phase = Main.rand.NextFloat(MathHelper.TwoPi),
-                Size = Main.rand.Next(LeafColors.Length),
+                Size = twig ? Main.rand.Next(3, 6) : Main.rand.Next(LeafColors.Length),
                 MaxLife = 1400,
             });
+        }
+
+        // Водомерки — только на открытом зеркале озера в кадре
+        private static void SpawnStriders(int target, Rectangle view)
+        {
+            if (CountOf(Kind.Strider) >= target)
+                return;
+            float x = Main.rand.Next(view.Left, view.Right);
+            if (!WaterSurfaceAt(x, out float surface))
+                return;
+            Add(new Mote
+            {
+                Kind = Kind.Strider,
+                Position = new Vector2(x, surface),
+                Phase = Main.rand.Next(StriderKickMin, StriderKickMax),
+                MaxLife = Main.rand.Next(1800, 3600),
+            });
+        }
+
+        // Зеркало озера в этой точке, с живой волной: px мира. Нет открытой воды — false
+        private static bool WaterSurfaceAt(float worldX, out float surface)
+        {
+            surface = 0f;
+            int x = (int)(worldX / 16f);
+            if (x < JungleLakeWorldData.LeftX || x > JungleLakeWorldData.RightX)
+                return false;
+            int y = SwampSurface.At(x);
+            Tile tile = Framing.GetTileSafely(x, y);
+            if (tile.LiquidAmount == 0 || tile.LiquidType != LiquidID.Water || (tile.HasTile && (Main.tileSolid[tile.TileType] || TileID.Sets.IsBeam[tile.TileType])))
+                return false;
+            surface = y * 16f + (255 - tile.LiquidAmount) / 255f * 16f - SwampWaterSurface.WaveAt(worldX);
+            return true;
         }
 
         // Пузырь — только на открытом зеркале озера в кадре
@@ -261,7 +321,14 @@ namespace SoA.Common.Graphics.Atmosphere
                         m.Position += m.Velocity;
                         break;
                     case Kind.Leaf:
+                    case Kind.Twig:
                         MoveLeaf(ref m, time);
+                        break;
+                    case Kind.Floater:
+                        MoveFloater(ref m);
+                        break;
+                    case Kind.Strider:
+                        MoveStrider(ref m);
                         break;
                     case Kind.Bubble:
                         if (m.Life == m.MaxLife - 1)
@@ -296,6 +363,18 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             Point tile = m.Position.ToTileCoordinates();
             Tile t = Framing.GetTileSafely(tile.X, tile.Y);
+            // Упал в озеро — плавает
+            if (t.LiquidAmount > 64 && WaterSurfaceAt(m.Position.X, out float surface))
+            {
+                m.Size += m.Kind == Kind.Twig ? 100f : 0f;            // ветка на воде помнит, что она ветка
+                m.Kind = Kind.Floater;
+                m.Position.Y = surface;
+                m.Velocity = Vector2.Zero;
+                m.Life = 0;
+                m.MaxLife = FloatTicks + Main.rand.Next(600);
+                SwampWaterSurface.Poke(m.Position.X, -0.4f, 1);
+                return;
+            }
             bool landed = t.HasTile && Main.tileSolid[t.TileType] || t.LiquidAmount > 64;
             if (landed)
             {
@@ -305,8 +384,47 @@ namespace SoA.Common.Graphics.Atmosphere
                 return;
             }
 
-            float sway = (float)Math.Sin(time * 2.4f + m.Phase);
+            float sway = (float)Math.Sin(time * 2.4f + m.Phase) * (m.Kind == Kind.Twig ? 0.3f : 1f);
             m.Position += new Vector2(m.Velocity.X + sway * 0.9f, m.Velocity.Y * (0.7f + 0.3f * Math.Abs(sway)));
+        }
+
+        // На воде: качается с волной, дрейфует по ветру, отплывает от игрока
+        private static void MoveFloater(ref Mote m)
+        {
+            m.Velocity.X = m.Velocity.X * 0.96f + Main.windSpeedCurrent * FloaterDrift * 0.04f + Main.rand.NextFloat(-0.004f, 0.004f);
+            foreach (Player player in Main.ActivePlayers)
+            {
+                float dx = m.Position.X - player.Center.X;
+                if (Math.Abs(dx) < FloaterPushPx && Math.Abs(player.Bottom.Y - m.Position.Y) < 40f && player.velocity.LengthSquared() > 0.04f)
+                    m.Velocity.X += Math.Sign(dx) * FloaterPush * 0.05f;
+            }
+            float x = m.Position.X + m.Velocity.X;
+            if (!WaterSurfaceAt(x, out float surface))
+            {
+                m.Velocity.X = 0f;                      // уткнулся в берег или сваю
+                return;
+            }
+            m.Position = new Vector2(x, surface);
+        }
+
+        // Толчок — скольжение — замерла. Каждый толчок пускает по зеркалу микрорябь
+        private static void MoveStrider(ref Mote m)
+        {
+            m.Velocity.X *= StriderGlide;
+            if (--m.Phase <= 0f)
+            {
+                m.Phase = Main.rand.Next(StriderKickMin, StriderKickMax);
+                float dir = Main.rand.NextBool(3) ? -Math.Sign(m.Velocity.X + 0.01f) : Main.rand.NextBool() ? 1f : -1f;
+                m.Velocity.X = dir * StriderKick * Main.rand.NextFloat(0.7f, 1.2f);
+                Add(new Mote { Kind = Kind.Ripple, Position = m.Position, Size = 1.5f, MaxLife = RippleTicks });
+            }
+            float x = m.Position.X + m.Velocity.X;
+            if (!WaterSurfaceAt(x, out float surface))
+            {
+                m.Velocity.X = -m.Velocity.X;
+                return;
+            }
+            m.Position = new Vector2(x, surface);
         }
 
         // Живое зеркало (SwampWaterSurface) — круг расходится по нему самому; иначе рисуем рябь
@@ -386,6 +504,15 @@ namespace SoA.Common.Graphics.Atmosphere
                     case Kind.Leaf:
                         DrawLeaf(sb, pixel, ref m);
                         break;
+                    case Kind.Twig:
+                        DrawTwig(sb, pixel, m.Position, m.Size, (float)Math.Sin(Main.GlobalTimeWrappedHourly * 2f + m.Phase), LifeFade(m));
+                        break;
+                    case Kind.Floater:
+                        DrawFloater(sb, pixel, ref m);
+                        break;
+                    case Kind.Strider:
+                        DrawStrider(sb, pixel, ref m);
+                        break;
                     case Kind.Spore:
                         DrawSpore(sb, pixel, ref m, strength);
                         break;
@@ -461,13 +588,57 @@ namespace SoA.Common.Graphics.Atmosphere
                 size / bubble.Width, SpriteEffects.None, 0f);
         }
 
-        // Рябь: две черточки разбегаются по воде и гаснут
+        // Ветка: тёмная черта с сучком, при падении чуть поворачивается
+        private static void DrawTwig(SpriteBatch sb, Texture2D pixel, Vector2 position, float length, float tilt, float fade)
+        {
+            Color color = LitBy(position, TwigColor) * fade;
+            Vector2 at = Snap(position) - Main.screenPosition;
+            int n = (int)length;
+            for (int i = 0; i < n; i++)
+            {
+                int dy = (int)MathF.Round((i - n / 2f) * tilt * 0.35f) * 2;
+                sb.Draw(pixel, new Rectangle((int)at.X + (i - n / 2) * 2, (int)at.Y + dy, 2, 2), color);
+            }
+            sb.Draw(pixel, new Rectangle((int)at.X + 2, (int)at.Y - 2, 2, 2), color * 0.8f);
+        }
+
+        // Лист на воде лежит плашмя над кромкой, к концу набухает, темнеет и тонет
+        private static void DrawFloater(SpriteBatch sb, Texture2D pixel, ref Mote m)
+        {
+            float sink = Math.Min((m.MaxLife - m.Life) / 300f, 1f);
+            Vector2 surface = m.Position - new Vector2(0f, 2f);
+            if (m.Size >= 100f)
+            {
+                DrawTwig(sb, pixel, surface, m.Size - 100f, 0f, sink);
+                return;
+            }
+            Color color = LitBy(m.Position, LeafColors[(int)m.Size % LeafColors.Length]) * sink;
+            Vector2 at = Snap(surface) - Main.screenPosition;
+            sb.Draw(pixel, new Rectangle((int)at.X - 2, (int)at.Y, 6, 2), color);
+            sb.Draw(pixel, new Rectangle((int)at.X + 4, (int)at.Y, 2, 2), color * 0.7f);
+        }
+
+        // Водомерка: тельце и четыре ноги-ямки на зеркале, ловящие небо
+        private static void DrawStrider(SpriteBatch sb, Texture2D pixel, ref Mote m)
+        {
+            float fade = LifeFade(m);
+            Color body = LitBy(m.Position, StriderColor) * fade;
+            Color dimple = LitBy(m.Position, BubbleColor) * (0.55f * fade);
+            Vector2 at = Snap(m.Position - new Vector2(0f, 2f)) - Main.screenPosition;
+            sb.Draw(pixel, new Rectangle((int)at.X - 2, (int)at.Y - 2, 4, 2), body);
+            sb.Draw(pixel, new Rectangle((int)at.X - 6, (int)at.Y, 2, 2), dimple);
+            sb.Draw(pixel, new Rectangle((int)at.X + 4, (int)at.Y, 2, 2), dimple);
+            sb.Draw(pixel, new Rectangle((int)at.X - 4, (int)at.Y, 2, 2), body * 0.8f);
+            sb.Draw(pixel, new Rectangle((int)at.X + 2, (int)at.Y, 2, 2), body * 0.8f);
+        }
+
+        // Рябь: две черточки разбегаются по зеркалу над кромкой и гаснут
         private static void DrawRipple(SpriteBatch sb, Texture2D pixel, ref Mote m)
         {
             float k = m.Life / (float)m.MaxLife;
-            float spread = m.Size + k * 14f;
+            float spread = m.Size + k * 14f * Math.Min(m.Size / 3f, 1f);
             Color color = LitBy(m.Position, BubbleColor) * (0.7f * (1f - k));
-            Vector2 at = Snap(m.Position) - Main.screenPosition;
+            Vector2 at = Snap(m.Position - new Vector2(0f, 2f)) - Main.screenPosition;
             int left = (int)(at.X - spread), right = (int)(at.X + spread);
             sb.Draw(pixel, new Rectangle(left - left % 2, (int)at.Y, 4, 2), color);
             sb.Draw(pixel, new Rectangle(right - right % 2, (int)at.Y, 4, 2), color);

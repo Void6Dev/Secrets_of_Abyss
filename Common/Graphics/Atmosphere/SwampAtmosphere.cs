@@ -12,8 +12,9 @@ using SoA.Common.Systems.JungleLake;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Вид болота в данный час: туман, свет на заднике, грейд и лучи. Значения — для полудня,
-    // заката и ночи, между ними смешиваются по высоте солнца (SwampAtmosphere.Look)
+    // Вид болота в данный час: туман, свет на заднике, грейд, лучи и туман над водой. Значения —
+    // для полудня, рассвета, заката и ночи, между ними смешиваются по высоте солнца
+    // (SwampAtmosphere.Look)
     public struct SwampLook
     {
         public Vector3 Fog;         // туман: дымка, полосы на заднике, растворение дальних слоёв
@@ -24,6 +25,8 @@ namespace SoA.Common.Graphics.Atmosphere
         public Vector3 Grade;       // множитель цвета грейда
         public Vector3 RayColor;
         public float Rays;          // сила лучей сквозь полог
+        public float RayLength;     // px: за столько луч гаснет книзу — утром и вечером длинные
+        public float WaterMist;     // туман, стелющийся над зеркалом озера
 
         public static SwampLook Lerp(in SwampLook a, in SwampLook b, float t) => new()
         {
@@ -35,6 +38,8 @@ namespace SoA.Common.Graphics.Atmosphere
             Grade = Vector3.Lerp(a.Grade, b.Grade, t),
             RayColor = Vector3.Lerp(a.RayColor, b.RayColor, t),
             Rays = MathHelper.Lerp(a.Rays, b.Rays, t),
+            RayLength = MathHelper.Lerp(a.RayLength, b.RayLength, t),
+            WaterMist = MathHelper.Lerp(a.WaterMist, b.WaterMist, t),
         };
     }
 
@@ -44,25 +49,35 @@ namespace SoA.Common.Graphics.Atmosphere
     // Только под открытым небом (SwampSurface): в пещере у озера болота нет. Только клиент
     public class SwampAtmosphere : ModSystem
     {
+        // Полдень: лучи короткие и бледные, над водой лёгкая дымка
         private static readonly SwampLook Noon = new()
         {
             Fog = new(0.60f, 0.70f, 0.58f), Rim = new(0.22f, 0.23f, 0.10f), Light = 1f, Tint = Vector3.One,
             Lift = new(0.05f, 0.10f, 0.07f), Grade = new(0.86f, 1.04f, 0.80f),
-            RayColor = new(1f, 0.95f, 0.72f), Rays = 0.55f,
+            RayColor = new(1f, 0.97f, 0.84f), Rays = 0.42f, RayLength = 340f, WaterMist = 0.22f,
         };
 
+        // Рассвет: холоднее заката, лучи длинные, над водой густой туман
+        private static readonly SwampLook Dawn = new()
+        {
+            Fog = new(0.70f, 0.66f, 0.56f), Rim = new(0.40f, 0.28f, 0.14f), Light = 0.78f, Tint = new(1.08f, 0.96f, 0.82f),
+            Lift = new(0.08f, 0.07f, 0.06f), Grade = new(1f, 0.95f, 0.78f),
+            RayColor = new(1f, 0.8f, 0.55f), Rays = 0.62f, RayLength = 1100f, WaterMist = 1f,
+        };
+
+        // Закат: тёплый, лучи длинные и рыжие
         private static readonly SwampLook Dusk = new()
         {
             Fog = new(0.66f, 0.56f, 0.42f), Rim = new(0.45f, 0.22f, 0.07f), Light = 0.78f, Tint = new(1.15f, 0.9f, 0.7f),
             Lift = new(0.08f, 0.07f, 0.06f), Grade = new(1f, 0.95f, 0.78f),
-            RayColor = new(1f, 0.68f, 0.38f), Rays = 0.45f,
+            RayColor = new(1f, 0.68f, 0.38f), Rays = 0.62f, RayLength = 1100f, WaterMist = 0.4f,
         };
 
         private static readonly SwampLook Night = new()
         {
             Fog = new(0.07f, 0.115f, 0.12f), Rim = new(0.06f, 0.09f, 0.13f), Light = 0.17f, Tint = new(0.55f, 0.85f, 1f),
             Lift = new(0.012f, 0.03f, 0.03f), Grade = new(0.8f, 1f, 1f),
-            RayColor = new(0.6f, 0.7f, 1f), Rays = 0f,
+            RayColor = new(0.6f, 0.7f, 1f), Rays = 0f, RayLength = 600f, WaterMist = 0.45f,
         };
 
         private const int VillageMarginTiles = 60;     // от краёв озера — полная сила
@@ -136,23 +151,26 @@ namespace SoA.Common.Graphics.Atmosphere
             float progress = (float)(Main.time / (Main.dayTime ? Main.dayLength : Main.nightLength));
             float duskness;
             float daylight;
+            bool morning;
             if (Main.dayTime)
             {
                 float sun = (float)Math.Sin(progress * Math.PI);
                 daylight = MathHelper.Lerp(0.35f, 1f, MathHelper.SmoothStep(0f, 1f, Math.Min(sun / 0.45f, 1f)));
                 duskness = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((sun - 0.05f) / 0.3f, 0f, 1f));
                 RaySlant = MathHelper.Lerp(MaxRaySlant, -MaxRaySlant, progress);
+                morning = progress < 0.5f;
             }
             else
             {
                 float edge = Math.Min(progress, 1f - progress) / TwilightNightShare;
                 daylight = 0.35f * (1f - MathHelper.SmoothStep(0f, 1f, Math.Min(edge, 1f)));
                 duskness = 1f;
+                morning = progress > 0.5f;                 // конец ночи — уже предрассветье
             }
 
             Rain = MathHelper.Clamp(Main.cloudAlpha, 0f, 1f);
             Daylight = daylight;
-            SwampLook sunLook = SwampLook.Lerp(Noon, Dusk, duskness);
+            SwampLook sunLook = SwampLook.Lerp(Noon, morning ? Dawn : Dusk, duskness);
             Look = SwampLook.Lerp(Night, sunLook, daylight);
         }
     }
@@ -258,6 +276,14 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float Vignette = 0.22f;
         private const float RainFog = 0.5f;            // в дождь туман гуще на столько
         private const float RainDarken = 0.08f;
+        private const float RainMist = 0.5f;           // и над водой гуще на столько
+        private const int RayTopTiles = 40;            // лучи начинаются под пологом: столько тайлов над озером
+
+        // Вода озера: толща днём до света мира (ночью и в тени её гасит свет)
+        private static readonly Vector3 WaterTop = new(0.2f, 0.19f, 0.08f);     // чайно-оливковая у зеркала
+        private static readonly Vector3 WaterDeep = new(0.03f, 0.035f, 0.018f); // вглубь почти чёрная
+        private static readonly Vector3 Silt = new(0.36f, 0.3f, 0.17f);         // взвесь у берега и свай, ил
+        private const float Mirror = 0.7f;             // сила тёмного зеркала у кромки
 
         public override void Load()
         {
@@ -313,10 +339,19 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uDarken"]?.SetValue(Darken + RainDarken * rain);
             parameters["uFogDensity"]?.SetValue(FogDensity * (1f + RainFog * rain));
             parameters["uGroundMistTiles"]?.SetValue(GroundMistTiles);
-            parameters["uRays"]?.SetValue(look.Rays * (1f - rain));
+            // В дождь лучей нет: гаснут уже в слабый
+            parameters["uRays"]?.SetValue(look.Rays * (1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((rain - 0.05f) / 0.35f, 0f, 1f))));
             parameters["uRaySlant"]?.SetValue(SwampAtmosphere.RaySlant);
             parameters["uRayPivotY"]?.SetValue(JungleLakeWorldData.WaterTopY * 16f);
+            parameters["uRayTopY"]?.SetValue((JungleLakeWorldData.WaterTopY - RayTopTiles) * 16f);
+            parameters["uRayLength"]?.SetValue(look.RayLength);
             parameters["uVignette"]?.SetValue(Vignette);
+            parameters["uWaterTop"]?.SetValue(WaterTop);
+            parameters["uWaterDeep"]?.SetValue(WaterDeep);
+            parameters["uSilt"]?.SetValue(Silt);
+            parameters["uMirror"]?.SetValue(Mirror);
+            parameters["uRain"]?.SetValue(rain);
+            parameters["uWaterMist"]?.SetValue(Math.Min(1f, look.WaterMist + RainMist * rain));
         }
     }
 
@@ -326,7 +361,9 @@ namespace SoA.Common.Graphics.Atmosphere
     // землёй до MaskHeightTiles, B — грейд (гаснет за GradeFadeTiles: цвет уходит в землю
     // плавно, без полосы по линии поверхности). В доме ослаблено. Маска размывается
     // (BlurPasses x BlurRadius) — на обрывах, краях ям и стенах домов нет ступенек.
-    // A — солнце: сколько света доходит до тайла по лучу сквозь всё, что выше (FillSun)
+    // A — солнце: сколько света доходит до тайла по лучу сквозь всё, что выше (FillSun).
+    // Рядом — текстура света мира той же сетки (FillLight): вода озера красится шейдером
+    // целиком, и свет она берёт отсюда — ночью и в тени не светится сама
     public class SwampHazeShaderData : ScreenShaderData
     {
         private const int MarginTiles = 8;             // запас под размытие
@@ -339,6 +376,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int MaskSampler = 1;
         private const int NoiseSampler = 2;
         private const int WaterSampler = 3;
+        private const int LightSampler = 4;
 
         // Тень лучей: от солнца по наклону лучей вниз, ряд за рядом
         private const int SunReachTiles = 48;          // тень бросает и то, что выше кадра на столько тайлов
@@ -352,7 +390,9 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float BranchRadius = 1.5f;       // листва на ветке — 40x40 px
 
         private static Texture2D _mask;
+        private static Texture2D _light;
         private static Color[] _pixels = Array.Empty<Color>();
+        private static Color[] _lightPixels = Array.Empty<Color>();
         private static float[] _fog = Array.Empty<float>();
         private static float[] _grade = Array.Empty<float>();
         private static float[] _height = Array.Empty<float>();
@@ -369,11 +409,14 @@ namespace SoA.Common.Graphics.Atmosphere
 
         public static void DisposeMask()
         {
-            Texture2D mask = _mask;
+            Texture2D mask = _mask, light = _light;
             _mask = null;
+            _light = null;
             _noise = null;
             if (mask != null)
                 Main.QueueMainThreadAction(mask.Dispose);
+            if (light != null)
+                Main.QueueMainThreadAction(light.Dispose);
         }
 
         public override void Apply()
@@ -400,6 +443,8 @@ namespace SoA.Common.Graphics.Atmosphere
             device.SamplerStates[MaskSampler] = SamplerState.LinearClamp;
             device.Textures[NoiseSampler] = _noise.Value;
             device.SamplerStates[NoiseSampler] = SamplerState.LinearWrap;
+            device.Textures[LightSampler] = _light;
+            device.SamplerStates[LightSampler] = SamplerState.LinearClamp;
             ApplyWater(parameters, device);
         }
 
@@ -423,8 +468,11 @@ namespace SoA.Common.Graphics.Atmosphere
             if (_mask == null || _mask.IsDisposed || _mask.Width != width || _mask.Height != height)
             {
                 _mask?.Dispose();
+                _light?.Dispose();
                 _mask = new Texture2D(Main.graphics.GraphicsDevice, width, height);
+                _light = new Texture2D(Main.graphics.GraphicsDevice, width, height);
                 _pixels = new Color[count];
+                _lightPixels = new Color[count];
                 _fog = new float[count];
                 _grade = new float[count];
                 _height = new float[count];
@@ -463,6 +511,24 @@ namespace SoA.Common.Graphics.Atmosphere
             for (int i = 0; i < count; i++)
                 _pixels[i] = new Color(_fog[i], _height[i], _grade[i], _sun[i]);
             _mask.SetData(_pixels);
+            FillLight(origin, width, height);
+        }
+
+        // Свет мира по тайлам кадра — им шейдер освещает свою воду. Нужен только у озера
+        private static void FillLight(Point origin, int width, int height)
+        {
+            if (!SwampWaterSurface.Active)
+                return;
+            for (int y = 0; y < height; y++)
+            {
+                int tileY = origin.Y + y;
+                for (int x = 0; x < width; x++)
+                {
+                    int tileX = origin.X + x;
+                    _lightPixels[y * width + x] = WorldGen.InWorld(tileX, tileY) ? Lighting.GetColor(tileX, tileY) : Color.Black;
+                }
+            }
+            _light.SetData(_lightPixels);
         }
 
         // Солнце в каждом тайле кадра. Идём рядами сверху вниз, начиная выше кадра на

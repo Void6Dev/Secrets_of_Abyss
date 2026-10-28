@@ -14,8 +14,13 @@ namespace SoA.Common.Graphics.Atmosphere
     // крупной, и поверхность колышется тяжело, как кисель. Возмущает её всё, что пересекает
     // зеркало (игрок, мобы, снаряды), капли дождя и лопнувшие пузыри газа (SwampAmbience — Poke).
     // Сваи и блоки в воде — стенки: волна от них отражается, сами они не качаются.
-    // Рисует шейдер дымки (SwampHaze.fx): сдвигает кадр у зеркала на высоту волны и кладёт
-    // поверх ряску, маслянистый блик и муть. Здесь — только числа и текстура. Только клиент
+    // По тем же столбцам живут:
+    //   • ряска — острова (шум вдоль озера, еле плывут); кто входит в воду, раздвигает её —
+    //     она сбивается валиком по бокам и за ним медленно смыкается обратно;
+    //   • муть со дна — кто бредёт у дна, поднимает ил; он расползается и долго оседает;
+    //   • берег рядом — у берега и свай вода мутнее и в пене.
+    // Рисует шейдер дымки (SwampHaze.fx): сдвигает кадр у зеркала на высоту волны и красит воду
+    // целиком. Здесь — только числа и текстура. Только клиент
     public class SwampWaterSurface : ModSystem
     {
         public const int ColumnPx = 2;
@@ -35,6 +40,18 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float Damping = 0.99f;
         private const float MaxSpeed = 3f;
 
+        // Ряска, муть, берег
+        private const float DuckIslandPx = 300f;         // острова ряски примерно такой длины
+        private const float DuckDriftPx = 1.2f;          // в секунду: острова еле плывут
+        private const float DuckRelax = 0.0025f;         // за тик к своему месту: раздвинутая ряска смыкается за ~8 с
+        private const float DuckClear = 0.25f;           // за тик уходит из-под тела...
+        private const float DuckRimPx = 12f;             // ...и сбивается валиком такой ширины по бокам
+        private const float StirPerSpeed = 0.025f;       // ил со дна за тик на px/тик скорости
+        private const float StirBedPx = 28f;             // ноги ближе ко дну — ил поднимается
+        private const float StirSettle = 0.9975f;        // муть оседает: за ~4.6 с вдвое
+        private const float StirSpread = 0.08f;          // и расползается вбок
+        private const float ProximityPx = 24f;           // у берега и свай вода мутнее и в пене на столько px
+
         // Возмущения
         private const float SurfaceBandPx = 10f;         // сущность в стольких px от зеркала его трогает
         private const float VerticalCoupling = 0.16f;    // вход и выход из воды
@@ -46,6 +63,9 @@ namespace SoA.Common.Graphics.Atmosphere
         private static float[] _height = Array.Empty<float>();
         private static float[] _speed = Array.Empty<float>();
         private static float[] _scratch = Array.Empty<float>();
+        private static float[] _duck = Array.Empty<float>();       // по столбцам: ряска 0..1
+        private static float[] _stir = Array.Empty<float>();       // по столбцам: муть со дна 0..1
+        private static float[] _proximity = Array.Empty<float>();  // по столбцам: берег или свая рядом 0..1
         private static float[] _surface = Array.Empty<float>();   // по тайлам: px мира, -1 — воды нет
         private static float[] _bed = Array.Empty<float>();       // по тайлам: px мира, где под зеркалом начинается дно
         private static bool[] _blocked = Array.Empty<bool>();     // по тайлам: свая или блок на зеркале
@@ -54,8 +74,9 @@ namespace SoA.Common.Graphics.Atmosphere
         private static int _leftTile;
         private static int _surfaceAge;
 
-        // Готово для шейдера: текстура столбцов, два ряда. Верхний: R — высота волны, GB — высота
-        // зеркала, A — вода (половина — свая в воде). Нижний: GB — высота дна
+        // Готово для шейдера: текстура столбцов, три ряда. Ряд 0: R — высота волны, GB — высота
+        // зеркала, A — вода (половина — свая в воде). Ряд 1: R — ряска, GB — высота дна, A — берег
+        // рядом. Ряд 2: R — муть со дна
         public static bool Active { get; private set; }
         public static Texture2D Texture => _texture;
         public static float LeftPx => _leftTile * 16f;
@@ -91,6 +112,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             Active = false;
             _height = Array.Empty<float>();
+            _duck = Array.Empty<float>();
         }
 
         public override void PostUpdateEverything()
@@ -111,6 +133,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
             Disturb();
             Step();
+            Settle();
             Upload();
         }
 
@@ -144,13 +167,19 @@ namespace SoA.Common.Graphics.Atmosphere
             _height = new float[columns];
             _speed = new float[columns];
             _scratch = new float[columns];
-            _pixels = new Color[columns * 2];
+            _duck = new float[columns];
+            _stir = new float[columns];
+            _proximity = new float[columns];
+            _pixels = new Color[columns * 3];
             _surface = new float[tiles];
             _bed = new float[tiles];
             _blocked = new bool[tiles];
             _surfaceAge = 0;
             _texture?.Dispose();
-            _texture = new Texture2D(Main.graphics.GraphicsDevice, columns, 2);
+            _texture = new Texture2D(Main.graphics.GraphicsDevice, columns, 3);
+            float time = Main.GlobalTimeWrappedHourly;
+            for (int i = 0; i < columns; i++)
+                _duck[i] = DuckHome(LeftPx + i * ColumnPx, time);
         }
 
         // Зеркало в каждой колонке: первая вода сверху, в том числе под полом хижины. Вода в тайле
@@ -179,6 +208,51 @@ namespace SoA.Common.Graphics.Atmosphere
                     break;
                 }
             }
+            RefreshProximity();
+        }
+
+        // Сколько до ближайшего берега или сваи: проход слева и справа по столбцам
+        private static void RefreshProximity()
+        {
+            float last = -1e6f;
+            for (int i = 0; i < _proximity.Length; i++)
+            {
+                if (Wall(i))
+                    last = i;
+                _proximity[i] = (i - last) * ColumnPx;
+            }
+            last = 1e6f;
+            for (int i = _proximity.Length - 1; i >= 0; i--)
+            {
+                if (Wall(i))
+                    last = i;
+                float distance = Math.Min(_proximity[i], (last - i) * ColumnPx);
+                _proximity[i] = Wall(i) ? 0f : MathHelper.Clamp(1f - (distance - ColumnPx) / ProximityPx, 0f, 1f);
+            }
+        }
+
+        // Где ряска собирается в острова: шум вдоль озера, острова еле плывут
+        private static float DuckHome(float worldX, float time)
+        {
+            float x = (worldX - time * DuckDriftPx) / DuckIslandPx;
+            float n = ValueNoise(x) * 0.65f + ValueNoise(x * 2.7f + 13.1f) * 0.35f;
+            float k = MathHelper.Clamp((n - 0.42f) / 0.2f, 0f, 1f);
+            return k * k * (3f - 2f * k);
+        }
+
+        private static float ValueNoise(float x)
+        {
+            float i = MathF.Floor(x);
+            float f = x - i;
+            f = f * f * (3f - 2f * f);
+            float a = Hash1(i), b = Hash1(i + 1f);
+            return a + (b - a) * f;
+        }
+
+        private static float Hash1(float i)
+        {
+            double h = Math.Sin(i * 127.1) * 43758.5453;
+            return (float)(h - Math.Floor(h));
         }
 
         // Дно: дальше вода не идёт
@@ -199,11 +273,16 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             foreach (Player player in Main.ActivePlayers)
             {
-                if (!player.dead)
-                    Push(player.Hitbox, player.velocity, 1f);
+                if (player.dead)
+                    continue;
+                Push(player.Hitbox, player.velocity, 1f);
+                StirSilt(player.Hitbox, player.velocity);
             }
             foreach (NPC npc in Main.ActiveNPCs)
+            {
                 Push(npc.Hitbox, npc.velocity, 1f);
+                StirSilt(npc.Hitbox, npc.velocity);
+            }
             foreach (Projectile projectile in Main.ActiveProjectiles)
                 Push(projectile.Hitbox, projectile.velocity, ProjectileCoupling);
 
@@ -247,6 +326,57 @@ namespace SoA.Common.Graphics.Atmosphere
                 float window = MathF.Sin(MathHelper.Pi * (c - first + 0.5f) / count);
                 _speed[c] += force * window / MathF.Sqrt(count);
             }
+            PartDuckweed(first, last, scale);
+        }
+
+        // Тело в зеркале раздвигает ряску: она уходит из-под него и сбивается валиком по бокам
+        private static void PartDuckweed(int first, int last, float scale)
+        {
+            float cleared = 0f;
+            for (int c = first; c <= last; c++)
+            {
+                float take = _duck[c] * DuckClear * scale;
+                _duck[c] -= take;
+                cleared += take;
+            }
+            int rim = Math.Max(1, (int)(DuckRimPx / ColumnPx));
+            for (int k = 1; k <= rim; k++)
+            {
+                float share = cleared * 0.5f / rim;
+                if (first - k >= 0)
+                    _duck[first - k] = Math.Min(1f, _duck[first - k] + share);
+                if (last + k < _duck.Length)
+                    _duck[last + k] = Math.Min(1f, _duck[last + k] + share);
+            }
+        }
+
+        // Кто бредёт у дна, поднимает ил — тем больше, чем быстрее идёт
+        private static void StirSilt(Rectangle box, Vector2 velocity)
+        {
+            float speed = velocity.Length();
+            int tile = (int)(box.Center.X / 16f) - _leftTile;
+            if (speed < 0.3f || tile < 0 || tile >= _bed.Length || _surface[tile] < 0f || box.Bottom < _bed[tile] - StirBedPx)
+                return;
+            int first = Math.Max(0, (int)((box.Left - LeftPx) / ColumnPx));
+            int last = Math.Min(_stir.Length - 1, (int)((box.Right - LeftPx) / ColumnPx));
+            for (int c = first; c <= last; c++)
+                _stir[c] = Math.Min(1f, _stir[c] + speed * StirPerSpeed);
+        }
+
+        // Ряска смыкается к своим островам, муть оседает и расползается
+        private static void Settle()
+        {
+            float time = Main.GlobalTimeWrappedHourly;
+            int n = _duck.Length;
+            for (int i = 0; i < n; i++)
+            {
+                float home = Wall(i) ? 0f : DuckHome(LeftPx + i * ColumnPx, time);
+                _duck[i] += (home - _duck[i]) * DuckRelax;
+            }
+            for (int i = 1; i < n - 1; i++)
+                _scratch[i] = _stir[i] + StirSpread * (_stir[i - 1] + _stir[i + 1] - 2f * _stir[i]);
+            for (int i = 1; i < n - 1; i++)
+                _stir[i] = _scratch[i] * StirSettle;
         }
 
         private static void Step()
@@ -281,14 +411,16 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void Upload()
         {
             float basePx = SurfaceBasePx;
-            for (int i = 0; i < _height.Length; i++)
+            int n = _height.Length;
+            for (int i = 0; i < n; i++)
             {
                 int tile = i * ColumnPx / 16;
                 float surface = _surface[tile];
                 if (surface < 0f)
                 {
                     _pixels[i] = new Color(128, 0, 0, 0);
-                    _pixels[_height.Length + i] = new Color(0, 0, 0, 0);
+                    _pixels[n + i] = new Color(0, 0, 0, 0);
+                    _pixels[n * 2 + i] = new Color(0, 0, 0, 0);
                     continue;
                 }
 
@@ -296,11 +428,14 @@ namespace SoA.Common.Graphics.Atmosphere
                 byte wave = (byte)Math.Clamp((int)MathF.Round(127.5f + _height[i] / MaxWavePx * 127.5f), 0, 255);
                 _pixels[i] = new Color(wave, (byte)(offset >> 8), (byte)(offset & 255), _blocked[tile] ? (byte)128 : (byte)255);
                 int bed = Offset(_bed[tile], basePx);
-                _pixels[_height.Length + i] = new Color(0, (byte)(bed >> 8), (byte)(bed & 255), 255);
+                _pixels[n + i] = new Color(Byte01(_duck[i]), (byte)(bed >> 8), (byte)(bed & 255), Byte01(_proximity[i]));
+                _pixels[n * 2 + i] = new Color(Byte01(_stir[i]), 0, 0, 255);
             }
             _texture.SetData(_pixels);
         }
 
         private static int Offset(float worldY, float basePx) => Math.Clamp((int)MathF.Round(worldY - basePx), 0, 65535);
+
+        private static byte Byte01(float value) => (byte)Math.Clamp((int)MathF.Round(value * 255f), 0, 255);
     }
 }
