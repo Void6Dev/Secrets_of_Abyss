@@ -21,7 +21,7 @@ Mods: {
 			}
 
 			Ichthyofang: {
-				// DisplayName: Ichthyofang
+				DisplayName: Ихтиофанг
 				/* Tooltip:
 					'''
 					A barbed fang torn from the creatures of the black tide
@@ -30,7 +30,7 @@ Mods: {
 			}
 
 			Aquasaw: {
-				// DisplayName: Aquasaw
+				DisplayName: Аквапила
 				/* Tooltip:
 					'''
 					A water-driven chainsaw of the forgotten tides
@@ -40,12 +40,12 @@ Mods: {
 			}
 
 			LavaShard: {
-				// DisplayName: Essentia of lava
-				// Tooltip: Pulsing shard
+				DisplayName: Эссенция лавы
+				Tooltip: Пульсирующий осколок лавового камня
 			}
 
 			DarkLumen: {
-				// DisplayName: Dark Lumen
+				DisplayName: Тюмен
 				// Tooltip: Glowing ichor of a shadow jelly
 			}
 
@@ -70,7 +70,7 @@ Mods: {
 			}
 
 			GlowGuppy: {
-				// DisplayName: Glowsilt Guppy
+				DisplayName: Светящийся гаппи
 				/* Tooltip:
 					'''
 					Keeps glowing long after it stops swimming
@@ -79,7 +79,7 @@ Mods: {
 			}
 
 			SunkenTackle: {
-				// DisplayName: Sunken Tackle
+				DisplayName: Утопленная снасть
 				/* Tooltip:
 					'''
 					Rusted hooks and rotten netting from the village on stilts
@@ -88,8 +88,12 @@ Mods: {
 			}
 
 			AbyssGrouper: {
-				// DisplayName: Abyss Grouper
-				// Tooltip: Heavy, cold and strangely filling
+				DisplayName: Групер бездны
+				Tooltip:
+					'''
+					Тяжёлая, холодная и на удивление сытная
+					Главное не перепутать с грумерами
+					'''
 			}
 
 			TidecallerRod: {
@@ -167,9 +171,11 @@ Mods: {
 					'''
 					Hold to heat the shuriken in your hand, release to throw
 					An early release throws it in an arc that ricochets between nearby enemies
-					Release when it flashes white-hot: it bites into the first enemy, saws it apart, tears out in an explosion and flies back
-					Catching it resets the cooldown and grants Heat (up to 3): each stack widens the explosion, at full Heat it sprays molten shards
+					Release when it flashes white-hot: it bites into the first enemy, saws it apart and tears out in an explosion, then rolls along the ground as a fire wheel, setting it ablaze, and flies back
+					Enemies that die burning from its fire release embers that fly to you (up to 3)
+					With 3 embers, your next throw unleashes three fire comets that circle the shuriken and crash into enemies
 					Hold too long and it overheats: it burns your hand but pierces straight through enemies
+					Up to 3 shurikens can be in the air at once
 					''' */
 			}
 
@@ -179,6 +185,7 @@ Mods: {
 					'''
 					Rakes toward the cursor with alternating claws, every fourth strike is a heavy one
 					Hits brand the enemy: the brand stores the damage and erupts once you stop attacking
+					The burning marks your claws leave behind also sear enemies, for less damage and a weaker brand
 					Right click to dash through fire with brief invulnerability (2 second cooldown)
 					Ouch, too hot
 					''' */
@@ -290,6 +297,39 @@ Mods: {
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
+			KingCrabTrophy: {
+				DisplayName: Трофей Короля-краба
+				Tooltip: ""
+			}
+
+			GateKey: {
+				DisplayName: Ключ Врат
+				Tooltip:
+					'''
+					Кусок пелагиума с зубчатым сколом
+					Зубцы скола подходят к замку первой печати
+					'''
+			}
+
+			KingCrabRelic: {
+				DisplayName: Реликвия Короля-краба
+				Tooltip: ""
+			}
+
+			KingCrabRelicAlt: {
+				DisplayName: Реликвия Короля-краба (альт.)
+				Tooltip:
+					'''
+					Моим друзьям понравилась эта версия, 
+					по этому я решил оставить её как пасхалку
+					'''
+			}
+
+			KingCrabMask: {
+				DisplayName: Маска Короля-краба
+				Tooltip: Ваши рывки - как у короля: песок, пена и шлейф за спиной
+			}
+
 			CrabRoyalBait: {
 				// DisplayName: Royal Bait
 				/* Tooltip:
@@ -321,6 +361,43 @@ Mods: {
 					Подойдите к воткнутому копью, чтобы забрать его, или держите ПКМ, чтобы пересобрать его из песка
 					Урон наполняет шкалу прилива. С полной шкалой ПКМ становится приливным рывком:
 					вы проноситесь к точке над курсором и пикируете вниз вместе с копьём, оглушая цель
+					'''
+			}
+
+			CrabMageStaff: {
+				DisplayName: Посох краба-мага
+				Tooltip:
+					'''
+					Выпускает веер из трёх пузырей, которые тянутся к врагам
+					Зажмите ПКМ, чтобы зарядить столб воды под курсором: чем дольше заряд, тем он шире, дольше и сильнее
+					Столб ранит врагов, пока стоит. Перезарядка 1 секунда
+					Попадания промачивают врагов; промокшие получают на 25% больше урона
+					'''
+			}
+
+			CrabPaladinConch: {
+				DisplayName: Раковина краба-паладина
+				Tooltip:
+					'''
+					Призывает краба-паладина, который сражается за вас
+					Рубит врагов мечом, к тем, кто выше, подпрыгивает
+					Проходит под песком к дальним врагам и обратно к вашим ногам
+					Пока нет врагов, паладины идут за вами строем
+					ПКМ — боевой рог: все паладины выскакивают из песка под врагом у курсора
+					Перезарядка боевого рога: 15 секунд
+					Мерцание превращает её в Поющую раковину
+					'''
+			}
+
+			SingingConch: {
+				DisplayName: Поющая раковина
+				Tooltip:
+					'''
+					Выдувает звуковую волну, которая 6 раз бьёт всех врагов в конусе
+					Волна проходит сквозь врагов, но не сквозь стены
+					ПКМ — ревущая волна: далеко отбрасывает врагов и бьёт их 12 раз с двойным уроном, дальность вдвое
+					Перезарядка ревущей волны: 15 секунд
+					Мерцание превращает её обратно в раковину краба-паладина
 					'''
 			}
 
@@ -356,18 +433,21 @@ Mods: {
 		}
 
 		Projectiles: {
+			ConchSoundWave.DisplayName: Звуковая волна
 			// AquasawProjectile.DisplayName: Aquasaw Projectile
 			// CursedProjectile.DisplayName: Cursed Projectile
 			// InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			// InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion
-			// InfernoMoltenShard.DisplayName: Molten Shard
+			// InfernoGroundFire.DisplayName: Burning Ground
+			// InfernoEmber.DisplayName: Ember
+			// InfernoComet.DisplayName: Fire Comet
 			// ShardedSpearBeam.DisplayName: Sharded Spear Beam
 			// ShardedSpearProjectile.DisplayName: Sharded Spear Projectile
 			// ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
 			// ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
 			// CursedExplosion.DisplayName: Cursed Explosion
-			// KingCrabShockwave.DisplayName: Crushing Wave
-			// KingCrabBubble.DisplayName: Royal Bubble
+			KingCrabShockwave.DisplayName: Сокрушающая волна
+			KingCrabBubble.DisplayName: Королевский пузырь
 			// ShadowJellyDischarge.DisplayName: Shadow Discharge
 			// ShadowJellyTether.DisplayName: Shadow Current
 			// FireTornadoProjectile.DisplayName: Lava Maelstrom
@@ -375,7 +455,8 @@ Mods: {
 			// AbyssArrowProjectile.DisplayName: Abyss Arrow
 			RoyalSpearProjectile.DisplayName: Королевская Регалия
 			RoyalSpearThrown.DisplayName: Королевская Регалия
-			// KingCrabWave.DisplayName: King Crab Wave
+			KingCrabWave.DisplayName: Вал Короля-краба
+			KingCrabTidalWall.DisplayName: Последний прилив
 			// TideBobber.DisplayName: Tidecaller Bobber
 			RoyalSpearCharge.DisplayName: Королевская Регалия
 			RoyalSpearReforge.DisplayName: Королевская Регалия
@@ -390,10 +471,24 @@ Mods: {
 			// ScytheOfFireStormClub.DisplayName: Scythe Of Fire Storm Club
 			// FirestormBurst.DisplayName: Firestorm Burst
 			// InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
-			// KingCrabSandClaw.DisplayName: King Crab Sand Claw
+			KingCrabSandClaw.DisplayName: Клешня из песка
+			// LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
+			// LavaClawTrail.DisplayName: Lava Claw Trail
+			// KingCrabFin.DisplayName: King Crab Fin
+			// KingCrabGeyser.DisplayName: King Crab Geyser
+			CrabStaffBubble.DisplayName: Пузырь краба-мага
+			CrabStaffCharge.DisplayName: Столб воды
+			CrabStaffGeyser.DisplayName: Столб воды
+			CrabPaladinMinion.DisplayName: Краб-паладин
+			// CrabStaffHoldout.DisplayName: Crab Staff Holdout
 		}
 
 		Buffs: {
+			BloodLossDebuff: {
+				DisplayName: Обескровлен
+				Description: Пиявки выпили {0} макс. здоровья. Оно понемногу вернётся, когда их на тебе не останется
+			}
+
 			CoMDebuff: {
 				// DisplayName: Hollofication
 				// Description: Reloading...
@@ -417,6 +512,16 @@ Mods: {
 			TideStunDebuff: {
 				// DisplayName: Tide Stun Debuff
 				// Description: Mods.SoA.Buffs.TideStunDebuff.Description
+			}
+
+			CrabPaladinBuff: {
+				DisplayName: Краб-паладин
+				Description: Краб-паладин сражается за вас
+			}
+
+			HornWinded: {
+				DisplayName: Сбитое дыхание
+				Description: Боевой рог ещё не готов
 			}
 		}
 
@@ -446,10 +551,26 @@ Mods: {
 		}
 
 		Misc: {
-			// AltarNeedsBait: The altar hungers for a royal offering...
-			// KingCrabRageWarning: The tide churns — the King Crab will not let you leave his waters!
+			AltarBusy: Алтарь уже отвечает на зов.
+			AltarNoArena: Королю негде подняться. Ему нужна длинная полоса сухой земли под открытым небом у берега.
+			AltarAwakens: Под толщей прилива шевельнулось что-то огромное...
+			AltarTremorLand: Земля содрогается...
+			AltarTremorCarry: Корпус стонет. Эти обломки не удержат то, что просыпается.
+			AltarCarried: Течение подхватывает тебя!
+			KingRisesFar: Король-краб поднялся на берегу Прилива Теней!
+			TideReturnSoon: Король пал. Собирай добычу — прилив вернётся за тобой.
+			TideReturnCountdown: Прилив вернётся через {0}... (отойди подальше, чтобы остаться на берегу)
+			TideReturnCarried: Прилив уносит тебя обратно...
+			TideReturnLost: Обратная дорога смыта. Ты остаёшься на берегу.
+			AltarNeedsBait: Алтарь жаждет королевского подношения...
+			AltarNeedsTide: Алтарь молчит. Король откликается только у воды в Приливе Теней.
+			KingCrabRageWarning: Прилив вскипает — Король-краб не выпустит тебя из своих вод!
 			KingCrabTitle: Король-краб
 			KingCrabSubtitle: Владыка Прилива Теней
+			KingCrabLastTideTitle: Последний прилив
+			KingCrabLastTideSubtitle: Море отвечает своему королю
+			KingCrabFallenTitle: Король пал
+			KingCrabFallenSubtitle: Море затихло
 			// SealLocked1: The seal holds. The crown of the King Crab still rules this water.
 			// SealLocked2: The seal holds. Nothing burns beyond the world yet.
 			// SealLocked3: The seal holds. The jungle still keeps its bulb closed.
@@ -465,8 +586,8 @@ Mods: {
 		}
 
 		NPCs: {
-			// CrabKnight.DisplayName: Crab Paladin
-			// CrabMage.DisplayName: Crab Magus
+			CrabKnight.DisplayName: Краб-паладин
+			CrabMage.DisplayName: Краб-маг
 
 			Eel: {
 				// DisplayName: Eel
@@ -488,6 +609,11 @@ Mods: {
 				// Bestiary: It thrived when the stilt village drowned. Now it owns the still water, and it remembers the taste of the people who built the piers.
 			}
 
+			SwampPiranha: {
+				// DisplayName: Swamp Piranha
+				// Bestiary: The leeches took the shallows. Whatever grew fat on the leeches took everything else, and it has not stopped growing.
+			}
+
 			DrownedVillager: {
 				// DisplayName: Drowned Villager
 				// Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home.
@@ -499,8 +625,8 @@ Mods: {
 			}
 
 			King_crab: {
-				// DisplayName: King Crab
-				// Bestiary: The tyrant of the shadowed tide. Its cracked crown has ruled the tides since before the seas had names.
+				DisplayName: Король-краб
+				Bestiary: Тиран Прилива Теней. Его треснувшая корона правит приливами с тех времён, когда у морей ещё не было имён.
 			}
 		}
 
@@ -511,6 +637,26 @@ Mods: {
 				ScreenShake: {
 					Label: Тряска экрана
 					Tooltip: Тряска камеры от оружия, взрывов и боссов мода. Выключите, если от неё укачивает.
+				}
+
+				CinematicCamera: {
+					Label: Кинематографическая камера боссов
+					Tooltip: В бою с боссом камера смещается к нему, чтобы в кадре были оба, а тяжёлые удары слегка толкают зум. Выключите, чтобы камера строго следовала за персонажем.
+				}
+
+				BossWeather: {
+					Label: Погода боссов
+					Tooltip: По ходу боя небо темнеет и поднимается шторм: дождь, молнии над морем. Только визуально, погода в мире не меняется. Выключите, если мешают вспышки молний.
+				}
+
+				BossScreenEffects: {
+					Label: Экранные эффекты босса
+					Tooltip: Полноэкранные эффекты боя с боссом: рёв и тяжёлые удары преломляют экран ударной волной; в финале мир за стенкой воздушного купола колышется, как сквозь воду, а последний удар даёт кадр удара, вспышку и цветокоррекцию сцены смерти. Выключите, если мешают искажения и вспышки.
+				}
+
+				FlashIntensity: {
+					Label: Сила вспышек
+					Tooltip: Яркость вспышек в бою с боссом: молнии шторма, последний удар, крупные вспышки ударов и смены фаз. 0 — без вспышек (светочувствительность).
 				}
 
 				Headers: {
@@ -557,12 +703,18 @@ Mods: {
 					// Label: Enable dev menu
 					// Tooltip: Fullscreen to-do list for the mod author, opened with the tilde key. Click a line to cross it out.
 				}
+
+				ShowBossHitboxes: {
+					// Label: Show boss hitboxes
+					// Tooltip: Draws the King Crab's body, crown and claw hitboxes and his projectiles' hitboxes over the world.
+				}
 			}
 		}
 
 		Keybinds: {
 			// DevMenu.DisplayName: Dev menu
 			StructureUndo.DisplayName: Жезл построек — отмена
+			// RigLab.DisplayName: Rig Lab
 		}
 
 		StructureTool: {

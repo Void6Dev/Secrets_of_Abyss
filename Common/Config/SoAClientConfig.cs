@@ -15,6 +15,33 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool ScreenShake { get; set; }
 
+        // Кадрирование и толчки зума в бою с боссом (CameraFocusFx)
+        [DefaultValue(true)]
+        public bool CinematicCamera { get; set; }
+
+        // Шторм по фазам боя: небо, дождь, молнии (KingCrabStorm). Только картинка
+        [DefaultValue(true)]
+        public bool BossWeather { get; set; }
+
+        // Экранные эффекты боя: мир колышется за стенкой воздушного купола, кадр удара, вспышка
+        // и цветокоррекция в сцене смерти (FinaleScreenFx), волна-преломление рёва и тяжёлых ударов
+        // (RoarShockwaveFx), капли на экране после стены прилива
+        [DefaultValue(true)]
+        public bool BossScreenEffects { get; set; }
+
+        // Сила вспышек в бою с боссом, в процентах: молнии шторма, вспышка последнего удара,
+        // крупные вспышки ударов и переходов фаз. 0 — вспышек нет (светочувствительность)
+        [Range(0, 100)]
+        [Increment(10)]
+        [Slider]
+        [DefaultValue(100)]
+        public int FlashIntensity { get; set; }
+
+        // Множитель яркости вспышек 0..1 для кода эффектов
+        public static float FlashScale => Terraria.Main.dedServ ? 0f : Instance.FlashIntensity / 100f;
+        // Полноэкранные эффекты (искажение волной рёва, кадр удара, цветокоррекция) разрешены
+        public static bool ScreenFx => !Terraria.Main.dedServ && Instance.BossScreenEffects;
+
         // Болото у деревни на сваях: сила дымки, тумана, грейда и лучей (SwampHazeFx)
         // и живности в воздухе (SwampAmbience), в процентах
         [Header("Atmosphere")]

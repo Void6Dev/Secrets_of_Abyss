@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
@@ -10,7 +11,8 @@ using SoA.Content.NPCs.Enemies;
 namespace SoA.Content.Projectiles
 {
     // Ток между двумя медузами-тенями стайки (ai0, ai1). Бьёт всех, кто пересекает дугу.
-    // Живёт, пока обе проводят ток, видят друг друга и не разошлись дальше BreakRange.
+    // Живёт, пока обе проводят ток, видят друг друга и не разошлись дальше BreakRange
+    // (в кольце вокруг игрока — RingBreakRange и только между соседками по кругу).
     // Первые FadeInTicks дуга разгорается и не бьёт — появление сети видно заранее
     public class ShadowJellyTether : ModProjectile
     {
@@ -24,6 +26,12 @@ namespace SoA.Content.Projectiles
         private static readonly Color CoreColor = new(235, 255, 245);
         private static readonly Color EdgeColor = new(170, 70, 225);
         private static readonly Color HaloColor = new(180, 80, 230);
+
+        // Треск в момент, когда дуга начинает бить; клетка из нескольких дуг — один треск
+        private static readonly SoundStyle IgniteSound = new("SoA/Assets/Sounds/Tide/ShadowJellyTether")
+        {
+            Volume = 0.35f, PitchVariance = 0.15f, MaxInstances = 1,
+        };
 
         private ref float Age => ref Projectile.localAI[0];
 
@@ -67,8 +75,16 @@ namespace SoA.Content.Projectiles
         {
             a = Main.npc[(int)Projectile.ai[0]];
             b = Main.npc[(int)Projectile.ai[1]];
-            return Conducts(a) && Conducts(b)
-                && Vector2.Distance(a.Center, b.Center) <= ShadowJelly.BreakRange
+            if (!Conducts(a) || !Conducts(b))
+                return false;
+            float range = ShadowJelly.BreakRange;
+            if (ShadowJelly.SameRing(a, b, out bool neighbors))
+            {
+                if (!neighbors)
+                    return false;
+                range = ShadowJelly.RingBreakRange;
+            }
+            return Vector2.Distance(a.Center, b.Center) <= range
                 && Collision.CanHitLine(a.Center, 1, 1, b.Center, 1, 1);
         }
 
@@ -98,6 +114,8 @@ namespace SoA.Content.Projectiles
             }
 
             Age++;
+            if (Age == FadeInTicks && Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(IgniteSound, Projectile.Center);
             Projectile.timeLeft = 2;
             Projectile.Center = (a.Center + b.Center) / 2f;
 

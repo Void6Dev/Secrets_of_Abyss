@@ -97,6 +97,103 @@ namespace SoA.Common.Graphics
             }
         }
 
+        // Клуб пыли кадрами: 6 фаз жизни, 3 варианта, по 24×24 пикселя арта. Края рассыпаются
+        // порогом по матрице Байера — пиксель либо есть, либо нет, как в спрайтах вокруг.
+        // Создаётся кодом при первой отрисовке
+        public const int PuffCell = 24;
+        public const int PuffFrames = 6;
+        public const int PuffVariants = 3;
+        private static Texture2D _puffAtlas;
+        private static readonly int[] Bayer4 = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+        public static Texture2D PuffAtlas
+        {
+            get
+            {
+                if (_puffAtlas == null || _puffAtlas.IsDisposed)
+                    _puffAtlas = BuildPuffAtlas();
+                return _puffAtlas;
+            }
+        }
+
+        private static Texture2D BuildPuffAtlas()
+        {
+            int width = PuffCell * PuffFrames;
+            int height = PuffCell * PuffVariants;
+            Color[] pixels = new Color[width * height];
+            System.Random random = new(20261109);
+
+            for (int variant = 0; variant < PuffVariants; variant++)
+            {
+                float[] noise = new float[PuffCell * PuffCell];
+                for (int i = 0; i < noise.Length; i++)
+                    noise[i] = (float)random.NextDouble();
+                SmoothNoise(noise, PuffCell, 2);
+
+                for (int frame = 0; frame < PuffFrames; frame++)
+                {
+                    float age = frame / (PuffFrames - 1f);
+                    float radius = MathHelper.Lerp(5.5f, 11.2f, (float)System.Math.Pow(age, 0.6f));
+                    for (int y = 0; y < PuffCell; y++)
+                    {
+                        for (int x = 0; x < PuffCell; x++)
+                        {
+                            float dx = x - 11.5f;
+                            float dy = y - 11.5f;
+                            float distance = (float)System.Math.Sqrt(dx * dx + dy * dy) / radius;
+                            float n = noise[y * PuffCell + x];
+                            float density = 1f - distance + (n - 0.5f) * 1.5f;
+                            float bayer = (Bayer4[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f;
+                            if (density <= 0.08f + age * 0.5f + age * bayer * 0.55f)
+                                continue;
+
+                            float shade = 0.5f + (-dy / radius) * 0.42f + (n - 0.5f) * 0.5f;
+                            byte tone = (byte)(shade > 0.62f ? 255 : shade > 0.36f ? 205 : 150);
+                            int px = frame * PuffCell + x;
+                            int py = variant * PuffCell + y;
+                            pixels[py * width + px] = new Color(tone, tone, tone, (byte)255);
+                        }
+                    }
+                }
+            }
+
+            Texture2D atlas = new(Main.graphics.GraphicsDevice, width, height);
+            atlas.SetData(pixels);
+            return atlas;
+        }
+
+        private static void SmoothNoise(float[] field, int size, int passes)
+        {
+            float[] copy = new float[field.Length];
+            for (int pass = 0; pass < passes; pass++)
+            {
+                System.Array.Copy(field, copy, field.Length);
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        int left = (x + size - 1) % size;
+                        int right = (x + 1) % size;
+                        int up = (y + size - 1) % size;
+                        int down = (y + 1) % size;
+                        field[y * size + x] = (copy[y * size + x] * 2f + copy[y * size + left] + copy[y * size + right]
+                            + copy[up * size + x] + copy[down * size + x]) / 6f;
+                    }
+                }
+            }
+            // Сглаживание сжимает разброс: растягиваем обратно на 0..1
+            float min = 1f;
+            float max = 0f;
+            foreach (float v in field)
+            {
+                min = System.Math.Min(min, v);
+                max = System.Math.Max(max, v);
+            }
+            float span = System.Math.Max(0.001f, max - min);
+            for (int i = 0; i < field.Length; i++)
+                field[i] = (field[i] - min) / span;
+        }
+
         // Текстура, которую пользователь ещё может не нарисовать: пока файла нет, рисуем
         // старой звездой, чтобы эффект не пропал. Проверяем один раз за загрузку мода
         private static Texture2D LoadOptional(ref Asset<Texture2D> asset, ref bool checkedOnce, string path,
@@ -143,6 +240,16 @@ namespace SoA.Common.Graphics
             drawInfo.DrawDataCache.Add(new DrawData(tex, pos, source, color, rotation, origin, scale, effects, 0));
         }
 
+        // Экранная точка на сетке арт-пикселей героя: его спрайт начинается в целой точке экрана
+        // (drawInfo.Position, сдвиг по ступенькам уже в нём) и идёт шагом в 2 px. Мелкий спрайт в руке,
+        // поставленный сюда чётной точкой origin, без поворота совпадает с пикселями героя
+        public static Vector2 OnPlayerGrid(Vector2 screen, Vector2 drawPosition)
+        {
+            Vector2 corner = (drawPosition - Main.screenPosition).Floor();
+            Vector2 offset = screen - corner;
+            return corner + new Vector2(MathF.Round(offset.X / 2f), MathF.Round(offset.Y / 2f)) * 2f;
+        }
+
         // Локальное преобразование поверх камеры: все Begin/End этого класса его соблюдают, поэтому
         // эффекты, которые сами переключают батч посреди отрисовки сущности (глоу, аура), не
         // выпадают из него. Сейчас им пользуется разворот короля (силуэт раскрывается из узкого).
@@ -184,23 +291,28 @@ namespace SoA.Common.Graphics
         public static void BeginAdditive(SpriteBatch sb)
         {
             sb.End();
-            sb.Begin(SpriteSortMode.Immediate, GlowBlend, null, null, null, null,
+            sb.Begin(SpriteSortMode.Immediate, GlowBlend, null, null, ClipAwareRasterizer, null,
                 WorldTransform);
         }
 
         public static void EndAdditive(SpriteBatch sb)
         {
             sb.End();
-            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, null, null,
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, ClipAwareRasterizer, null,
                 WorldTransform);
         }
+
+        // Внутри BeginClippedAbove батч перезапускают сами эффекты (шлейфы, ауры). Без этого
+        // первый же такой перезапуск отключал обрезку, и туша вылезала сквозь грунт целиком
+        private static bool _clipActive;
+        private static RasterizerState ClipAwareRasterizer => _clipActive ? ScissorRasterizer : null;
 
         // Свап в Immediate + обычный AlphaBlend — для шейдеров непрозрачной пыли/дыма,
         // где аддитив дал бы «свечение». Закрывать тем же EndAdditive (он восстанавливает Deferred).
         public static void BeginAlphaImmediate(SpriteBatch sb)
         {
             sb.End();
-            sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, null, null, null, null,
+            sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, null, null, ClipAwareRasterizer, null,
                 WorldTransform);
         }
 
@@ -211,42 +323,114 @@ namespace SoA.Common.Graphics
         {
             sb.End();
             sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, ClipAwareRasterizer ?? RasterizerState.CullCounterClockwise, null,
                 WorldTransform);
         }
 
-        // Возврат в состояние ванильного батча сущностей
-        public static void EndPixelBatch(SpriteBatch sb)
+        // То же для множества мелких пиксельных квадов без шейдера (PixelLightning, капли):
+        // в Immediate каждый Draw — отдельный вызов отрисовки, сотни пикселей роняли кадр.
+        // Закрывать EndPixelBatch или следующим Begin*
+        public static void BeginPixelDeferred(SpriteBatch sb)
         {
             sb.End();
-            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, ClipAwareRasterizer ?? RasterizerState.CullCounterClockwise, null,
+                WorldTransform);
+        }
+
+        // Возврат в состояние ванильного батча сущностей. insidePlayer — эффект рисуется из
+        // прохода игрока (снаряд в heldProj): там батч Immediate, и в Deferred спрайт снаряда
+        // ушёл бы в конец очереди — поверх руки, которая должна его держать
+        public static void EndPixelBatch(SpriteBatch sb, bool insidePlayer = false)
+        {
+            sb.End();
+            sb.Begin(insidePlayer ? SpriteSortMode.Immediate : SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, ClipAwareRasterizer ?? RasterizerState.CullCounterClockwise, null,
                 WorldTransform);
         }
 
         public static readonly Color DangerColor = new(255, 72, 26);
         public static readonly Color SafeColor = new(90, 230, 255);
 
+        // Телеграфы боя свиты говорят на трёх языках: кто бьёт, видно по рисунку зоны
+        public enum ZoneStyle { Plain, King, Knight, Mage }
+
+        public static readonly Color KingZoneColor = new(255, 104, 34);
+        public static readonly Color KnightZoneColor = new(255, 208, 84);
+        public static readonly Color MageZoneColor = new(86, 214, 255);
+
         // Зона удара (SoA:DangerZone): прямоугольник на грунте с рамкой, бегущими полосами и
         // заливкой-таймером. bottomCenter — точка на поверхности, progress 0..1 — доля
         // предупреждения до удара. safe — безопасная зона (голубая, без полос и мигания).
-        // Вызывать внутри BeginAlphaImmediate/EndAdditive
+        //
+        // ОПАСНОСТЬ ВСЕГДА СВЕРХУ: зона не рисуется на месте, а встаёт в очередь кадра и выводится
+        // после частиц, пыли и брызг (SoAParticles → FlushDangerZones). Раньше зоны шли первым слоем
+        // PreDraw короля и тонули под тушей, валом пыли и шлейфами. Звать можно из любого батча
         public static void DrawDangerZone(SpriteBatch sb, Vector2 bottomCenter, Vector2 sizePx, float progress,
-            float opacity = 1f, bool safe = false)
+            float opacity = 1f, bool safe = false, ZoneStyle style = ZoneStyle.Plain, float dir = 0f)
         {
-            if (sizePx.X < 2f || sizePx.Y < 2f || opacity <= 0f)
+            if (sizePx.X < 2f || sizePx.Y < 2f || opacity <= 0f || _zoneCount >= MaxZones)
                 return;
+            _zones[_zoneCount++] = new ZoneDraw
+            {
+                BottomCenter = bottomCenter,
+                Size = sizePx,
+                Progress = progress,
+                Opacity = opacity,
+                Safe = safe,
+                Style = style,
+                Dir = dir,
+            };
+        }
+
+        private struct ZoneDraw
+        {
+            public Vector2 BottomCenter;
+            public Vector2 Size;
+            public float Progress;
+            public float Opacity;
+            public bool Safe;
+            public ZoneStyle Style;
+            public float Dir;
+        }
+
+        private const int MaxZones = 48;
+        private static readonly ZoneDraw[] _zones = new ZoneDraw[MaxZones];
+        private static int _zoneCount;
+
+        // Вывод очереди зон: последним слоем мира, поверх частиц
+        internal static void FlushDangerZones(SpriteBatch sb)
+        {
+            if (_zoneCount == 0)
+                return;
+            sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
             MiscShaderData shader = GameShaders.Misc["SoA:DangerZone"];
-            shader.UseOpacity(opacity);
-            shader.UseColor(safe ? SafeColor : DangerColor);
-            shader.Shader.Parameters["uProgress"]?.SetValue(MathHelper.Clamp(progress, 0f, 1f));
-            shader.Shader.Parameters["uSizePx"]?.SetValue(sizePx);
-            shader.Shader.Parameters["uSafe"]?.SetValue(safe ? 1f : 0f);
-            shader.Apply();
             Texture2D tex = Quad;
-            Vector2 topLeft = bottomCenter - new Vector2(sizePx.X / 2f, sizePx.Y);
-            Main.EntitySpriteDraw(tex, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
-                sizePx / tex.Size(), SpriteEffects.None, 0);
+            for (int i = 0; i < _zoneCount; i++)
+            {
+                ref ZoneDraw zone = ref _zones[i];
+                shader.UseOpacity(zone.Opacity);
+                shader.UseColor(zone.Safe ? SafeColor : zone.Style switch
+                {
+                    ZoneStyle.King => KingZoneColor,
+                    ZoneStyle.Knight => KnightZoneColor,
+                    ZoneStyle.Mage => MageZoneColor,
+                    _ => DangerColor,
+                });
+                shader.Shader.Parameters["uProgress"]?.SetValue(MathHelper.Clamp(zone.Progress, 0f, 1f));
+                shader.Shader.Parameters["uSizePx"]?.SetValue(zone.Size);
+                shader.Shader.Parameters["uSafe"]?.SetValue(zone.Safe ? 1f : 0f);
+                shader.Shader.Parameters["uStyle"]?.SetValue((float)zone.Style);
+                shader.Shader.Parameters["uDir"]?.SetValue(zone.Dir);
+                shader.Apply();
+                Vector2 topLeft = zone.BottomCenter - new Vector2(zone.Size.X / 2f, zone.Size.Y);
+                topLeft = new Vector2(MathF.Floor(topLeft.X / 2f) * 2f, MathF.Floor(topLeft.Y / 2f) * 2f);
+                sb.Draw(tex, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
+                    zone.Size / tex.Size(), SpriteEffects.None, 0f);
+            }
+            sb.End();
+            _zoneCount = 0;
         }
 
         // Электрическое поле (SoA:ElectricField): круг диаметром diameterPx с искрящей кромкой
@@ -292,6 +476,7 @@ namespace SoA.Common.Graphics
             float screenY = Vector2.Transform(new Vector2(0f, worldY) - Main.screenPosition, WorldTransform).Y;
             int bottom = (int)MathHelper.Clamp(screenY, 0f, view.Height);
             device.ScissorRectangle = new Rectangle(0, 0, view.Width, bottom);
+            _clipActive = true;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, ScissorRasterizer, null, WorldTransform);
         }
@@ -300,8 +485,31 @@ namespace SoA.Common.Graphics
         {
             sb.End();
             Main.graphics.GraphicsDevice.ScissorRectangle = _savedScissor;
+            _clipActive = false;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, RasterizerState.CullCounterClockwise, null, WorldTransform);
+        }
+
+        // Столб воды (SoA:CrabGeyser). bottomCenter — точка на грунте, sizePx — квад: столб занимает
+        // 1/1.18 высоты и 0.38 ширины, остальное — гребень, брызги и юбка пены (см. CrabGeyser.fx),
+        // rise и fall — 0..1, см. CrabGeyser.fx. Вызывать внутри BeginAlphaImmediate/EndAdditive
+        public static void DrawGeyser(SpriteBatch sb, Vector2 bottomCenter, Vector2 sizePx, float rise, float fall, Color color, float opacity = 1f)
+        {
+            if (rise <= 0f || opacity <= 0f)
+                return;
+            MiscShaderData shader = GameShaders.Misc["SoA:CrabGeyser"];
+            shader.UseOpacity(opacity);
+            shader.UseColor(color);
+            shader.Shader.Parameters["uRise"]?.SetValue(MathHelper.Clamp(rise, 0f, 1f));
+            shader.Shader.Parameters["uFall"]?.SetValue(MathHelper.Clamp(fall, 0f, 1f));
+            shader.Shader.Parameters["uSizePx"]?.SetValue(sizePx);
+            shader.Shader.Parameters["uWorldX"]?.SetValue(bottomCenter.X);
+            shader.Apply();
+            Texture2D tex = Quad;
+            Vector2 topLeft = bottomCenter - new Vector2(sizePx.X / 2f, sizePx.Y);
+            topLeft = new Vector2(MathF.Floor(topLeft.X / 2f) * 2f, MathF.Floor(topLeft.Y / 2f) * 2f);
+            Main.EntitySpriteDraw(tex, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
+                sizePx / tex.Size(), SpriteEffects.None, 0);
         }
 
         // Приливная аура через SoA:CrabAura (каустика расходящимися кольцами + пузыри).
@@ -337,14 +545,30 @@ namespace SoA.Common.Graphics
                 tex.Size() / 2f, new Vector2(sizePx.X / tex.Width, sizePx.Y / tex.Height), SpriteEffects.None, 0);
         }
 
+        // Пиксельное облако грунта (SoA:BurrowBurst). basePos — точка на поверхности, низ облака.
+        // Рисовать внутри BeginAlphaImmediate/EndAdditive: пыль непрозрачная, не светится
+        public static void DrawBurrowBurst(Vector2 basePos, float widthPx, float heightPx, float progress, Vector3 color)
+        {
+            MiscShaderData shader = GameShaders.Misc["SoA:BurrowBurst"];
+            shader.UseOpacity(0.85f);
+            shader.UseColor(color); // uColor ставится в Apply из внутреннего поля
+            shader.Shader.Parameters["uProgress"]?.SetValue(progress);
+            shader.Shader.Parameters["uSizePx"]?.SetValue(new Vector2(widthPx, heightPx)); // пиксели облака 2x2
+            shader.Apply();
+            Texture2D noise = Noise;
+            Main.EntitySpriteDraw(noise, basePos - Main.screenPosition, null, Color.White, 0f,
+                new Vector2(noise.Width / 2f, noise.Height), new Vector2(widthPx / noise.Width, heightPx / noise.Height), SpriteEffects.None, 0);
+        }
+
         // Свап в аддитивный Immediate-режим с наложенным SoA:CrabRage. Шейдер остаётся
         // привязанным на весь батч, поэтому все части босса, нарисованные следом, горят
         // одинаково — одним Apply, без per-part настройки. Закрывать EndAdditive.
-        public static void BeginRageOverlay(SpriteBatch sb, float intensity)
+        public static void BeginRageOverlay(SpriteBatch sb, float intensity, float heartPulse = 0f)
         {
             BeginAdditive(sb);
             MiscShaderData shader = GameShaders.Misc["SoA:CrabRage"];
             shader.UseOpacity(intensity);
+            shader.Shader.Parameters["uPulse"]?.SetValue(heartPulse);
             shader.Apply();
         }
 

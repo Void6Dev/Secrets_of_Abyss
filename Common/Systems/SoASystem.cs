@@ -81,6 +81,11 @@ namespace SoA.Common.Systems
                 "ZonePass"
             );
 
+            Asset<Effect> crabGeyser = Mod.Assets.Request<Effect>("Assets/Effects/CrabGeyser", AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:CrabGeyser"] = new MiscShaderData(crabGeyser, "ColumnPass");
+            // Лужа заряда посоха краба-мага: из неё бьёт тот же столб (CrabStaffFx.DrawPool)
+            GameShaders.Misc["SoA:StaffPool"] = new MiscShaderData(crabGeyser, "PoolPass");
+
             // Электрическое поле: телеграф разряда медузы-тени (рваная кромка, трескучие нити)
             GameShaders.Misc["SoA:ElectricField"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/ElectricField", AssetRequestMode.ImmediateLoad),
@@ -143,6 +148,64 @@ namespace SoA.Common.Systems
                 Mod.Assets.Request<Effect>("Assets/Effects/CrabRegalia", AssetRequestMode.ImmediateLoad),
                 "RagePass"
             );
+
+            // Удар током в сцене смерти короля: силуэт части, залитый светом разряда
+            GameShaders.Misc["SoA:CrabShock"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/CrabRegalia", AssetRequestMode.ImmediateLoad),
+                "ShockPass"
+            );
+
+            // Приливная стена короля (Tide Call): сплошная завеса, каждый вал рисует свой кусок
+            GameShaders.Misc["SoA:TideCurtain"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/TideCurtain", AssetRequestMode.ImmediateLoad),
+                "CurtainPass"
+            );
+
+            // Ударный набор короля: кадр удара, вал пыли, кольцо, столб грунта, штрихи скорости (SoAImpactFx)
+            Asset<Effect> impact = Mod.Assets.Request<Effect>("Assets/Effects/CrabImpact",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:ImpactBurst"] = new MiscShaderData(impact, "BurstPass");
+            GameShaders.Misc["SoA:ImpactDust"] = new MiscShaderData(impact, "DustPass");
+            GameShaders.Misc["SoA:ImpactArc"] = new MiscShaderData(impact, "ArcPass");
+            GameShaders.Misc["SoA:ImpactPillar"] = new MiscShaderData(impact, "PillarPass");
+            GameShaders.Misc["SoA:ImpactSmear"] = new MiscShaderData(impact, "SmearPass");
+            GameShaders.Misc["SoA:ImpactHorn"] = new MiscShaderData(impact, "HornPass");
+
+            // Финал боя с королём: волна «Последнего прилива», луч сквозь тучи над копьём, радуга
+            Asset<Effect> finale = Mod.Assets.Request<Effect>("Assets/Effects/CrabFinale",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:CrabWave"] = new MiscShaderData(finale, "WavePass");
+            GameShaders.Misc["SoA:CrabRays"] = new MiscShaderData(finale, "RaysPass");
+            GameShaders.Misc["SoA:CrabWaveSprite"] = new MiscShaderData(finale, "SpritePass");
+            GameShaders.Misc["SoA:CrabRainbow"] = new MiscShaderData(finale, "RainbowPass");
+
+            // Когти Лавовой Тени: разрезы, взрыв метки, искра попадания, ожог, след рывка
+            Asset<Effect> lavaClaw = Mod.Assets.Request<Effect>("Assets/Effects/LavaClaw",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:LavaSlash"] = new MiscShaderData(lavaClaw, "SlashPass");
+            GameShaders.Misc["SoA:LavaBurst"] = new MiscShaderData(lavaClaw, "BurstPass");
+            GameShaders.Misc["SoA:LavaImpact"] = new MiscShaderData(lavaClaw, "ImpactPass");
+            GameShaders.Misc["SoA:LavaScar"] = new MiscShaderData(lavaClaw, "ScarPass");
+            GameShaders.Misc["SoA:LavaDash"] = new MiscShaderData(lavaClaw, "DashPass");
+
+            // Адское пламя на враге: языки из силуэта за спрайтом и раскалённая кромка поверх
+            Asset<Effect> hellfire = Mod.Assets.Request<Effect>("Assets/Effects/HellfireAura",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:HellfireFlame"] = new MiscShaderData(hellfire, "FlamePass");
+            GameShaders.Misc["SoA:HellfireRim"] = new MiscShaderData(hellfire, "RimPass");
+
+            // Королевское копьё: лезвие выпада, серп взмаха, всплеск попадания (TideSpearFx)
+            Asset<Effect> tideSpear = Mod.Assets.Request<Effect>("Assets/Effects/TideSpear",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:SpearThrust"] = new MiscShaderData(tideSpear, "ThrustPass");
+            GameShaders.Misc["SoA:SpearSweep"] = new MiscShaderData(tideSpear, "SweepPass");
+            GameShaders.Misc["SoA:SpearImpact"] = new MiscShaderData(tideSpear, "ImpactPass");
+            GameShaders.Misc["SoA:SpearVortex"] = new MiscShaderData(tideSpear, "VortexPass");
+            GameShaders.Misc["SoA:SpearWake"] = new MiscShaderData(tideSpear, "WakePass");
+            GameShaders.Misc["SoA:SpearDash"] = new MiscShaderData(tideSpear, "DashPass");
+            GameShaders.Misc["SoA:SpearForge"] = new MiscShaderData(tideSpear, "ForgePass");
+            // Круг рун посоха краба-мага: у навершия и на грунте (CrabStaffFx.DrawSigil)
+            GameShaders.Misc["SoA:StaffSigil"] = new MiscShaderData(tideSpear, "SigilPass");
         }
     }
 }

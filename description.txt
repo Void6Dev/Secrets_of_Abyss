@@ -1,13 +1,12 @@
-Secrets of Abyss — a mod about the ocean, its depths and the shores around it.
+Secrets of Abyss — a mod about the ocean, its depths and vanilla qol.
 
 Features:
-- Tide of Shadows: a new ocean biome on the jungle side, with kelp forests, a sunken ship and its own water
-- King Crab: a pre-Hardmode boss who calls his royal court (a shield-bearing paladin and a sand mage) in the second phase
-- Fishing fight: a hooked fish has to be reeled in — follow its moves, keep the line from overheating, don't tear the hook out
-- New fish, crates, rods, lines and tackle
-- A swamp stilt village by a jungle lake, with haze, light shafts and fireflies
+- 1 new biome and 1 micro-biome 
+- 1 pre-Hardmode boss
+- around 30 items
 - 5 new enemies and a critter
-- Weapons, accessories, armor and materials — around 30 items in total
+- New fishes, crates, rod, lines and tackle
+- Fishing fight: reworked fishing system, to be a bit more fun and difficult
 - Russian and English translations
 
 Planned:

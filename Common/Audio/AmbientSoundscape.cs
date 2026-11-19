@@ -136,8 +136,8 @@ namespace SoA.Common.Audio
 
         private static void UpdateSwamp(Player player)
         {
-            // Presence уже гаснет под землёй и под водой: там болота не слышно
-            float presence = JungleLakeWorldData.Exists ? SwampAtmosphere.Presence : 0f;
+            // Под землёй и под водой болота не слышно
+            float presence = JungleLakeWorldData.Exists ? SwampAtmosphere.Presence * SwampAtmosphere.AboveWater : 0f;
             float day = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((SwampAtmosphere.Daylight - 0.35f) / 0.45f, 0f, 1f));
 
             _swampDay.Update(presence * day * (1f - RainHushesBirds * SwampAtmosphere.Rain));

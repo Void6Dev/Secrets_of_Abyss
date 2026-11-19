@@ -278,15 +278,11 @@ namespace SoA.Content.Biomes
             }
         }
 
-        // Два слоя: дальняя гряда в самой глубине кадра и море со скалами перед ней.
-        // Порядок именно такой — гряда рисуется первой и идёт медленнее, поэтому
-        // на ходу между слоями появляется параллакс, а горизонт моря перекрывает
-        // её низ и оставляет над водой только вершины
-        public override int ChooseFarTexture()
-            => BackgroundTextureLoader.GetBackgroundSlot(Mod, "Common/Backgrounds/TideOfShadows_background2");
+        // Своих текстур стиль не рисует: море и гряды рисует OceanBackdrop (свой параллакс у
+        // каждого слоя, корабль в одном месте мира). Стиль нужен, чтобы погасить чужие фоны
+        public override int ChooseFarTexture() => -1;
 
-        public override int ChooseMiddleTexture()
-            => BackgroundTextureLoader.GetBackgroundSlot(Mod, "Common/Backgrounds/TideOfShadows_background");
+        public override int ChooseMiddleTexture() => -1;
 
         public override int ChooseCloseTexture(ref float scale, ref double parallax, ref float a, ref float b) => -1;
     }

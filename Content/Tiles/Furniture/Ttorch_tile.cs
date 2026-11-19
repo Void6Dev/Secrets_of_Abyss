@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -57,9 +58,23 @@ namespace SoA.Content.Tiles.Furniture
             // пламя нарисовано прямо в спрайте.
         }
 
+        // DrawEffects зовётся на каждый кадр отрисовки, а частицы тикаются раз в игровой тик.
+        // На паузе (инвентарь с автопаузой, меню, свёрнутое окно) кадры идут, тики — нет, и угольки
+        // копились до лимита пула; при FPS выше 60 их было больше нормы. Поэтому выпускаем, как
+        // ванильные факелы, только когда игра идёт, и не чаще раза за тик на факел
+        private static uint _emitTick;
+        private static readonly HashSet<Point16> _emittedThisTick = new();
+
         public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData)
         {
-            if (!Main.rand.NextBool(14))
+            if (Main.gamePaused || !Main.instance.IsActive)
+                return;
+            if (_emitTick != Main.GameUpdateCount)
+            {
+                _emitTick = Main.GameUpdateCount;
+                _emittedThisTick.Clear();
+            }
+            if (!_emittedThisTick.Add(new Point16(i, j)) || !Main.rand.NextBool(14))
                 return;
 
             Tile tile = Main.tile[i, j];

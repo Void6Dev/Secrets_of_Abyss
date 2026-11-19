@@ -167,9 +167,11 @@ Mods: {
 					'''
 					Hold to heat the shuriken in your hand, release to throw
 					An early release throws it in an arc that ricochets between nearby enemies
-					Release when it flashes white-hot: it bites into the first enemy, saws it apart, tears out in an explosion and flies back
-					Catching it resets the cooldown and grants Heat (up to 3): each stack widens the explosion, at full Heat it sprays molten shards
+					Release when it flashes white-hot: it bites into the first enemy, saws it apart and tears out in an explosion, then rolls along the ground as a fire wheel, setting it ablaze, and flies back
+					Enemies that die burning from its fire release embers that fly to you (up to 3)
+					With 3 embers, your next throw unleashes three fire comets that circle the shuriken and crash into enemies
 					Hold too long and it overheats: it burns your hand but pierces straight through enemies
+					Up to 3 shurikens can be in the air at once
 					'''
 			}
 
@@ -179,6 +181,7 @@ Mods: {
 					'''
 					Rakes toward the cursor with alternating claws, every fourth strike is a heavy one
 					Hits brand the enemy: the brand stores the damage and erupts once you stop attacking
+					The burning marks your claws leave behind also sear enemies, for less damage and a weaker brand
 					Right click to dash through fire with brief invulnerability (2 second cooldown)
 					Ouch, too hot
 					'''
@@ -290,6 +293,39 @@ Mods: {
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
+			KingCrabTrophy: {
+				DisplayName: King Crab Trophy
+				Tooltip: ""
+			}
+
+			GateKey: {
+				DisplayName: Gate Key
+				Tooltip:
+					'''
+					A piece of pelagium with a jagged break
+					The teeth of the break fit the lock of the first seal
+					'''
+			}
+
+			KingCrabRelic: {
+				DisplayName: King Crab Relic
+				Tooltip: ""
+			}
+
+			KingCrabRelicAlt: {
+				DisplayName: King Crab Relic (Alt)
+				Tooltip: My friends liked it so i kept it as a easter egg
+			}
+
+			KingCrabMask: {
+				DisplayName: King Crab Mask
+				Tooltip:
+					'''
+					Your dashes tear through like the King's: sand, foam and a trail behind you
+					You smell like a crab by the way
+					'''
+			}
+
 			CrabRoyalBait: {
 				DisplayName: Royal Bait
 				Tooltip:
@@ -321,6 +357,43 @@ Mods: {
 					Walk up to the planted spear to take it back, or hold right click to reforge it from sand
 					Damage fills the tide meter. With a full meter, right click becomes a tidal dash:
 					you dash above the cursor and dive down with the spear, stunning its target
+					'''
+			}
+
+			CrabMageStaff: {
+				DisplayName: Crab Mage Staff
+				Tooltip:
+					'''
+					Casts a fan of three bubbles that drift toward enemies
+					Hold right click to charge a water column under the cursor: the longer you charge, the wider, longer and stronger it is
+					The column keeps hitting enemies while it stands. 1 second cooldown
+					Hits soak enemies; soaked enemies take 25% more damage
+					'''
+			}
+
+			CrabPaladinConch: {
+				DisplayName: Crab Paladin Conch
+				Tooltip:
+					'''
+					Summons a crab paladin to fight for you
+					It cuts enemies down with its sword and jumps at enemies above
+					It tunnels through the sand to distant enemies and back to your feet
+					Paladins march in a line behind you until they see enemies
+					Right click to sound the war horn: all paladins burst out of the sand under the enemy near the cursor
+					War horn cooldown: 15 seconds
+					Shimmer turns it into the Singing Conch
+					'''
+			}
+
+			SingingConch: {
+				DisplayName: Singing Conch
+				Tooltip:
+					'''
+					Blows a sound wave that strikes every enemy in its cone 6 times
+					The wave passes through enemies but not through walls
+					Right click to unleash a roaring wave: knocks enemies far back and strikes them 12 times with double damage, twice the reach
+					Roaring wave cooldown: 15 seconds
+					Shimmer turns it back into the Crab Paladin Conch
 					'''
 			}
 
@@ -356,11 +429,14 @@ Mods: {
 		}
 
 		Projectiles: {
+			ConchSoundWave.DisplayName: Sound Wave
 			AquasawProjectile.DisplayName: Aquasaw Projectile
 			CursedProjectile.DisplayName: Cursed Projectile
 			InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion
-			InfernoMoltenShard.DisplayName: Molten Shard
+			InfernoGroundFire.DisplayName: Burning Ground
+			InfernoEmber.DisplayName: Ember
+			InfernoComet.DisplayName: Fire Comet
 			ShardedSpearBeam.DisplayName: Sharded Spear Beam
 			ShardedSpearProjectile.DisplayName: Sharded Spear Projectile
 			ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
@@ -376,6 +452,7 @@ Mods: {
 			RoyalSpearProjectile.DisplayName: Royal Regalia
 			RoyalSpearThrown.DisplayName: Royal Regalia
 			KingCrabWave.DisplayName: King Crab Wave
+			KingCrabTidalWall.DisplayName: Last Tide
 			TideBobber.DisplayName: Tidecaller Bobber
 			RoyalSpearCharge.DisplayName: Royal Regalia
 			RoyalSpearReforge.DisplayName: Royal Regalia
@@ -391,9 +468,23 @@ Mods: {
 			FirestormBurst.DisplayName: Firestorm Burst
 			InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: King Crab Sand Claw
+			LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
+			LavaClawTrail.DisplayName: Lava Claw Trail
+			KingCrabFin.DisplayName: King Crab Fin
+			KingCrabGeyser.DisplayName: King Crab Geyser
+			CrabStaffBubble.DisplayName: Crab Mage Bubble
+			CrabStaffCharge.DisplayName: Water Column
+			CrabStaffGeyser.DisplayName: Water Column
+			CrabPaladinMinion.DisplayName: Crab Paladin
+			CrabStaffHoldout.DisplayName: Crab Staff Holdout
 		}
 
 		Buffs: {
+			BloodLossDebuff: {
+				DisplayName: Blood Loss
+				Description: Leeches drank {0} of your max life. It comes back slowly once they are gone
+			}
+
 			CoMDebuff: {
 				DisplayName: Hollofication
 				Description: Reloading...
@@ -417,6 +508,16 @@ Mods: {
 			TideStunDebuff: {
 				DisplayName: Tide Stun Debuff
 				Description: Mods.SoA.Buffs.TideStunDebuff.Description
+			}
+
+			CrabPaladinBuff: {
+				DisplayName: Crab Paladin
+				Description: The crab paladin fights for you
+			}
+
+			HornWinded: {
+				DisplayName: Winded
+				Description: The war horn is not ready yet
 			}
 		}
 
@@ -446,10 +547,26 @@ Mods: {
 		}
 
 		Misc: {
+			AltarBusy: The altar is already answering a call.
+			AltarNoArena: The King has nowhere to rise. He needs a long stretch of dry ground under open sky near the shore.
+			AltarAwakens: Something vast stirs beneath the tide...
+			AltarTremorLand: The ground shudders...
+			AltarTremorCarry: The hull groans. This wreck cannot hold what wakes.
+			AltarCarried: The current seizes you!
+			KingRisesFar: The King Crab has risen on the shore of the Tide of Shadows!
+			TideReturnSoon: The King has fallen. Gather your spoils: the tide will come back for you.
+			TideReturnCountdown: The tide returns in {0}... (walk away to stay ashore)
+			TideReturnCarried: The tide takes you back...
+			TideReturnLost: The way back has been swept away. You remain ashore.
 			AltarNeedsBait: The altar hungers for a royal offering...
+			AltarNeedsTide: The altar is silent. The King answers only by the water of the Tide of Shadows.
 			KingCrabRageWarning: The tide churns — the King Crab will not let you leave his waters!
 			KingCrabTitle: King Crab
 			KingCrabSubtitle: Lord of the Tide of Shadows
+			KingCrabLastTideTitle: The Last Tide
+			KingCrabLastTideSubtitle: The sea answers its king
+			KingCrabFallenTitle: The King Has Fallen
+			KingCrabFallenSubtitle: The sea grows calm
 			SealLocked1: The seal holds. The crown of the King Crab still rules this water.
 			SealLocked2: The seal holds. Nothing burns beyond the world yet.
 			SealLocked3: The seal holds. The jungle still keeps its bulb closed.
@@ -488,6 +605,11 @@ Mods: {
 				Bestiary: It thrived when the stilt village drowned. Now it owns the still water, and it remembers the taste of the people who built the piers.
 			}
 
+			SwampPiranha: {
+				DisplayName: Swamp Piranha
+				Bestiary: The leeches took the shallows. Whatever grew fat on the leeches took everything else, and it has not stopped growing.
+			}
+
 			DrownedVillager: {
 				DisplayName: Drowned Villager
 				Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home.
@@ -511,6 +633,26 @@ Mods: {
 				ScreenShake: {
 					Label: Screen shake
 					Tooltip: Camera shake from mod weapons, explosions and bosses. Turn off if it makes you dizzy.
+				}
+
+				CinematicCamera: {
+					Label: Cinematic boss camera
+					Tooltip: During boss fights the camera leans toward the boss to keep both of you in frame, and heavy blows nudge the zoom. Turn off for a camera that strictly follows your character.
+				}
+
+				BossWeather: {
+					Label: Boss weather
+					Tooltip: The sky darkens and a storm builds as a boss fight escalates: rain, lightning over the sea. Visual only, the world weather does not change. Turn off to avoid lightning flashes.
+				}
+
+				BossScreenEffects: {
+					Label: Boss screen effects
+					Tooltip: Screen-wide effects in boss fights: the roar and heavy impacts refract the screen as a shockwave; in the finale the world beyond the wall of an air dome sways as if seen through water, and the final blow brings an impact frame, a flash and color grading of the death scene. Turn off to avoid screen distortion and flashes.
+				}
+
+				FlashIntensity: {
+					Label: Flash intensity
+					Tooltip: Brightness of flashes in boss fights: storm lightning, the final blow, large impact and phase-change flashes. 0 turns them off (photosensitivity).
 				}
 
 				Headers: {
@@ -557,12 +699,18 @@ Mods: {
 					Label: Enable dev menu
 					Tooltip: Fullscreen to-do list for the mod author, opened with the tilde key. Click a line to cross it out.
 				}
+
+				ShowBossHitboxes: {
+					Label: Show boss hitboxes
+					Tooltip: Draws the King Crab's body, crown and claw hitboxes and his projectiles' hitboxes over the world.
+				}
 			}
 		}
 
 		Keybinds: {
 			DevMenu.DisplayName: Dev menu
 			StructureUndo.DisplayName: Structure wand undo
+			RigLab.DisplayName: Rig Lab
 		}
 
 		StructureTool: {

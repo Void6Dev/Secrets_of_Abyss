@@ -5,7 +5,7 @@ using SoA.Content.Items.Materials;
 
 namespace SoA.Common.Systems.Loot
 {
-    // Звезда преисподней в Теневых сундуках Преисподней (так задумано в Feature items.txt).
+    // Звезда преисподней в Теневых сундуках Преисподней (так задумано в Docs/Feature items.txt).
     // Кладётся при генерации мира в первый свободный слот; в уже созданных мирах её
     // заменяет дроп с демонов (UnderworldMaterialDrops)
     public class ShadowChestLoot : ModSystem

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -42,11 +43,24 @@ namespace SoA.Common.Graphics
         private static readonly Color BeamColor = new(255, 228, 165);
         private static readonly Vector3 BeamLight = new(1f, 0.88f, 0.6f);
 
+        // Горящие лампы у экрана и длины их лучей: собираются раз за тик в обновлении,
+        // отрисовка берёт готовое — без обхода всех TileEntity мира и повторной трассировки луча
+        private static readonly List<LighthouseLampEntity> _visible = new();
+        private static readonly List<float> _lengths = new();
+
+        public override void OnWorldUnload()
+        {
+            _visible.Clear();
+            _lengths.Clear();
+        }
+
         public override void PostUpdateEverything()
         {
             if (Main.dedServ)
                 return;
 
+            _visible.Clear();
+            _lengths.Clear();
             foreach (TileEntity entity in TileEntity.ByID.Values)
             {
                 if (entity is not LighthouseLampEntity lamp || !lamp.Lit || !NearScreen(lamp))
@@ -56,20 +70,28 @@ namespace SoA.Common.Graphics
                     ? lamp.BeamAngle
                     : Terraria.Utils.AngleLerp(lamp.DisplayAngle, lamp.BeamAngle, DisplayTurnLerp);
 
-                LightAlongBeam(lamp);
+                float length = BeamLength(lamp.Center, lamp.DisplayAngle);
+                _visible.Add(lamp);
+                _lengths.Add(length);
+                LightAlongBeam(lamp, length);
             }
         }
 
         public override void PostDrawTiles()
         {
+            if (_visible.Count == 0)
+                return;
+
             bool began = false;
             var shader = GameShaders.Misc["SoA:LighthouseBeam"];
             Texture2D quad = SoAVfx.Quad;
             float opacity = TimeOfDayOpacity();
 
-            foreach (TileEntity entity in TileEntity.ByID.Values)
+            for (int i = 0; i < _visible.Count; i++)
             {
-                if (entity is not LighthouseLampEntity lamp || !lamp.Lit || !NearScreen(lamp) || float.IsNaN(lamp.DisplayAngle))
+                LighthouseLampEntity lamp = _visible[i];
+                // Лампу могли погасить или сломать между тиком и кадром
+                if (!lamp.Lit || float.IsNaN(lamp.DisplayAngle))
                     continue;
 
                 if (!began)
@@ -79,8 +101,7 @@ namespace SoA.Common.Graphics
                     began = true;
                 }
 
-                float length = BeamLength(lamp.Center, lamp.DisplayAngle);
-
+                float length = _lengths[i];
                 float endWidth = StartWidthPx + length * WidthPerLengthPx;
                 shader.UseColor(BeamColor).UseOpacity(opacity);
                 shader.Shader.Parameters["uLength"]?.SetValue(length);
@@ -106,9 +127,9 @@ namespace SoA.Common.Graphics
                 DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
             Texture2D glow = SoAVfx.SoftGlow;
             float pulse = 0.9f + 0.1f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.5f);
-            foreach (TileEntity entity in TileEntity.ByID.Values)
+            foreach (LighthouseLampEntity lamp in _visible)
             {
-                if (entity is not LighthouseLampEntity lamp || !lamp.Lit || !NearScreen(lamp))
+                if (!lamp.Lit)
                     continue;
 
                 Main.spriteBatch.Draw(glow, lamp.Center - Main.screenPosition, null, BeamColor * (0.7f * pulse * opacity),
@@ -136,9 +157,8 @@ namespace SoA.Common.Graphics
             return MaxBeamLengthPx;
         }
 
-        private static void LightAlongBeam(LighthouseLampEntity lamp)
+        private static void LightAlongBeam(LighthouseLampEntity lamp, float length)
         {
-            float length = BeamLength(lamp.Center, lamp.DisplayAngle);
             Vector2 direction = lamp.DisplayAngle.ToRotationVector2();
             float opacity = TimeOfDayOpacity();
 
