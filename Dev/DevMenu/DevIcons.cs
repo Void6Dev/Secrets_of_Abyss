@@ -12,7 +12,7 @@ namespace SoA.Common.UI
     public static class DevIcons
     {
         // Путь регистрозависим — должен совпадать с папкой в проекте буква в букву
-        public const string Folder = "SoA/Content/Items/DevTools/icons/";
+        public const string Folder = "SoA/Dev/StructureTool/icons/";
 
         private static readonly Dictionary<string, Texture2D> _cache = new();
 

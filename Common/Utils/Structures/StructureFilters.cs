@@ -1,8 +1,22 @@
+using System;
 using Terraria;
 using Terraria.ID;
 
 namespace SoA.Common.Utils
 {
+    // Что выкинуть из постройки при экспорте
+    [Flags]
+    public enum StructureFilter
+    {
+        None = 0,
+        SkipWalls = 1,
+        SkipLiquids = 2,
+        SkipGrass = 4,
+        SkipCobwebs = 8,
+        SkipVines = 16,
+        SkipLightSources = 32
+    }
+
     // Категории тайлов для галочек «игнорируемые тайлы» в диалоге сохранения.
     // Категории считаются по ванильным наборам, а не по спискам ID, поэтому
     // модовые тайлы попадают в них автоматически.

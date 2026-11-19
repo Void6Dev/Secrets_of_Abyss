@@ -14,5 +14,9 @@ namespace SoA.Common.Config
 
         [DefaultValue(false)]
         public bool EnableDevMenu { get; set; }
+
+        // Хитбоксы босса и его снарядов поверх мира: «что видишь — то и ранит» иначе не проверить
+        [DefaultValue(false)]
+        public bool ShowBossHitboxes { get; set; }
     }
 }

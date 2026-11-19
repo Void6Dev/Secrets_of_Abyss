@@ -14,19 +14,6 @@ namespace SoA.Common.Utils
         Erase
     }
 
-    // Что выкинуть из постройки при экспорте
-    [Flags]
-    public enum StructureFilter
-    {
-        None = 0,
-        SkipWalls = 1,
-        SkipLiquids = 2,
-        SkipGrass = 4,
-        SkipCobwebs = 8,
-        SkipVines = 16,
-        SkipLightSources = 32
-    }
-
     // Клиентская маска выделения для StructureWand: набор произвольных клеток,
     // который набирается прямоугольными мазками мыши. Состояние статическое —
     // жезл, рендерер и HUD смотрят на одну и ту же маску; сбрасывается при выходе из мира.

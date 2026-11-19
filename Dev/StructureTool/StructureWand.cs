@@ -17,6 +17,9 @@ namespace SoA.Content.Items.DevTools
     // иначе ванильный свинг мешал бы протяжке.
     public class StructureWand : ModItem
     {
+        // Жезл живёт в Dev/ (только dev-сборка), а не рядом со своим пространством имён
+        public override string Texture => "SoA/Dev/StructureTool/StructureWand";
+
         public override void SetDefaults()
         {
             Item.width = 28;

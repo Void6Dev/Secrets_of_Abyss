@@ -5,11 +5,57 @@
 
 	<!-- General -->
 	<PropertyGroup>
-		
+
 	</PropertyGroup>
 
 	<!-- References -->
 	<ItemGroup>
 	</ItemGroup>
+
+	<!--
+		DEV-СБОРКА. Всё, что нужно только автору — лаборатория рига (F7), жезл построек, доска задач,
+		отладочные команды, — лежит в папке Dev/ и компилируется, только если есть файл Dev/ENABLED.
+		Нет файла (или всей папки) — обычная сборка для игроков: из Dev/ в мод не попадает ни строчки кода.
+		Файл в .gitignore: переключатель живёт на твоей машине, а не в репозитории.
+		Основной код зовёт dev-часть через partial-методы без реализации (King_crab.DevHooks.cs) —
+		в обычной сборке компилятор выбрасывает их вызовы сам.
+		Релиз, не трогая файл: dotnet build -p:SoaDev=false
+	-->
+	<PropertyGroup>
+		<SoaDev Condition="'$(SoaDev)' == '' And Exists('$(MSBuildProjectDirectory)/Dev/ENABLED')">true</SoaDev>
+		<DefineConstants Condition="'$(SoaDev)' == 'true'">$(DefineConstants);SOA_DEV</DefineConstants>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(SoaDev)' != 'true'">
+		<Compile Remove="Dev/**" />
+	</ItemGroup>
+
+	<!--
+		Шейдеры собираются сами при каждой сборке мода (кнопка «Собрать» в игре, Visual Studio, dotnet build):
+		каждый .fx, который новее своего .xnb, пересобирается в .xnb рядом с ним. Руками ничего запускать не надо.
+		Windows — fxc.exe из Assets/Effects/Compiler через build_fx.ps1 (PowerShell есть в любой Windows).
+		Linux — build_fx.py через wine из Proton, если есть префикс с нативным d3dcompiler (~/.cache/soa-fxc/pfx
+		или SOA_FX_PREFIX); без префикса шаг пропускается и игра грузит уже собранные .xnb.
+		Ошибка в шейдере роняет сборку с текстом fxc — видно, что и где сломано.
+	-->
+	<ItemGroup>
+		<SoaShader Include="Assets/Effects/*.fx" />
+	</ItemGroup>
+
+	<PropertyGroup>
+		<SoaFxPrefix Condition="'$(SOA_FX_PREFIX)' != ''">$(SOA_FX_PREFIX)</SoaFxPrefix>
+		<SoaFxPrefix Condition="'$(SoaFxPrefix)' == '' And '$(HOME)' != ''">$(HOME)/.cache/soa-fxc/pfx</SoaFxPrefix>
+		<SoaCanBuildShaders Condition="'$(OS)' == 'Windows_NT'">true</SoaCanBuildShaders>
+		<SoaCanBuildShaders Condition="'$(OS)' != 'Windows_NT' And Exists('$(SoaFxPrefix)')">true</SoaCanBuildShaders>
+	</PropertyGroup>
+
+	<!-- Inputs/Outputs один к одному: MSBuild отдаёт в Exec только те .fx, что новее своего .xnb -->
+	<Target Name="SoaBuildShaders" BeforeTargets="BeforeBuild" Condition="'$(SoaCanBuildShaders)' == 'true'"
+			Inputs="@(SoaShader)" Outputs="@(SoaShader->'%(RootDir)%(Directory)%(Filename).xnb')">
+		<Exec Condition="'$(OS)' == 'Windows_NT'"
+			  Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Assets\Effects\Compiler\build_fx.ps1&quot; &quot;%(SoaShader.FullPath)&quot;" />
+		<Exec Condition="'$(OS)' != 'Windows_NT'"
+			  Command="python3 &quot;$(MSBuildProjectDirectory)/Assets/Effects/Compiler/build_fx.py&quot; &quot;%(SoaShader.FullPath)&quot;"
+			  EnvironmentVariables="SOA_FX_PREFIX=$(SoaFxPrefix)" />
+	</Target>
 
 </Project>
