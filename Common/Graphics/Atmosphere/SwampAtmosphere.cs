@@ -8,6 +8,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Config;
+using SoA.Common.Systems;
 using SoA.Common.Systems.JungleLake;
 
 namespace SoA.Common.Graphics.Atmosphere
@@ -90,8 +91,11 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float TwilightNightShare = 0.1f; // доля ночи в начале и в конце, где ещё сумерки
         private const float MaxRaySlant = 0.75f;       // утром и вечером лучи наклонены на столько px вбок на px вниз
 
-        // 0..1: игрок в болоте (под открытым небом у деревни)
+        // 0..1: игрок в болоте (под открытым небом у деревни или в озере до самого дна)
         public static float Presence { get; private set; }
+
+        // 0..1: голова над зеркалом воды. Вид болота в озере остаётся, а воздуха там уже нет
+        public static float AboveWater { get; private set; } = 1f;
 
         // 0..1: насколько день (0 — ночь)
         public static float Daylight { get; private set; } = 1f;
@@ -122,15 +126,19 @@ namespace SoA.Common.Graphics.Atmosphere
                 return;
 
             Player player = Main.LocalPlayer;
-            float target = player.active && JungleLakeWorldData.Exists ? PresenceAt(player) : 0f;
-            Presence = target > Presence ? Math.Min(Presence + PresenceStep, target) : Math.Max(Presence - PresenceStep, target);
+            bool inWorld = player.active && JungleLakeWorldData.Exists;
+            Point head = (player.Center - new Vector2(0f, 12f * player.gravDir)).ToTileCoordinates();
+            Presence = StepTo(Presence, inWorld ? PresenceAt(head) : 0f);
+            AboveWater = StepTo(AboveWater, inWorld ? Openness(head.Y - SwampSurface.At(head.X)) : 1f);
 
             UpdateLook();
         }
 
-        private static float PresenceAt(Player player)
+        private static float StepTo(float value, float target)
+            => target > value ? Math.Min(value + PresenceStep, target) : Math.Max(value - PresenceStep, target);
+
+        private static float PresenceAt(Point tile)
         {
-            Point tile = (player.Center - new Vector2(0f, 12f * player.gravDir)).ToTileCoordinates();
             int left = JungleLakeWorldData.LeftX, right = JungleLakeWorldData.RightX;
             float outside = tile.X < left ? left - tile.X : tile.X > right ? tile.X - right : 0f;
             float horizontal = 1f - MathHelper.Clamp((outside - VillageMarginTiles) / FadeTiles, 0f, 1f);
@@ -138,11 +146,13 @@ namespace SoA.Common.Graphics.Atmosphere
             if (horizontal * sky <= 0f)
                 return 0f;
 
-            // Голова под землёй или под водой — болота не видно
-            float buried = tile.Y - SwampSurface.At(tile.X);
-            float open = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((buried - BuriedFadeStart) / (BuriedFadeEnd - BuriedFadeStart), 0f, 1f));
-            return horizontal * sky * open;
+            // Голова под землёй — болота не видно. Вода не считается: в озере оно есть до самого дна
+            return horizontal * sky * Openness(tile.Y - SwampSurface.GroundAt(tile.X));
         }
+
+        // 1 — голова выше отметки, 0 — на BuriedFadeEnd тайлов ниже неё
+        private static float Openness(float buried)
+            => 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((buried - BuriedFadeStart) / (BuriedFadeEnd - BuriedFadeStart), 0f, 1f));
 
         // Высота солнца: полдень — Noon, у горизонта — Dusk, ночь — Night. В начале и конце ночи
         // ещё догорают сумерки
@@ -191,19 +201,39 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int FloatSearchTiles = 60;       // просвет ищем в пределах стольких тайлов
 
         private static int[] _surface;
+        private static int[] _ground;
         private static uint[] _stamp;                  // тик пересчёта + 1; 0 — не считали
+
+        private static int ScanTop => Math.Max(10, JungleLakeWorldData.WaterTopY - ScanUpTiles);
+        private static int ScanBottom => Math.Min(Main.maxTilesY - 12, ScanTop + ScanDepthTiles);
 
         public static void Reset()
         {
             _surface = null;
+            _ground = null;
             _stamp = null;
         }
 
+        // Земля или зеркало воды
         public static int At(int x)
+        {
+            x = Fresh(x);
+            return _surface[x];
+        }
+
+        // Земля: в воде — её дно, иначе то же, что At
+        public static int GroundAt(int x)
+        {
+            x = Fresh(x);
+            return _ground[x];
+        }
+
+        private static int Fresh(int x)
         {
             if (_surface == null || _surface.Length != Main.maxTilesX)
             {
                 _surface = new int[Main.maxTilesX];
+                _ground = new int[Main.maxTilesX];
                 _stamp = new uint[Main.maxTilesX];
             }
 
@@ -212,15 +242,39 @@ namespace SoA.Common.Graphics.Atmosphere
             if (_stamp[x] == 0 || now - _stamp[x] > RefreshTicks)
             {
                 _surface[x] = Scan(x);
+                _ground[x] = GroundBelow(x, _surface[x]);
                 _stamp[x] = now;
             }
-            return _surface[x];
+            return x;
+        }
+
+        // От зеркала вниз до первой настоящей земли или конца воды. Одиночный блок в толще — не дно
+        private static int GroundBelow(int x, int surface)
+        {
+            Tile first = Main.tile[x, surface];
+            if (IsSolid(first) || first.LiquidAmount < MinWater)
+                return surface;
+
+            int bottom = ScanBottom;
+            for (int y = surface + 1; y < bottom; y++)
+            {
+                Tile tile = Main.tile[x, y];
+                if (IsSolid(tile))
+                {
+                    if (IsSolid(Main.tile[x, y + 2]) && IsSolid(Main.tile[x, y + 4]))
+                        return y;
+                    continue;
+                }
+                if (tile.LiquidAmount < MinWater)
+                    return y;
+            }
+            return bottom;
         }
 
         private static int Scan(int x)
         {
-            int top = Math.Max(10, JungleLakeWorldData.WaterTopY - ScanUpTiles);
-            int bottom = Math.Min(Main.maxTilesY - 12, top + ScanDepthTiles);
+            int top = ScanTop;
+            int bottom = ScanBottom;
             for (int y = top; y < bottom; y++)
             {
                 Tile tile = Main.tile[x, y];
@@ -277,13 +331,46 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float RainFog = 0.5f;            // в дождь туман гуще на столько
         private const float RainDarken = 0.08f;
         private const float RainMist = 0.5f;           // и над водой гуще на столько
-        private const int RayTopTiles = 40;            // лучи начинаются под пологом: столько тайлов над озером
+        private const int RayTopTiles = 40;
+        // Фильтр с нулевой силой менеджер не рисует вовсе (IsVisible), а с ним и воду озера: за
+        // краем болота она оставалась без шейдера. У озера сила не ниже этой — воздух не тронут
+        private const float WaterOnlyOpacity = 0.001f;            // лучи начинаются под пологом: столько тайлов над озером
 
         // Вода озера: толща днём до света мира (ночью и в тени её гасит свет)
         private static readonly Vector3 WaterTop = new(0.2f, 0.19f, 0.08f);     // чайно-оливковая у зеркала
         private static readonly Vector3 WaterDeep = new(0.03f, 0.035f, 0.018f); // вглубь почти чёрная
         private static readonly Vector3 Silt = new(0.36f, 0.3f, 0.17f);         // взвесь у берега и свай, ил
         private const float Mirror = 0.7f;             // сила тёмного зеркала у кромки
+        // Мутная, но не глухая: сквозь неё видно рыб, игрока, сваи, дно. Чайный фильтр съедает
+        // синий, всё в воде — оливковое. За тем, что в воде, — заливка цветом толщи (SwampWater)
+        private static readonly Vector3 MurkTint = new(1f, 0.88f, 0.62f);
+        private const float Clarity = 1f;              // столько видно у самого зеркала
+        private const float ClearPx = 700f;            // вглубь видимость падает в e раз за столько px
+
+        // Прозрачной вода становится, только когда игрок сам в ней (по пояс и глубже):
+        // снаружи она глухая, как была. Переход — за DiveFadeTicks
+        private const int DiveFadeTicks = 30;
+        public static float Dive { get; private set; }
+
+        // Насколько вода озера в кадре сейчас прозрачная (0..1): шейдер рисует её и игрок в ней.
+        // Столько же ванильная передняя вода уступает прозрачности (SwampWater)
+        public static float SeeThrough => WaterShown * Dive;
+
+        // Насколько вода озера сейчас глухая: шейдер рисует её, а игрок снаружи
+        public static float Opaque => WaterShown * (1f - Dive);
+
+        // Насколько воду озера в кадре сейчас рисует шейдер (0..1). Экранные фильтры работают
+        // только в новом освещении и при отрисовке через цели
+        public static float WaterShown
+        {
+            get
+            {
+                if (Main.dedServ || !SwampWaterSurface.Active || Main.drawToScreen || !Lighting.NotRetro || Main.mapFullscreen)
+                    return 0f;
+                Filter filter = Filters.Scene[FilterKey];
+                return filter != null && filter.IsActive() && filter.IsVisible() ? filter.Opacity : 0f;
+            }
+        }
 
         public override void Load()
         {
@@ -312,6 +399,14 @@ namespace SoA.Common.Graphics.Atmosphere
             if (Main.dedServ)
                 return;
 
+            Player me = Main.LocalPlayer;
+            Vector2 chest = me.Center + new Vector2(0f, 8f);
+            Tile at = Framing.GetTileSafely(chest.ToTileCoordinates());
+            bool diving = !Main.gameMenu && me.active && !me.dead && me.wet && !me.lavaWet && !me.honeyWet && !me.shimmerWet
+                && SwampWater.Contains(chest) && at.LiquidAmount > 0 && at.LiquidType == LiquidID.Water
+                && chest.Y % 16f >= 16f * (1f - at.LiquidAmount / 255f);
+            Dive = MathHelper.Clamp(Dive + (diving ? 1f : -1f) / DiveFadeTicks, 0f, 1f);
+
             Filter filter = Filters.Scene[FilterKey];
             float opacity = SwampAtmosphere.Presence * SwampAtmosphere.Strength;
             if (opacity <= 0.001f && !SwampWaterSurface.Active)
@@ -330,7 +425,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 .UseColor(look.Fog)
                 .UseSecondaryColor(look.RayColor)
                 .UseIntensity(GradeStrength)
-                .UseOpacity(opacity);
+                .UseOpacity(Math.Max(opacity, SwampWaterSurface.Active ? WaterOnlyOpacity : 0f));
 
             EffectParameterCollection parameters = shader.Shader.Parameters;
             parameters["uLift"]?.SetValue(look.Lift);
@@ -350,6 +445,10 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uWaterDeep"]?.SetValue(WaterDeep);
             parameters["uSilt"]?.SetValue(Silt);
             parameters["uMirror"]?.SetValue(Mirror);
+            parameters["uMurkTint"]?.SetValue(MurkTint);
+            parameters["uClarity"]?.SetValue(Clarity);
+            parameters["uDive"]?.SetValue(MathHelper.SmoothStep(0f, 1f, Dive));
+            parameters["uClearPx"]?.SetValue(ClearPx);
             parameters["uRain"]?.SetValue(rain);
             parameters["uWaterMist"]?.SetValue(Math.Min(1f, look.WaterMist + RainMist * rain));
         }
@@ -525,10 +624,37 @@ namespace SoA.Common.Graphics.Atmosphere
                 for (int x = 0; x < width; x++)
                 {
                     int tileX = origin.X + x;
-                    _lightPixels[y * width + x] = WorldGen.InWorld(tileX, tileY) ? Lighting.GetColor(tileX, tileY) : Color.Black;
+                    if (!WorldGen.InWorld(tileX, tileY, 1))
+                    {
+                        _lightPixels[y * width + x] = Color.Transparent;
+                        continue;
+                    }
+                    Color light = Lighting.GetColor(tileX, tileY);
+                    light.A = (byte)(LakeWater(tileX, tileY) ? 255 : 0);
+                    _lightPixels[y * width + x] = light;
                 }
             }
             _light.SetData(_lightPixels);
+        }
+
+        // Вода озера в тайле — или блок в толще (вода над и под ним, или слева и справа): шапка
+        // сваи, мостки. Дно и берег — нет: под ними воды нет
+        private static bool LakeWater(int x, int y)
+        {
+            if (!SwampWater.Contains(x, y))
+                return false;
+            Tile tile = Main.tile[x, y];
+            if (tile.LiquidAmount >= 32 && tile.LiquidType == LiquidID.Water)
+                return true;
+            if (!tile.HasTile)
+                return false;
+            return Wet(x, y - 1) && Wet(x, y + 1) || Wet(x - 1, y) && Wet(x + 1, y);
+        }
+
+        private static bool Wet(int x, int y)
+        {
+            Tile tile = Main.tile[x, y];
+            return tile.LiquidAmount >= 32 && tile.LiquidType == LiquidID.Water;
         }
 
         // Солнце в каждом тайле кадра. Идём рядами сверху вниз, начиная выше кадра на

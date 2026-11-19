@@ -13,11 +13,20 @@
 //     длинные (uRayLength), в полдень короткие и бледные; в дождь их нет (C#). Тень от блоков
 //     и крон — маска (A): сквозь землю свет не идёт. Туман светится в луче, в нём плавают
 //     пылинки, то, что в нём стоит, освещено; уходя в воду, луч круто преломляется и гаснет;
-//   • вода озера — своя: ванильная (непрозрачная) перекрашивается целиком, от живого зеркала
-//     до дна. uImage3 — столбцы SwampWaterSurface (волна, зеркало, дно, ряска, берег рядом,
-//     муть), uImage4 — свет мира по тайлам: вода ничем не светится сама, ночью и в тени тёмная.
+//   • вода озера — своя, от живого зеркала до дна. Ванильная передняя вода у озера почти
+//     прозрачная (SwampWater), за тем, что в воде, — ровная заливка толщей. uImage3 — столбцы
+//     SwampWaterSurface (волна, зеркало, дно, ряска, берег рядом, муть), uImage4 — свет мира
+//     по тайлам: вода ничем не светится сама, ночью и в тени тёмная; его A — вода в тайле
+//     (или блок в толще): под сваей или мостками, ниже «дна» столбца, тоже вода.
 //       – толща чайно-оливковая у зеркала, вглубь почти чёрная; у берега и свай — светлая
 //         взвесь, от дна клубится ил, поднятый ходьбой; медленно ползут мутные пятна;
+//       – пока игрок снаружи — глухая, как была; нырнул (uDive 0..1) — мутная, но не глухая
+//         (ванильная передняя вода тогда прозрачная): что в воде (рыбы, игрок, сваи, дно), видно сквозь
+//         чайный фильтр (uMurkTint съедает синий), размыто и с дрожью преломления; вглубь и в
+//         мутных пятнах всё хуже (uClarity, uClearPx). За всем этим — не задник, а заливка
+//         цветом толщи (SwampWater, задний проход воды): сквозь фильтр шва нет;
+//       – в толще живёт болото: крупинки ила медленно оседают и качаются, течение несёт
+//         обрывки листьев и травы, со дна у берега тянутся и колышутся нити водорослей;
 //       – тёмное зеркало: кадр над водой вверх ногами (задник, сваи, хижины, небо, игрок),
 //         с волной, рябью и наклоном волны; чем ниже, тем слабее; яркое (окна, светлячки)
 //         отражается ярко; дождь рвёт его рябью;
@@ -77,6 +86,10 @@ float3 uSilt;           // взвесь и ил
 float uMirror;          // сила зеркала у кромки
 float uRain;            // 0..1: рябь, круги от капель, рваное отражение
 float uWaterMist;       // туман над зеркалом
+float3 uMurkTint;       // что видно сквозь воду, умножается на это
+float uClarity;         // 0..1: сколько видно сквозь воду у самого зеркала
+float uClearPx;         // вглубь видимость падает в e раз за столько px
+float uDive;            // 0..1: игрок в воде — она прозрачная, зеркало у самой кромки
 
 static const float PixelPx = 2.0;
 static const float TilePx = 16.0;
@@ -85,6 +98,7 @@ static const float MaxWave = 8.0;        // = SwampWaterSurface.MaxWavePx
 static const float WaveBandPx = 14.0;    // волна сдвигает кадр на столько px вверх и вниз от зеркала
 static const float DeepPx = 150.0;       // за столько px от зеркала толща темнеет до глубинной
 static const float MirrorFadePx = 170.0; // отражение слабеет книзу в e раз за столько px
+static const float DiveMirrorFadePx = 60.0; // а в прозрачной воде — быстрее: глубже видно толщу
 static const float FogIntoWaterPx = 20.0; // туман над водой заходит в толщу не глубже
 static const float BeamCell = 150.0;     // px вдоль луча на клетку: в клетке не больше одного пучка
 static const float RayGain = 1.1;
@@ -92,6 +106,8 @@ static const float3 Luma = float3(0.299, 0.587, 0.114);
 static const float3 DuckLight = float3(0.46, 0.62, 0.16);  // ряска: светлые и тёмные крупинки
 static const float3 DuckDark = float3(0.22, 0.36, 0.1);
 static const float3 Foam = float3(0.66, 0.64, 0.5);         // грязная пена
+static const float3 Detritus = float3(0.2, 0.17, 0.07);     // обрывки листьев в толще
+static const float3 Weed = float3(0.13, 0.22, 0.06);        // водоросли со дна
 
 // Хэши без синуса (Hoskins): синус в ps_3_0 дорог, а хэшей на пиксель — десятки
 float Hash(float2 p)
@@ -113,9 +129,9 @@ float4 MaskAt(float2 world)
     return tex2Dlod(uImage1, float4((world / TilePx - uMaskOriginTiles) / uMaskSizeTiles, 0.0, 0.0));
 }
 
-float3 LightAt(float2 world)
+float4 LightAt(float2 world)
 {
-    return tex2Dlod(uImage4, float4((world / TilePx - uMaskOriginTiles) / uMaskSizeTiles, 0.0, 0.0)).rgb;
+    return tex2Dlod(uImage4, float4((world / TilePx - uMaskOriginTiles) / uMaskSizeTiles, 0.0, 0.0));
 }
 
 float ColumnU(float worldX)
@@ -179,6 +195,48 @@ float Shafts(float u, float y)
     return saturate(sum) * cloud;
 }
 
+// Крупинка ила в толще: в клетке cell px не больше одной (chance), один арт-пиксель. Клетки
+// сносит drift (px/с) — крупинки плывут и оседают, каждая ещё и качается. y — её случайное число
+float2 Speck(float2 world, float cell, float2 drift, float chance, float seed)
+{
+    float2 p = world - drift * uTime;
+    float2 c = floor(p / cell);
+    float4 h = Hash4(c.x * 157.0 + c.y * 31.0 + seed);
+    float2 at = c * cell + 2.0 + h.yz * (cell - 4.0);
+    at.x += sin(uTime * (0.4 + h.w * 0.5) + h.x * 40.0) * 2.0;
+    float2 d = floor(p / PixelPx) - floor(at / PixelPx);
+    return float2(step(abs(d.x) + abs(d.y), 0.5) * step(h.x, chance), h.w);
+}
+
+// Обрывок листа или травинки: 2–3 арт-пикселя лёжа или наискось, течение несёт его вдоль
+// озера, он покачивается вверх-вниз
+float Shred(float2 world, float cell, float2 drift, float chance)
+{
+    float2 p = world - drift * uTime;
+    float2 c = floor(p / cell);
+    float4 h = Hash4(c.x * 113.0 + c.y * 47.0 + 900.0);
+    float2 at = c * cell + 4.0 + h.yz * (cell - 12.0);
+    at.y += sin(uTime * 0.6 + h.x * 30.0) * 2.0;
+    float2 d = floor(p / PixelPx) - floor(at / PixelPx);
+    float len = 1.0 + step(0.5, h.w);
+    float tilt = round(frac(h.w * 7.0) * 2.0 - 1.0);   // -1, 0, 1
+    return step(abs(d.y - d.x * tilt), 0.5) * step(-0.5, d.x) * step(d.x, len + 0.5) * step(h.x, chance);
+}
+
+// Нить водоросли со дна: у трети ячеек по 10 px вдоль дна, высота своя; течение качает её,
+// сильнее к макушке, и волна бежит снизу вверх
+float WeedAt(float2 world, float bed)
+{
+    float cellX = floor(world.x / 10.0);
+    float4 h = Hash4(cellX * 61.0 + 5.0);
+    float up = bed - world.y;
+    float tall = 10.0 + h.y * 34.0;
+    float sway = sin(uTime * (0.7 + h.z * 0.5) + h.w * 20.0 - up * 0.06) * 3.0 * saturate(up / tall);
+    float x = cellX * 10.0 + 4.0 + sway;
+    return step(abs(floor(world.x / PixelPx) - floor(x / PixelPx)), 0.5)
+         * step(0.0, up) * step(up, tall) * step(h.x, 0.35);
+}
+
 float4 HazePS(float2 uv : TEXCOORD0) : COLOR0
 {
     float t = uTime;
@@ -204,32 +262,67 @@ float4 HazePS(float2 uv : TEXCOORD0) : COLOR0
         float live = col.y - round(wave / PixelPx) * PixelPx;   // живое зеркало
         float depth = world.y - live;
         float4 more = ColumnMore(world.x);
-        inWater = step(0.0, depth) * step(world.y, more.y) * uWater;
+        // Вода — выше дна столбца или в тайле с водой (A света, по линейной выборке 0.5 — ровно
+        // граница тайла): под сваями и мостками столбец «кончается», а вода идёт дальше
+        float4 lightWet = LightAt(world);
+        inWater = step(0.0, depth) * max(step(world.y, more.y), step(0.5, lightWet.a)) * uWater;
         aboveLake = live - world.y;
         // Дальше всё умножается на inWater — а высоко над зеркалом exp(-depth) уходит в
         // бесконечность, и inf * 0 = NaN. Поэтому глубина — только вниз
         float below = max(depth, 0.0);
         waterDepth = below;
-        float3 light = LightAt(world);
+        float3 light = lightWet.rgb;
 
-        // Толща: чай у зеркала, вглубь почти черно; у берега и свай — взвесь, от дна — ил
+        // Толща: чай у зеркала, вглубь почти черно
         float murk = tex2Dlod(uImage2, float4(world.x / 420.0 + t * 0.004, world.y / 260.0 - t * 0.003, 0.0, 0.0)).b;
-        float3 water = lerp(uWaterTop, uWaterDeep, saturate(below / DeepPx)) * (0.82 + 0.36 * murk);
+        float3 water = lerp(uWaterTop, uWaterDeep, saturate(below / DeepPx)) * (0.82 + 0.36 * murk) * light;
         float cloud = tex2Dlod(uImage2, float4(world.x / 160.0 - t * 0.006, world.y / 90.0 + t * 0.02, 0.0, 0.0)).g;
+
+        // Сквозь муть: кадр под водой — размытый (глубже сильнее), с дрожью преломления, через
+        // чайный фильтр; он уже освещён миром. Видно всё хуже вглубь и в мутных пятнах, у самой
+        // кромки — плавно, чтобы край ванильной воды не просвечивал
+        float vis = saturate(uClarity * uDive * exp(-min(below / uClearPx, 20.0)) * (1.1 - 0.4 * murk) * saturate(depth / 6.0));
+        [branch] if (vis > 0.004)
+        {
+            float wob = tex2Dlod(uImage2, float4(world.x / 60.0 + t * 0.05, world.y / 40.0 - t * 0.04, 0.0, 0.0)).r - 0.5;
+            float blur = PixelPx * (1.0 + floor(below / 60.0));
+            float2 px = 1.0 / uWorldViewSize;
+            float2 suv = uv + float2(round(wob * 6.0 / PixelPx) * PixelPx * px.x, shift * px.y);
+            float3 seen = tex2Dlod(uImage0, float4(suv, 0.0, 0.0)).rgb * 2.0
+                        + tex2Dlod(uImage0, float4(suv + float2(blur, 0.0) * px, 0.0, 0.0)).rgb
+                        + tex2Dlod(uImage0, float4(suv - float2(blur, 0.0) * px, 0.0, 0.0)).rgb
+                        + tex2Dlod(uImage0, float4(suv + float2(0.0, blur) * px, 0.0, 0.0)).rgb
+                        + tex2Dlod(uImage0, float4(suv - float2(0.0, blur) * px, 0.0, 0.0)).rgb;
+            water = lerp(water, seen / 6.0 * uMurkTint, vis);
+        }
+
+        // Перед всем этим: у берега и свай — взвесь, от дна — ил, поднятый ходьбой
         float silt = more.z * (0.35 + 0.65 * cloud) * exp(-below / 70.0) * 0.6;
         float fromBed = max(more.y - world.y, 0.0);
         float stir = more.w * smoothstep(0.3, 0.75, cloud) * exp(-fromBed / (24.0 + 90.0 * more.w));
-        water = lerp(water, uSilt, saturate(silt + stir * 0.85));
+        water = lerp(water, uSilt * light, saturate(silt + stir * 0.85));
 
-        // Солнце под водой: луч у зеркала преломляется круче и гаснет вглубь, по дну — блики
+        // Болото в толще: ил оседает крупинками (два слоя — ближний и дальний, бледнее), течение
+        // несёт обрывки листьев, со дна тянутся водоросли. У берега и где подняли ил — гуще;
+        // вглубь всё темнеет вместе с толщей
+        float dim = 0.2 + 0.8 * exp(-min(below / DeepPx, 20.0));
+        float thick = 0.4 + 0.6 * more.z + more.w;
+        float2 grain = Speck(world, 10.0, float2(1.5, 3.0), 0.2 * thick, 0.0);
+        float2 grainFar = Speck(world, 7.0, float2(-0.8, 1.6), 0.16 * thick, 50.0);
+        float grains = max(grain.x, grainFar.x * 0.5);
+        water = lerp(water, uSilt * light * (0.8 + 0.5 * grain.y) * dim, grains * 0.75);
+        water = lerp(water, Detritus * light * dim, Shred(world, 34.0, float2(5.0, 1.2), 0.3) * 0.85);
+        water = lerp(water, Weed * light, WeedAt(world, more.y) * exp(-min(below / 90.0, 20.0)) * 0.9);
+
+        // Солнце под водой: луч у зеркала преломляется круче и гаснет вглубь, по дну — блики;
+        // крупинки ила в луче вспыхивают
         float sunAtSurface = MaskAt(float2(world.x, col.y - 12.0)).a * uRays;
-        water *= light;
         [branch] if (sunAtSurface > 0.003 && below < 200.0)
         {
             float uWaterRay = world.x - uRaySlant * 0.6 * below - uRaySlant * (col.y - uRayPivotY);
             float caustic = smoothstep(0.55, 0.8, tex2Dlod(uImage2, float4(world.x / 140.0 + t * 0.02, world.y / 70.0 - t * 0.015, 0.0, 0.0)).g);
             float under = Shafts(uWaterRay, col.y) * sunAtSurface * exp(-below / 40.0) * (0.5 + caustic);
-            water += uSecondaryColor * under * 0.22 * light;
+            water += uSecondaryColor * under * (0.22 + grains * 0.8) * light;
         }
 
         // Тёмное зеркало: кадр над водой вверх ногами, сдвинутый наклоном волны и рябью
@@ -240,7 +333,9 @@ float4 HazePS(float2 uv : TEXCOORD0) : COLOR0
         float2 mirrorUv = (mirrorWorld - uWorldTopLeft + 0.5) / uWorldViewSize;
         float3 mirror = tex2Dlod(uImage0, float4(mirrorUv, 0.0, 0.0)).rgb;
         float bright = smoothstep(0.5, 0.9, dot(mirror, Luma));
-        float fresnel = uMirror * exp(-min(below / MirrorFadePx, 20.0)) * saturate(mirrorUv.y * 30.0) * (1.0 - 0.55 * uRain);
+        // Сквозь прозрачную воду зеркало слабее
+        float fresnel = uMirror * exp(-min(below / lerp(MirrorFadePx, DiveMirrorFadePx, uDive), 20.0)) * saturate(mirrorUv.y * 30.0) * (1.0 - 0.55 * uRain)
+                      * (1.0 - 0.4 * vis);
         water = lerp(water, mirror * lerp(0.62, 1.0, bright), fresnel);
 
         // По зеркалу. Кромка: гребни к солнцу ловят небо, впадины темнее

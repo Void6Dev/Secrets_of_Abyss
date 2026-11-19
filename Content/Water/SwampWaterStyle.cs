@@ -21,6 +21,15 @@ namespace SoA.Content.Water
         public override int GetDropletGore() => GoreID.WaterDrip;
 
         public override Color BiomeHairColor() => new(62, 138, 98);
+
+        // Как свет гаснет в воде за тайл. По умолчанию синий проходит лучше всех, и дно чайного
+        // озера было синим; здесь вода съедает синий — свет под ней оливковый
+        public override void LightColorMultiplier(ref float r, ref float g, ref float b)
+        {
+            r = 0.95f;
+            g = 0.98f;
+            b = 0.85f;
+        }
     }
 
     public class SwampWaterfallStyle : ModWaterfallStyle

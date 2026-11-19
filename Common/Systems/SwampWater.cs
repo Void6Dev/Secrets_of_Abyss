@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems.JungleLake;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Water;
@@ -15,12 +18,15 @@ namespace SoA.Common.Systems
     //   Растекание: жидкость озера обновляется раз в FlowDelay тиков, как лава (у мёда 10) —
     //     выкопанная яма заполняется медленно, пролитое тянется. При генерации мира
     //     (quickFall) задержки нет, иначе озеро осаживалось бы вечно.
-    //   Вид: непрозрачная — ванильная вода рисуется с прозрачностью 0.6
-    //     (LiquidRenderer.DEFAULT_OPACITY), пока озеро в кадре — во весь цвет: дна, стен и
-    //     задника за ней не видно. Действует на всю воду в кадре, но у деревни другой нет.
-    //     Подмена — вокруг Main.DrawWaters: LiquidRenderer.DrawNormalLiquids вшит в вызывающий
-    //     код в предкомпилированной сборке, хуки на нём самом не срабатывают.
-    //     Только новая система освещения; в ретро-режиме вода рисуется по-старому.
+    //   Вид: толщу, муть и всё, что в ней плавает, рисует шейдер дымки (SwampHaze.fx). Снаружи
+    //     вода глухая; нырнул — мутная, но прозрачная (SwampHazeFx.Dive): ванильная передняя вода (поверх рыб и игрока, LiquidRenderer.DEFAULT_OPACITY, обычно
+    //     0.6) у озера ему не мешает — прозрачная, и шейдер видит, что в воде. Задник болота
+    //     (SwampBackdrop) рисуется поверх ванильной задней воды — сквозь толщу был бы виден
+    //     лес. Поэтому сразу за задником, перед стенами (DrawLakeMurk), озеро заливается сплошь
+    //     цветом толщи BackMurk, освещённым миром: сквозь фильтр шейдера это и есть толща.
+    //     Без шейдера (выключен, ретро-освещение) вода — обычная ванильная, болотного цвета.
+    //     Действует на всю воду в кадре, но у деревни другой нет. Подмена — вокруг Main.DrawWaters: LiquidRenderer.DrawNormalLiquids
+    //     вшит в вызывающий код в предкомпилированной сборке, хуки на нём самом не срабатывают.
     //   Цвет: у озера всегда болотный стиль воды (SwampWaterStyle). Ванильный выбор стиля
     //     по фону джунглей отвечает раньше стилей модов, поэтому подменяется сам выбор.
     //   Движение: игрока держит SwampWaterPlayer, мобов — SwampWaterNPC.
@@ -30,6 +36,8 @@ namespace SoA.Common.Systems
         private const int FlowDelay = 5;
         private const int Margin = 6;
         private const int StyleReach = 60;              // тайлов от озера до игрока — вода болотная
+        private const float FrontOpacity = 0f;         // передняя вода, пока толщу рисует шейдер
+        private static readonly Vector3 BackMurk = new(0.2f, 0.19f, 0.08f);  // = WaterTop в SwampHazeFx
 
         public static bool Contains(int tileX, int tileY) => JungleLakeWorldData.IsNear(tileX, tileY, Margin);
 
@@ -38,21 +46,27 @@ namespace SoA.Common.Systems
         public override void Load()
         {
             On_Liquid.Update += SlowFlow;
-            On_Main.DrawWaters += OpaqueLakeWater;
+            On_Main.DrawWaters += MurkyLakeWater;
             On_Main.CalculateWaterStyle += SwampStyle;
         }
 
-        // Задний проход воды (за блоками) и так непрозрачный; передний — над всем, что в воде
-        private static void OpaqueLakeWater(On_Main.orig_DrawWaters orig, Main self, bool isBackground)
+        // Задний проход — за стенами и блоками, передний — над всем, что в воде
+        private static void MurkyLakeWater(On_Main.orig_DrawWaters orig, Main self, bool isBackground)
         {
-            if (isBackground || !LakeOnScreen())
+            if (!LakeOnScreen())
+            {
+                orig(self, isBackground);
+                return;
+            }
+
+            if (isBackground)
             {
                 orig(self, isBackground);
                 return;
             }
 
             float vanilla = LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water];
-            LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water] = 1f;
+            LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water] = MathHelper.Lerp(vanilla, FrontOpacity, SwampHazeFx.SeeThrough);
             try
             {
                 orig(self, isBackground);
@@ -60,6 +74,35 @@ namespace SoA.Common.Systems
             finally
             {
                 LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water] = vanilla;
+            }
+        }
+
+        // Заливка за всем, что в воде: по тайлам с водой озера, по уровню воды в тайле. Зовёт
+        // SwampBackdrop перед стенами, когда задник уже лёг (spriteBatch открыт с Main.Transform)
+        public static void DrawLakeMurk(SpriteBatch sb)
+        {
+            float shown = SwampHazeFx.SeeThrough;
+            if (shown <= 0.001f || !LakeOnScreen())
+                return;
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Vector2 offset = -Main.screenPosition;
+            int left = Math.Max((int)(Main.screenPosition.X / 16f) - 1, JungleLakeWorldData.LeftX - Margin);
+            int right = Math.Min((int)((Main.screenPosition.X + Main.screenWidth) / 16f) + 1, JungleLakeWorldData.RightX + Margin);
+            int top = Math.Max((int)(Main.screenPosition.Y / 16f) - 1, JungleLakeWorldData.WaterTopY - Margin * 3);
+            int bottom = Math.Min((int)((Main.screenPosition.Y + Main.screenHeight) / 16f) + 1, JungleLakeWorldData.BedY + Margin);
+            for (int x = Math.Max(left, 1); x <= Math.Min(right, Main.maxTilesX - 2); x++)
+            {
+                for (int y = Math.Max(top, 1); y <= Math.Min(bottom, Main.maxTilesY - 2); y++)
+                {
+                    Tile tile = Main.tile[x, y];
+                    if (tile.LiquidAmount == 0 || tile.LiquidType != LiquidID.Water)
+                        continue;
+                    // Тайл под полным тайлом воды — заливаем целиком, верхний — по уровню
+                    int height = Main.tile[x, y - 1].LiquidAmount > 0 ? 16 : Math.Max(1, tile.LiquidAmount * 16 / 255);
+                    Color color = new Color(BackMurk * Lighting.GetColor(x, y).ToVector3()) * shown;
+                    sb.Draw(pixel, new Rectangle((int)(x * 16 + offset.X), (int)(y * 16 + 16 - height + offset.Y), 16, height), color);
+                }
             }
         }
 
@@ -118,6 +161,7 @@ namespace SoA.Common.Systems
         {
             Natives.Add(ModContent.NPCType<MireLeech>());
             Natives.Add(ModContent.NPCType<DrownedVillager>());
+            Natives.Add(ModContent.NPCType<SwampPiranha>());    // густоту считает сама, в своём AI
         }
 
         public override void Unload() => Natives.Clear();

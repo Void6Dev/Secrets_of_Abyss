@@ -83,6 +83,10 @@ namespace SoA.Common.Graphics.Atmosphere
         public static float WidthPx => _height.Length * ColumnPx;
         public static float SurfaceBasePx => (JungleLakeWorldData.WaterTopY - BaseUpTiles) * 16f;
 
+        // Ровный уровень озера, px мира: медиана зеркал по столбцам (лужи и переливы не в счёт).
+        // 0 — ещё не считали
+        public static float LevelPx { get; private set; }
+
         // Высота волны над ровным зеркалом в этой точке, px (+ вверх)
         public static float WaveAt(float worldX)
         {
@@ -111,6 +115,7 @@ namespace SoA.Common.Graphics.Atmosphere
         public override void OnWorldUnload()
         {
             Active = false;
+            LevelPx = 0f;
             _height = Array.Empty<float>();
             _duck = Array.Empty<float>();
         }
@@ -208,7 +213,17 @@ namespace SoA.Common.Graphics.Atmosphere
                     break;
                 }
             }
+            RefreshLevel();
             RefreshProximity();
+        }
+
+        private static void RefreshLevel()
+        {
+            float[] found = Array.FindAll(_surface, s => s >= 0f);
+            if (found.Length == 0)
+                return;
+            Array.Sort(found);
+            LevelPx = found[found.Length / 2];
         }
 
         // Сколько до ближайшего берега или сваи: проход слева и справа по столбцам
