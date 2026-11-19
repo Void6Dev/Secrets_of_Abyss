@@ -1,5 +1,7 @@
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Content.Dusts;
 using SoA.Content.Items.Placeables;
 using SoA.Content.Tiles.Nature;
 
@@ -29,6 +31,17 @@ namespace SoA.Content.Projectiles
             Projectile.hostile = true;
             Projectile.penetrate = -1;
             Projectile.aiStyle = ProjAIStyleID.FallingTile;
+        }
+
+        // Ванильный ИИ сыплет шлейф песчинок только за ванильным песком (тип 31) —
+        // повторяем то же самое своими синими песчинками
+        public override void PostAI()
+        {
+            if (Main.dedServ || !Main.rand.NextBool(2))
+                return;
+            Dust d = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height,
+                ModContent.DustType<TidesandGrain>(), 0f, Projectile.velocity.Y / 2f);
+            d.velocity.X *= 0.4f;
         }
     }
 }

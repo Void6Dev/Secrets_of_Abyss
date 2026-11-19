@@ -8,6 +8,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Content.NPCs.Bosses.KingCrab;
 
 namespace SoA.Content.Projectiles
@@ -16,8 +17,20 @@ namespace SoA.Content.Projectiles
     //   0 — медленный дрейф со всплытием (лопается об тайлы)
     //   1 — слабое самонаведение первые 60 тиков (фаза 2)
     //   2 — «прилив»: летит по прямой сквозь тайлы
+    //   3 — «взвод» от рёва короля: замирает, вспыхивает, тянет луч к цели — и летит в режиме 1.
+    //       Раньше рёв разворачивал все пузыри разом и мгновенно, без предупреждения
+    //   4 — сбит оружием: режим приходит с сервера, клиенты доигрывают лопание
+    // Любой пузырь лопается от любого попадания игрока: снаряда или взмаха (BubbleBreakPlayer)
     public class KingCrabBubble : ModProjectile
     {
+        public const float ModeArm = 3f;
+        public const float ModePopped = 4f;
+        private const int ArmTicks = 14;
+        private const float ArmLaunchSpeed = 8f;
+
+        // Картинка не меняется, а хитбокс ближе к видимой оболочке (~34 px): раньше 18 px —
+        // вдвое меньше, и игрок проходил сквозь видимый пузырь
+        private const float VisualWidth = 18f;
         // Спрайт лежит рядом с кодом в папке контента, а не по пути пространства имён
         public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabBubble";
 
@@ -40,8 +53,8 @@ namespace SoA.Content.Projectiles
 
         public override void SetDefaults()
         {
-            Projectile.width = 18;
-            Projectile.height = 18;
+            Projectile.width = 28;
+            Projectile.height = 28;
             Projectile.hostile = true;
             Projectile.friendly = false;
             Projectile.tileCollide = true;
@@ -61,6 +74,19 @@ namespace SoA.Content.Projectiles
                 return;
             }
 
+            if (Mode == ModePopped)
+            {
+                StartPop();
+                return;
+            }
+
+            // Снаряд игрока попал в пузырь: каждый клиент проверяет только свои снаряды
+            if (!Main.dedServ && TouchedByLocalShot())
+            {
+                Break();
+                return;
+            }
+
             // Жизнь кончается — лопаемся заранее, чтобы успеть проиграть анимацию
             if (Projectile.timeLeft <= PopTicks)
             {
@@ -71,6 +97,10 @@ namespace SoA.Content.Projectiles
             if (Mode == 2f)
             {
                 Projectile.tileCollide = false;
+            }
+            else if (Mode == ModeArm)
+            {
+                ArmTick();
             }
             else if (Mode == 1f && HomingTimer < HomingTicks)
             {
@@ -101,9 +131,73 @@ namespace SoA.Content.Projectiles
             }
         }
 
+        private bool TouchedByLocalShot()
+        {
+            Rectangle self = Projectile.Hitbox;
+            foreach (Projectile shot in Main.ActiveProjectiles)
+            {
+                if (shot.friendly && shot.damage > 0 && shot.owner == Main.myPlayer && shot.Colliding(shot.Hitbox, self))
+                    return true;
+            }
+            return false;
+        }
+
+        // Лопается сразу у того, кто попал; в сети сервер разносит это остальным
+        internal void Break()
+        {
+            if (Popping)
+                return;
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                packet.Write((byte)SoAPacketType.CrabBubblePop);
+                packet.Write(Projectile.identity);
+                packet.Send();
+            }
+            StartPop();
+        }
+
+        internal static void ReceivePop(int identity)
+        {
+            foreach (Projectile proj in Main.ActiveProjectiles)
+            {
+                if (proj.identity != identity || proj.ModProjectile is not KingCrabBubble bubble)
+                    continue;
+                proj.ai[0] = ModePopped;
+                proj.netUpdate = true;
+                bubble.StartPop();
+                return;
+            }
+        }
+
+        // Взвод: стоит, дрожит, к концу — вспышка и выстрел в ближайшего игрока
+        private void ArmTick()
+        {
+            Projectile.velocity *= 0.8f;
+            HomingTimer++;
+            // Взвод: кольцо стягивается к пузырю — видно, какие из них сейчас сорвутся
+            if (HomingTimer == 2f && Main.netMode != NetmodeID.Server)
+                SoAImpactFx.Arc(Projectile.Center, 110f, King_crab.RoyalCore, King_crab.FoamRim, ArmTicks - 2, reverse: true);
+            if (HomingTimer < ArmTicks)
+                return;
+
+            Player target = Main.player[Player.FindClosest(Projectile.position, Projectile.width, Projectile.height)];
+            Projectile.velocity = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX) * ArmLaunchSpeed;
+            Projectile.ai[0] = 1f;  // дальше — слабое самонаведение
+            HomingTimer = 0f;
+            Projectile.netUpdate = true;
+            if (Main.netMode != NetmodeID.Server)
+            {
+                SoAImpactFx.Burst(Projectile.Center, 60f, King_crab.RoyalCore, King_crab.FoamRim, 7);
+                SoAImpactFx.Arc(Projectile.Center, 96f, King_crab.RoyalCore, King_crab.FoamRim, 10);
+            }
+            if (Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(SoundID.Item54 with { Pitch = 0.6f, Volume = 0.35f, MaxInstances = 3 }, Projectile.Center);
+        }
+
         // Столкновение с тайлом = «точка окончания»: не умираем сразу, а лопаемся
         // Достал игрока — атака короля засчитана, оглушения за промах не будет
-        public override void OnHitPlayer(Player target, Player.HurtInfo info) => King_crab.ReportAttackLanded();
+        public override void OnHitPlayer(Player target, Player.HurtInfo info) => King_crab.ReportAttackLanded((int)Projectile.ai[2]);
 
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
@@ -120,17 +214,25 @@ namespace SoA.Content.Projectiles
             Projectile.hostile = false;
             Projectile.velocity *= 0.2f;
 
-            SoundEngine.PlaySound(SoundID.Item13 with { Volume = 0.4f, Pitch = 0.8f }, Projectile.Center);
-            Lighting.AddLight(Projectile.Center, 0.2f, 0.4f, 0.6f);
-            if (Main.netMode != NetmodeID.Server)
+            SoundEngine.PlaySound(CrabSounds.BubblePop, Projectile.Center);
+            PopFx(Projectile.Center, 1f);
+        }
+
+        // Хлопок: пенная искра, кольцо и капли веером — у лопания есть вес.
+        // Общий для пузырей короля и посоха краба-мага (scale — размер хлопка)
+        internal static void PopFx(Vector2 center, float scale)
+        {
+            Lighting.AddLight(center, 0.2f * scale, 0.4f * scale, 0.6f * scale);
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            SoAImpactFx.Burst(center, 54f * scale, King_crab.FoamCore, King_crab.FoamRim, 7);
+            SoAImpactFx.Arc(center, 84f * scale, King_crab.FoamCore, King_crab.FoamRim, 12);
+            int drops = (int)MathF.Round(9 * scale);
+            for (int i = 0; i < drops; i++)
             {
-                // Немного брызг — основной визуал разлёта делает шейдер
-                for (int i = 0; i < 6; i++)
-                {
-                    Dust d = Dust.NewDustPerfect(Projectile.Center, DustID.Water, Main.rand.NextVector2Circular(3f, 3f));
-                    d.noGravity = true;
-                    d.scale = Main.rand.NextFloat(1f, 1.5f);
-                }
+                Vector2 velocity = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / drops + Main.rand.NextFloat(0.3f)) * Main.rand.NextFloat(2.5f, 5f) * scale;
+                SoAParticles.SpawnDroplet(center + velocity * 3f, velocity + new Vector2(0f, -1f),
+                    King_crab.FoamRim * Main.rand.NextFloat(0.7f, 1f), i % 3 == 0 ? 4f : 2f, Main.rand.Next(20, 34));
             }
         }
 
@@ -146,49 +248,113 @@ namespace SoA.Content.Projectiles
 
             if (Popping)
             {
-                SoAVfx.BeginAdditive(Main.spriteBatch);
-                MiscShaderData pop = GameShaders.Misc["SoA:BubblePop"];
-                pop.UseOpacity(1f);
-                pop.Shader.Parameters["uProgress"]?.SetValue(PopTimer / PopTicks);
-                pop.Shader.Parameters["uSeed"]?.SetValue(seed);
-                pop.Apply();
-                Texture2D blob = SoAVfx.Quad;
-                float popSize = Projectile.width * 4f;
-                Main.EntitySpriteDraw(blob, Projectile.Center - Main.screenPosition, null, Color.White, 0f,
-                    blob.Size() / 2f, new Vector2(popSize / blob.Width, popSize / blob.Height), SpriteEffects.None, 0);
-                SoAVfx.EndAdditive(Main.spriteBatch);
+                DrawPop(Projectile.Center, PopTimer / PopTicks, seed, VisualWidth);
                 return false;
             }
 
-            SoAVfx.BeginAdditive(Main.spriteBatch);
+            DrawUnderlay(Projectile.Center, VisualWidth);
 
-            int len = Projectile.oldPos.Length;
-            for (int i = len - 1; i >= 0; i--)
+            SoAVfx.BeginAdditive(Main.spriteBatch);
+            DrawTrail(Projectile, 6f);
+
+            // Взвод: вспышка нарастает, луч к цели показывает, куда пузырь полетит
+            if (Mode == ModeArm)
             {
-                if (Projectile.oldPos[i] == Vector2.Zero)
-                    continue;
-                float p = 1f - i / (float)len; // 1 у головы, 0 у хвоста
-                Vector2 pos = Projectile.oldPos[i] + Projectile.Size / 2f;
-                Color c = new Color(120, 200, 255) * (p * 0.35f);
-                c.A = 0;
-                SoAVfx.DrawTintedGlow(Main.spriteBatch, pos, new Vector2(Projectile.width * 1.4f * p + 6f), c);
+                float arm = MathHelper.Clamp(HomingTimer / ArmTicks, 0f, 1f);
+                Player target = Main.player[Player.FindClosest(Projectile.position, Projectile.width, Projectile.height)];
+                Vector2 dir = (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX);
+                float length = 30f + 90f * arm;
+                Color ray = new Color(170, 230, 255) * (0.25f + 0.45f * arm);
+                ray.A = 0;
+                SoAVfx.DrawTintedQuad(Main.spriteBatch, Projectile.Center + dir * length * 0.5f,
+                    new Vector2(length, 6f), dir.ToRotation(), ray);
+                Color flash = new Color(200, 240, 255) * (0.3f + 0.6f * arm);
+                flash.A = 0;
+                SoAVfx.DrawTintedGlow(Main.spriteBatch, Projectile.Center, new Vector2(VisualWidth * (2f + 2f * arm)), flash);
             }
 
             SoAVfx.EndAdditive(Main.spriteBatch);
 
-            // Сам пузырь: отдельный Immediate-батч, чтобы Apply не задел трейл
+            DrawShell(Projectile.Center, seed, VisualWidth);
+            return false;
+        }
+
+        // ---------- Отрисовка: общая для пузырей короля и посоха краба-мага ----------
+
+        // Разлёт оболочки (шейдер SoA:BubblePop), progress 0..1
+        internal static void DrawPop(Vector2 center, float progress, float seed, float visualWidth)
+        {
+            SoAVfx.BeginAdditive(Main.spriteBatch);
+            MiscShaderData pop = GameShaders.Misc["SoA:BubblePop"];
+            pop.UseOpacity(1f);
+            pop.Shader.Parameters["uProgress"]?.SetValue(progress);
+            pop.Shader.Parameters["uSeed"]?.SetValue(seed);
+            pop.Shader.Parameters["uSizePx"]?.SetValue(new Vector2(visualWidth * 4f));
+            pop.Apply();
+            Texture2D blob = SoAVfx.Quad;
+            float popSize = visualWidth * 4f;
+            Main.EntitySpriteDraw(blob, center - Main.screenPosition, null, Color.White, 0f,
+                blob.Size() / 2f, new Vector2(popSize / blob.Width, popSize / blob.Height), SpriteEffects.None, 0);
+            SoAVfx.EndAdditive(Main.spriteBatch);
+        }
+
+        // Тёмная подложка: аддитивный пузырь на светлом небе выцветал, с ней он читается везде
+        internal static void DrawUnderlay(Vector2 center, float visualWidth)
+        {
+            Texture2D soft = SoAVfx.SoftGlow;
+            Main.EntitySpriteDraw(soft, center - Main.screenPosition, null, new Color(8, 34, 78) * 0.62f, 0f,
+                soft.Size() / 2f, visualWidth * 2.5f / soft.Width, SpriteEffects.None, 0);
+        }
+
+        // Хвост: бусины воды на сетке арта, мельчают к концу. Зовётся внутри аддитивного батча
+        internal static void DrawTrail(Projectile projectile, float headBead)
+        {
+            int len = projectile.oldPos.Length;
+            Texture2D quad = SoAVfx.Quad;
+            for (int i = len - 1; i >= 2; i -= 2)
+            {
+                if (projectile.oldPos[i] == Vector2.Zero)
+                    continue;
+                float p = 1f - i / (float)len; // 1 у головы, 0 у хвоста
+                Vector2 pos = projectile.oldPos[i] + projectile.Size / 2f;
+                pos = new Vector2(MathF.Floor(pos.X / 2f) * 2f, MathF.Floor(pos.Y / 2f) * 2f);
+                float bead = p > 0.6f ? headBead : p > 0.3f ? Math.Max(2f, headBead - 2f) : 2f;
+                Color c = new Color(110, 206, 255) * (0.25f + 0.55f * p);
+                c.A = 0;
+                Main.EntitySpriteDraw(quad, pos - Main.screenPosition, null, c, 0f, quad.Size() / 2f, bead / quad.Width, SpriteEffects.None, 0);
+            }
+        }
+
+        // Сам пузырь: отдельный Immediate-батч, чтобы Apply не задел трейл
+        internal static void DrawShell(Vector2 center, float seed, float visualWidth)
+        {
             SoAVfx.BeginAdditive(Main.spriteBatch);
             MiscShaderData bubble = GameShaders.Misc["SoA:CrabBubble"];
             bubble.UseOpacity(1f);
+            float size = MathF.Round(visualWidth * 2.6f / 2f) * 2f;
             bubble.Shader.Parameters["uSeed"]?.SetValue(seed);
+            bubble.Shader.Parameters["uSizePx"]?.SetValue(new Vector2(size));
+            bubble.Shader.Parameters["uDome"]?.SetValue(0f);
             bubble.Apply();
             Texture2D tex = SoAVfx.Quad;
-            float size = Projectile.width * 2.6f;
-            Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, Color.White, 0f,
+            Main.EntitySpriteDraw(tex, center - Main.screenPosition, null, Color.White, 0f,
                 tex.Size() / 2f, new Vector2(size / tex.Width, size / tex.Height), SpriteEffects.None, 0);
             SoAVfx.EndAdditive(Main.spriteBatch);
+        }
+    }
 
-            return false;
+    // Взмах оружия снарядом не считается, поэтому ближний бой проверяем по хитбоксу удара
+    public class BubbleBreakPlayer : ModPlayer
+    {
+        public override void MeleeEffects(Item item, Rectangle hitbox)
+        {
+            if (Player.whoAmI != Main.myPlayer)
+                return;
+            foreach (Projectile proj in Main.ActiveProjectiles)
+            {
+                if (proj.ModProjectile is KingCrabBubble bubble && proj.hostile && proj.Hitbox.Intersects(hitbox))
+                    bubble.Break();
+            }
         }
     }
 }

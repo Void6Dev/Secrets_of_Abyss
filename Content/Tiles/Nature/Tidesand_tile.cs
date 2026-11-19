@@ -23,7 +23,7 @@ namespace SoA.Content.Tiles.Nature
             TileID.Sets.FallingBlockProjectile[Type] = new TileID.Sets.FallingBlockProjectileInfo(
                 ModContent.ProjectileType<TidesandBallFalling>());
 
-            DustType = ModContent.DustType<Sparkle>();
+            DustType = ModContent.DustType<TidesandGrain>(); // песчинки, как у ванильного песка (не искры)
             HitSound = SoundID.Dig;
 
             AddMapEntry(new Color(47, 52, 174), CreateMapEntryName());

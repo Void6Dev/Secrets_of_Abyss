@@ -6,6 +6,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Utils;
 using SoA.Content.NPCs.Bosses.KingCrab;
 
@@ -60,18 +61,23 @@ namespace SoA.Content.Projectiles
             if (Projectile.timeLeft % 6 == 0)
                 _groundColor = King_crab.GetGroundTint(Projectile.Bottom - new Vector2(0f, 8f));
 
-            // Крошка из-под фронта: шипы несут картинку, пыль только подчёркивает
-            if (Main.rand.NextBool(2))
+            // Из-под фронта: искры жара вверх и песчинки вперёд. Шипы несут картинку, частицы — движение
+            Vector2 front = Projectile.Bottom + new Vector2(Projectile.direction * Projectile.width * 0.5f, -4f);
+            Color pale = Color.Lerp(King_crab.DustTone(front), Color.White, 0.3f);
+            if (Projectile.timeLeft % 2 == 0)
             {
-                Vector2 front = Projectile.Bottom + new Vector2(Projectile.direction * Projectile.width * 0.5f, -4f);
-                Dust grit = Dust.NewDustPerfect(front, King_crab.GroundDustType(Projectile.Bottom - new Vector2(0f, 8f)),
-                    new Vector2(Projectile.direction * Main.rand.NextFloat(0.5f, 2.5f), -Main.rand.NextFloat(2f, 5f)));
-                grit.scale = Main.rand.NextFloat(1f, 1.5f);
+                SoAParticles.SpawnEmber(front + new Vector2(Main.rand.NextFloatDirection() * 10f, -Main.rand.NextFloat(0f, 20f)),
+                    new Vector2(Projectile.direction * Main.rand.NextFloat(0.5f, 2.5f), -Main.rand.NextFloat(1.5f, 4.5f)),
+                    King_crab.HotRim, Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(22, 40));
+                SoAParticles.SpawnGrain(front, new Vector2(Projectile.direction * Main.rand.NextFloat(2f, 6f), -Main.rand.NextFloat(2f, 6f)), pale, Main.rand.Next(18, 30));
             }
+            if (Projectile.timeLeft % 9 == 0)
+                SoAParticles.SpawnPuff(front - new Vector2(Projectile.direction * 26f, 14f), new Vector2(-Projectile.direction * 0.6f, -0.3f),
+                    King_crab.DustTone(front), 2, 0.8f, 34);
         }
 
         // Достал игрока — атака короля засчитана, оглушения за промах не будет
-        public override void OnHitPlayer(Player target, Player.HurtInfo info) => King_crab.ReportAttackLanded();
+        public override void OnHitPlayer(Player target, Player.HurtInfo info) => King_crab.ReportAttackLanded((int)Projectile.ai[2]);
 
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
@@ -131,7 +137,7 @@ namespace SoA.Content.Projectiles
 
                 // Свет: шипы — грунт, темнеют в тени, как и тайлы вокруг
                 Vector3 light = Lighting.GetColor(tx, (int)(surface / 16f) - 1).ToVector3();
-                shader.UseColor(_groundColor * Vector3.Clamp(light * 1.15f + new Vector3(0.15f), Vector3.Zero, Vector3.One));
+                shader.UseColor(Vector3.Lerp(_groundColor, new Vector3(0.9f, 0.9f, 1f), 0.3f) * Vector3.Clamp(light * 1.15f + new Vector3(0.15f), Vector3.Zero, Vector3.One));
                 shader.Shader.Parameters["uSizePx"]?.SetValue(new Vector2(segWidth, RuptureHeight));
                 shader.Shader.Parameters["uWorldLeft"]?.SetValue(segLeft);
                 shader.Apply();

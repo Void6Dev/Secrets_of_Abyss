@@ -157,6 +157,8 @@ float ValueNoise(float2 p)
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
+float uPulse; // 0..1: только что ударило сердце (King_crab.Rage.cs)
+
 float4 RagePS(float2 uv : TEXCOORD0) : COLOR0
 {
     float4 tex = tex2D(uImage0, uv);
@@ -169,10 +171,16 @@ float4 RagePS(float2 uv : TEXCOORD0) : COLOR0
     float lum = dot(tex.rgb, float3(0.3, 0.59, 0.11));
     float crevice = saturate((0.2 - lum) / 0.12);
 
-    // Жар течёт по трещинам, бьётся сердцем: резкий вдох, долгий выдох
+    // Жар течёт по трещинам и бьётся настоящим сердцем: удар приходит из C#, все части горят
+    // в один такт, а от центра детали к краям бежит волна крови
     float flow = ValueNoise(float2(uv.x * 9.0 + uTime * 0.6, uv.y * 9.0 - ScrollWrap(1.4)));
-    float beat = 0.6 + 0.4 * pow(saturate(sin(uTime * 6.0) * 0.5 + 0.5), 3.0);
-    float heat = (crevice * (0.55 + 0.9 * flow) + rim * 0.9) * beat;
+    float beat = 0.55 + 0.75 * uPulse;
+    float reach = length(uv - 0.5) * 2.0;
+    float surge = saturate(1.0 - abs(reach - (1.0 - uPulse)) * 3.0) * uPulse;
+
+    // Языки по кромке: контур рвётся шумом, ползущим вверх
+    float lick = ValueNoise(float2(uv.x * 16.0, uv.y * 7.0 + ScrollWrap(3.2)));
+    float heat = (crevice * (0.55 + 0.9 * flow + 1.2 * surge) + rim * (0.35 + 1.1 * lick)) * beat;
 
     // Угольки: редкие точки на мелкой сетке, мигают
     float cell = Hash21(floor(uv * 70.0));
@@ -226,6 +234,22 @@ float4 DissolvePS(float4 color : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     return float4(rgb, tex.a) * keep;
 }
 
+// ---------------------------------------------------------------------------
+// Удар током (сцена смерти): часть короля целиком заливается светом разряда. Рисуется
+// вторым проходом поверх спрайта (вспышка) или под ним со сдвигом (сияние вокруг силуэта),
+// в аддитивном батче. Ровная заливка цветом разряда плюс светлее по контуру — силуэт без
+// рисунка, как на кадре удара молнии. uColor — цвет, uOpacity — сила.
+// ---------------------------------------------------------------------------
+float3 uColor;
+
+float4 ShockPS(float2 uv : TEXCOORD0) : COLOR0
+{
+    float4 tex = tex2D(uImage0, uv);
+    float rim = saturate(fwidth(tex.a) * 2.0);
+    float a = step(0.5, tex.a); // жёсткий край: пиксель или есть, или нет
+    return float4(uColor * uOpacity * (a + rim * 0.6), 1.0);
+}
+
 technique Technique1
 {
     pass AuraPass
@@ -243,5 +267,9 @@ technique Technique1
     pass DissolvePass
     {
         PixelShader = compile ps_3_0 DissolvePS();
+    }
+    pass ShockPass
+    {
+        PixelShader = compile ps_3_0 ShockPS();
     }
 }

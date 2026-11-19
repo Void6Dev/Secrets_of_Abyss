@@ -18,7 +18,7 @@ namespace SoA.Content.Items.BossSummons
             Item.width = 20;
             Item.height = 22;
             Item.maxStack = 9999; 
-            Item.rare = ItemRarityID.Purple;
+            Item.rare = ItemRarityID.Green; // уровень босса до Скелетрона (Purple — после Лунного лорда)
             Item.value = Item.sellPrice(silver: 50);
         }
 

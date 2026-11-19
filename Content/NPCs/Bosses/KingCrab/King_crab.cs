@@ -9,9 +9,12 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Systems;
 using SoA.Common.Utils;
 using SoA.Content.Items.BossBags;
+using SoA.Content.Items.Keys;
+using SoA.Common.Systems.Loot;
 using SoA.Content.Items.Materials;
 using SoA.Content.Items.Weapons;
 using SoA.Content.Projectiles;
@@ -31,16 +34,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             TideCall,      // стена воды через арену (с брешью)
             Burrow,        // уход под песок и появление в другой точке
             CrushingGrip,  // захлоп клешнёй в выпаде, большой урон
-            CrownCommand,  // корона светится, призывает крабов-рыцарей
             TsunamiClap,   // хлопок обеими клешнями, две расходящиеся волны
             RoyalRoar,     // рёв: отбрасывает игрока и меняет траектории пузырей
-            KnightCourt,   // «королевская гвардия»: король под песком и неуязвим, пока живы рыцари
             OceanRage,     // «ярость океана»: гонит нарушителя обратно в воду (King_crab.Rage.cs)
             Dying,         // последний взгляд перед смертью
             Phase2Transition, // кат-сцена смены фазы: бой на паузе, король неуязвим
             CourtDuel,        // свита фазы 2: король уходит под песок и в бою не участвует
             Intro,            // появление: идёт под песком, из грунта встаёт корона, выход и рёв (King_crab.Cinematics.cs)
             Stagger,          // промахнулся тяжёлой атакой: стоит оглушённый, бить его — самое время
+            LastTide,         // «Последний прилив» на входе в агонию: стена воды с моря (King_crab.LastTide.cs)
         }
 
         // ---------- СТАТЫ ----------
@@ -57,6 +59,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private const float Phase2Threshold = 0.6f;     // 60% HP
         private const float DesperateThreshold = 0.25f; // 25% HP
+        private const float LastTideThreshold = 0.05f;  // 5% HP: «Последний прилив», после него король не встаёт
 
         // ---------- ДЛИТЕЛЬНОСТИ АТАК ----------
         // ВНИМАНИЕ: на этих же числах построены клипы в King_crab.Animation.cs.
@@ -72,8 +75,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int GripLungeTicks = 18;
         private const int RoarWindupTicks = 45;
         private const int TsunamiWindupTicks = 55;     // хлопок на 47-м тике
-        private const int CrownCommandTicks = 70;
-        private const int DyingTicks = 400;            // сцена смерти целиком: взгляд, корона, пауза, рассыпание в песок
+        private const int DyingTicks = 410;            // сцена смерти целиком; раскладка по тикам — King_crab.Cinematics.cs
         private const int Phase2TransitionTicks = 130; // = длина клипа phase2_transition
 
         private const int RecoverTicks = 26;           // общий отход после тяжёлых атак
@@ -95,19 +97,27 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float JumpLaunchSpeed = 15f;     // вертикаль прыжка
         private const float GripLungeSpeed = 16f;
 
-        private const int TideWallCount = 7;           // валов в стене
-        private const float TideWallSpacing = 62f;     // шаг по вертикали
-        private const float TideWallSpeed = 6.5f;
+        internal const int TideWallCount = 7;           // валов в стене
+        internal const float TideWallSpacing = 62f;     // шаг по вертикали
+        internal const float TideWallSpeed = 6.5f;
         private const float TideWallStartDist = 760f;  // откуда стена начинает ход
 
         private const int RoarMinBubbles = 3;          // рёв берём, только когда есть что перенацелить
         private const float RoarPushSpeed = 9f;
 
-        private const int KnightsPerCall = 2;
-
         // Сколько королевских клешней падает — одно число и для Classic, и для мешка
         internal const int RoyalClawDropMin = 8;
         internal const int RoyalClawDropMax = 16;
+        internal const int MaskDropChance = 7;     // 1/7, как у ванильных масок боссов
+        internal const int TrophyDropChance = 10;  // 1/10, как у ванильных трофеев
+
+        // Оружие с короля — одно из трёх на игрока, как у ванильных боссов (и в мешке, и в Classic)
+        internal static int[] WeaponDrops() => new[]
+        {
+            ModContent.ItemType<RoyalSpear>(),
+            ModContent.ItemType<CrabMageStaff>(),
+            ModContent.ItemType<CrabPaladinConch>(),
+        };
 
         // Набор атак по фазам: фаза 1 — медленные тяжёлые удары, фаза 2 добавляет к ним своё (реф)
         private static readonly CrabState[] Phase1Attacks =
@@ -117,17 +127,18 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static readonly CrabState[] Phase2Attacks =
         {
             CrabState.JumpCrush, CrabState.TideCall, CrabState.CrushingGrip, CrabState.TsunamiClap,
-            CrabState.RoyalRoar, CrabState.CrownCommand,
+            CrabState.RoyalRoar,
         };
 
         // Свита фазы 2: паладин и маг выходят прямо в кат-сцене, отсчёт по её таймеру
         private const int EscortWarnTicks = 95;        // бугры на местах выхода
         private const int EscortSpawnTicks = 70;       // сам выход
         private const float EscortSpawnOffsetX = 200f;
-        private const int CourtDuelMaxTicks = 5400;    // предохранитель: 90 секунд под песком
+        private const int CourtDuelMaxTicks = 9000;    // предохранитель: 150 секунд под песком
         private const float CourtDuelDepth = 360f;     // глубже обычного подкопа: короля не должно быть видно
-        private const int CrownCommandCooldownTicks = 1500; // 25 с между созывами
-        private const int KnightCourtMaxTicks = 600;        // предохранитель: не дольше 10 с неуязвимости
+        private const float CourtPatrolRadius = 260f;  // кружит под ареной: след ходит вокруг игрока
+        private const float CourtPatrolRate = 0.016f;
+        private const float CourtPatrolSpeed = 7f;
 
         private const int BurrowDigTicks = 24;         // закапывание перед «королевской гвардией»
         private const int BurrowMaxAir = 120;          // предохранитель на вылет
@@ -137,6 +148,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // ВНИМАНИЕ: числа завязаны на риг и отрисовку. Всё, что МЕНЬШЕ 2, риг считает «король
         // ещё не в воздухе» (King_crab.Legs.cs) и «корона снята» (King_crab.Crown.cs);
         // ровно 2 — вылет наружу. Порядок и границы менять только вместе с теми файлами.
+        private const float BurrowHideMargin = 130f; // верх туши с клешнями выше центра на столько
         private const float BurrowSubPrep = 0f;     // упёрся и присел
         private const float BurrowSubSink = 0.5f;   // проваливается сквозь грунт (ещё виден)
         private const float BurrowSubTravel = 1f;   // идёт под землёй (скрыт)
@@ -151,7 +163,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int BurrowPrepTicks = 26;        // остановка и присед перед нырком
         private const int BurrowSinkTicks = 22;        // сколько проваливается вниз
         private const int BurrowTravelMaxTicks = 170;  // предохранитель на подземный переход
-        private const int BurrowWarnTicks = 38;        // бугор земли — телеграф точки выхода
+        private const int BurrowWarnTicks = 52;        // кочка и трещины — телеграф точки выхода (не короче 45: успеть выйти из зоны без ботинок)
 
         // ---------- ПОДКОП: ДВИЖЕНИЕ ----------
         private const float BurrowSinkSpeed = 5f;      // с какой скоростью начинает проваливаться
@@ -168,6 +180,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float EruptMinClearance = 50f;   // подъём низа туши над грунтом, если игрок внизу
         private const float EruptClearanceMargin = 60f; // запас над ногами игрока
         private const float EruptMaxClearance = 460f;
+        private const float EruptUnderwaterClearance = 110f; // под водой — только выбраться из дна, дальше плывёт
+        private const float EruptUnderwaterDrag = 0.86f;     // вода гасит вылет за несколько тиков
 
         // ---------- ПОДКОП: ЭФФЕКТЫ ----------
         private const float BurrowRumbleMin = 1.2f;    // тряска в начале подземного хода
@@ -179,7 +193,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // ---------- ПОВЕДЕНИЕ ----------
         private const float WalkAccel = 0.16f;
-        private const float KeepDistance = 190f;       // ближе не подходит, чтобы не толкать игрока
+        // Ближе не подходит. При 190 край туши стоял в 60 px от игрока, клешня перекрывала его, и
+        // любой выпад был без шансов; теперь кончик клешни останавливается у края игрока
+        private const float KeepDistance = 270f;
         private const float Gravity = 0.45f;
         private const float MaxFallSpeed = 16f;
         private const float ObstacleHopSpeed = 8.5f;   // подскок через уступ при упоре в стену
@@ -250,7 +266,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Единая точка правды — её же спрашивает PreDraw в King_crab.Legs.cs
         private bool BurrowHidden =>
             (State == CrabState.Burrow && SubState >= BurrowSubTravel && SubState < BurrowSubErupt)
-            || (State == CrabState.KnightCourt && SubState >= 1f && SubState < 2f)
             || (State == CrabState.CourtDuel && SubState >= 1f && SubState < 2f)
             || (State == CrabState.Intro && SubState < IntroSubErupt);
 
@@ -274,13 +289,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (BurrowHidden)
                     return true;
                 bool sinking = (State == CrabState.Burrow && SubState == BurrowSubSink)
-                    || ((State == CrabState.KnightCourt || State == CrabState.CourtDuel) && SubState == CourtSubSink);
+                    || (State == CrabState.CourtDuel && SubState == CourtSubSink);
                 if (!sinking || _burrowSurfaceY <= 0f)
                     return false;
-                // Порог — ЦЕНТР туши, а не её верх: пока верх дойдёт до кромки, панцирь уже
-                // висит на полкорпуса под землёй, и это ровно та «голова из грунта», которая
-                // видна на скриншотах. Остаток нырка закрывает пылевой выброс ямы
-                return NPC.Center.Y > _burrowSurfaceY;
+                // Туша скрылась целиком: верх панциря (с короной и клешнями) ушёл за кромку.
+                // Всё, что ниже кромки, срезает GroundClipLine — голова из грунта не торчит
+                return NPC.Center.Y - BurrowHideMargin > _burrowSurfaceY;
             }
         }
 
@@ -303,7 +317,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // которого не было минуту, больше не бывает
         private readonly List<CrabState> _attackBag = new();
         private bool _attackBagPhase2; // для какой фазы собран мешок
-        private int _crownCommandCooldown;
         private bool _phase2Announced; // кат-сцена смены фазы уже отыграна — второй раз не входим
         private CrabState _lastAttack = CrabState.Scuttle;
         private bool _attackConnected; // атака достала игрока — иначе «недовольство»
@@ -315,6 +328,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Main.npcFrameCount[Type] = 1; // тело рисуем сами в PreDraw, кадров нет
             NPCID.Sets.MPAllowedEnemies[Type] = true;
             NPCID.Sets.BossBestiaryPriority.Add(Type);
+            // Ваниль не рисует NPC дальше 800 px за краем экрана, а купол, зоны и маяк «Последнего
+            // прилива» рисует король — и они пропадали, когда игрок убегал к дальнему куполу.
+            // Тушу далеко за экраном PreDraw пропускает сам (BodyNearScreen)
+            NPCID.Sets.MustAlwaysDraw[Type] = true;
 
             NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Confused] = true;
             NPCID.Sets.SpecificDebuffImmunity[Type][BuffID.Poisoned] = true;
@@ -334,7 +351,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.noTileCollide = false;
             NPC.boss = true;
             NPC.npcSlots = 10f;
-            NPC.HitSound = SoundID.NPCHit4;
+            NPC.HitSound = CrabSounds.KingHit;
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.value = Item.buyPrice(gold: 5);
         }
@@ -350,19 +367,34 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            // Копьё — во всех режимах и вне мешка: в сцене смерти оно собирается из песка
-            // ровно там, где выпадает (King_crab.Cinematics.cs)
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RoyalSpear>()));
+            // Ключ Врат — во всех режимах, вне мешка, каждому игроку свой. Ложится не в хитбокс, а туда,
+            // куда его выплюнул король в сцене смерти (King_crab.KeySpit.cs), и без подскока
+            npcLoot.Add(new DropPerPlayerRule(ModContent.ItemType<GateKey>(),
+                npc => (npc.ModNPC as King_crab)?.KeyLandPoint,
+                (npc, item) =>
+                {
+                    // Свечение в фазе ключа, нарисованного сценой: подмены не видно
+                    if (item.ModItem is GateKey key)
+                        key.GlowSeed = npc.whoAmI;
+                }));
 
-            // Expert и Master — мешок, каждому игроку свой; Classic — клешни напрямую
+            // Реликвия — в Master с самого босса, как у ванильных (не из мешка)
+            npcLoot.Add(ItemDropRule.MasterModeCommonDrop(ModContent.ItemType<Items.Placeables.KingCrabRelic>()));
+
+            // Expert и Master — мешок, каждому игроку свой: оружие (1 из 3), клешни, маска, трофей
+            // (KingCrabBag.ModifyItemLoot). Classic — мешка нет, всё это падает напрямую
             npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<KingCrabBag>()));
             LeadingConditionRule classicOnly = new(new Conditions.NotExpert());
+            classicOnly.OnSuccess(ItemDropRule.OneFromOptionsNotScalingWithLuck(1, WeaponDrops()));
             classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<RoyalClaw>(), 1, RoyalClawDropMin, RoyalClawDropMax));
+            classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Vanity.KingCrabMask>(), MaskDropChance));
+            classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Placeables.KingCrabTrophy>(), TrophyDropChance));
             npcLoot.Add(classicOnly);
         }
 
         public override void OnKill()
         {
+            CrabSummonSystem.NotifyKingSlain(NPC.Center);
             if (!DownedBossSystem.downedKingCrab)
             {
                 DownedBossSystem.downedKingCrab = true;
@@ -386,15 +418,35 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             Player target = Main.player[NPC.target];
 
+            // Отладка: король стоит в позе (лаборатория рига, /soacrab pose — только dev-сборка)
+            bool posing = false;
+            DevHoldPose(target, ref posing);
+            if (posing)
+            {
+                AdvanceTimer();
+                return;
+            }
+
             // Кат-сцена смены фазы перебивает всё: пока она идёт, бой на паузе.
             // Решает только сервер — иначе клиенты войдут в стейт на своём тике и разъедутся.
             // Сквозь грунт кат-сцену не начинаем: дождёмся, пока король выберется наружу
+            // Ждём конца текущей атаки: раньше переход обрывал её на ходу и гасил скорость —
+            // рывок вставал как вкопанный
             if (Main.netMode != NetmodeID.MultiplayerClient && Phase2 && !_phase2Announced
-                && State != CrabState.Dying && State != CrabState.Phase2Transition && !PassingThroughTiles)
+                && State is CrabState.Scuttle or CrabState.Stagger && !PassingThroughTiles)
                 BeginPhase2Transition();
 
+            // Агония открывается «Последним приливом» — один раз, между атаками
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                if (LastTideReady)
+                    BeginLastTide(target);
+                else
+                    UpdateLastTideWait();
+            }
+
             // В кат-сценах владения не сторожатся: появление ещё и задаёт, где «дом» короля
-            if (State != CrabState.Phase2Transition && State != CrabState.Intro)
+            if (State != CrabState.Phase2Transition && State != CrabState.Intro && !InLastTide)
                 UpdateTerritoryWatch(target); // сторож владений: может перебить обычный AI яростью
 
             switch (State)
@@ -407,16 +459,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case CrabState.TideCall: AITideCall(target); break;
                 case CrabState.Burrow: AIBurrow(target); break;
                 case CrabState.CrushingGrip: AICrushingGrip(target); break;
-                case CrabState.CrownCommand: AICrownCommand(); break;
                 case CrabState.TsunamiClap: AITsunamiClap(); break;
                 case CrabState.RoyalRoar: AIRoyalRoar(target); break;
-                case CrabState.KnightCourt: AIKnightCourt(target); break;
                 case CrabState.OceanRage: AIOceanRage(target); break;
                 case CrabState.Dying: AIDying(target); break;
                 case CrabState.Phase2Transition: AIPhase2Transition(target); break;
                 case CrabState.CourtDuel: AICourtDuel(target); break;
                 case CrabState.Intro: AIIntro(target); break;
                 case CrabState.Stagger: AIStagger(); break;
+                case CrabState.LastTide: AILastTide(target); break;
             }
 
             // Ступенька по ходу — шагом вверх. Раньше и один блок останавливал рывок
@@ -424,6 +475,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float step = SoAPhysics.TryStepUp(NPC, MaxStepUp);
             if (step > 0f && !Main.dedServ)
                 _stepVisualLift += step;
+
+            ClawStrikeTick(); // рывок и выпад ранят клешнёй, а не тушей
 
             AdvanceTimer();
         }
@@ -439,21 +492,67 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Player target = Main.player[NPC.target];
             if (!target.active || target.dead)
             {
-                // Уходит под песок и растворяется
-                NPC.noTileCollide = true;
-                NPC.velocity.Y += 0.4f;
-                NPC.EncourageDespawn(30);
+                // Сцена смерти доигрывается и без живого игрока: взгляд ей не нужен
+                if (State == CrabState.Dying)
+                    return true;
+                VictoryTick();
                 return false;
             }
+            _victoryTicks = 0;
             return true;
+        }
+
+        // ПОБЕДА КОРОЛЯ: раньше туша сразу проваливалась сквозь мир. Теперь — миг торжества:
+        // стоит в полный рост, ревёт, щёлкает клешнями, и только потом закапывается и уходит.
+        // Считается на каждой машине из одного и того же факта (цель мертва), по сети не шлётся
+        private const int VictoryStandTicks = 100;
+        private const int VictoryRoarTick = 14;
+        private int _victoryTicks;
+        private bool InVictory => _victoryTicks > 0;
+        private bool VictoryStanding => InVictory && _victoryTicks < VictoryStandTicks;
+
+        private void VictoryTick()
+        {
+            _victoryTicks++;
+            NPC.damage = 0;
+            NPC.dontTakeDamage = true;
+
+            // Из-под земли и из воды — сразу вниз: стоять там не на чем
+            if (VictoryStanding && !PassingThroughTiles && !_swimming)
+            {
+                ApplyGravity();
+                Brake();
+                if (_victoryTicks == VictoryRoarTick && !Main.dedServ)
+                {
+                    SoundEngine.PlaySound(CrabSounds.KingRoar, NPC.Center);
+                    PlayClip("roar_release", once: true);
+                    TriggerImpactRing(NPC.Center, 380f, 30f, 0.8f);
+                }
+                if (_victoryTicks == VictoryStandTicks - 1 && !Main.dedServ)
+                {
+                    SoundEngine.PlaySound(CrabSounds.KingBurrow, NPC.Center);
+                    TriggerBurrowBurst(NPC.Bottom, 170f, 95f, 32f);
+                }
+                return;
+            }
+
+            // Закапывается и растворяется
+            NPC.noTileCollide = true;
+            NPC.velocity.X *= 0.8f;
+            NPC.velocity.Y = Math.Min(NPC.velocity.Y + 0.4f, 8f);
+            if (!Main.dedServ && Main.GameUpdateCount % 4 == 0 && !BurrowBuried)
+                SpawnSandBurst(NPC.Bottom - new Vector2(80f, 6f), 160, 10, 5, 3f, 1f, 5f);
+            NPC.EncourageDespawn(30);
         }
 
         private void UpdateStats()
         {
             NPC.defense = Phase2 ? DefensePhase2 : Defense;
 
-            // Контактный урон зависит от стадии: разгон и приземление больнее обычной ходьбы
-            NPC.damage = State switch
+            // Контактный урон зависит от стадии: разгон и приземление больнее обычной ходьбы.
+            // Через ScaledByStrength: ваниль умножает урон на сложность один раз в SetDefaults,
+            // а сырая константа каждый тик стирала множитель — в Expert туша била как в Normal
+            NPC.damage = NPC.GetAttackDamage_ScaledByStrength(State switch
             {
                 CrabState.JumpCrush when SubState >= 1f => JumpContactDamage,
                 CrabState.ClawSweep when SubState >= 1f => ClawSweepContactDamage,
@@ -463,16 +562,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 // касании считает RageContactCheck: ваниль пропускает NPC с damage <= 0
                 CrabState.OceanRage => 0,
                 CrabState.Stagger => 0, // оглушённый не наказывает за то, что к нему подошли
+                CrabState.LastTide => 0, // бьёт стена, а не туша; выдохшийся — как оглушённый
                 _ => ContactDamage,
-            };
+            });
 
             // Под толщей грунта король недосягаем и не бьёт контактом. Присед и провал —
             // ещё на поверхности: это телеграф, и бить по нему можно
             // В ярости король неуязвим: пока нарушитель не в воде, бить его бесполезно —
             // об этом игроку говорит сама аура
-            bool guarded = State == CrabState.KnightCourt && SubState >= 1f && KnightsAlive() > 0;
             bool cutscene = State == CrabState.Phase2Transition || State == CrabState.Intro;
-            NPC.dontTakeDamage = State == CrabState.Dying || BurrowHidden || guarded || InOceanRage || cutscene;
+            NPC.dontTakeDamage = State == CrabState.Dying || BurrowHidden || InOceanRage || cutscene || LastTideGuarded;
             if (BurrowHidden || cutscene)
                 NPC.damage = 0; // в кат-сцене туша не бьёт: игрок не должен умирать от статиста
         }
@@ -483,7 +582,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_sulkTimer > 0) _sulkTimer--;
             if (_crownCareTimer > 0) _crownCareTimer--;
             if (_vulnerableTimer > 0) _vulnerableTimer--;
-            if (_crownCommandCooldown > 0) _crownCommandCooldown--;
 
             // «Гордая поза» — только когда стоит без дела и игрок далеко
             Player target = Main.player[NPC.target];
@@ -501,7 +599,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (_swimming)
             {
-                SwimToward(target);
+                // На пороге финала — к берегу: «Последний прилив» начинается только на суше
+                if (LastTidePending)
+                    SwimToShore();
+                else
+                    SwimToward(target);
             }
             else
             {
@@ -517,6 +619,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Атаку выбирает только сервер — иначе клиенты разъедутся на своём rand
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
+            // Плывёт к берегу на финал — по пути не отвлекается
+            if (_swimming && LastTidePending)
+                return;
 
             ChooseAttack(target);
         }
@@ -524,6 +629,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void ChooseAttack(Player target)
         {
             float dist = NPC.Distance(target.Center);
+
+            // Первый удар после появления — читаемый: игрок ещё только осматривается
+            if (_openingAttack)
+            {
+                _openingAttack = false;
+                StartAttack(dist < MeleeRange ? CrabState.ClawSlam : CrabState.BubbleVolley);
+                return;
+            }
 
             // Продолжение связки, решённое на выходе из прошлой атаки
             if (TryTakeQueuedCombo(dist, out CrabState combo))
@@ -560,6 +673,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void StartAttack(CrabState next)
         {
+            _attackSerial = _attackSerial % 250 + 1; // 1..250: ноль — «касание туши, текущая атака»
             _attackBag.Remove(next); // и продолжение связки засчитывается в цикл мешка
             _lastAttack = next;
             _attackConnected = false;
@@ -567,7 +681,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             // Брешь в приливной стене выбираем сразу: её надо успеть подсветить телеграфом
             if (next == CrabState.TideCall)
-                StateData = Main.rand.Next(TideWallCount);
+                StateData = PickTideGap();
+            if (next == CrabState.Burrow)
+                _burrowFeintUsed = _burrowSkipClaws = false;
         }
 
         // Добивает мешок атаками текущей фазы. То, что в прошлом цикле так и не подошло
@@ -611,7 +727,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.Burrow => dist > MeleeRange,
             CrabState.CrushingGrip => dist < MeleeRange * 1.6f,
             CrabState.RoyalRoar => CountBubbles() >= RoarMinBubbles,
-            CrabState.CrownCommand => _crownCommandCooldown <= 0 && KnightsAlive() == 0,
             _ => true,
         };
 
@@ -624,7 +739,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.TideCall => TideTelegraphTicks,
             CrabState.Burrow => BurrowPrepTicks,
             CrabState.CrushingGrip => GripWindupTicks,
-            CrabState.CrownCommand => CrownCommandTicks,
             CrabState.TsunamiClap => TsunamiWindupTicks,
             CrabState.RoyalRoar => RoarWindupTicks,
             _ => PauseBetweenAttacks(),
@@ -716,11 +830,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void SlamImpact()
         {
             Vector2 impact = SlamImpactPoint();
-            TriggerImpactRing(impact, 260f, 26f);
-            SpawnSandBurst(impact - new Vector2(50f, 10f), 100, 12, 22, 4f, 3f, 9f);
-            SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.6f }, NPC.Center);
-            // Тряска, hit-stop, вспышка, трещины и второе кольцо приходят с метки slam_strike:
-            // она попадает ровно в кадр удара, а этот метод зовётся боевым Timer'ом
+            SoundEngine.PlaySound(CrabSounds.KingSlam, NPC.Center);
+            // Вся косметика удара приходит с метки slam_strike: она попадает ровно в кадр касания,
+            // а этот метод зовётся боевым Timer'ом. Два удара подряд читались бы одним размазанным
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
@@ -729,7 +841,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 Projectile.NewProjectile(NPC.GetSource_FromAI(), impact,
                     new Vector2(side * 7f, 0f), ModContent.ProjectileType<KingCrabShockwave>(),
-                    ProjDamage(ShockwaveDamage), 4f, Main.myPlayer);
+                    ProjDamage(ShockwaveDamage), 4f, Main.myPlayer, 0f, 0f, AttackTag);
             }
         }
 
@@ -741,18 +853,19 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (SubState == 0f)
             {
                 Brake();
-                FaceTarget(target);
+                StrikeWindupFacing(target, ClawSweepWindupTicks); // доворот до фиксации (King_crab.Strikes.cs)
                 if (Timer <= 0f)
                 {
                     NPC.velocity.X = NPC.spriteDirection * SweepDashSpeed * _actionTempo; // короче по времени — быстрее, дистанция та же
-                    SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.4f }, NPC.Center);
+                    SoundEngine.PlaySound(CrabSounds.KingClawSwing, NPC.Center);
                     EnterSubState(1f, ClawSweepDashTicks);
 
                     if (Main.netMode != NetmodeID.MultiplayerClient)
                     {
+                        // ai[1] — сколько тиков вал идёт: за рывком он гаснет, а не катится через весь мир
                         Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Bottom,
                             new Vector2(NPC.spriteDirection * 8f, 0f), ModContent.ProjectileType<KingCrabWave>(),
-                            ProjDamage(TsunamiWaveDamage), 5f, Main.myPlayer, 0f);
+                            ProjDamage(TsunamiWaveDamage), 5f, Main.myPlayer, 0f, SweepWaveTravelTicks, AttackTag);
                     }
                 }
                 return;
@@ -767,10 +880,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 NPC.velocity.X = 0f;
             }
 
-            // Песчаный бурун ПЕРЕД клешнёй, а не под телом
-            Vector2 bow = NPC.Bottom + new Vector2(NPC.spriteDirection * 110f, -8f);
-            SpawnSandBurst(bow - new Vector2(30f, 0f), 60, 10, 3, 3f, 1f, 5f);
-            ScreenRumble(1.4f);
+            PloughGround();
+            // Фоновый гул, а не удар: тише и реже — трясущийся кадр мешает прыгать через клешню
+            if (EveryTicks(4))
+                ScreenRumble(1f);
 
             if (Timer <= 0f)
             {
@@ -783,24 +896,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void SweepWallImpact()
         {
             Vector2 at = NPC.Center + new Vector2(NPC.spriteDirection * NPC.width * 0.5f, 0f);
-            HitStop(6);
+            Feel(Tier.Heavy, new Vector2(-NPC.spriteDirection, 0f));
             _clawShake = ClawShakeTicks;
             TriggerImpactRing(at, 300f, 26f, 0.4f);
-            ScreenPunch(7f, 20, new Vector2(-NPC.spriteDirection, 0f));
-            SpawnFlash(at, 320f, Color.White, 3);
-            SpawnCracks(NPC.Bottom, 3, 80f);
-            SpawnImpactDebris(at, 14, 1f, -NPC.spriteDirection); // отлетает назад, от стены
-            SpawnDustCloud(at, 90f, 5);
-            SpawnSparks(at, 10, 8f);
+            SandImpact(at, Tier.Heavy, -NPC.spriteDirection); // отлетает назад, от стены
+            ChitinImpact(at, Tier.Medium);
             ImpactLight(at, ImpactLightColor, 1.8f);
-            SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.5f }, at);
-
-            for (int i = 0; i < 18; i++)
-            {
-                Dust rock = Dust.NewDustPerfect(at, DustID.Stone,
-                    new Vector2(-NPC.spriteDirection * Main.rand.NextFloat(1f, 6f), -Main.rand.NextFloat(2f, 9f)));
-                rock.scale = Main.rand.NextFloat(1f, 1.8f);
-            }
+            ShockBody(new Vector2(-NPC.spriteDirection * 8f, 0f), 2f);
+            SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = 0.1f }, at);
         }
 
         // CRUSHING GRIP: изготовка → выпад с захлопом клешни
@@ -811,16 +914,21 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (SubState == 0f)
             {
                 Brake();
-                FaceTarget(target);
+                // В воде цель — сам игрок в момент выпада, на суше — точка фиксации
+                if (_swimming)
+                    FaceTarget(target);
+                else
+                    StrikeWindupFacing(target, GripWindupTicks);
                 if (Timer <= 0f)
                 {
-                    NPC.velocity.X = NPC.spriteDirection * GripLungeSpeed * _actionTempo;
+                    // Пинцер щёлкает туда, где игрок стоял в момент фиксации (King_crab.Strikes.cs)
+                    NPC.velocity.X = GripLungeVelocityX();
                     NPC.velocity.Y = -3f;
                     // В воде выпад идёт прямо к игроку — хоть вверх, хоть вниз
                     if (_swimming)
                         NPC.velocity = (target.Center - NPC.Center).SafeNormalize(new Vector2(NPC.spriteDirection, 0f))
                             * GripLungeSpeed * _actionTempo;
-                    SoundEngine.PlaySound(SoundID.Item17 with { Pitch = -0.7f }, NPC.Center);
+                    SoundEngine.PlaySound(CrabSounds.KingClawSwing with { Pitch = -0.2f }, NPC.Center);
                     EnterSubState(1f, GripLungeTicks);
                 }
                 return;
@@ -832,11 +940,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     NPC.velocity.X = 0f;
                 if (Timer <= 0f)
                 {
-                    // Щелчок пинцера в конце выпада
-                    Vector2 grip = FacingToWorld(new Vector2(150f, -20f));
-                    TriggerImpactRing(grip, 170f, 20f, 0.6f);
-                    ScreenPunch(3f, 12);
-                    SoundEngine.PlaySound(SoundID.Item23 with { Pitch = -0.5f }, NPC.Center);
+                    // Щелчок пинцера в конце выпада: звук и искры — на метке grip_snap, кадром раньше
                     EnterSubState(2f, RecoverTicks);
                 }
                 return;
@@ -857,6 +961,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ApplyGravity();
             Brake();
             FaceTarget(target);
+            VolleyChargeFx();
 
             foreach (float shotTick in VolleyShotTicks)
             {
@@ -891,7 +996,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // В фазе 2 пузыри слегка ведут цель (режим 1 в KingCrabBubble)
             Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, velocity,
                 ModContent.ProjectileType<KingCrabBubble>(), ProjDamage(BubbleDamage), 2f,
-                Main.myPlayer, Phase2 ? 1f : 0f);
+                Main.myPlayer, Phase2 ? 1f : 0f, 0f, AttackTag);
         }
 
         // TIDE CALL: стена валов идёт через арену, в стене одна брешь
@@ -907,16 +1012,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Timer > 0f)
                 return;
 
-            SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.3f }, NPC.Center);
-            SpawnWaterColumn(30);
+            SoundEngine.PlaySound(CrabSounds.KingBark, NPC.Center);
             if (!Main.dedServ)
             {
                 // Обрушение клешней и плюха тела: раньше король призывал цунами
                 // и телепортировался в стойку
                 PlayClip("tide_release", once: true);
-                HitStop(5);
-                ScreenPunch(6f, 20, Vector2.UnitY);
-                SpawnWaterSpray(NPC.Bottom, 30, 13f, -Vector2.UnitY, 0.5f);
+                Feel(Tier.Heavy, Vector2.UnitY);
+                WaterImpact(NPC.Bottom - new Vector2(0f, 10f), Tier.Heavy, -Vector2.UnitY, 0.55f);
                 ImpactLight(NPC.Center, TideLightColor, 2.2f, 18);
             }
 
@@ -930,18 +1033,22 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 float startX = NPC.Center.X - dir * TideWallStartDist;
                 float baseY = NPC.Bottom.Y;
                 int gap = TideGapIndex();                          // брешь — единственный проход
-                int gapWidth = Desperate ? 1 : 2;                  // в агонии стена плотнее
 
+                bool InGap(int i) => i >= gap && i < gap + TideGapWidth;
                 for (int i = 0; i < TideWallCount; i++)
                 {
-                    if (i >= gap && i < gap + gapWidth)
+                    if (InGap(i))
                         continue;
 
-                    // Валы стартуют не разом, а с рассинхроном снизу вверх — стена «встаёт»
-                    Vector2 pos = new Vector2(startX - dir * i * TideWallSpeed * 2f, baseY - i * TideWallSpacing);
+                    // Верхние валы отстают от нижних: передний край стены наклонён назад
+                    // (KingCrabWave.WallLag). Номер вала и соседство с брешью — в ai[0]:
+                    // по ним каждый вал рисует свой кусок одной завесы
+                    Vector2 pos = new Vector2(startX - dir * i * KingCrabWave.WallLag, baseY - i * TideWallSpacing);
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), pos,
                         new Vector2(dir * TideWallSpeed, 0f), ModContent.ProjectileType<KingCrabWave>(),
-                        ProjDamage(TideWaveDamage), 6f, Main.myPlayer, 1f); // режим 1 — сквозь тайлы
+                        ProjDamage(TideWaveDamage), 6f, Main.myPlayer,
+                        KingCrabWave.WallCode(i, i == TideWallCount - 1 || InGap(i + 1), i > 0 && InGap(i - 1)),
+                        TideWallTravelTicks, AttackTag);
                 }
             }
 
@@ -962,6 +1069,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // клиенты могли зажечь столб света в этом месте заранее — раньше проход выбирался
         // только в момент спавна валов, и предупредить о нём было нечем.
         private const float TideWaveFlagStep = 10f;  // единицы StateData — брешь, десятки — номер вала
+
+        // Брешь — только там, куда игрок без крыльев достаёт. Ноги игрока должны оказаться в окне
+        // [62g − 34; 62g + 54] px над грунтом: g = 0 — стоять, 1–2 — прыжок. Раньше брешь падала
+        // на любую из 7 высот (g ≥ 3 — только двойной прыжок или крылья), а в агонии сужалась до
+        // одного вала: окно 26 px, а при g = 0 не проходилось вовсе (низ вала на 34 px, рост 42).
+        // В агонии на земле не отсидеться: вторая стена идёт навстречу, нужен прыжок
+        private const int TideGapWidth = 2;
+        private const int TideGapMaxReachable = 2;
+
+        // Стена проходит всю арену, а не гаснет в 800 px за королём: от неё больше не убегают,
+        // решение одно — брешь
+        private const int TideWallTravelTicks = (int)((TideWallStartDist + 1700f) / TideWallSpeed);
+
+        private int PickTideGap() => Main.rand.Next(Desperate ? 1 : 0, TideGapMaxReachable + 1);
 
         private int TideGapIndex() => (int)StateData % (int)TideWaveFlagStep;
         private bool IsSecondTideWave => StateData >= TideWaveFlagStep;
@@ -989,10 +1110,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void ClapRelease()
         {
-            TriggerImpactRing(NPC.Bottom, 300f, 30f, 0.35f);
-            ScreenPunch(5f, 18);
-            SoundEngine.PlaySound(SoundID.Item45 with { Pitch = -0.5f }, NPC.Center);
-            SpawnWaterColumn(20);
+            // Вспышка, кольцо и брызги — на метке clap_release
+            SoundEngine.PlaySound(CrabSounds.KingClawSwing, NPC.Center);
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
@@ -1001,7 +1120,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Bottom,
                     new Vector2(side * 7.5f, 0f), ModContent.ProjectileType<KingCrabWave>(),
-                    ProjDamage(TsunamiWaveDamage), 6f, Main.myPlayer, 0f);
+                    ProjDamage(TsunamiWaveDamage), 6f, Main.myPlayer, 0f, 0f, AttackTag);
             }
         }
 
@@ -1015,9 +1134,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Timer > 0f)
                 return;
 
-            SoundEngine.PlaySound(SoundID.Roar, NPC.Center);
-            TriggerImpactRing(NPC.Center, 420f, 34f, 0.8f);
-            ScreenPunch(6f, 24);
+            SoundEngine.PlaySound(CrabSounds.KingRoar, NPC.Center);
             // Выпуск рёва: клип и его метка roar_release (свет, волна, дуги звука, пыль).
             // Раньше клип нигде не запускался, и все эффекты выпуска молчали
             if (!Main.dedServ)
@@ -1031,17 +1148,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 ShovePlayer(p, away * RoarPushSpeed + new Vector2(0f, -2f));
             }
 
-            // Пузыри разворачиваются на игроков и включают самонаведение
+            // Пузыри взводятся: замирают, вспыхивают, тянут луч к цели — и только потом летят
+            // (KingCrabBubble, режим «взвод»). Раньше все разворачивались мгновенно, без предупреждения
             int bubbleType = ModContent.ProjectileType<KingCrabBubble>();
             foreach (Projectile proj in Main.ActiveProjectiles)
             {
                 if (proj.type != bubbleType || !proj.hostile)
                     continue;
 
-                Player closest = Main.player[Player.FindClosest(proj.position, proj.width, proj.height)];
-                proj.velocity = (closest.Center - proj.Center).SafeNormalize(Vector2.UnitX) * 8f;
-                proj.ai[0] = 1f;  // режим самонаведения
-                proj.ai[1] = 0f;  // сбрасываем таймер наведения
+                proj.ai[0] = KingCrabBubble.ModeArm;
+                proj.ai[1] = 0f;  // таймер взвода
+                proj.ai[2] = AttackTag; // теперь это снаряд рёва
                 proj.netUpdate = true;
             }
 
@@ -1062,12 +1179,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 FaceTarget(target);
                 if (Timer <= 0f)
                 {
+                    // Горизонталь — под настоящее время полёта: раньше dx/26 считалось на 26 тиков,
+                    // а полёт длится ~66 — король перелетал игрока и подруливанием тянулся назад,
+                    // а зона приземления ползла за игроком. Точка посадки на взлёте — в StateData
+                    float air = TicksToLand(-JumpLaunchSpeed, target.Bottom.Y - NPC.Bottom.Y);
                     float dx = target.Center.X - NPC.Center.X;
-                    NPC.velocity.X = MathHelper.Clamp(dx / 26f, -JumpArcSpeed, JumpArcSpeed);
+                    NPC.velocity.X = MathHelper.Clamp(dx / air, -JumpArcSpeed, JumpArcSpeed);
                     NPC.velocity.Y = -JumpLaunchSpeed;
-                    SoundEngine.PlaySound(SoundID.Item45 with { Pitch = -0.8f }, NPC.Center);
-                    SpawnSandBurst(NPC.Bottom - new Vector2(70f, 8f), 140, 12, 18, 4f, 2f, 7f);
-                    SpawnDustCloud(NPC.Bottom, 180f, 6, 0.9f);
+                    StateData = NPC.Center.X + NPC.velocity.X * air;
+                    SoundEngine.PlaySound(CrabSounds.KingClawSwing with { Pitch = -0.3f }, NPC.Center);
+                    if (!Main.dedServ)
+                    {
+                        // Толчок: грунт отдаёт под лапами
+                        SandImpact(NPC.Bottom, Tier.Medium, NPC.velocity.X * -0.1f, hot: false);
+                    }
                     EnterSubState(1f, 200f); // сверху висит предохранитель по времени
                 }
                 return;
@@ -1077,9 +1202,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (SubState == 1f)
             {
-                // В полёте подруливаем слабо: прыжок должен читаться заранее
-                float steer = MathHelper.Clamp((target.Center.X - NPC.Center.X) * 0.002f, -0.2f, 0.2f);
-                NPC.velocity.X = MathHelper.Clamp(NPC.velocity.X + steer, -JumpArcSpeed, JumpArcSpeed);
+                JumpDescentFx();
+                // В полёте — только поправка: посадка не дальше JumpSteerReach от точки, показанной
+                // на взлёте. От прыжка уходят, выйдя из зоны или пробежав под вершиной
+                float goalX = MathHelper.Clamp(target.Center.X, StateData - JumpSteerReach, StateData + JumpSteerReach);
+                float left = TicksToLand(NPC.velocity.Y, target.Bottom.Y - NPC.Bottom.Y);
+                float wantVx = MathHelper.Clamp((goalX - NPC.Center.X) / Math.Max(left, 8f), -JumpArcSpeed, JumpArcSpeed);
+                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, wantVx, JumpSteerRate);
 
                 bool landed = NPC.velocity.Y >= 0f && (NPC.collideY || NPC.velocity.Y == 0f);
                 if (landed || Timer <= 0f)
@@ -1095,14 +1224,21 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 ReturnToScuttle(heavyAttack: true);
         }
 
+        private const float JumpSteerReach = 70f;  // насколько король может поправить посадку в полёте
+        private const float JumpSteerRate = 0.08f;
+
+        // Тиков до земли при вертикальной скорости vy и перепаде height (плюс — земля ниже)
+        private static float TicksToLand(float vy, float height)
+        {
+            float disc = vy * vy + 2f * Gravity * Math.Max(height, -vy * vy / (2f * Gravity) + 1f);
+            return Math.Max(1f, (-vy + (float)Math.Sqrt(Math.Max(0f, disc))) / Gravity);
+        }
+
         private void JumpImpact()
         {
             NPC.velocity.X = 0f;
-            TriggerImpactRing(NPC.Bottom, 340f, 30f);
-            TriggerImpactRing(NPC.Bottom, 200f, 20f, 0.5f);
-            SpawnSandBurst(NPC.Bottom - new Vector2(90f, 10f), 180, 14, 30, 5f, 3f, 11f);
-            ScreenPunch(10f, 22, Vector2.UnitY); // самый тяжёлый удар босса бьёт камеру ВНИЗ
-            SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+            SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.1f }, NPC.Center);
+            // Тряска, кольца и выброс грунта — на метке jump_impact клипа посадки
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
@@ -1114,7 +1250,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 {
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Bottom,
                         new Vector2(side * (6f + wave * 3f), 0f), ModContent.ProjectileType<KingCrabShockwave>(),
-                        ProjDamage(ShockwaveDamage), 4f, Main.myPlayer);
+                        ProjDamage(ShockwaveDamage), 4f, Main.myPlayer, 0f, 0f, AttackTag);
                 }
             }
 
@@ -1123,7 +1259,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 Vector2 dir = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / ringCount);
                 Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, dir * 5.5f,
-                    ModContent.ProjectileType<KingCrabBubble>(), ProjDamage(BubbleDamage), 2f, Main.myPlayer);
+                    ModContent.ProjectileType<KingCrabBubble>(), ProjDamage(BubbleDamage), 2f, Main.myPlayer, 0f, 0f, AttackTag);
             }
         }
 
@@ -1138,6 +1274,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case BurrowSubSink: BurrowSink(); break;
                 case BurrowSubTravel: BurrowTravel(target); break;
                 case BurrowSubClaws: BurrowClaws(target); break;
+                case BurrowSubFeint: BurrowFeint(target); break;
                 case BurrowSubWarn: BurrowWarn(); break;
                 default: BurrowErupt(); break;
             }
@@ -1149,9 +1286,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ApplyGravity();
             Brake();
             FaceTarget(target);
-
-            if (EveryTicks(4))
-                SpawnSandBurst(NPC.Bottom - new Vector2(90f, 6f), 180, 10, 4, 3f, 1f, 4f);
 
             if (Timer > 0f)
                 return;
@@ -1169,9 +1303,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.velocity = new Vector2(0f, BurrowSinkSpeed);
             _burrowSurfaceY = NPC.Bottom.Y; // кромка ямы — по ней сыплется земля, пока проваливается
 
-            SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.5f }, NPC.Center);
+            SoundEngine.PlaySound(CrabSounds.KingBurrow, NPC.Center);
             TriggerBurrowBurst(NPC.Bottom, 170f, 95f, 32f);
             ScreenPunch(2.5f, 12);
+            if (!Main.dedServ)
+                SoAImpactFx.Dust(NPC.Bottom, 460f, 40f, DustTone(NPC.Bottom), DustShade(NPC.Bottom), 50);
         }
 
         // 2. Провал: разгоняется вниз и уходит в толщу грунта, осыпая кромку ямы
@@ -1209,7 +1345,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // Скрылся целиком: дальше его не рисуют и не бьют
         private void FinishSink()
-            => TriggerBurrowBurst(new Vector2(NPC.Center.X, _burrowSurfaceY), 150f, 80f, 34f);
+        {
+            Vector2 rim = new(NPC.Center.X, _burrowSurfaceY);
+            TriggerBurrowBurst(rim, 150f, 80f, 34f);
+            if (Main.dedServ)
+                return;
+            // Яма схлопывается: грунт выдыхает столбом и валом пыли
+            SoAImpactFx.Pillar(rim, 150f, 170f, DustTone(rim), DustShade(rim), 36);
+            SoAImpactFx.Dust(rim, 520f, 48f, DustTone(rim), DustShade(rim), 70);
+        }
 
         // 3. Подземный ход: плавно идёт к игроку. Тряска и пыль над крабом — единственное,
         // по чему игрок читает, где он сейчас
@@ -1237,12 +1381,24 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (distX > BurrowExitTolerance && Timer > 0f)
                 return;
 
+            // Ложный выход съел залп: сразу настоящий выход под игроком
+            if (_burrowSkipClaws)
+            {
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                    return;
+                StateData = NPC.Center.X;
+                _burrowSkipClaws = false;
+                EnterSubState(BurrowSubWarn, BurrowWarnTicks);
+                return;
+            }
+
             // Дошёл — сначала клешни из песка (King_crab.SandClaw.cs), потом выход
             StartClawVolley(SandClawCount);
             EnterSubState(BurrowSubClaws, ClawVolleyTicks(SandClawCount));
         }
 
-        // 4a. Телеграф: подтягивается под самую поверхность, над ним вспучивается бугор
+        // 4a. Телеграф: подтягивается под самую поверхность. Кочку, трещины и тремор рисует
+        // клиент (EmergenceTick, King_crab.Underground.cs) — сервер только ведёт тушу и считает время
         private void BurrowWarn()
         {
             NPC.noTileCollide = true;
@@ -1251,21 +1407,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Vector2 goal = new Vector2(StateData, surfaceY + BurrowWarnDepth);
             NPC.velocity = Vector2.Lerp(NPC.velocity, (goal - NPC.Center) * 0.12f, 0.3f);
 
-            float progress = 1f - Timer / BurrowWarnTicks;
-            Vector2 surface = new Vector2(StateData, surfaceY);
-
-            // Бугор растёт по мере приближения выхода
-            if (EveryTicks(9))
-                TriggerBurrowBurst(surface, 90f + 90f * progress, 50f + 50f * progress, 28f);
-            if (EveryTicks(3))
-                SpawnSandBurst(surface - new Vector2(45f, 6f), 90, 8, 5, 3f, 2f, 6f + 4f * progress);
-
-            ScreenRumble(MathHelper.Lerp(BurrowRumbleMax * 0.7f, BurrowRumbleMax, progress));
-
             if (Timer > 0f)
                 return;
 
-            EruptFromGround(surface);
+            EruptFromGround(new Vector2(StateData, surfaceY));
             EnterSubState(BurrowSubErupt, BurrowMaxAir);
         }
 
@@ -1275,31 +1420,55 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             Player target = Main.player[NPC.target];
             float depth = Math.Max(0f, NPC.Bottom.Y - surfaceY);
+            // Под водой выходит из дна и дальше плывёт. Раньше считал подъём до игрока у поверхности
+            // и ракетой пролетал всю толщу воды
+            if (WaterAt(new Vector2(NPC.Center.X, surfaceY - 24f)))
+                return (float)Math.Sqrt(2f * Gravity * EruptGravityShare * (depth + EruptUnderwaterClearance));
             float playerAbove = Math.Max(0f, surfaceY - target.Bottom.Y);
             float clearance = MathHelper.Clamp(playerAbove + EruptClearanceMargin, EruptMinClearance, EruptMaxClearance);
             return (float)Math.Sqrt(2f * Gravity * EruptGravityShare * (depth + clearance));
         }
 
-        private void EruptFromGround(Vector2 surface)
+        // Разрыв: удар снизу → блоки и комья → столб грунта → всё оседает уже вокруг вылетевшей туши.
+        // breach — всплытие в бою свиты: скорость уже задана, удар слабее, это не кульминация
+        private void EruptFromGround(Vector2 surface, bool breach = false)
         {
-            NPC.velocity = new Vector2(0f, -EruptSpeed(surface.Y));
+            if (!breach)
+                NPC.velocity = new Vector2(0f, -EruptSpeed(surface.Y));
 
             TriggerBurrowBurst(surface, 260f, 150f, 34f);
-            TriggerImpactRing(surface, 340f, 28f);
-            SpawnSandBurst(surface - new Vector2(110f, 12f), 220, 16, 40, 6f, 5f, 14f);
-            SpawnSandBurst(surface - new Vector2(90f, 12f), 180, 14, 14, 5f, 6f, 15f, 1f, 1.6f, DustID.Stone);
-            ScreenPunch(BurrowEruptShake, 26);
-            SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.4f }, NPC.Center);
+            SoundEngine.PlaySound(CrabSounds.GroundRupture, surface);
+            if (!Main.dedServ)
+            {
+                ScheduleFx(3, () => SoundEngine.PlaySound(CrabSounds.ShellEmerge, NPC.Center)); // панцирь вслед за грунтом
+                Feel(breach ? Tier.Heavy : Tier.Climax, -Vector2.UnitY);
+                RuptureGround(surface, NPC.width);
+                ImpactLight(surface, ImpactLightColor, 1.8f, 22);
+                if (!breach)
+                    ScreenWave(surface, 0.7f, 34f);
+            }
         }
 
         // 5. Полёт и приземление — дальше обычный AI
         private void BurrowErupt()
         {
+            // Выбрался из дна в воду: вода гасит вылет, дальше — плавание (UpdateSwimming)
+            if (NPC.velocity.Y < 0f && WaterAt(NPC.Center) && !Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
+            {
+                NPC.velocity *= EruptUnderwaterDrag;
+                if (NPC.velocity.Y > -2.5f)
+                {
+                    NPC.noTileCollide = false;
+                    ReturnToScuttle(heavyAttack: true);
+                    return;
+                }
+            }
+
             NPC.velocity.Y += Gravity * EruptGravityShare;
             if (NPC.velocity.Y > 0f)
                 NPC.noTileCollide = false; // на спуске снова ловим землю
 
-            SpawnSandBurst(NPC.Bottom - new Vector2(60f, 6f), 120, 10, 4, 3f, 2f, 6f);
+            EmergeSpray();
 
             if (!Landed() && Timer > 0f)
                 return;
@@ -1313,15 +1482,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             NPC.noTileCollide = false;
             TriggerImpactRing(NPC.Bottom, 340f, 28f);
-            SpawnSandBurst(NPC.Bottom - new Vector2(80f, 8f), 160, 12, 18, 4f, 2f, 7f);
-            ScreenPunch(6.5f, 18, Vector2.UnitY);
             if (!Main.dedServ)
             {
                 PlayClip("burrow_land", once: true); // иначе садился с поджатыми клешнями
-                HitStop(5);
-                SpawnCracks(NPC.Bottom, 3, 90f);
-                SpawnImpactDebris(NPC.Bottom, 12, 1f);
-                SpawnDustCloud(NPC.Bottom, 200f, 8);
+                Feel(Tier.Heavy, Vector2.UnitY);
+                SandImpact(NPC.Bottom, Tier.Heavy);
             }
         }
 
@@ -1344,125 +1509,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         #endregion
 
         #region Атаки: свита
-
-        // CROWN COMMAND: корона светится, из песка лезут крабы-рыцари
-        private void AICrownCommand()
-        {
-            ApplyGravity();
-            Brake();
-
-            // Места появления рыцарей предупреждаются заранее: раньше бугор вспучивался
-            // одновременно со спавном, и уклониться было нечем
-            if (TimerPassed(20f))
-            {
-                for (int i = 0; i < 2; i++)
-                {
-                    Vector2 spot = NPC.Bottom + new Vector2((i == 0 ? -1 : 1) * 180f, 0f);
-                    TriggerBurrowBurst(spot, 60f, 30f, 22f);
-                    SpawnSandBurst(spot - new Vector2(30f, 6f), 60, 8, 5, 2.5f, 1f, 4f);
-                }
-            }
-
-            if (Timer > 0f)
-                return;
-
-            SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.4f }, NPC.Center);
-            _crownCommandCooldown = CrownCommandCooldownTicks;
-
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                for (int i = 0; i < KnightsPerCall; i++)
-                {
-                    int side = i % 2 == 0 ? -1 : 1;
-                    Vector2 spawn = NPC.Bottom + new Vector2(side * (180f + i * 40f), -20f);
-                    int knight = NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawn.X, (int)spawn.Y,
-                        ModContent.NPCType<CrabKnight>());
-                    if (knight < Main.maxNPCs && Main.netMode == NetmodeID.Server)
-                        NetMessage.SendData(MessageID.SyncNPC, number: knight);
-                }
-            }
-
-            // Рыцари лезут ВРАЗНОБОЙ, с задержкой 6 тиков друг от друга: одновременный
-            // выход двух читается как один эффект
-            for (int i = 0; i < 2; i++)
-            {
-                Vector2 spot = NPC.Bottom + new Vector2((i == 0 ? -1 : 1) * 180f, 0f);
-                ScheduleFx(1 + i * 6, () => TriggerBurrowBurst(spot, 110f, 70f, 26f));
-            }
-
-            // В агонии король прячется за гвардией, иначе просто возвращается в бой
-            if (Desperate)
-                EnterState(CrabState.KnightCourt, BurrowDigTicks);
-            else
-                ReturnToScuttle();
-        }
-
-        // KNIGHT COURT: пока живы рыцари, король сидит под песком и неуязвим
-        private void AIKnightCourt(Player target)
-        {
-            if (SubState == 0f) // зарывается
-            {
-                ApplyGravity();
-                Brake();
-                SpawnSandBurst(NPC.Bottom - new Vector2(80f, 6f), 160, 10, 6, 3f, 2f, 6f);
-                if (Timer <= 0f)
-                {
-                    BeginSink();
-                    EnterSubState(CourtSubSink, BurrowSinkTicks);
-                }
-                return;
-            }
-
-            if (SubState == CourtSubSink) // проваливается сквозь грунт — на виду
-            {
-                SinkTick();
-                if (Timer <= 0f)
-                {
-                    FinishSink();
-                    ResetUndergroundClaws();
-                    EnterSubState(1f, KnightCourtMaxTicks);
-                }
-                return;
-            }
-
-            if (SubState == 1f) // ждёт под землёй, держась под игроком
-            {
-                NPC.noTileCollide = true;
-                NPC.velocity = new Vector2(
-                    MathHelper.Clamp((target.Center.X - NPC.Center.X) * 0.03f, -8f, 8f),
-                    MathHelper.Clamp((target.Bottom.Y + BurrowDepth - NPC.Center.Y) * 0.05f, -8f, 8f));
-
-                if (Timer % 12f == 0f)
-                    SpawnSandBurst(new Vector2(NPC.Center.X - 40f, target.Bottom.Y - 4f), 80, 8, 4, 3f, 3f, 8f);
-
-                TickUndergroundClaws(target, KnightCourtClawPeriod, SandClawCount);
-
-                if (KnightsAlive() == 0 || Timer <= 0f)
-                {
-                    NPC.velocity = new Vector2(0f, -EruptSpeed(SurfaceAbove(NPC.Center.X, target.Bottom.Y)));
-                    SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.2f }, NPC.Center);
-                    EnterSubState(2f, BurrowMaxAir);
-                }
-                return;
-            }
-
-            // Выныривает обратно в бой
-            NPC.velocity.Y += Gravity * EruptGravityShare;
-            if (NPC.velocity.Y > 0f)
-                NPC.noTileCollide = false;
-
-            if (Landed() || Timer <= 0f)
-            {
-                NPC.noTileCollide = false;
-                TriggerImpactRing(NPC.Bottom, 300f, 28f, 0.4f);
-                ScreenPunch(5f, 16, Vector2.UnitY);
-                if (!Main.dedServ)
-                    PlayClip("burrow_land", once: true);
-                ReturnToScuttle();
-            }
-        }
-
-        private int KnightsAlive() => NPC.CountNPCS(ModContent.NPCType<CrabKnight>());
 
         private int CountBubbles()
         {
@@ -1526,32 +1572,28 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // иначе игрок с первой секунды зажат в один угол
         private void SummonCourt()
         {
-            SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.1f }, NPC.Center);
+            SoundEngine.PlaySound(CrabSounds.KingBark with { Pitch = -0.1f }, NPC.Center);
 
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                SpawnEscort(ModContent.NPCType<CrabKnight>(), -EscortSpawnOffsetX);
-                SpawnEscort(ModContent.NPCType<CrabMage>(), EscortSpawnOffsetX);
-            }
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
 
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Vector2 spot = NPC.Bottom + new Vector2(side * EscortSpawnOffsetX, 0f);
-                ScheduleFx(1 + (side + 1) * 4, () => TriggerBurrowBurst(spot, 120f, 74f, 28f));
-            }
+            // Выход у каждого свой (сцена Entrance): паладин вырывается из грунта в такт рёву короля,
+            // маг поднимается следом на столбе воды
+            SpawnEscort(ModContent.NPCType<CrabKnight>(), -EscortSpawnOffsetX, CrabKnight.EntranceAi, CrabKnight.EntranceTotalTicks);
+            SpawnEscort(ModContent.NPCType<CrabMage>(), EscortSpawnOffsetX, CrabMage.EntranceAi, CrabMage.EntranceTotalTicks);
         }
 
-        private void SpawnEscort(int type, float offsetX)
+        private void SpawnEscort(int type, float offsetX, float entranceAi, int entranceTicks)
         {
             Vector2 spawn = NPC.Bottom + new Vector2(offsetX, -24f);
-            int index = NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawn.X, (int)spawn.Y, type);
+            int index = NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawn.X, (int)spawn.Y, type, 0, entranceAi, entranceTicks);
             if (index < Main.maxNPCs && Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.SyncNPC, number: index);
         }
 
         // COURT DUEL: король уходит под песок и на время боя со свитой исчезает.
-        // Отличие от KnightCourt не в неуязвимости, а в отсутствии: он не бьёт,
-        // его не видно и по нему нельзя попасть, пока паладин или маг живы
+        // Он не бьёт сам (кроме клешней из песка), его не видно и по нему нельзя попасть,
+        // пока паладин или маг живы, но связками свиты дирижирует он (King_crab.Court.cs)
         private void AICourtDuel(Player target)
         {
             if (SubState == 0f) // зарывается
@@ -1573,7 +1615,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (Timer <= 0f)
                 {
                     FinishSink();
-                    ResetUndergroundClaws();
+                    ResetCourtStrikes();
+                    ResetCourtDirector();
                     EnterSubState(1f, CourtDuelMaxTicks);
                 }
                 return;
@@ -1582,25 +1625,43 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (SubState == 1f) // ждёт глубоко под ареной
             {
                 NPC.noTileCollide = true;
-                // Держится под игроком, но глубже обычного подкопа: всплыть он должен
-                // там, где идёт бой, а не там, где начался
+                // Кружит под ареной, а не сидит под игроком: след на поверхности то подходит,
+                // то уходит. Фаза по Timer — он синхронизирован, клиент считает то же самое
+                float patrolX = target.Center.X + (float)Math.Sin(Timer * CourtPatrolRate) * CourtPatrolRadius;
                 NPC.velocity = new Vector2(
-                    MathHelper.Clamp((target.Center.X - NPC.Center.X) * 0.02f, -6f, 6f),
+                    MathHelper.Clamp((patrolX - NPC.Center.X) * 0.03f, -CourtPatrolSpeed, CourtPatrolSpeed),
                     MathHelper.Clamp((target.Bottom.Y + CourtDuelDepth - NPC.Center.Y) * 0.05f, -8f, 8f));
 
-                TickUndergroundClaws(target, CourtDuelClawPeriod, CourtDuelClawMax);
+                // Король дирижирует свитой снизу; пока идёт её связка, сам не вмешивается
+                if (!CourtDirectorTick(target))
+                    CourtStrikeTick(target);
 
-                // Предохранитель на случай, если свита не заспавнилась вовсе
+                // Свита пала (или не заспавнилась вовсе): король поднимается сам
                 if (Main.netMode != NetmodeID.MultiplayerClient && (EscortsAlive() == 0 || Timer <= 0f))
-                {
-                    NPC.velocity = new Vector2(0f, -EruptSpeed(SurfaceAbove(NPC.Center.X, target.Bottom.Y)));
-                    SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.3f }, NPC.Center);
-                    EnterSubState(2f, BurrowMaxAir);
-                }
+                    BeginCourtReturn(target);
+                return;
+            }
+
+            if (SubState == CourtSubReturn) // свита пала: король поднимается, телеграф выхода
+            {
+                CourtReturnTick(target);
+                return;
+            }
+
+            if (SubState == CourtSubBreachWarn) // всплытие: кочка и зона выхода
+            {
+                BreachWarnTick(target);
+                return;
+            }
+
+            if (SubState == CourtSubBreach) // всплытие: дуга над ареной, можно бить
+            {
+                BreachFlightTick();
                 return;
             }
 
             // Возвращается в бой ударом о грунт
+            EmergeSpray();
             NPC.velocity.Y += Gravity * EruptGravityShare;
             if (NPC.velocity.Y > 0f)
                 NPC.noTileCollide = false;
@@ -1623,7 +1684,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         #region Смерть
 
-        // Смерть отыгрывается стадией Dying: корону роняет Crown.cs по доле Timer
+        // Смерть отыгрывается стадией Dying: сервер только ждёт DyingTicks и роняет добычу,
+        // вся сцена — косметика клиента по тому же Timer (King_crab.Cinematics.cs)
         private void AIDying(Player target)
         {
             ApplyGravity();
@@ -1637,17 +1699,22 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 NPC.spriteDirection = look;
             }
 
-            // Пыль обрушения, hit-stop и удар камеры вешает диспетчер меток на «collapse»,
-            // рассыпание в песок и сборку копья — King_crab.Cinematics.cs
+            // Добыча ванильно падает в случайную точку хитбокса. У туши 260×200 мешок
+            // вываливался бы где попало — сжимаем хитбокс в точку под тушей
+            // Куда ляжет выплюнутый ключ — и настоящий тоже (King_crab.KeySpit.cs). Не на входе в
+            // смерть, а перед плевком: игрок за это время мог отойти
+            if (Main.netMode != NetmodeID.MultiplayerClient && _keyLand == Vector2.Zero && DeathElapsed >= DeathChokeTick)
+                ChooseKeyLand();
 
-            // Добыча ванильно падает в случайную точку хитбокса. У туши 260×200 копьё
-            // вываливалось бы в стороне от места, где оно только что собралось из песка
             if (Timer <= DeathLootShrinkTick && NPC.width > DeathLootBox)
                 ShrinkHitbox(DeathLootBox);
 
             if (Timer > 0f)
                 return;
 
+            // Ванильный checkDead играет DeathSound — обычный хлюп моба в тишине, когда ключ уже
+            // лежит и светит. Звук смерти отыгран в последнем ударе (OnFinalBlow)
+            NPC.DeathSound = null;
             NPC.life = 0;
             NPC.HitEffect();
             NPC.checkDead();
@@ -1658,11 +1725,19 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (State == CrabState.Dying)
                 return true;
 
+            // Без «Последнего прилива» король не умирает: его добивают уже лежащим
+            if (!_lastTideDone)
+            {
+                NPC.life = 1;
+                return false;
+            }
+
             // Уходим в предсмертную сцену вместо мгновенной гибели
             NPC.life = 1;
             NPC.dontTakeDamage = true;
             NPC.velocity.X = 0f;
             NPC.noTileCollide = false;
+            _keyLand = Vector2.Zero; // точку ключа выберем, когда король начнёт давиться (AIDying)
             EnterState(CrabState.Dying, DyingTicks);
             // Звук, пауза и вспышка последнего удара — OnFinalBlow на клиентах (Cinematics):
             // в сетевой игре CheckDead зовётся на сервере, где звуков нет
@@ -1686,8 +1761,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void ApplyWeakSpot(ref NPC.HitModifiers modifiers, bool hitCrown)
         {
+            // До «Последнего прилива» удар не может стать смертельным: финал боя — всегда волна
+            if (!_lastTideDone)
+                modifiers.SetMaxDamage(Math.Max(1, NPC.life - 1));
             if (hitCrown && CrownExposed)
+            {
                 modifiers.FinalDamage *= CrownWeakMult;
+                _crownStruck = true; // отклик — в OnHitBy*: число ×2 само по себе слабым местом не читалось
+            }
             if (_vulnerableTimer > 0)
                 modifiers.FinalDamage *= ShellCrackMult; // окно после тяжёлой атаки
         }
@@ -1705,10 +1786,41 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
-            => ReactToDamage(damageDone);
+        {
+            NoteHitPoint(player.Center);
+            ReactToDamage(damageDone);
+            ConsumeCrownStrike();
+        }
 
         public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-            => ReactToDamage(damageDone);
+        {
+            NoteHitPoint(projectile.Center);
+            ReactToDamage(damageDone);
+            ConsumeCrownStrike();
+        }
+
+        // Попадание в корону: золотой звон, искры и вспышка на ней — у того, кто попал
+        private bool _crownStruck;
+
+        private void ConsumeCrownStrike()
+        {
+            if (!_crownStruck)
+                return;
+            _crownStruck = false;
+            if (Main.dedServ)
+                return;
+            Vector2 crown = CrownSeatWorld(out _);
+            SoundEngine.PlaySound(SoundID.Item35 with { Pitch = 0.5f, Volume = 0.6f, MaxInstances = 3 }, crown);
+            // Слабое место отвечает золотом: звезда, кольцо и искры, которые падают по дуге
+            RoyalBurst(crown, 8, 4.5f);
+            for (int i = 0; i < 7; i++)
+            {
+                Vector2 velocity = new(Main.rand.NextFloatDirection() * 5f, -Main.rand.NextFloat(2f, 7f));
+                SoAParticles.SpawnStreak(crown, velocity, RoyalCore, 2f, gravity: 0.3f, life: Main.rand.Next(16, 28), lengthPerSpeed: 2f);
+            }
+            ImpactLight(crown, RoyalLightColor, 1.4f, 8);
+            _hitFlash = HitFlashTicks;
+        }
 
         // Реакции характера на полученный урон (реф: «забота о короне», «ярость от урона»)
         private void ReactToDamage(int damageDone)
@@ -1739,25 +1851,34 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // а значит нет и ванильного столкновения. Толчок к воде делает RageContactCheck
         }
 
-        // Атака короля достала игрока — тушей или снарядом. Попадание ловит клиент
-        // того игрока, а решает об оглушении сервер, поэтому в мультиплеере — пакетом
-        internal static void ReportAttackLanded()
+        // Номер атаки — метка её снарядов (ai[2]). Раньше любое попадание засчитывало текущую атаку:
+        // залётный пузырь прошлого залпа во время слэма — и за промах слэмом оглушения не было.
+        // Только сервер
+        private int _attackSerial;
+        private float AttackTag => _attackSerial;
+
+        // Атака короля достала игрока — тушей (tag 0) или снарядом (tag — его ai[2]). Попадание ловит
+        // клиент того игрока, а решает об оглушении сервер, поэтому в мультиплеере — пакетом
+        internal static void ReportAttackLanded(int tag = 0)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabAttackLanded);
+                packet.Write((byte)tag);
                 packet.Send();
                 return;
             }
 
             int index = NPC.FindFirstNPC(ModContent.NPCType<King_crab>());
             if (index >= 0 && Main.npc[index].ModNPC is King_crab king)
-                king.OnAttackLanded();
+                king.OnAttackLanded(tag);
         }
 
-        private void OnAttackLanded()
+        private void OnAttackLanded(int tag)
         {
+            if (tag != 0 && tag != _attackSerial)
+                return; // снаряд прошлой атаки — текущую он не засчитывает
             _attackConnected = true;
             // Волна достала игрока уже после того, как король «промахнулся», — оглушение обрывается
             if (State == CrabState.Stagger && Timer > StaggerHitCut)
@@ -1772,6 +1893,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.netMode == NetmodeID.Server)
                 return;
 
+            _hitFlash = Math.Max(_hitFlash, HitFlashTicks - 1); // туша вспыхивает — попадание видно
+            // Импульс — в сторону удара: HitEffect приходит на всех клиентах с одним направлением
+            ApplyHitImpulse(new Vector2(hit.HitDirection, -0.25f), HitPower(hit.Damage));
+
             // Смерть: туша к этому моменту уже рассыпалась в песок (Cinematics) — кровь неуместна
             if (NPC.life <= 0)
             {
@@ -1779,14 +1904,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
-            for (int i = 0; i < 4; i++)
-            {
-                Dust d = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height,
-                    Main.rand.NextBool(3) ? DustID.Water : DustID.RedTorch);
-                d.velocity = new Vector2(Main.rand.NextFloatDirection() * 3f, -Main.rand.NextFloat(1f, 5f));
-                d.noGravity = Main.rand.NextBool();
-                d.scale = Main.rand.NextFloat(1f, 1.8f);
-            }
+            SpawnHitChips(hit);
         }
 
         #endregion
@@ -1962,6 +2080,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             writer.Write(_actionTempo); // Timer и клип атаки идут с этим темпом на всех машинах
             writer.Write(_feastPearl.X); // клешне нужна чаша, к которой тянуться
             writer.Write(_feastPearl.Y);
+            writer.Write(_lastTideDone); // клиент, который бьёт, должен знать, можно ли добить
+            writer.Write((byte)_lastTideWave); // какая волна серии: время подъёма, клип, камера
+            writer.Write(_lastTideRideX); // куда король прыгает в прибой перед волной-скакуном
+            writer.Write(_introFromWater); // появление из воды: корона всплывает из воды, пузыри вместо песка
+            writer.Write(_introWaterY);
+            writer.Write(_introShort); // длины стадий появления решены на спавне
+            writer.Write(_introToss);  // во вступлении хватает и бросает игрока
+            writer.Write((sbyte)_breachDir); // куда нырнёт на всплытии: зона показывается заранее
+            writer.Write(_keyLand.X); // куда ляжет выплюнутый ключ: сцена кладёт его туда же, где выпадет добыча
+            writer.Write(_keyLand.Y);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -1975,6 +2103,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _homeX = reader.ReadSingle();
             _actionTempo = reader.ReadSingle();
             _feastPearl = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            _lastTideDone = reader.ReadBoolean();
+            _lastTideWave = reader.ReadByte();
+            _lastTideRideX = reader.ReadSingle();
+            _introFromWater = reader.ReadBoolean();
+            _introWaterY = reader.ReadSingle();
+            _introShort = reader.ReadBoolean();
+            _introToss = reader.ReadBoolean();
+            _breachDir = reader.ReadSByte();
+            _keyLand = new Vector2(reader.ReadSingle(), reader.ReadSingle());
         }
 
         #endregion

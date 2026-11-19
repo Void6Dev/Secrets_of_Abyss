@@ -8,7 +8,7 @@ float3 uSecondaryColor;
 float uOpacity;
 float2 uScreenResolution;
 float2 uScreenPosition;
-float2 uTargetPosition; // центр волны в экранных пикселях (ставим из C# с учётом зума)
+float2 uTargetPosition; // центр волны в мире (ваниль вычитает offScreenRange, как и из uScreenPosition)
 float2 uDirection;
 float uProgress;        // 0..1 жизнь волны
 float uTime;
@@ -21,13 +21,15 @@ float uWaveSpacing; // сдвиг прогресса между фронтами
 
 float4 RoarPS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float2 pixel = uv * uScreenResolution;
-    float2 delta = pixel - uTargetPosition;
+    // Всё в мировых px: ваниль даёт uScreenResolution = экран / зум и левый верх видимой
+    // области в мире, поэтому при любом зуме волна стоит на боссе
+    float2 world = uScreenPosition + uv * uScreenResolution;
+    float2 delta = world - uTargetPosition;
     float d = length(delta);
     float2 dir = delta / max(d, 0.001);
 
     float p = saturate(uProgress);
-    float maxRadius = uScreenResolution.x * 0.5; // фронт доходит до половины экрана
+    float maxRadius = uScreenResolution.x * 0.5; // фронт доходит до половины видимой области
 
     // До 3 последовательных фронтов, каждый стартует с задержкой uWaveSpacing
     // (без ветвлений: активность/старт волны — через step-множители)

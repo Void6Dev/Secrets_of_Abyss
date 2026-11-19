@@ -8,31 +8,40 @@ namespace SoA.Common.Systems
     public class DownedBossSystem : ModSystem
     {
         public static bool downedKingCrab;
+        // Полное появление короля уже показано в этом мире: дальше — короткая версия,
+        // даже если победы ещё не было (иначе каждая попытка начиналась с 10 с сцены)
+        public static bool seenKingCrabIntro;
 
         public override void ClearWorld()
         {
             downedKingCrab = false;
+            seenKingCrabIntro = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
         {
             if (downedKingCrab)
                 tag["downedKingCrab"] = true;
+            if (seenKingCrabIntro)
+                tag["seenKingCrabIntro"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
         {
             downedKingCrab = tag.ContainsKey("downedKingCrab");
+            seenKingCrabIntro = tag.ContainsKey("seenKingCrabIntro");
         }
 
         public override void NetSend(BinaryWriter writer)
         {
             writer.Write(downedKingCrab);
+            writer.Write(seenKingCrabIntro);
         }
 
         public override void NetReceive(BinaryReader reader)
         {
             downedKingCrab = reader.ReadBoolean();
+            seenKingCrabIntro = reader.ReadBoolean();
         }
     }
 }

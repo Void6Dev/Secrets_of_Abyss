@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -14,6 +13,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using SoA.Common.Graphics;
+using SoA.Content.Biomes;
 using SoA.Content.Items.BossSummons;
 using SoA.Content.Items.Placeables;
 using SoA.Content.NPCs.Bosses.KingCrab;
@@ -47,11 +47,12 @@ namespace SoA.Content.Tiles.Shrines
         private static readonly Color PearlGlow = new(170, 200, 255);
         private static readonly Vector3 PearlLight = new(0.35f, 0.4f, 0.55f);
 
+        private const float AwakenLightGain = 2.2f;
         private const float PearlFadeInStep = 1f / 45f;
         private const float PearlFadeOutStep = 1f / 60f;
-        // Король появляется не сразу (в мультиплеере — после ответа сервера),
+        // Король появляется не сразу (сперва алтарь отзывается и земля дрожит),
         // столько тиков жемчужина держится и без него
-        private const int BossSpawnGrace = 180;
+        private const int BossSpawnGrace = 300;
         // Насколько свежей должна быть жемчужина, чтобы король пришёл за ней
         private const uint ClaimWindow = 600;
 
@@ -102,8 +103,13 @@ namespace SoA.Content.Tiles.Shrines
         {
             Player player = Main.LocalPlayer;
             int bossType = ModContent.NPCType<King_crab>();
-            if (NPC.AnyNPCs(bossType))
-                return false;
+            if (NPC.AnyNPCs(bossType) || CrabSummonSystem.Busy)
+            {
+                // Тот, кто уже участвует в призыве, повторным кликом чат не засоряет
+                if (!CrabSummonSystem.Carried.Contains(player.whoAmI))
+                    Main.NewText(Language.GetTextValue("Mods.SoA.Misc.AltarBusy"), 140, 210, 255);
+                return true;
+            }
 
             int baitType = ModContent.ItemType<CrabRoyalBait>();
             if (!player.HasItem(baitType))
@@ -112,19 +118,38 @@ namespace SoA.Content.Tiles.Shrines
                 return true;
             }
 
-            // Приманка не расходуется: все призывалки мода многоразовые
-            SummonEffects(i, j);
-            Point16 topLeft = TopLeft(i, j);
-            OfferPearl(topLeft);
-            SendPearl(topLeft);
-            SoundEngine.PlaySound(SoundID.Roar, player.Center);
+            // Король выходит только к воде в Приливе Теней: хватит нескольких блоков воды у алтаря.
+            // Бой построен вокруг воды (ярость гонит в неё, «Последний прилив» идёт с моря),
+            // а у воды король и появляется — выпрыгивает из неё (King_crab.Cinematics.cs)
+            if (!WaterNearAltar(i, j) || !player.InModBiome<TideOfShadowsBiome>())
+            {
+                Main.NewText(Language.GetTextValue("Mods.SoA.Misc.AltarNeedsTide"), 140, 210, 255);
+                return true;
+            }
 
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                NPC.SpawnOnPlayer(player.whoAmI, bossType);
-            else
-                NetMessage.SendData(MessageID.SpawnBossUseLicenseStartEvent,
-                    number: player.whoAmI, number2: bossType);
+            // Приманка не расходуется: все призывалки мода многоразовые. Дальше — сервер:
+            // он проверит площадку, отзовётся алтарь и решит, где выйдет король (CrabSummonSystem)
+            CrabSummonSystem.RequestSummon(player, TopLeft(i, j));
             return true;
+        }
+
+        // Вода у алтаря: AltarWaterTiles полных блоков воды в радиусе AltarWaterRange тайлов
+        private const int AltarWaterRange = 30;
+        private const int AltarWaterTiles = 4;
+
+        private static bool WaterNearAltar(int i, int j)
+        {
+            int found = 0;
+            for (int x = Math.Max(1, i - AltarWaterRange); x <= Math.Min(Main.maxTilesX - 2, i + AltarWaterRange); x++)
+            {
+                for (int y = Math.Max(1, j - AltarWaterRange); y <= Math.Min(Main.maxTilesY - 2, j + AltarWaterRange); y++)
+                {
+                    Tile t = Main.tile[x, y];
+                    if (t.LiquidAmount >= 128 && t.LiquidType == LiquidID.Water && ++found >= AltarWaterTiles)
+                        return true;
+                }
+            }
+            return false;
         }
 
         private static Point16 TopLeft(int i, int j)
@@ -133,16 +158,40 @@ namespace SoA.Content.Tiles.Shrines
             return new Point16(i - tile.TileFrameX / 18, j - tile.TileFrameY / 18);
         }
 
-        // Вспышка над чашей алтаря в момент жертвы
-        private static void SummonEffects(int i, int j)
+        internal static Vector2 AltarCenter(Point16 topLeft) => topLeft.ToVector2() * 16f + new Vector2(TileWidth, TileHeight) * 8f;
+
+        internal static Vector2 BowlWorld(Point16 topLeft) => (topLeft.ToVector2() + new Vector2(BowlColumn, BowlRow)) * 16f + new Vector2(8f, -4f);
+
+        // Алтарь отозвался: вспышка над чашей у всех, кто рядом. На серверной и клиентской стороне
+        // ложится жемчужина: серверу она нужна, чтобы знать, к какому алтарю вести короля
+        internal static void AwakenEffects(Point16 topLeft, bool offerPearl)
         {
-            Vector2 top = (TopLeft(i, j).ToVector2() + new Vector2(BowlColumn, BowlRow)) * 16f + new Vector2(8f, -4f);
+            if (offerPearl)
+                OfferPearl(topLeft);
+            if (Main.dedServ)
+                return;
+
+            Vector2 top = BowlWorld(topLeft);
             for (int k = 0; k < 30; k++)
             {
                 Dust d = Dust.NewDustPerfect(top, DustID.TreasureSparkle,
                     Main.rand.NextVector2Circular(3f, 3f) - new Vector2(0f, 2f));
                 d.noGravity = true;
                 d.scale = Main.rand.NextFloat(1f, 1.6f);
+            }
+        }
+
+        // Волна смывает жемчужину из чаши: дальше она едет к игрокам на берег
+        internal static void SweepPearl(Point16 topLeft)
+        {
+            if (Pearls.Remove(topLeft) && !Main.dedServ)
+            {
+                Vector2 bowl = BowlWorld(topLeft);
+                for (int k = 0; k < 16; k++)
+                {
+                    Dust d = Dust.NewDustPerfect(bowl, DustID.TreasureSparkle, Main.rand.NextVector2Circular(4f, 4f));
+                    d.noGravity = true;
+                }
             }
         }
 
@@ -162,11 +211,14 @@ namespace SoA.Content.Tiles.Shrines
                 return;
 
             float pulse = 0.85f + 0.15f * (float)Math.Sin(Main.GameUpdateCount * 0.045f + i);
-            float pearl = Pearls.TryGetValue(new Point16(i - BowlColumn, j - BowlRow), out PearlState state)
-                ? state.Progress : 0f;
-            r = LightColor.X * pulse + PearlLight.X * pearl;
-            g = LightColor.Y * pulse + PearlLight.Y * pearl;
-            b = LightColor.Z * pulse + PearlLight.Z * pearl;
+            Point16 topLeft = new(i - BowlColumn, j - BowlRow);
+            float pearl = Pearls.TryGetValue(topLeft, out PearlState state) ? state.Progress : 0f;
+            // Пока идёт пробуждение, этот алтарь разгорается
+            float awake = CrabSummonSystem.Busy && CrabSummonSystem.Altar == topLeft
+                ? AwakenLightGain * CrabSummonSystem.PhaseProgress : 0f;
+            r = LightColor.X * (pulse + awake) + PearlLight.X * pearl;
+            g = LightColor.Y * (pulse + awake) + PearlLight.Y * pearl;
+            b = LightColor.Z * (pulse + awake) + PearlLight.Z * pearl;
         }
 
         public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData)
@@ -291,28 +343,6 @@ namespace SoA.Content.Tiles.Shrines
             Vector2 center = new Vector2(i, j) * 16f + PearlCenter - Main.screenPosition;
             spriteBatch.Draw(glow, center, null, SoAVfx.Additive(PearlGlow) * strength, 0f, glow.Size() / 2f,
                 44f / glow.Width, SpriteEffects.None, 0f);
-        }
-
-        // Клиент -> сервер -> остальные клиенты: на каком алтаре положили жемчужину.
-        // Пакет уходит раньше запроса на призыв, поэтому сервер знает алтарь к спавну короля
-        private static void SendPearl(Point16 topLeft, int ignoreClient = -1)
-        {
-            if (Main.netMode == NetmodeID.SinglePlayer)
-                return;
-
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
-            packet.Write((byte)SoAPacketType.AltarPearl);
-            packet.Write(topLeft.X);
-            packet.Write(topLeft.Y);
-            packet.Send(-1, ignoreClient);
-        }
-
-        public static void ReceivePearl(BinaryReader reader, int sender)
-        {
-            var topLeft = new Point16(reader.ReadInt16(), reader.ReadInt16());
-            OfferPearl(topLeft); // серверу — чтобы король знал, к какому алтарю идти
-            if (Main.netMode == NetmodeID.Server)
-                SendPearl(topLeft, sender);
         }
 
         #endregion

@@ -159,6 +159,16 @@ namespace SoA.Common.Graphics.Animation
             return this;
         }
 
+        // Времена всех ключей всех слоёв (инструменты: метки на таймлайне)
+        public IEnumerable<float> KeyTimes()
+        {
+            foreach (List<Keyframe> track in _tracks.Values)
+            {
+                foreach (Keyframe key in track)
+                    yield return key.Time;
+            }
+        }
+
         // Метка времени: AnimPlayer дёрнет OnEvent/выставит полл-флаг, когда плейхед её пересечёт
         public AnimClip Event(float time, string name)
         {
@@ -421,7 +431,9 @@ namespace SoA.Common.Graphics.Animation
         private static readonly float[] FadeMomentumMax = { 0.08f, 6f, 6f, 0.04f, 0.04f, 0.12f, 0.12f };
 
         private readonly Dictionary<string, AnimClip> _clips = new();
+        private readonly List<string> _clipOrder = new(); // порядок регистрации — для списков в инструментах
         private readonly string[] _layers;
+        private bool _snapOutput; // следующий Update ставит позу сразу, мимо OutputResponse
 
         private AnimClip _base;
         private float _time;
@@ -451,10 +463,34 @@ namespace SoA.Common.Graphics.Animation
         {
             _layers = layers;
             foreach (AnimClip clip in clips)
+            {
+                if (!_clips.ContainsKey(clip.Name))
+                    _clipOrder.Add(clip.Name);
                 _clips[clip.Name] = clip;
+            }
         }
 
         public string CurrentClip => _base?.Name;
+        public AnimClip Current => _base;
+        public float Time => _time; // позиция базового клипа, тики
+        public IReadOnlyList<string> ClipNames => _clipOrder;
+        public AnimClip GetClip(string name) => _clips.TryGetValue(name, out AnimClip clip) ? clip : null;
+
+        // Перемотка базового клипа (инструменты): без событий, без кроссфейда, и следующий
+        // Update ставит позу сразу, мимо сглаживания OutputResponse — кадр ровно тот, что выбран
+        public void Seek(float time)
+        {
+            if (_base == null)
+                return;
+            _time = _base.Loop
+                ? ((time % _base.Duration) + _base.Duration) % _base.Duration
+                : MathHelper.Clamp(time, 0f, _base.Duration);
+            _prevTime = _time;
+            _fadeLeft = 0f;
+            _snapOutput = true;
+        }
+        public float ClipDuration(string name) => _clips.TryGetValue(name, out AnimClip clip) ? clip.Duration : 0f;
+        public bool HasClip(string name) => _clips.ContainsKey(name);
         public bool IsPlaying(string name) => _base?.Name == name || _oneShot?.Name == name;
 
         // Сменить базовый клип (с кроссфейдом из текущей позы). Тот же клип — no-op.
@@ -561,10 +597,11 @@ namespace SoA.Common.Graphics.Animation
 
                 if (_oneShot != null)
                     basePose = LayerPose.Combine(basePose, LayerPose.Faded(_oneShot.Sample(layer, _oneShotTime), oneShotEnvelope));
-                _cache[layer] = OutputResponse < 1f && _cache.TryGetValue(layer, out LayerPose shown)
+                _cache[layer] = OutputResponse < 1f && !_snapOutput && _cache.TryGetValue(layer, out LayerPose shown)
                     ? LayerPose.Lerp(shown, basePose, OutputResponse)
                     : basePose;
             }
+            _snapOutput = false;
         }
 
         // Старая поза докатывается по инерции: шаг скорости, затем её затухание
