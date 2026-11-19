@@ -7,7 +7,6 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using SoA.Common.Utils;
 using SoA.Common.Weapons;
@@ -16,16 +15,16 @@ using SoA.Content.Items.Weapons;
 namespace SoA.Content.Projectiles
 {
     // Инферно-сюрикен в руке: весь цикл от зажатия до броска.
-    //  1. Зарядка: сюрикен «выпрыгивает» в ладонь, рука отводится за голову по кривой,
-    //     свободная рука тянется к цели. Сюрикен раскаляется и крутится тем быстрее,
-    //     чем сильнее накал; перед окном идеального броска к нему сжимается кольцо-подсказка,
-    //     в момент окна — белая вспышка силуэта и звёздный блик. Передержал — перегрев:
-    //     дрожь, дым, багровое мерцание.
+    //  1. Зарядка: рука отводится за голову по кривой, свободная рука тянется к цели.
+    //     Сюрикен раскаляется и крутится тем быстрее, чем сильнее накал; перед окном
+    //     идеального броска к нему сжимается пиксельное кольцо-подсказка, в момент окна —
+    //     белая вспышка силуэта и кольцо огня. Передержал — перегрев: дрожь, дым, огонь.
     //  2. Бросок: замах через голову к курсору; на середине дуги сюрикен срывается
     //     с ладони (InfernoShurikenProjectile), рука доводит движение до конца.
     // Вид броска решает момент отпускания: раньше окна — лёгкий, в окне — идеальный,
     // позже — перегрев. Стаки Жара и откат живут на игроке (InfernoShurikenPlayer).
-    // ai[0] — HeldState, ai[1] — направление игрока, ai[2] — стаки Жара на момент замаха
+    // На полном счётчике угольков бросок тратит их на три кометы (InfernoComet).
+    // ai[0] — HeldState, ai[1] — направление игрока
     public class InfernoShurikenHeld : ModProjectile
     {
         private enum HeldState { Charging, Throwing }
@@ -34,21 +33,21 @@ namespace SoA.Content.Projectiles
         public const int PerfectWindowEnd = 40;
         public const int MaxCharge = 60;
         private const int RingLeadTicks = 18;        // кольцо-подсказка появляется за столько тиков до окна
-        private const int GlintTicks = 8;
         private const int FlashTicks = 10;
-        private const int PopTicks = 8;              // сюрикен «выпрыгивает» в ладонь
         private const int ThrowTicks = 11;
         private const float ReleaseAt = 0.35f;       // доля замаха, на которой сюрикен срывается с ладони
 
-        private const int CooldownLight = 20;
-        private const int CooldownPerfect = 80;      // пойманный сюрикен обнуляет
-        private const int CooldownOverheat = 30;
+        // Пауза до следующего замаха. Главный предел — три сюрикена в воздухе (InfernoShuriken.MaxThrown)
+        private const int CooldownLight = 10;
+        private const int CooldownPerfect = 16;      // пойманный сюрикен обнуляет
+        private const int CooldownOverheat = 24;
         private const int OverheatBurnTicks = 120;
 
         private const float LightMinSpeed = 9f;
         private const float LightMaxSpeed = 17f;
         private const float PerfectSpeed = 21f;
         private const float OverheatSpeed = 24f;
+        private const float CometMult = 0.67f;       // урон кометы — доля урона оружия
 
         // Повороты рук для взгляда вправо: 0 — вниз, -π/2 — вперёд, -π — вверх
         private const float WindupArm = -MathHelper.PiOver4;
@@ -61,18 +60,14 @@ namespace SoA.Content.Projectiles
         private const float StrainShake = 0.03f;
 
         // Отрисовка
-        private const int RingSegments = 28;
         private const float RingStartRadius = 72f;
         private const float RingEndRadius = 16f;     // совпадает с краем спрайта
-        private const float GlintLength = 96f;
-        private const float HeatOrbitRadius = 22f;
         private const string HeldTexturePath = "SoA/Content/Items/Weapons/InfernoShuriken";
 
         private static readonly Color EmberColor = new(120, 22, 10);
         private static readonly Color HeatOrange = new(255, 120, 30);
         private static readonly Color WhiteHot = new(255, 236, 160);
         private static readonly Color OverheatRed = new(255, 60, 30);
-        private static readonly Color SmokeColor = new(55, 40, 36);
 
         private int _chargeTime;
         private int _throwTimer;
@@ -89,7 +84,6 @@ namespace SoA.Content.Projectiles
 
         private HeldState State { get => (HeldState)Projectile.ai[0]; set => Projectile.ai[0] = (float)value; }
         private int Direction => Projectile.ai[1] < 0 ? -1 : 1;
-        private int HeatStacks => (int)Projectile.ai[2];
         private Player Owner => Main.player[Projectile.owner];
 
         public override string Texture => HeldTexturePath;
@@ -211,7 +205,6 @@ namespace SoA.Content.Projectiles
                 _kind = ShurikenThrow.Light;
                 _lightRatio = ct / (float)PerfectWindowStart;
                 shurikenPlayer.cooldown = CooldownLight;
-                shurikenPlayer.ResetHeat(); // промах по окну сбрасывает Жар
             }
             else if (ct <= PerfectWindowEnd)
             {
@@ -222,7 +215,6 @@ namespace SoA.Content.Projectiles
             {
                 _kind = ShurikenThrow.Overheat;
                 shurikenPlayer.cooldown = CooldownOverheat;
-                shurikenPlayer.ResetHeat();
                 owner.AddBuff(BuffID.OnFire, OverheatBurnTicks); // передержал — обжёгся
             }
 
@@ -232,6 +224,13 @@ namespace SoA.Content.Projectiles
             _throwTimer = 0;
             State = HeldState.Throwing;
             Projectile.netUpdate = true;
+        }
+
+        private static Dust Torch(Vector2 at, Vector2 velocity, float scale)
+        {
+            Dust d = Dust.NewDustPerfect(at, DustID.Torch, velocity, 100, default, scale);
+            d.noGravity = true;
+            return d;
         }
 
         private void ChargeEffects(float t, float overheat)
@@ -244,11 +243,10 @@ namespace SoA.Content.Projectiles
             {
                 SoundEngine.PlaySound(SoundID.MaxMana with { Pitch = 0.3f }, hand);
                 SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.35f, Pitch = 0.6f }, hand);
-                SoAParticles.SpawnGlow(hand, Vector2.Zero, WhiteHot, 20f, 70f, 10);
-                for (int i = 0; i < 10; i++)
+                for (int i = 0; i < 12; i++)
                 {
-                    Vector2 dir = (MathHelper.TwoPi * i / 10f).ToRotationVector2();
-                    SoAParticles.SpawnStreak(hand + dir * 8f, dir * 4f, WhiteHot, 2f, gravity: 0f, life: 12, lengthPerSpeed: 2f);
+                    Vector2 dir = (MathHelper.TwoPi * i / 12f).ToRotationVector2();
+                    Torch(hand + dir * 8f, dir * 3f, 1.6f);
                 }
             }
             if (_chargeTime == PerfectWindowEnd + 1)
@@ -260,27 +258,22 @@ namespace SoA.Content.Projectiles
             if (overheat > 0f)
             {
                 if (Main.GameUpdateCount % 2 == 0)
-                {
-                    SoAParticles.SpawnStreak(hand + Main.rand.NextVector2Circular(6f, 6f),
-                        Main.rand.NextVector2Circular(1.5f, 1.5f) + new Vector2(0f, -1.5f - 2f * overheat),
-                        Color.Lerp(HeatOrange, OverheatRed, Main.rand.NextFloat()), 2f, gravity: -0.03f, life: 18, lengthPerSpeed: 2f);
-                }
+                    Torch(hand + Main.rand.NextVector2Circular(6f, 6f), new Vector2(0f, -1f - 1.5f * overheat), 1.4f + overheat);
                 if (Main.GameUpdateCount % 5 == 0)
-                    SoAParticles.SpawnSmoke(hand, new Vector2(0f, -0.8f), SmokeColor, 10f, 34f, 0.35f + 0.25f * overheat, 40);
+                    Dust.NewDustPerfect(hand, DustID.Smoke, new Vector2(Main.rand.NextFloatDirection() * 0.4f, -1f), 100, default, 1.2f + overheat);
             }
             else if (Main.GameUpdateCount % 3 == 0 && _chargeTime > 4)
             {
-                // Жар стягивается к руке, в окне — искры отлетают от белого накала
+                // Жар стягивается к руке, в окне — огонь срывается с раскалённых лезвий
                 if (IsPerfectWindow(_chargeTime))
                 {
                     Vector2 dir = Main.rand.NextVector2Unit();
-                    SoAParticles.SpawnStreak(hand + dir * 10f, dir * 2f + new Vector2(0f, -1f), WhiteHot, 1.8f,
-                        gravity: 0f, life: 14, lengthPerSpeed: 2f);
+                    Torch(hand + dir * 12f, dir * 1.5f + new Vector2(0f, -1f), 1.4f);
                 }
                 else
                 {
                     Vector2 offset = Main.rand.NextVector2CircularEdge(26f, 26f);
-                    SoAParticles.SpawnStreak(hand + offset, -offset * 0.1f, color, 1.5f + t, gravity: 0f, life: 10, lengthPerSpeed: 2f);
+                    Torch(hand + offset, -offset * 0.1f, 0.9f + t);
                 }
             }
         }
@@ -319,18 +312,9 @@ namespace SoA.Content.Projectiles
             Vector2 hand = HandPosition;
             if (!Main.dedServ)
             {
-                // Хлёсткий росчерк от ладони по ходу броска
-                Color color = _kind switch
-                {
-                    ShurikenThrow.Perfect => WhiteHot,
-                    ShurikenThrow.Overheat => OverheatRed,
-                    _ => HeatOrange,
-                };
+                // Огонь срывается с ладони по ходу броска
                 for (int i = 0; i < 6; i++)
-                {
-                    Vector2 velocity = _aim.RotatedByRandom(0.35f) * Main.rand.NextFloat(4f, 9f);
-                    SoAParticles.SpawnStreak(hand, velocity, SoAVfx.Additive(color), 2f, gravity: 0f, life: 12, lengthPerSpeed: 2.4f);
-                }
+                    Torch(hand, _aim.RotatedByRandom(0.35f) * Main.rand.NextFloat(3f, 7f), 1.6f);
             }
 
             if (Projectile.owner != Main.myPlayer)
@@ -344,10 +328,24 @@ namespace SoA.Content.Projectiles
                 ShurikenThrow.Perfect => PerfectSpeed,
                 _ => OverheatSpeed,
             };
-            int heat = _kind == ShurikenThrow.Perfect ? owner.GetModPlayer<InfernoShurikenPlayer>().heat : 0;
-            Projectile.NewProjectile(Projectile.GetSource_FromThis(), from, _aim * speed,
+            int index = Projectile.NewProjectile(Projectile.GetSource_FromThis(), from, _aim * speed,
                 ModContent.ProjectileType<InfernoShurikenProjectile>(), Projectile.damage, Projectile.knockBack,
-                Projectile.owner, (float)_kind, _lightRatio, heat);
+                Projectile.owner, (float)_kind, _lightRatio);
+
+            // Полный счётчик: угольки срываются с ладони тремя кометами вслед за сюрикеном
+            var shurikenPlayer = owner.GetModPlayer<InfernoShurikenPlayer>();
+            if (shurikenPlayer.Full && index >= 0 && index < Main.maxProjectiles)
+            {
+                shurikenPlayer.SpendEmbers();
+                int identity = Main.projectile[index].identity;
+                for (int i = 0; i < InfernoComet.Count; i++)
+                {
+                    Projectile.NewProjectile(Projectile.GetSource_FromThis(), from, _aim * speed * 0.5f,
+                        ModContent.ProjectileType<InfernoComet>(), (int)(Projectile.damage * CometMult), Projectile.knockBack,
+                        Projectile.owner, identity, i);
+                }
+                SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.7f, Pitch = 0.2f }, from);
+            }
         }
 
         #endregion
@@ -379,7 +377,8 @@ namespace SoA.Content.Projectiles
         #region Отрисовка
 
         // Сюрикен светится сам: цвет не зависит от освещения. Батч не переключаем — снаряд
-        // держится через heldProj; свечение — цвет с A = 0, в обычном батче это аддитив
+        // держится через heldProj; вспышка — цвет с A = 0, в обычном батче это аддитив.
+        // Только пиксель-арт: без мягких ореолов и масштабирования спрайта
         public override bool PreDraw(ref Color lightColor)
         {
             if (_launched)
@@ -389,55 +388,50 @@ namespace SoA.Content.Projectiles
             float t = ChargeT(charge);
             float overheat = OverheatT(charge);
             bool inWindow = IsPerfectWindow(charge);
-            Color heat = HeatColor(charge);
-            float pop = SoAEasing.BackOut(Math.Min(charge / (float)PopTicks, 1f));
 
             Vector2 hand = HandPosition + new Vector2(0f, Owner.gfxOffY);
             if (overheat > 0f)
-                hand += Main.rand.NextVector2Circular(1f + 2f * overheat, 1f + 2f * overheat);
+                hand += new Vector2(Main.rand.Next(-1, 2), Main.rand.Next(-1, 2)) * 2f * (overheat > 0.5f ? 2f : 1f);
             Vector2 drawPos = hand - Main.screenPosition;
 
             Texture2D texNormal = ModContent.Request<Texture2D>(HeldTexturePath).Value;
             Texture2D texActive = ModContent.Request<Texture2D>(InfernoShurikenProjectile.ActiveTexturePath).Value;
-            Texture2D glow = SoAVfx.SoftGlow;
             Vector2 origin = texNormal.Size() / 2f;
-            float rotation = HeldProjectiles.Mirror(_arm, Direction) + MathHelper.PiOver4 * Direction + _spin * Direction;
+            float rotation = _spin * Direction;
 
-            // Ореол накала за спрайтом
-            float pulse = inWindow ? 0.85f + 0.15f * MathF.Sin(Main.GameUpdateCount * 0.4f) : 1f;
-            float haloSize = (34f + 18f * t + 14f * overheat) * pulse * pop;
-            Main.EntitySpriteDraw(glow, drawPos, null, SoAVfx.Additive(heat * (0.25f + 0.45f * t)), 0f, glow.Size() / 2f,
-                haloSize / glow.Width, SpriteEffects.None, 0);
+            DrawTimingRing(drawPos + Main.screenPosition, charge);
 
-            DrawTimingRing(drawPos, charge);
-
+            Color cold = Color.Lerp(lightColor, Color.White, 0.25f);
             if (t < 1f)
-                Main.EntitySpriteDraw(texNormal, drawPos, null, Color.White * (1f - t), rotation, origin, pop, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(texNormal, drawPos, null, cold * (1f - t), rotation, origin, 1f, SpriteEffects.None, 0);
             if (t > 0f)
-                Main.EntitySpriteDraw(texActive, drawPos, null, Color.White * t, rotation, origin, pop, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(texActive, drawPos, null, Color.White * t, rotation, origin, 1f, SpriteEffects.None, 0);
 
-            // Накал поверх спрайта: в окне — белое свечение, при перегреве — мерцание
-            float overlay = inWindow ? 0.35f * pulse : 0.2f * t + 0.45f * overheat;
-            if (overlay > 0f)
-                Main.EntitySpriteDraw(texActive, drawPos, null, SoAVfx.Additive(heat * overlay), rotation, origin, 1.08f * pop,
-                    SpriteEffects.None, 0);
-
-            // Окно открылось — силуэт вспыхивает белым
+            // Окно: белый накал пульсирует по силуэту; открылось — вспышка
+            float white = inWindow ? 0.2f + 0.15f * MathF.Sin(Main.GameUpdateCount * 0.4f) : 0f;
             if (_flash > 0)
+                white = Math.Max(white, SoAEasing.QuadIn(_flash / (float)FlashTicks));
+            if (white > 0f)
             {
-                float flash = SoAEasing.QuadIn(_flash / (float)FlashTicks);
-                Main.EntitySpriteDraw(SilhouetteCache.Get(texActive), drawPos, null, SoAVfx.Additive(Color.White) * (flash * 1.4f),
-                    rotation, origin, pop, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(SilhouetteCache.Get(texActive), drawPos, null, SoAVfx.Additive(Color.White) * white,
+                    rotation, origin, 1f, SpriteEffects.None, 0);
             }
 
-            DrawGlint(drawPos, charge);
-            DrawHeatStacks(drawPos, HeatStacks, heat);
             return false;
         }
 
-        // Кольцо сжимается к спрайту и касается его ровно в момент открытия окна:
+        // Квадрат на сетке арт-пикселей мира: кольцо и угольки собраны из них, как пиксель-арт
+        private static void DrawPixel(Vector2 world, int sizePx, Color color)
+        {
+            Vector2 snapped = new(MathF.Floor(world.X / 2f) * 2f, MathF.Floor(world.Y / 2f) * 2f);
+            Texture2D quad = SoAVfx.Quad;
+            Main.EntitySpriteDraw(quad, snapped - new Vector2(sizePx / 2) - Main.screenPosition, null, color, 0f, Vector2.Zero,
+                sizePx / (float)quad.Width, SpriteEffects.None, 0);
+        }
+
+        // Кольцо из пикселей сжимается к сюрикену и касается его ровно в момент открытия окна:
         // игрок видит, КОГДА откроется окно, а не реагирует на звук постфактум
-        private static void DrawTimingRing(Vector2 center, int charge)
+        private static void DrawTimingRing(Vector2 centerWorld, int charge)
         {
             int ringStart = PerfectWindowStart - RingLeadTicks;
             if (charge < ringStart || charge >= PerfectWindowStart)
@@ -445,57 +439,13 @@ namespace SoA.Content.Projectiles
 
             float p = (charge - ringStart) / (float)RingLeadTicks;
             float radius = MathHelper.Lerp(RingStartRadius, RingEndRadius, p * p);
-            Color color = SoAVfx.Additive(Color.Lerp(new Color(255, 110, 30), new Color(255, 236, 170), p) * (0.2f + 0.7f * p));
-            float thickness = MathHelper.Lerp(2f, 4f, p);
-
-            Texture2D streak = SoAVfx.SoftStreak;
-            float segment = MathHelper.TwoPi * radius / RingSegments + 3f;
-            for (int i = 0; i < RingSegments; i++)
+            Color color = p < 0.5f ? new Color(253, 62, 3) : p < 0.85f ? new Color(254, 121, 2) : new Color(253, 221, 3);
+            int dots = Math.Max(8, (int)(MathHelper.TwoPi * radius / 6f));
+            float turn = Main.GameUpdateCount * 0.05f;
+            for (int i = 0; i < dots; i++)
             {
-                float angle = MathHelper.TwoPi * i / RingSegments + Main.GameUpdateCount * 0.05f;
-                Vector2 pos = center + angle.ToRotationVector2() * radius;
-                Main.EntitySpriteDraw(streak, pos, null, color, angle + MathHelper.PiOver2, streak.Size() / 2f,
-                    new Vector2(segment / streak.Width, thickness / streak.Height), SpriteEffects.None, 0);
-            }
-        }
-
-        // Звёздный блик крестом в момент открытия окна
-        private static void DrawGlint(Vector2 center, int charge)
-        {
-            int since = charge - PerfectWindowStart;
-            if (since < 0 || since >= GlintTicks)
-                return;
-
-            float g = 1f - since / (float)GlintTicks;
-            g *= g;
-            Texture2D streak = SoAVfx.SoftStreak;
-            Color color = SoAVfx.Additive(new Color(255, 245, 210) * g);
-            Vector2 origin = streak.Size() / 2f;
-            float length = 20f + GlintLength * g;
-            float thickness = 2f + 6f * g;
-            float spin = since * 0.06f;
-            var big = new Vector2(length / streak.Width, thickness / streak.Height);
-            var small = new Vector2(length * 0.45f / streak.Width, thickness * 0.7f / streak.Height);
-
-            Main.EntitySpriteDraw(streak, center, null, color, spin, origin, big, SpriteEffects.None, 0);
-            Main.EntitySpriteDraw(streak, center, null, color, spin + MathHelper.PiOver2, origin, big, SpriteEffects.None, 0);
-            Main.EntitySpriteDraw(streak, center, null, color * 0.5f, spin + MathHelper.PiOver4, origin, small, SpriteEffects.None, 0);
-            Main.EntitySpriteDraw(streak, center, null, color * 0.5f, spin - MathHelper.PiOver4, origin, small, SpriteEffects.None, 0);
-        }
-
-        // Стаки Жара — угольки на орбите вокруг сюрикена
-        private static void DrawHeatStacks(Vector2 center, int stacks, Color heat)
-        {
-            if (stacks <= 0)
-                return;
-
-            Texture2D glow = SoAVfx.SoftGlow;
-            for (int i = 0; i < stacks; i++)
-            {
-                float angle = Main.GameUpdateCount * 0.12f + MathHelper.TwoPi * i / stacks;
-                Vector2 pos = center + angle.ToRotationVector2() * HeatOrbitRadius;
-                Main.EntitySpriteDraw(glow, pos, null, SoAVfx.Additive(Color.Lerp(heat, Color.White, 0.4f) * 0.9f), 0f,
-                    glow.Size() / 2f, 12f / glow.Width, SpriteEffects.None, 0);
+                float angle = MathHelper.TwoPi * i / dots + turn;
+                DrawPixel(centerWorld + angle.ToRotationVector2() * radius, 2, color * (0.5f + 0.5f * p));
             }
         }
 

@@ -8,7 +8,6 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using SoA.Common.Utils;
 using SoA.Content.Buffs;
@@ -25,11 +24,13 @@ namespace SoA.Content.Projectiles
 
     // Инферно-сюрикен. Вид броска задаёт InfernoShurikenHeld:
     //   Light    — дугой; рикошетит между врагами (1–3 прыжка по заряду), от стен отскакивает;
-    //   Perfect  — почти прямо; вгрызается в первую цель, пилит её, вырывается со взрывом
-    //              и летит обратно. Пойманный сбрасывает откат и даёт стак Жара;
+    //   Perfect  — почти прямо; вгрызается в первую цель, пилит её, вырывается со взрывом,
+    //              падает и катится по земле огненным колесом, поджигая грунт за собой,
+    //              потом летит обратно. Пойманный сбрасывает откат;
     //   Overheat — прямо, пробивает врагов насквозь, у стены взрывается.
-    // Решения (попадание, вырывание, поимка) принимает владелец и рассылает через netUpdate.
-    //   ai[0] — ShurikenThrow, ai[1] — доля заряда лёгкого броска, ai[2] — стаки Жара при броске
+    // Враг, сгоревший от любого огня сюрикена, отдаёт владельцу уголёк (InfernoEmberGlobalNPC).
+    // Решения (попадание, вырывание, конец качения, поимка) принимает владелец и рассылает через netUpdate.
+    //   ai[0] — ShurikenThrow, ai[1] — доля заряда лёгкого броска
     public class InfernoShurikenProjectile : ModProjectile
     {
         public const string TexturePath = "SoA/Content/Projectiles/InfernoShuriken/InfernoShurikenProjectile";
@@ -41,6 +42,7 @@ namespace SoA.Content.Projectiles
             Flying,
             HitStop,    // замер в момент идеального попадания — удар ощущается тяжелее
             Grinding,   // застрял в цели и пилит её
+            Rolling,    // огненное колесо по земле
             Returning,
         }
 
@@ -50,7 +52,7 @@ namespace SoA.Content.Projectiles
         private const float LightMaxGravity = 0.35f;
         private const float LightMinGravity = 0.12f;
         private const float PerfectGravity = 0.04f;
-        private const int TrailLength = 14;
+        private const int TrailLength = 6;
 
         // ---------- Лёгкий бросок: рикошеты и отскоки ----------
         private const float RicochetRange = 250f;
@@ -62,11 +64,10 @@ namespace SoA.Content.Projectiles
 
         // ---------- Идеальный бросок ----------
         private const int HitStopTicks = 3;
-        private const int GrindTicks = 24;
+        private const int GrindTicks = 30;              // 5 укусов по цели при откате 6
         private const int GrindHitCooldown = 6;
         private const int DefaultHitCooldown = 10;
         private const float EmbedDepth = 0.5f;          // доля полуразмера цели: сюрикен сидит в теле, а не на краю
-        private const float RipOutSpeed = 9f;
         private const float ReturnStartSpeed = 8f;
         private const float ReturnMaxSpeed = 26f;
         private const float ReturnAcceleration = 0.4f;
@@ -75,36 +76,37 @@ namespace SoA.Content.Projectiles
         private const int ReturnMaxTicks = 180;
         private const float ReturnGiveUpDistance = 2000f;
 
+        // ---------- Огненное колесо ----------
+        private const float RollHopSpeed = 3f;          // подскок при вырывании
+        private const float RollSpeed = 6.5f;
+        private const float RollAccel = 0.3f;
+        private const float RollGravity = 0.4f;
+        private const float RollRadius = 14f;           // радиус спрайта: колесо крутится без проскальзывания
+        private const int RollTicks = 45;               // тиков качения по земле: ~300 px
+        private const int RollAirTicks = 60;            // запас на полёт до земли и падения с уступов
+        private const int RollHitCooldown = 12;
+        private const float FireSpacing = 14f;          // язык огня через столько пикселей пути по земле
+        private const int FireTicks = 90;
+
         // ---------- Передержка ----------
         private const int OverheatPierce = 5;
 
         // ---------- Урон: доли урона оружия ----------
         private const float PerfectImpactMult = 1.5f;
-        private const float GrindMult = 0.45f;
+        private const float GrindMult = 0.6f;
+        private const float RollMult = 0.42f;
+        private const float FireMult = 0.21f;
         private const float ReturnMult = 0.6f;
         private const float OverheatMult = 1.2f;
-        private const float LightBurstMult = 0.5f;
-        private const float OverheatBurstMult = 0.8f;
-        private const float PerfectBurstMult = 1f;
-        private const float HeatBurstBonus = 0.15f;      // +урона взрыва за стак Жара
+        private const float LightBurstMult = 0.42f;
+        private const float OverheatBurstMult = 0.67f;
+        private const float PerfectBurstMult = 0.84f;
         private const float LightBurstRadius = 48f;
         private const float OverheatBurstRadius = 64f;
         private const float PerfectBurstRadius = 72f;
-        private const float HeatRadiusBonus = 26f;       // +радиуса взрыва за стак
-        private const int MoltenShardCount = 4;
-        private const float MoltenShardMult = 0.3f;
         private const int HellFireTicks = 300;
 
-        // ---------- Вид ----------
-        private const int BlurCopies = 3;
-        private const float BlurLag = 0.45f;             // отставание копии по углу, в долях угловой скорости
-
-        private static readonly Color LightGlow = new(255, 130, 40);
-        private static readonly Color PerfectGlow = new(255, 214, 130);
-        private static readonly Color OverheatGlow = new(255, 80, 36);
-        private static readonly Color HotWhite = new(255, 240, 200);
-        private static readonly Color SparkRed = new(220, 50, 20);
-        private static readonly Color SmokeColor = new(55, 40, 36);
+        private static readonly Vector3 TorchLight = new(1f, 0.45f, 0.1f);
 
         // Синхронизируются через ExtraAI; меняет только владелец (кроме хода времени и отскоков от стен)
         private Phase _phase;
@@ -114,6 +116,7 @@ namespace SoA.Content.Projectiles
         private int _ricochetsLeft;
         private int _tileBounces;
         private int _pierceLeft;
+        private int _rollDir = 1;
 
         // Локальные
         private bool _initialized;
@@ -121,26 +124,22 @@ namespace SoA.Content.Projectiles
         private Phase _seenPhase;          // смену фазы отыгрывают эффектами все клиенты
         private float _spin;               // угловая скорость этого тика
         private float _spinDir = 1f;
+        private bool _grounded;            // колесо коснулось земли на прошлом тике
+        private float _rollDistance;       // путь по земле с последнего языка огня (только у владельца)
+        private int _groundTicks;          // сколько колесо уже катится по земле (только у владельца)
         private bool _caught;              // только у владельца
         private bool _dropped;             // только у владельца
 
         private ShurikenThrow Kind => (ShurikenThrow)(int)Projectile.ai[0];
         private float LightCharge => Projectile.ai[1];
-        private int Heat => (int)Projectile.ai[2];
         private bool IsOwner => Projectile.owner == Main.myPlayer;
         private Player Owner => Main.player[Projectile.owner];
-
-        private Color GlowColor => Kind switch
-        {
-            ShurikenThrow.Perfect => Color.Lerp(PerfectGlow, HotWhite, Heat / (float)InfernoShurikenPlayer.MaxHeat),
-            ShurikenThrow.Overheat => OverheatGlow,
-            _ => LightGlow,
-        };
+        private bool Hot => Kind != ShurikenThrow.Light;
 
         public override void SetStaticDefaults()
         {
             ProjectileID.Sets.TrailCacheLength[Type] = TrailLength;
-            ProjectileID.Sets.TrailingMode[Type] = 0;
+            ProjectileID.Sets.TrailingMode[Type] = 2;   // позиции и повороты: шлейф копий крутится вместе со спрайтом
         }
 
         public override void SetDefaults()
@@ -184,6 +183,9 @@ namespace SoA.Content.Projectiles
                 case Phase.Grinding:
                     GrindTick();
                     break;
+                case Phase.Rolling:
+                    RollTick();
+                    break;
                 case Phase.Returning:
                     ReturnTick();
                     break;
@@ -194,7 +196,7 @@ namespace SoA.Content.Projectiles
             if (!Main.dedServ)
             {
                 EmitParticles();
-                Lighting.AddLight(Projectile.Center, GlowColor.ToVector3() * (Kind == ShurikenThrow.Light ? 0.7f : 1.1f));
+                Lighting.AddLight(Projectile.Center, TorchLight * (Hot ? 1f : 0.6f));
             }
         }
 
@@ -267,24 +269,73 @@ namespace SoA.Content.Projectiles
             bool targetAlive = StickToTarget();
 
             // Цель погибла — владелец вырывает сюрикен сразу, остальные дождутся его решения
-            if (_phaseTimer >= GrindTicks || (IsOwner && !targetAlive))
+            if (IsOwner && (_phaseTimer >= GrindTicks || !targetAlive))
                 RipOut();
         }
 
+        // Вырвался со взрывом и спрыгнул на землю колесом — катится туда же, куда летел
         private void RipOut()
         {
-            Projectile.localNPCHitCooldown = DefaultHitCooldown;
-            Vector2 toOwner = (Owner.Center - Projectile.Center).SafeNormalize(-Vector2.UnitY);
-            Projectile.velocity = (toOwner * 0.5f - Vector2.UnitY).SafeNormalize(-Vector2.UnitY) * RipOutSpeed;
-            SetPhase(Phase.Returning);
+            _rollDir = _spinDir < 0f ? -1 : 1;
+            Projectile.velocity = new Vector2(_rollDir * 3f, -RollHopSpeed);
+            _rollDistance = 0f;
+            _groundTicks = 0;
+            SetPhase(Phase.Rolling);
+
+            SpawnBurst(PerfectBurstMult, PerfectBurstRadius, 0.3f);
+        }
+
+        private const int RollDuration = RollTicks;
+
+        private void RollTick()
+        {
+            Projectile.friendly = true;
+            Projectile.tileCollide = true;
+            Projectile.localNPCHitCooldown = RollHitCooldown;
+
+            bool grounded = _grounded;
+            _grounded = false;
+            Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + RollGravity, MaxFallSpeed);
+            if (grounded)
+            {
+                Projectile.velocity.X = MathHelper.Lerp(Projectile.velocity.X, _rollDir * RollSpeed, RollAccel);
+                // Уступ в блок колесо переезжает, а не упирается
+                float stepSpeed = 1f, gfxOffY = 0f;
+                Collision.StepUp(ref Projectile.position, ref Projectile.velocity, Projectile.width, Projectile.height,
+                    ref stepSpeed, ref gfxOffY);
+            }
+            _spinDir = _rollDir;
+            _spin = Projectile.velocity.X / RollRadius;
 
             if (!IsOwner)
                 return;
 
-            SpawnBurst(PerfectBurstMult + HeatBurstBonus * Heat, PerfectBurstRadius + HeatRadiusBonus * Heat,
-                0.3f + 0.2f * Heat);
-            if (Heat >= InfernoShurikenPlayer.MaxHeat)
-                SpawnMoltenShards();
+            if (grounded)
+            {
+                _groundTicks++;
+                _rollDistance += Math.Abs(Projectile.velocity.X);
+                while (_rollDistance >= FireSpacing)
+                {
+                    _rollDistance -= FireSpacing;
+                    SpawnGroundFire();
+                }
+            }
+            if (_groundTicks >= RollDuration || _phaseTimer >= RollDuration + RollAirTicks)
+                EndRoll();
+        }
+
+        private void EndRoll()
+        {
+            Projectile.velocity = new Vector2(0f, -6f);
+            SetPhase(Phase.Returning);
+        }
+
+        private void SpawnGroundFire()
+        {
+            Vector2 at = new(Projectile.Center.X, Projectile.Bottom.Y - 10f);
+            Projectile.NewProjectile(Projectile.GetSource_FromThis(), at, Vector2.Zero,
+                ModContent.ProjectileType<InfernoGroundFire>(), (int)(Projectile.damage * FireMult), 0f, Projectile.owner,
+                FireTicks, Main.rand.Next(4));
         }
 
         private void ReturnTick()
@@ -334,6 +385,25 @@ namespace SoA.Content.Projectiles
 
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
+            if (_phase == Phase.Rolling)
+            {
+                if (Projectile.velocity.Y != oldVelocity.Y && oldVelocity.Y > 0f)
+                {
+                    _grounded = true;
+                    Projectile.velocity.Y = 0f;
+                }
+                // Стена выше уступа: колесо отскакивает, владелец отзывает его в руку
+                if (Projectile.velocity.X != oldVelocity.X && Math.Abs(oldVelocity.X) > 1f)
+                {
+                    Projectile.velocity.X = -oldVelocity.X * 0.3f;
+                    if (!Main.dedServ)
+                        SpawnBounceSparks(new Vector2(-_rollDir, -0.5f));
+                    if (IsOwner)
+                        EndRoll();
+                }
+                return false;
+            }
+
             if (_phase != Phase.Flying)
                 return false;
 
@@ -372,6 +442,7 @@ namespace SoA.Content.Projectiles
             float mult = _phase switch
             {
                 Phase.Grinding => GrindMult,
+                Phase.Rolling => RollMult,
                 Phase.Returning => ReturnMult,
                 _ => Kind switch
                 {
@@ -390,6 +461,7 @@ namespace SoA.Content.Projectiles
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             target.AddBuff(ModContent.BuffType<HellFireDebuff>(), HellFireTicks);
+            InfernoEmberGlobalNPC.Mark(target, Projectile.owner, HellFireTicks);
 
             if (_phase != Phase.Flying)
                 return;
@@ -445,12 +517,8 @@ namespace SoA.Content.Projectiles
             if (!IsOwner)
                 return;
 
-            // Жар копится только цепочкой пойманных идеальных бросков
-            if (Kind == ShurikenThrow.Perfect && !_caught)
-                Owner.GetModPlayer<InfernoShurikenPlayer>().ResetHeat();
-
-            // Вернувшийся сюрикен уже взорвался при вырывании
-            if (_caught || _dropped || _phase == Phase.Returning)
+            // Идеальный уже взорвался при вырывании
+            if (_caught || _dropped || _phase == Phase.Returning || _phase == Phase.Rolling)
                 return;
 
             switch (Kind)
@@ -474,18 +542,6 @@ namespace SoA.Content.Projectiles
                 Projectile.knockBack, Projectile.owner, radius, intensity);
         }
 
-        private void SpawnMoltenShards()
-        {
-            int damage = (int)(Projectile.damage * MoltenShardMult);
-            for (int i = 0; i < MoltenShardCount; i++)
-            {
-                float spreadX = MathHelper.Lerp(-5f, 5f, (i + Main.rand.NextFloat()) / MoltenShardCount);
-                Vector2 velocity = new(spreadX, -Main.rand.NextFloat(5f, 9f));
-                Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, velocity,
-                    ModContent.ProjectileType<InfernoMoltenShard>(), damage, 0f, Projectile.owner);
-            }
-        }
-
         public override void SendExtraAI(BinaryWriter writer)
         {
             writer.Write((byte)_phase);
@@ -495,6 +551,7 @@ namespace SoA.Content.Projectiles
             writer.Write((byte)_ricochetsLeft);
             writer.Write((byte)_tileBounces);
             writer.Write((byte)_pierceLeft);
+            writer.Write((sbyte)_rollDir);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -506,24 +563,27 @@ namespace SoA.Content.Projectiles
             _ricochetsLeft = reader.ReadByte();
             _tileBounces = reader.ReadByte();
             _pierceLeft = reader.ReadByte();
+            _rollDir = reader.ReadSByte();
         }
 
         #endregion
 
         #region Эффекты
 
-        // Выброс искр из руки и звук броска — у всех клиентов, а не только у бросившего
+        // Пыль факела — та же, что у ванильного огненного оружия (Огнеранг, огненные стрелы)
+        private static Dust Torch(Vector2 at, Vector2 velocity, float scale, bool gravity = false)
+        {
+            Dust d = Dust.NewDustPerfect(at, DustID.Torch, velocity, 100, default, scale);
+            d.noGravity = !gravity;
+            return d;
+        }
+
         private void OnThrown()
         {
             Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
-            Color color = GlowColor;
-            int sparks = Kind == ShurikenThrow.Light ? 6 : 12;
-            for (int i = 0; i < sparks; i++)
-            {
-                SoAParticles.SpawnStreak(Projectile.Center, dir.RotatedByRandom(0.5f) * Main.rand.NextFloat(3f, 8f),
-                    color, 2f, gravity: 0.05f, life: Main.rand.Next(10, 18), lengthPerSpeed: 2.2f);
-            }
-            SoAParticles.SpawnGlow(Projectile.Center, dir * 2f, color * 0.8f, 16f, 50f, 10);
+            int count = Hot ? 12 : 6;
+            for (int i = 0; i < count; i++)
+                Torch(Projectile.Center, dir.RotatedByRandom(0.5f) * Main.rand.NextFloat(2f, 6f), Main.rand.NextFloat(1.2f, 2f));
 
             SoundStyle sound = Kind switch
             {
@@ -540,27 +600,23 @@ namespace SoA.Content.Projectiles
             switch (phase)
             {
                 case Phase.HitStop:
-                    // Вспышка удара и снопы искр
-                    SoAParticles.SpawnGlow(at, Vector2.Zero, HotWhite, 24f, 90f, 10);
-                    for (int i = 0; i < 16; i++)
+                    for (int i = 0; i < 20; i++)
                     {
-                        Vector2 dir = Main.rand.NextVector2Unit();
-                        SoAParticles.SpawnStreak(at, dir * Main.rand.NextFloat(4f, 10f),
-                            Color.Lerp(PerfectGlow, HotWhite, Main.rand.NextFloat()), 2.4f, gravity: 0.12f,
-                            life: Main.rand.Next(14, 24), lengthPerSpeed: 2.4f);
+                        Torch(at, Main.rand.NextVector2Unit() * Main.rand.NextFloat(3f, 8f), Main.rand.NextFloat(1.4f, 2.4f),
+                            gravity: Main.rand.NextBool(3));
                     }
-                    SoAParticles.AddLight(at, PerfectGlow, 2f, 12);
                     SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.5f, Volume = 1f }, at);
                     SoundEngine.PlaySound(SoundID.Item74 with { Pitch = 0.4f, Volume = 0.5f }, at);
                     if (IsOwner)
-                    {
-                        ScreenShake.Punch(at, Main.rand.NextVector2Unit(),
-                            2.5f, 10f, 8, 600f, "SoA:ShurikenBite");
-                    }
+                        ScreenShake.Punch(at, Main.rand.NextVector2Unit(), 2.5f, 10f, 8, 600f, "SoA:ShurikenBite");
                     break;
 
                 case Phase.Grinding:
                     SoundEngine.PlaySound(SoundID.Item22 with { Volume = 0.6f, Pitch = 0.3f }, at);
+                    break;
+
+                case Phase.Rolling:
+                    SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.7f, Pitch = -0.3f }, at);
                     break;
 
                 case Phase.Returning:
@@ -569,56 +625,52 @@ namespace SoA.Content.Projectiles
             }
         }
 
-        // Хвост из искр: одна искра через тик и мягкое свечение вместо каши из пыли
         private void EmitParticles()
         {
             Vector2 at = Projectile.Center;
-            Color color = GlowColor;
-
-            if (_phase == Phase.Grinding)
+            switch (_phase)
             {
-                // Пила: искры летят по касательной к вращению
-                for (int i = 0; i < 2; i++)
-                {
-                    Vector2 rim = Main.rand.NextVector2Unit();
-                    Vector2 tangent = rim.RotatedBy(MathHelper.PiOver2 * _spinDir);
-                    SoAParticles.SpawnStreak(at + rim * 11f, (tangent * Main.rand.NextFloat(4f, 9f)) + new Vector2(0f, -1f),
-                        Color.Lerp(color, HotWhite, Main.rand.NextFloat(0.6f)), Main.rand.NextFloat(1.6f, 2.6f),
-                        gravity: 0.2f, life: Main.rand.Next(10, 18), lengthPerSpeed: 2.2f);
-                }
-                if (_phaseTimer % 6 == 0)
-                    SoAParticles.SpawnGlow(at, Vector2.Zero, color * 0.6f, 20f, 44f, 8);
-                return;
+                case Phase.HitStop:
+                    return;
+
+                case Phase.Grinding:
+                    // Пила: искры летят по касательной к вращению и падают
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vector2 rim = Main.rand.NextVector2Unit();
+                        Vector2 tangent = rim.RotatedBy(MathHelper.PiOver2 * _spinDir);
+                        Torch(at + rim * 12f, tangent * Main.rand.NextFloat(3f, 7f) - Vector2.UnitY, Main.rand.NextFloat(1f, 1.6f),
+                            gravity: true);
+                    }
+                    return;
+
+                case Phase.Rolling:
+                    // Колесо горит: огонь срывается назад и вверх, у земли — искры из-под обода
+                    if (Main.rand.NextBool(2))
+                        Torch(at + Main.rand.NextVector2Circular(10f, 10f), new Vector2(-_rollDir * 1.5f, -1.5f), Main.rand.NextFloat(1.6f, 2.4f));
+                    if (Math.Abs(Projectile.velocity.X) > 2f && Main.rand.NextBool(2))
+                    {
+                        Torch(Projectile.Bottom, new Vector2(-_rollDir * Main.rand.NextFloat(2f, 4f), -Main.rand.NextFloat(1f, 3f)),
+                            Main.rand.NextFloat(0.9f, 1.3f), gravity: true);
+                    }
+                    return;
             }
 
-            if (_phase == Phase.HitStop)
-                return;
-
-            if (_phaseTimer % 2 == 0)
+            if (Hot || Main.rand.NextBool(2))
             {
-                SoAParticles.SpawnStreak(at + Main.rand.NextVector2Circular(6f, 6f),
-                    -Projectile.velocity * 0.12f + Main.rand.NextVector2Circular(1f, 1f),
-                    Color.Lerp(color, SparkRed, Main.rand.NextFloat(0.5f)), 1.8f, gravity: 0.05f,
-                    life: Main.rand.Next(12, 20), lengthPerSpeed: 2f);
+                Dust d = Torch(at + Main.rand.NextVector2Circular(8f, 8f), Projectile.velocity * 0.2f, Main.rand.NextFloat(1.2f, 1.8f));
+                d.velocity *= 0.5f;
             }
-            if (_phaseTimer % 3 == 0)
-                SoAParticles.SpawnGlow(at, Projectile.velocity * 0.1f, color * 0.3f, 20f, 8f, 14);
-            if (Kind == ShurikenThrow.Overheat && _phaseTimer % 4 == 0)
-                SoAParticles.SpawnSmoke(at, -Projectile.velocity * 0.05f, SmokeColor, 10f, 30f, 0.35f, 30);
+            if (Kind == ShurikenThrow.Overheat && Main.rand.NextBool(4))
+                Dust.NewDustPerfect(at, DustID.Smoke, -Projectile.velocity * 0.05f, 120, default, 1.3f);
         }
 
-        // Веер искр по отражённому направлению, а не пыль во все стороны
+        // Веер огня по отражённому направлению
         private void SpawnBounceSparks(Vector2 reflected)
         {
             Vector2 dir = reflected.SafeNormalize(-Vector2.UnitY);
-            Color color = GlowColor;
             for (int i = 0; i < 10; i++)
-            {
-                SoAParticles.SpawnStreak(Projectile.Center, dir.RotatedByRandom(0.6f) * Main.rand.NextFloat(3f, 9f),
-                    Color.Lerp(color, HotWhite, Main.rand.NextFloat(0.5f)), 2f, gravity: 0.15f,
-                    life: Main.rand.Next(10, 18), lengthPerSpeed: 2.2f);
-            }
-            SoAParticles.SpawnGlow(Projectile.Center, Vector2.Zero, color * 0.6f, 14f, 40f, 8);
+                Torch(Projectile.Center, dir.RotatedByRandom(0.6f) * Main.rand.NextFloat(2f, 6f), Main.rand.NextFloat(1f, 1.6f), gravity: true);
             SoundEngine.PlaySound(SoundID.Tink, Projectile.Center);
         }
 
@@ -631,100 +683,55 @@ namespace SoA.Content.Projectiles
             bool caught = _caught || Vector2.Distance(Owner.Center, at) < CatchDistance * 2f;
             if (caught)
             {
-                // Поймал: короткая вспышка в руке, на новом стаке Жара — звон
-                SoAParticles.SpawnGlow(at, Vector2.Zero, HotWhite * 0.8f, 16f, 56f, 10);
                 for (int i = 0; i < 8; i++)
-                {
-                    Vector2 dir = Main.rand.NextVector2Unit();
-                    SoAParticles.SpawnStreak(at, dir * Main.rand.NextFloat(2f, 5f), GlowColor, 1.8f,
-                        gravity: 0f, life: 12, lengthPerSpeed: 2f);
-                }
+                    Torch(at, Main.rand.NextVector2Unit() * Main.rand.NextFloat(1.5f, 3.5f), 1.4f);
                 SoundEngine.PlaySound(SoundID.Grab with { Pitch = 0.2f }, at);
-                SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.4f, Pitch = -0.3f + 0.3f * Heat }, at);
+                SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.4f, Pitch = -0.3f }, at);
             }
             else
             {
-                // Не поймал: гаснет с дымком
-                SoAParticles.SpawnSmoke(at, new Vector2(0f, -0.6f), SmokeColor, 14f, 40f, 0.5f, 40);
+                for (int i = 0; i < 4; i++)
+                    Dust.NewDustPerfect(at, DustID.Smoke, new Vector2(Main.rand.NextFloatDirection(), -1f), 100, default, 1.5f);
                 SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.4f, Pitch = -0.6f }, at);
             }
         }
 
+        // Как ванильные метательные: спрайт и шлейф его копий по прошлым положениям.
+        // Раскалённый светится сам, холодный — под освещением мира
         public override bool PreDraw(ref Color lightColor)
         {
-            Texture2D tex = Kind == ShurikenThrow.Light
-                ? TextureAssets.Projectile[Type].Value
-                : ModContent.Request<Texture2D>(ActiveTexturePath).Value;
+            Texture2D tex = Hot
+                ? ModContent.Request<Texture2D>(ActiveTexturePath).Value
+                : TextureAssets.Projectile[Type].Value;
             Vector2 origin = tex.Size() / 2f;
-            Vector2 center = Projectile.Center - Main.screenPosition;
-            Color glowColor = GlowColor;
+            Color body = Hot ? Color.White : Color.Lerp(lightColor, Color.White, 0.25f);
 
-            DrawRibbon();
-
-            // Ореол
-            Texture2D glow = SoAVfx.SoftGlow;
-            float haloSize = (Kind == ShurikenThrow.Light ? 44f : 60f) + 6f * Heat;
-            Main.EntitySpriteDraw(glow, center, null, SoAVfx.Additive(glowColor * 0.5f), 0f, glow.Size() / 2f,
-                haloSize / glow.Width, SpriteEffects.None, 0);
-
-            // Размытие вращения: копии в той же точке отстают по углу — видно, что он крутится
-            for (int i = BlurCopies; i >= 1; i--)
+            if (_phase != Phase.HitStop && _phase != Phase.Grinding)
             {
-                float lag = _spin * i * BlurLag;
-                Main.EntitySpriteDraw(tex, center, null, SoAVfx.Additive(glowColor * (0.4f / i)), Projectile.rotation - lag,
-                    origin, Projectile.scale, SpriteEffects.None, 0);
+                for (int i = TrailLength - 1; i >= 1; i--)
+                {
+                    if (Projectile.oldPos[i] == Vector2.Zero)
+                        continue;
+                    float fade = (TrailLength - i) / (float)TrailLength;
+                    Vector2 pos = Projectile.oldPos[i] + Projectile.Size / 2f - Main.screenPosition;
+                    Main.EntitySpriteDraw(tex, pos, null, body * (0.45f * fade), Projectile.oldRot[i], origin,
+                        Projectile.scale, SpriteEffects.None, 0);
+                }
             }
 
-            // Спрайт светится сам: адский сюрикен не должен тонуть в темноте пещеры
-            float punch = _phase == Phase.HitStop ? 1f + 0.3f * (1f - _phaseTimer / (float)HitStopTicks) : 1f;
-            Vector2 jitter = _phase == Phase.Grinding ? Main.rand.NextVector2Circular(1.5f, 1.5f) : Vector2.Zero;
-            Main.EntitySpriteDraw(tex, center + jitter, null, Color.White, Projectile.rotation, origin,
-                Projectile.scale * punch, SpriteEffects.None, 0);
+            // Пилит — дрожит на пиксель сетки
+            Vector2 jitter = _phase == Phase.Grinding ? new Vector2(Main.rand.Next(-1, 2), Main.rand.Next(-1, 2)) * 2f : Vector2.Zero;
+            Vector2 center = Projectile.Center - Main.screenPosition + jitter;
+            Main.EntitySpriteDraw(tex, center, null, body, Projectile.rotation, origin, Projectile.scale, SpriteEffects.None, 0);
 
+            // Укус — силуэт вспыхивает белым
+            if (_phase == Phase.HitStop)
+            {
+                float flash = 1f - _phaseTimer / (float)(HitStopTicks + 1);
+                Main.EntitySpriteDraw(SilhouetteCache.Get(tex), center, null, SoAVfx.Additive(Color.White) * flash,
+                    Projectile.rotation, origin, Projectile.scale, SpriteEffects.None, 0);
+            }
             return false;
-        }
-
-        // Хвост-лента расплава по пройденному пути
-        private void DrawRibbon()
-        {
-            if (_phase == Phase.HitStop || _phase == Phase.Grinding)
-                return;
-
-            Span<Vector2> points = stackalloc Vector2[TrailLength + 1];
-            int count = 0;
-            points[count++] = Projectile.Center;
-            float length = 0f;
-            for (int i = 0; i < Projectile.oldPos.Length; i++)
-            {
-                if (Projectile.oldPos[i] == Vector2.Zero)
-                    break;
-                Vector2 point = Projectile.oldPos[i] + Projectile.Size / 2f;
-                float step = Vector2.Distance(point, points[count - 1]);
-                if (step < 1f)
-                    continue;
-                length += step;
-                points[count++] = point;
-            }
-            if (count < 3 || length < 16f)
-                return;
-
-            float headWidth = (Kind switch
-            {
-                ShurikenThrow.Perfect => 11f,
-                ShurikenThrow.Overheat => 13f,
-                _ => 8f,
-            }) + 1.5f * Heat;
-            float heat = Kind switch
-            {
-                ShurikenThrow.Perfect => 0.5f + Heat / 6f,
-                ShurikenThrow.Overheat => 0.3f,
-                _ => 0f,
-            };
-
-            SoATrail.Draw(points[..count],
-                progress => headWidth * (float)Math.Pow(1f - progress, 0.8f),
-                progress => TrailStyle.MagmaBody(progress, heat),
-                TrailStyle.Magma);
         }
 
         #endregion

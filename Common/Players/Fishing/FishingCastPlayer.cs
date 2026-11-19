@@ -6,6 +6,7 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using SoA.Common.Config;
+using SoA.Common.Systems;
 using SoA.Common.Systems.Fishing;
 
 namespace SoA.Common.Players
@@ -80,7 +81,7 @@ namespace SoA.Common.Players
         private static void HoldRodWhileCharging(On_Player.orig_ItemCheck_HackHoldStyles orig, Player self, Item sItem)
         {
             orig(self, sItem);
-            if (sItem.fishingPole > 0 && self.GetModPlayer<FishingCastPlayer>().Charging)
+            if (FishingRodStats.IsRod(sItem) && self.GetModPlayer<FishingCastPlayer>().Charging)
                 sItem.holdStyle = 1;
         }
 
@@ -131,10 +132,11 @@ namespace SoA.Common.Players
         }
 
         private bool CanKeepCharging()
-            => Player.HeldItem.fishingPole > 0 && !Player.CCed && !Player.noItems && !Player.dead && !Player.pulley;
+            => FishingRodStats.IsRod(Player.HeldItem) && !Player.CCed && !Player.noItems && !Player.dead && !Player.pulley;
 
         private bool CanStartCharging()
             => SoAClientConfig.Instance.ChargedCasts && CanKeepCharging() && !Player.mouseInterface
+                && !(DevMouseCapture.Active && Player.whoAmI == Main.myPlayer) // клик по ручке редактора — не замах
                 && Player.itemAnimation == 0 && !HasBobber();
 
         private bool HasBobber()

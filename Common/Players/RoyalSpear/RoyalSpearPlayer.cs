@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Utils;
 
 namespace SoA.Common.Players
@@ -37,9 +38,10 @@ namespace SoA.Common.Players
         public const float DiveSpeed = 30f;
         private const int MaxDiveTicks = 45;
 
-        // Весь приём и немного после — неуязвимость и без урона от падения: пике в упор
-        // к цели иначе сразу стоило бы удара об неё
-        private const int DashImmunity = 40;
+        // Весь приём — неуязвимость (держим её каждый тик, сколько бы ни шло пике),
+        // и ещё 2 секунды после: пике в упор к цели иначе сразу стоило бы удара об неё.
+        // Плюс без урона от падения на приземлении
+        private const int AfterDashImmunity = 120;
         private const int LandingGraceTicks = 10;
 
         public int SlamDamage { get; private set; }
@@ -188,9 +190,7 @@ namespace SoA.Common.Players
             strikeKnockback = knockback;
 
             Player.RemoveAllGrapplingHooks();
-            Player.immune = true;
-            Player.immuneNoBlink = true;
-            Player.immuneTime = System.Math.Max(Player.immuneTime, DashImmunity);
+            KeepImmune(2, blink: false);
 
             Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.Center, Vector2.Zero,
                 ModContent.ProjectileType<Content.Projectiles.RoyalSpearDashTrail>(), 0, 0f, Player.whoAmI);
@@ -225,10 +225,23 @@ namespace SoA.Common.Players
             SoundEngine.PlaySound(SoundID.Splash with { Pitch = 0.2f }, Player.Center);
         }
 
+        // Неуязвимость на ticks вперёд. Ставим и общий флаг, и все счётчики hurtCooldowns:
+        // часть урона (касание боссов и пр.) проверяет не immune, а свой счётчик
+        private void KeepImmune(int ticks, bool blink)
+        {
+            Player.immune = true;
+            Player.immuneNoBlink = !blink;
+            Player.immuneTime = System.Math.Max(Player.immuneTime, ticks);
+            for (int i = 0; i < Player.hurtCooldowns.Length; i++)
+                Player.hurtCooldowns[i] = System.Math.Max(Player.hurtCooldowns[i], ticks);
+        }
+
         private void EndDive(bool landed)
         {
             diving = false;
             landingGrace = LandingGraceTicks;
+            // После приёма персонаж мерцает, как после удара: видно, что защита ещё держится
+            KeepImmune(AfterDashImmunity, blink: true);
 
             if (!landed || Main.dedServ)
                 return;
@@ -268,13 +281,15 @@ namespace SoA.Common.Players
 
         private void EmitTeleportSplash(Vector2 at)
         {
-            for (int i = 0; i < 24; i++)
+            Content.Projectiles.TideSpearFx.RingBurst(at, 18, 6f, 10f);
+            for (int i = 0; i < 14; i++)
             {
-                Dust drop = Dust.NewDustPerfect(at + Main.rand.NextVector2Circular(Player.width, Player.height * 0.5f),
-                    DustID.Water, Main.rand.NextVector2Circular(3.5f, 3.5f));
-                drop.noGravity = true;
-                drop.scale = Main.rand.NextFloat(1.1f, 1.7f);
+                SoAParticles.SpawnDroplet(at + Main.rand.NextVector2Circular(Player.width, Player.height * 0.5f),
+                    Main.rand.NextVector2Circular(3.5f, 3.5f) - Vector2.UnitY * 2f, Content.Projectiles.TideSpearFx.SprayColor(),
+                    Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(26, 44));
             }
+            SoAParticles.SpawnGlow(at, Vector2.Zero, Content.Projectiles.TideSpearFx.Crest * 0.6f, 24f, 110f, 12);
+            SoAParticles.AddLight(at, Content.Projectiles.TideSpearFx.Crest, 1.4f, 12);
         }
 
         public override void UpdateDead()
@@ -287,6 +302,9 @@ namespace SoA.Common.Players
 
         public override void PreUpdate()
         {
+            if (Dashing)
+                KeepImmune(2, blink: false);
+
             if (!Dashing && landingGrace <= 0)
                 return;
 

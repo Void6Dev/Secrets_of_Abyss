@@ -1,54 +1,83 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
+using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Content.Items.Weapons;
+using SoA.Content.Projectiles;
 
 namespace SoA.Common.Players
 {
-    // Полоска приливного удара под ногами игрока: копится с урона, на полной шкале
-    // светится и следующий бросок ПКМ уносит игрока на верёвке.
+    // Шкала приливного удара под ногами игрока: копится с урона копья, на полной шкале
+    // следующий бросок ПКМ становится приливным рывком.
     //
-    // ТЕКСТУРЫ (Assets/Textures/):
-    //   RoyalTideBar.png        — рамка, задаёт размер всей полоски
-    //   RoyalTideBar_Fill.png   — заливка: кадры сверху вниз, кадр = размер рамки
-    //   RoyalTideBar_Ready.png  — вид полной шкалы, тоже кадрами
+    // РАМКА — Assets/Textures/RoyalTideBar.png: две клешни Короля-краба держат стеклянную
+    // трубку, над ней жемчужина. Пиксель-арт блоками 2×2, рисуется в масштабе 1 (DrawScale).
+    // Пробовали 0.5 (арт-пиксель = пиксель мира) — слишком мелко.
+    // Жёлоб трубки — пиксели цвета ChannelA/ChannelB: код сам находит их в рамке и льёт
+    // воду только туда, так что кончики клешней, закусившие трубку, остаются поверх воды.
+    // Жемчужину код находит так же — по её самому светлому цвету (PearlColor).
     //
-    // Порядок отрисовки код выбирает сам по рамке: жёлоб залит непрозрачным — рамка
-    // идёт первой (иначе она спрячет воду целиком), жёлоб прозрачный — рамка ложится
-    // поверх, и её орнамент оказывается над водой.
-    //
-    // Ничего из геометрии в коде не зашито:
-    //   размер полоски      — из рамки;
-    //   число кадров        — высота листа заливки / высота рамки;
-    //   диапазон заполнения — по непрозрачным пикселям первого кадра заливки.
-    // То есть воду достаточно нарисовать там, где у рамки жёлоб: код сам увидит её
-    // границы и будет обрезать по ним, а не по всей ширине текстуры.
+    // ВОДА считается здесь же, на арт-сетке рамки (по пикселю на арт-пиксель жёлоба), и каждый кадр
+    // заливается в маленькую текстуру: слой игрока рисуется через DrawData, шейдер сюда
+    // не подать. Палитра — палитра прилива (TideSpearFx), как у всей воды копья:
+    //   • фронт воды пенится и качается; по толще бегут светлые струи, со дна всплывают пузыри;
+    //   • прибавка урона вспыхивает на только что налитом куске;
+    //   • полная шкала переливается бегущей пеной, жемчужина светится и бликует.
     public class RoyalSpearBarLayer : PlayerDrawLayer
     {
-        private const int BarOffsetY = 18;
-        private const int FrameTicks = 6;
+        private const int BarOffsetY = 20;
+        private const int Cell = 2;                     // пикселей текстуры на арт-пиксель
+        private const float DrawScale = 1f;             // арт-пиксель = 2×2 пикселя мира
 
-        private static Rectangle? _trough;
-        private static bool? _frameHidesFill;
+        private const float ShowFollow = 0.18f;         // как быстро вода догоняет шкалу
+        private const float GainFlashDecay = 0.86f;
+        private const float HideBelow = 0.01f;
+
+        // Цвета жёлоба в рамке: по ним ищем, куда лить воду
+        private static readonly Color ChannelA = new(14, 24, 40);
+        private static readonly Color ChannelB = new(8, 13, 24);
+
+        private static readonly Color PearlColor = new(225, 247, 255);
+        private static Vector2 _pearl;                  // центр жемчужины в арт-пикселях рамки
+
+        // Ступени воды, от глубины к пене
+        private static readonly Color[] Water =
+        {
+            TideSpearFx.Abyss, TideSpearFx.Deep, TideSpearFx.Mid, TideSpearFx.Lite, TideSpearFx.Crest, TideSpearFx.Foam,
+        };
 
         private static Asset<Texture2D> _frame;
-        private static Asset<Texture2D> _fill;
-        private static Asset<Texture2D> _ready;
+        private static Texture2D _water;
+        private static Color[] _waterPixels;
+        private static bool[] _mask;
+        private static Rectangle _channel;              // в арт-пикселях рамки
+
+        // Сглаженная шкала по игрокам: вода не прыгает, а наливается
+        private static readonly float[] _shown = new float[Main.maxPlayers + 1];
+        private static readonly float[] _gainFlash = new float[Main.maxPlayers + 1];
+        private static readonly float[] _gainFrom = new float[Main.maxPlayers + 1];
+        private static readonly uint[] _lastTick = new uint[Main.maxPlayers + 1];
 
         private static Texture2D FrameTexture =>
             (_frame ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/RoyalTideBar",
                 AssetRequestMode.ImmediateLoad)).Value;
 
-        private static Texture2D FillTexture =>
-            (_fill ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/RoyalTideBar_Fill",
-                AssetRequestMode.ImmediateLoad)).Value;
-
-        private static Texture2D ReadyTexture =>
-            (_ready ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/RoyalTideBar_Ready",
-                AssetRequestMode.ImmediateLoad)).Value;
+        public override void Unload()
+        {
+            Texture2D water = _water;
+            _water = null;
+            _mask = null;
+            _frame = null;
+            if (water != null)
+                Main.QueueMainThreadAction(() => water.Dispose());
+        }
 
         public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
 
@@ -57,116 +86,248 @@ namespace SoA.Common.Players
             Player player = drawInfo.drawPlayer;
             if (player.dead || player.HeldItem.type != ModContent.ItemType<RoyalSpear>())
                 return false;
-            return player.GetModPlayer<RoyalSpearPlayer>().SlamDamage > 0;
+            return player.GetModPlayer<RoyalSpearPlayer>().SlamDamage > 0 || _shown[player.whoAmI] > HideBelow;
         }
+
+        public static Vector2 Anchor(Player player)
+            => new(player.Center.X, player.Bottom.Y + BarOffsetY + player.gfxOffY);
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {
+            if (drawInfo.shadow != 0f)
+                return;
+
             Player player = drawInfo.drawPlayer;
             var spearPlayer = player.GetModPlayer<RoyalSpearPlayer>();
-            float progress = spearPlayer.SlamProgress;
             bool ready = spearPlayer.SlamReady;
+            float shown = Follow(player.whoAmI, spearPlayer.SlamProgress);
 
             Texture2D frameTex = FrameTexture;
-            int barWidth = frameTex.Width;
-            int barHeight = frameTex.Height;
+            EnsureMask(frameTex);
 
-            Vector2 anchor = new(player.Center.X, player.Bottom.Y + BarOffsetY + player.gfxOffY);
-            Vector2 topLeft = anchor - new Vector2(barWidth * 0.5f, barHeight * 0.5f) - Main.screenPosition;
-            topLeft = new Vector2((int)topLeft.X, (int)topLeft.Y);
+            float art = Cell * DrawScale;               // пикселей мира на арт-пиксель
+            Vector2 topLeft = Anchor(player) - frameTex.Size() * (DrawScale * 0.5f) - Main.screenPosition;
+            topLeft = new Vector2(MathF.Floor(topLeft.X), MathF.Floor(topLeft.Y));
 
-            Texture2D contentTex = ready ? ReadyTexture : FillTexture;
-            Rectangle trough = Trough(FillTexture, barHeight);
-            int filled = ready ? trough.Width : (int)(trough.Width * progress);
+            drawInfo.DrawDataCache.Add(new DrawData(frameTex, topLeft, null, Color.White, 0f, Vector2.Zero, DrawScale, SpriteEffects.None));
 
-            DrawData frameData = new(frameTex, topLeft, new Rectangle(0, 0, barWidth, barHeight),
-                Color.White, 0f, Vector2.Zero, Vector2.One, SpriteEffects.None);
+            PaintWater(player.whoAmI, shown, ready);
+            drawInfo.DrawDataCache.Add(new DrawData(_water, topLeft + new Vector2(_channel.X, _channel.Y) * art, null,
+                Color.White, 0f, Vector2.Zero, art, SpriteEffects.None));
 
-            if (filled <= 0)
-            {
-                drawInfo.DrawDataCache.Add(frameData);
-                return;
-            }
-
-            // Кадр гоняется по времени, а не по прогрессу: вода в жёлобе живёт всегда
-            int frames = System.Math.Max(1, contentTex.Height / barHeight);
-            int frame = (int)(Main.GameUpdateCount / FrameTicks) % frames;
-
-            // На полной шкале пульсируем яркостью — заметно, не глядя на цифры
-            Color tint = Color.White;
-            if (ready)
-                tint *= 0.8f + 0.2f * (float)System.Math.Sin(Main.GlobalTimeWrappedHourly * 8f);
-
-            DrawData fillData = new(contentTex, topLeft + new Vector2(trough.X, trough.Y),
-                new Rectangle(trough.X, frame * barHeight + trough.Y, filled, trough.Height),
-                tint, 0f, Vector2.Zero, Vector2.One, SpriteEffects.None);
-
-            // Порядок решает сама рамка: если её жёлоб залит непрозрачным, положенная
-            // сверху она спрячет воду — тогда рисуем её первой. Если жёлоб прозрачный,
-            // рамка идёт поверх и её орнамент ложится на воду
-            if (FrameHidesFill(frameTex, trough))
-            {
-                drawInfo.DrawDataCache.Add(frameData);
-                drawInfo.DrawDataCache.Add(fillData);
-            }
-            else
-            {
-                drawInfo.DrawDataCache.Add(fillData);
-                drawInfo.DrawDataCache.Add(frameData);
-            }
+            DrawPearl(ref drawInfo, topLeft + _pearl * art, shown, ready);
         }
 
-        // Жёлоб = непрозрачные пиксели первого кадра заливки. Считаем один раз:
-        // так художник задаёт диапазон заполнения прямо в спрайте, без констант в коде
-        private static Rectangle Trough(Texture2D fill, int barHeight)
+        // Раз в тик подтягиваем показанную шкалу к настоящей и ловим прибавку
+        private static float Follow(int who, float progress)
         {
-            if (_trough.HasValue)
-                return _trough.Value;
-
-            Color[] pixels = new Color[fill.Width * fill.Height];
-            fill.GetData(pixels);
-
-            int minX = fill.Width, minY = barHeight, maxX = -1, maxY = -1;
-            for (int y = 0; y < barHeight; y++)
+            if (_lastTick[who] != Main.GameUpdateCount)
             {
-                for (int x = 0; x < fill.Width; x++)
+                _lastTick[who] = Main.GameUpdateCount;
+                float before = _shown[who];
+                if (progress > before + 0.004f && _gainFlash[who] < 0.3f)
+                    _gainFrom[who] = before;
+                if (progress > before + 0.004f)
+                    _gainFlash[who] = 1f;
+                _shown[who] = MathHelper.Lerp(before, progress, ShowFollow);
+                if (Math.Abs(_shown[who] - progress) < 0.002f)
+                    _shown[who] = progress;
+                _gainFlash[who] *= GainFlashDecay;
+            }
+            return _shown[who];
+        }
+
+        // Маска жёлоба — один раз по рамке
+        private static void EnsureMask(Texture2D frame)
+        {
+            if (_mask != null && _water != null && !_water.IsDisposed)
+                return;
+
+            var pixels = new Color[frame.Width * frame.Height];
+            frame.GetData(pixels);
+            int artW = frame.Width / Cell;
+            int artH = frame.Height / Cell;
+            int minX = artW, minY = artH, maxX = -1, maxY = -1;
+            Vector2 pearlSum = Vector2.Zero;
+            int pearlCount = 0;
+            for (int y = 0; y < artH; y++)
+            {
+                for (int x = 0; x < artW; x++)
                 {
-                    if (pixels[y * fill.Width + x].A < 8)
+                    Color c = pixels[y * Cell * frame.Width + x * Cell];
+                    if (c == PearlColor)
+                    {
+                        pearlSum += new Vector2(x + 0.5f, y + 0.5f);
+                        pearlCount++;
+                    }
+                    if (c != ChannelA && c != ChannelB)
                         continue;
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
+                    minX = Math.Min(minX, x);
+                    minY = Math.Min(minY, y);
+                    maxX = Math.Max(maxX, x);
+                    maxY = Math.Max(maxY, y);
+                }
+            }
+            if (maxX < 0)
+            {
+                minX = minY = 0;
+                maxX = artW - 1;
+                maxY = artH - 1;
+            }
+
+            _channel = new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            _pearl = pearlCount > 0 ? pearlSum / pearlCount : new Vector2(artW * 0.5f, 2f);
+            _mask = new bool[_channel.Width * _channel.Height];
+            for (int y = 0; y < _channel.Height; y++)
+            {
+                for (int x = 0; x < _channel.Width; x++)
+                {
+                    Color c = pixels[(_channel.Y + y) * Cell * frame.Width + (_channel.X + x) * Cell];
+                    _mask[y * _channel.Width + x] = c == ChannelA || c == ChannelB;
                 }
             }
 
-            _trough = maxX < 0
-                ? new Rectangle(0, 0, fill.Width, barHeight) // пустой кадр — берём всё
-                : new Rectangle(minX, minY, maxX - minX + 1, maxY - minY + 1);
-            return _trough.Value;
+            _water?.Dispose();
+            _water = new Texture2D(Main.graphics.GraphicsDevice, _channel.Width, _channel.Height);
+            _waterPixels = new Color[_channel.Width * _channel.Height];
         }
 
-        // Непрозрачен ли жёлоб рамки: смотрим три точки по его середине
-        private static bool FrameHidesFill(Texture2D frameTex, Rectangle trough)
+        // Вода в жёлобе на арт-сетке: ступени палитры, а не градиент
+        private static void PaintWater(int who, float shown, bool ready)
         {
-            if (_frameHidesFill.HasValue)
-                return _frameHidesFill.Value;
+            int w = _channel.Width;
+            int h = _channel.Height;
+            float t = Main.GlobalTimeWrappedHourly;
+            float fill = shown * w;
+            float flash = _gainFlash[who];
+            float flashFrom = _gainFrom[who] * w;
+            float shimmer = (t * 26f) % (w + 16f) - 8f;
+            bool pulse = ready && MathF.Sin(t * 6f) > 0.55f;
 
-            Color[] pixels = new Color[frameTex.Width * frameTex.Height];
-            frameTex.GetData(pixels);
-
-            int y = System.Math.Clamp(trough.Y + trough.Height / 2, 0, frameTex.Height - 1);
-            int maxAlpha = 0;
-            for (int i = 1; i <= 3; i++)
+            for (int y = 0; y < h; y++)
             {
-                int x = System.Math.Clamp(trough.X + trough.Width * i / 4, 0, frameTex.Width - 1);
-                int alpha = pixels[y * frameTex.Width + x].A;
-                if (alpha > maxAlpha)
-                    maxAlpha = alpha;
-            }
+                // Фронт воды качается: верх убегает вперёд, низ отстаёт
+                float front = ready ? w + 2f : fill + MathF.Sin(t * 7f + y * 1.1f) * 0.7f - (y - h * 0.5f) * 0.15f;
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    if (!_mask[i] || x >= front)
+                    {
+                        _waterPixels[i] = Color.Transparent;
+                        continue;
+                    }
 
-            _frameHidesFill = maxAlpha > 128;
-            return _frameHidesFill.Value;
+                    // Сверху светлая гладь, ко дну темнее
+                    int level = y == 0 ? 3 : y < h - 2 ? 2 : 1;
+
+                    // Струи по толще
+                    if (MathF.Sin(x * 0.55f - t * 5f + y * 0.9f) > 0.82f)
+                        level++;
+
+                    // Блики по глади
+                    if (y == 0 && MathF.Sin(x * 1.3f - t * 9f) > 0.9f)
+                        level = 5;
+
+                    // Пузыри со дна
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float bx = MathF.Floor(((k * 0.37f + 0.13f) % 1f) * Math.Max(fill - 2f, 1f));
+                        float rise = (t * (0.9f + 0.3f * k) + k * 0.41f) % 1f;
+                        if (x == (int)bx && y == h - 1 - (int)(rise * h))
+                            level = 4;
+                    }
+
+                    // Пенный фронт
+                    if (!ready)
+                    {
+                        float toFront = front - x;
+                        if (toFront < 1.2f)
+                            level = 5;
+                        else if (toFront < 2.4f)
+                            level = Math.Max(level, 4);
+                    }
+
+                    // Только что налитый кусок вспыхивает
+                    if (flash > 0.08f && x >= flashFrom - 1f)
+                        level += flash > 0.5f ? 2 : 1;
+
+                    // Полная шкала: бегущая пена и пульс
+                    if (ready)
+                    {
+                        float d = Math.Abs(x - shimmer - y * 0.6f);
+                        if (d < 1.2f)
+                            level = 5;
+                        else if (d < 3f)
+                            level++;
+                        if (pulse)
+                            level++;
+                    }
+
+                    _waterPixels[i] = Water[Math.Clamp(level, 0, Water.Length - 1)];
+                }
+            }
+            _water.SetData(_waterPixels);
+        }
+
+        // Жемчужина копит свет вместе со шкалой, на полной — сияет и бликует
+        private static void DrawPearl(ref PlayerDrawSet drawInfo, Vector2 at, float shown, bool ready)
+        {
+            float t = Main.GlobalTimeWrappedHourly;
+            float glow = ready ? 0.75f + 0.25f * MathF.Sin(t * 6f) : shown * 0.35f;
+            if (glow <= 0.02f)
+                return;
+
+            Texture2D soft = SoAVfx.SoftGlow;
+            float size = ready ? 34f : 18f;
+            drawInfo.DrawDataCache.Add(new DrawData(soft, at, null, SoAVfx.Additive(TideSpearFx.Crest) * (glow * 0.6f), 0f,
+                soft.Size() * 0.5f, size / soft.Width, SpriteEffects.None));
+
+            if (!ready)
+                return;
+
+            // Звёздочка-блик: крест из арт-пикселей, мигает
+            if ((int)(t * 3f) % 3 == 0)
+                return;
+            Texture2D px = Terraria.GameContent.TextureAssets.MagicPixel.Value;
+            Rectangle one = new(0, 0, 1, 1);
+            Vector2 c = new(MathF.Floor(at.X / Cell) * Cell, MathF.Floor(at.Y / Cell) * Cell);
+            Color white = SoAVfx.Additive(Color.White) * 0.9f;
+            drawInfo.DrawDataCache.Add(new DrawData(px, c - new Vector2(6f, 2f), one, white, 0f, Vector2.Zero, new Vector2(10f, 2f), SpriteEffects.None));
+            drawInfo.DrawDataCache.Add(new DrawData(px, c - new Vector2(2f, 6f), one, white, 0f, Vector2.Zero, new Vector2(2f, 10f), SpriteEffects.None));
+        }
+    }
+
+    // Шкала оживает и вокруг себя: капли с полной трубки, всплеск в момент, когда шкала
+    // набилась. Только у самого игрока — шкала есть только у него
+    public class RoyalSpearBarFx : ModPlayer
+    {
+        private bool _wasReady;
+
+        public override void PostUpdate()
+        {
+            if (Main.dedServ || Player.whoAmI != Main.myPlayer)
+                return;
+
+            bool holding = Player.HeldItem.type == ModContent.ItemType<RoyalSpear>() && !Player.dead;
+            bool ready = Player.GetModPlayer<RoyalSpearPlayer>().SlamReady;
+            Vector2 bar = RoyalSpearBarLayer.Anchor(Player) - new Vector2(0f, Player.gfxOffY);
+
+            if (ready && !_wasReady && holding)
+            {
+                TideSpearFx.RingBurst(bar, 16, 4.5f, 10f);
+                SoAParticles.SpawnGlint(bar - new Vector2(1f, 12f), TideSpearFx.Foam, 26f, 16);
+                SoAParticles.SpawnGlow(bar, Vector2.Zero, TideSpearFx.Crest * 0.6f, 30f, 110f, 14);
+                SoundEngine.PlaySound(SoundID.Item29 with { Volume = 0.6f, Pitch = 0.3f }, Player.Center);
+                SoundEngine.PlaySound(SoundID.Splash with { Volume = 0.35f, Pitch = 0.4f }, Player.Center);
+            }
+            _wasReady = ready;
+
+            if (ready && holding && Main.rand.NextBool(9))
+            {
+                Vector2 at = bar + new Vector2(Main.rand.NextFloat(-30f, 30f), Main.rand.NextFloat(-4f, 6f));
+                SoAParticles.SpawnDroplet(at, new Vector2(Main.rand.NextFloatDirection() * 0.4f, Main.rand.NextFloat(0.2f, 1f)),
+                    TideSpearFx.SprayColor(), 2f, Main.rand.Next(24, 36));
+            }
         }
     }
 }

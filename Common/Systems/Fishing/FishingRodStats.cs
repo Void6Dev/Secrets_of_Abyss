@@ -19,6 +19,10 @@ namespace SoA.Common.Systems.Fishing
         // 80 держит рыбу как Золотая: сила ловли решает, что клюёт, а не как оно тянет
         private const int MaxDerivedPower = 50;
 
+        // Удочка ли это. Пустой слот (воздух) в Террарии несёт fishingPole = 1 по умолчанию,
+        // поэтому одного fishingPole > 0 мало: с пустой рукой начинался замах
+        public static bool IsRod(Item item) => item != null && !item.IsAir && item.fishingPole > 0;
+
         public static FishingRodStats For(Item rod)
             => rod.ModItem is IFightingRod fightingRod ? fightingRod.FightStats : Derived(rod.fishingPole);
 

@@ -8,6 +8,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using SoA.Common.Utils;
 using SoA.Content.Buffs;
@@ -61,10 +62,10 @@ namespace SoA.Content.Projectiles
         private const float SpeedFxThreshold = 15f;
         private const float SpeedFxFull = 27f;
 
-        private const float RushLength = 150f;
-        private const float RushWidth = 66f;
-        private const float ArcLength = 78f;
-        private const float ArcBow = 13f;
+        // Кильватер разгона: длина клина и как часто копьё сбрасывает кольцо
+        private const float WakeLength = 170f;
+        private const int WakeRingTicks = 12;
+        private const float SpriteHalfLength = RoyalSpearProjectile.SpriteLength * 0.5f;
 
         // Возврат в руку быстрый: копьё уже у игрока под рукой, ждать нечего
         private const float ReturnAccel = 3f;
@@ -93,6 +94,15 @@ namespace SoA.Content.Projectiles
 
         // Насколько копьё утекло песком в руку хозяина: 0 — целое, 1 — рассыпалось
         private float reforgeProgress;
+
+        // Скорость в последнем тике полёта: от неё сила всплеска, когда копьё воткнётся
+        private float lastFlightSpeed;
+
+        // Где копьё в руке хозяина во время пересборки (смещение от него — едет с ним)
+        private bool hasHandPose;
+        private Vector2 handOffset;
+        private float handRotation;
+        private float handScale = 1.2f;
 
         public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpearProjectile";
 
@@ -203,19 +213,87 @@ namespace SoA.Content.Projectiles
             Lighting.AddLight(Projectile.Center, 0.18f, 0.32f, 0.45f);
         }
 
-        // Пересборка тянет песок с воткнутого копья: пока хозяин держит ПКМ, древко
-        // разлетается зерно за зерном тем же шейдером, что собирает его в руке;
-        // отпустил — песчинки садятся обратно и копьё цело
+        // Пересборка переливает копьё песком в руку хозяина (SpearForge): пока он держит
+        // ПКМ, пиксели древка отрываются и рекой летят каждый в свой пиксель копья в руке;
+        // отпустил — шкала идёт назад, и та же река течёт обратно сюда
         private void UpdateReforge(Player owner)
         {
-            float target = RoyalSpearReforge.ProgressFor(owner);
-            reforgeProgress = target > reforgeProgress
+            Projectile forge = RoyalSpearReforge.FindFor(owner);
+            float target = forge?.ModProjectile is RoyalSpearReforge reforge ? reforge.Progress : 0f;
+            bool rising = target > reforgeProgress;
+            reforgeProgress = rising
                 ? target
                 : MathHelper.Max(reforgeProgress - ReforgeRestoreSpeed, 0f);
+
+            // Поза копья в руке — от игрока: после отпускания река бежит назад из той же руки
+            if (forge != null)
+            {
+                handOffset = forge.Center - owner.MountedCenter;
+                handRotation = forge.rotation;
+                handScale = forge.scale;
+                hasHandPose = true;
+            }
+
+            if (Main.dedServ || reforgeProgress <= 0f || !hasHandPose)
+                return;
+
+            Texture2D tex = TextureAssets.Projectile[Type].Value;
+            SpearForge.LightStream(reforgeProgress, SourcePose(tex), HandPose(tex));
+            if (rising && Main.rand.NextBool(2))
+                SpearForge.EmitCrumble(tex, reforgeProgress, SourcePose(tex));
+        }
+
+        private SpearForge.Pose SourcePose(Texture2D tex)
+            => new(Projectile.Center, Projectile.rotation, tex.Size() / 2f, Projectile.scale);
+
+        private SpearForge.Pose HandPose(Texture2D tex)
+        {
+            Player owner = Main.player[Projectile.owner];
+            return new SpearForge.Pose(owner.MountedCenter + handOffset + new Vector2(0f, owner.gfxOffY), handRotation,
+                new Vector2(tex.Width / 2f, tex.Height - RoyalSpearProjectile.GripOffset), handScale);
+        }
+
+        public bool Returning => reforgeProgress > 0.001f && hasHandPose;
+
+        // Река песка между копьями и, когда пересборку бросили, тающее копьё в руке.
+        // Из хука TideSpearFx после ванильной пыли: река тянется через весь мир и должна
+        // лежать поверх всего. Батч открыт (Deferred)
+        public void DrawReturn(SpriteBatch sb)
+        {
+            Texture2D tex = TextureAssets.Projectile[Type].Value;
+            SpearForge.Pose hand = HandPose(tex);
+            SpearForge.DrawStream(sb, tex, reforgeProgress, SourcePose(tex), hand);
+
+            // Пока пересборка жива, копьё в руке рисует она сама — в слое игрока
+            Player owner = Main.player[Projectile.owner];
+            if (RoyalSpearReforge.FindFor(owner) == null)
+            {
+                Color light = Lighting.GetColor(hand.Center.ToTileCoordinates());
+                SpearForge.DrawSprite(tex, hand, reforgeProgress, true, light, 0f, false);
+            }
         }
 
         // Копьё утекло в руку хозяина. Зовётся с клиента владельца, остальным смерть
         // снаряда приходит пакетом
+        public override void OnKill(int timeLeft)
+        {
+            // Последнее зерно ушло в руку: на месте копья — облачко сухого песка
+            if (Main.dedServ || reforgeProgress < 0.85f)
+                return;
+            for (int i = 0; i < 4; i++)
+            {
+                SoAParticles.SpawnPuff(Projectile.Center + Main.rand.NextVector2Circular(14f, 22f),
+                    new Vector2(Main.rand.NextFloatDirection() * 0.5f, -Main.rand.NextFloat(0.2f, 0.8f)),
+                    new Color(214, 192, 142), 2, 0.8f, Main.rand.Next(26, 40));
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                SoAParticles.SpawnGrain(Projectile.Center + Main.rand.NextVector2Circular(8f, 24f),
+                    new Vector2(Main.rand.NextFloatDirection() * 1.5f, -Main.rand.NextFloat(0.5f, 2.5f)),
+                    new Color(176, 152, 108), Main.rand.Next(24, 40), 0.2f);
+            }
+        }
+
         public void CrumbleAway()
         {
             if (!Main.dedServ)
@@ -226,6 +304,8 @@ namespace SoA.Content.Projectiles
 
         private void UpdateFlight()
         {
+            lastFlightSpeed = Projectile.velocity.Length();
+
             // Дуга: копьё теряет высоту, а не летит по линейке. Разогнанное копьё
             // просаживается медленнее — заряд читается как настильная траектория
             float gravity = (slam ? SlamGravity : FlightGravity)
@@ -233,13 +313,23 @@ namespace SoA.Content.Projectiles
             Projectile.velocity.Y = MathHelper.Min(Projectile.velocity.Y + gravity, FlightMaxFall);
             Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
-            if (Main.netMode == NetmodeID.Server || !Main.rand.NextBool(2))
+            if (Main.netMode == NetmodeID.Server)
                 return;
 
-            Dust trail = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustID.Water);
-            trail.velocity = Projectile.velocity * 0.15f;
-            trail.noGravity = true;
-            trail.scale = Main.rand.NextFloat(0.9f, 1.4f);
+            // Острие режет воздух: капли срываются назад и падают, у разогнанного — ещё струи
+            Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitY);
+            Vector2 tip = Projectile.Center + dir * 30f;
+            if (Main.rand.NextBool(2))
+            {
+                SoAParticles.SpawnDroplet(tip + Main.rand.NextVector2Circular(4f, 4f),
+                    Projectile.velocity * 0.12f + dir.RotatedBy(MathHelper.PiOver2) * Main.rand.NextFloatDirection(),
+                    TideSpearFx.SprayColor(), Main.rand.NextBool(4) ? 4f : 2f, Main.rand.Next(20, 36));
+            }
+            if (SpeedFxActive && Main.rand.NextBool(2))
+            {
+                SoAParticles.SpawnStreak(Projectile.Center - dir * 20f + Main.rand.NextVector2Circular(8f, 8f),
+                    -Projectile.velocity * 0.15f, TideSpearFx.Crest, 2f, gravity: 0f, life: 10, lengthPerSpeed: 3f);
+            }
         }
 
         // Воткнутое копьё стоит на месте, едет на цели и продолжает резать её:
@@ -263,9 +353,8 @@ namespace SoA.Content.Projectiles
             if (Main.netMode == NetmodeID.Server || !Main.rand.NextBool(StuckTarget != null ? 4 : 12))
                 return;
 
-            Dust drip = Dust.NewDustPerfect(Projectile.Center + Main.rand.NextVector2Circular(8f, 10f),
-                DustID.Water, Vector2.Zero);
-            drip.scale = Main.rand.NextFloat(0.7f, 1.1f);
+            SoAParticles.SpawnDroplet(Projectile.Center + Main.rand.NextVector2Circular(8f, 10f),
+                new Vector2(Main.rand.NextFloatDirection() * 0.3f, 0.5f), TideSpearFx.SprayColor(), 2f, 40);
         }
 
         // Игрок дошёл и выдернул копьё: решает клиент владельца, остальные узнают о смене
@@ -297,13 +386,11 @@ namespace SoA.Content.Projectiles
             Projectile.velocity = Vector2.Normalize(toOwner) * speed;
             Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
-            if (Main.netMode == NetmodeID.Server || !Main.rand.NextBool(3))
+            if (Main.netMode == NetmodeID.Server || !Main.rand.NextBool(2))
                 return;
 
-            Dust trail = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustID.Water);
-            trail.velocity = -Projectile.velocity * 0.1f;
-            trail.noGravity = true;
-            trail.scale = Main.rand.NextFloat(0.7f, 1.1f);
+            SoAParticles.SpawnStreak(Projectile.Center + Main.rand.NextVector2Circular(6f, 6f),
+                -Projectile.velocity * 0.12f, TideSpearFx.Crest, 2f, gravity: 0f, life: 9, lengthPerSpeed: 2f);
         }
 
         // Едет на цели, сохраняя точку входа. Возвращает false, если цель кончилась и
@@ -361,6 +448,8 @@ namespace SoA.Content.Projectiles
             if (Phase != PhaseFlight)
                 return;
 
+            float impactAngle = Projectile.rotation - MathHelper.PiOver2;
+
             // Воткнувшееся в землю копьё доворачиваем остриём вниз: сохранённый угол
             // плоского броска читается как бревно, лежащее на траве
             if (plantInGround)
@@ -381,14 +470,22 @@ namespace SoA.Content.Projectiles
                 return;
 
             SoundEngine.PlaySound(SoundID.Item21 with { Pitch = -0.2f, Volume = 0.6f }, Projectile.Center);
-            for (int i = 0; i < (slam ? 26 : 12); i++)
-            {
-                Dust splash = Dust.NewDustPerfect(Projectile.Center, DustID.Water,
-                    Main.rand.NextVector2Circular(4f, 4f) - Vector2.UnitY * 1.5f);
-                splash.noGravity = true;
-                splash.scale = Main.rand.NextFloat(1f, 1.6f);
-            }
+
+            // Пробой там, куда вошло острие; брызги отлетают назад, навстречу броску
+            Vector2 dir = impactAngle.ToRotationVector2();
+            Vector2 tip = Projectile.Center + dir * 26f;
+            float power = slam ? 1f : 0.5f + 0.5f * SpeedIntensityAt(lastFlightSpeed);
+            TideSpearFx.Impact(tip, impactAngle, 46f + 40f * power, slam, slam ? 20 : 14);
+            TideSpearFx.SpraySplash(tip, -dir, (int)(8 + 12 * power), (int)(6 + 10 * power), 5f + 4f * power, 0.9f);
+            SoAParticles.SpawnGlow(tip, Vector2.Zero, TideSpearFx.Crest * 0.55f, 20f, 60f + 50f * power, 10);
+            SoAParticles.AddLight(tip, TideSpearFx.Crest, 1f + power, 10);
+
+            if (slam && Projectile.owner == Main.myPlayer)
+                ScreenShake.Punch(tip, dir, 6f, 7f, 12, 1000f, "RoyalSpearSlam");
         }
+
+        private float SpeedIntensityAt(float speed) => MathHelper.Clamp(
+            (speed - SpeedFxThreshold) / (SpeedFxFull - SpeedFxThreshold), 0f, 1f);
 
         private void EnterReturn()
         {
@@ -405,6 +502,13 @@ namespace SoA.Content.Projectiles
         {
             if (Projectile.owner == Main.myPlayer)
                 SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.3f }, owner.Center);
+
+            // Копьё легло в руку: короткий плеск и блик
+            if (!Main.dedServ)
+            {
+                TideSpearFx.RingBurst(owner.MountedCenter, 10, 3.5f, 6f);
+                SoAParticles.SpawnGlint(owner.MountedCenter, TideSpearFx.Foam, 14f, 10);
+            }
             Projectile.Kill();
         }
 
@@ -441,7 +545,16 @@ namespace SoA.Content.Projectiles
                 Main.player[Projectile.owner].GetModPlayer<RoyalSpearPlayer>().AddSlamDamage(damageDone);
 
             if (Phase != PhaseFlight)
+            {
+                // Сидящее в цели копьё режет её тиками, возврат бьёт навылет: всплеск поменьше
+                if (!Main.dedServ)
+                {
+                    float angle = Phase == PhaseReturn ? Projectile.velocity.ToRotation() : Projectile.rotation - MathHelper.PiOver2;
+                    TideSpearFx.Impact(Projectile.Center, angle, Phase == PhaseReturn ? 40f : 26f, false, 10);
+                    TideSpearFx.SpraySplash(Projectile.Center, angle.ToRotationVector2(), 3, 3, 5f, 0.9f);
+                }
                 return;
+            }
 
             // Первая же цель на пути принимает копьё: оно входит в неё и дальше едет
             // вместе с ней. Удар приливного рывка вдобавок вбивает цель на месте
@@ -479,13 +592,10 @@ namespace SoA.Content.Projectiles
             Texture2D tex = TextureAssets.Projectile[Type].Value;
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
 
-            // Копьё разбирают песком: та же сборка, только прогресс идёт назад
-            if (reforgeProgress > 0.01f)
+            // Копьё уходит песком: по древку идёт фронт, пиксели за ним уже в полёте
+            if (reforgeProgress > 0.001f)
             {
-                float intact = 1f - reforgeProgress;
-                SoAVfx.DrawSandForged(Main.spriteBatch, tex, drawPos, Projectile.GetAlpha(lightColor),
-                    Projectile.rotation, tex.Size() / 2f, Projectile.scale, intact,
-                    Projectile.whoAmI, Projectile.identity);
+                SpearForge.DrawSprite(tex, SourcePose(tex), reforgeProgress, false, Projectile.GetAlpha(lightColor), 0f, false);
                 return false;
             }
 
@@ -494,29 +604,22 @@ namespace SoA.Content.Projectiles
             return false;
         }
 
-        // Разгон за порогом: процедурный шлейф (SoA:SpeedRush) позади острия плюс две
-        // дуги, бегущие вдоль древка от пятки к наконечнику. Обе вещи держатся на
-        // фактической скорости, поэтому по мере просадки в конце дуги гаснут сами
+        // Разгон за порогом: кильватер (TideSpear.fx, WakePass) — пенный клин от острия,
+        // струи внутри и кольца разгона, которые копьё сбрасывает каждые WakeRingTicks.
+        // Всё держится на фактической скорости: к концу дуги кильватер гаснет сам
         private void DrawSpeedFx()
         {
             float intensity = SpeedIntensity;
             float aim = Projectile.velocity.ToRotation();
+            Vector2 tip = Projectile.Center + Projectile.velocity.SafeNormalize(Vector2.UnitX)
+                * (SpriteHalfLength * Projectile.scale);
+            float ring = (Main.GameUpdateCount + Projectile.identity * 5) % WakeRingTicks / (float)WakeRingTicks;
 
-            // Квад шлейфа остриём вперёд: центр сдвинут назад, чтобы конус тянулся
-            // за копьём, а не накрывал его
-            Vector2 rushCenter = Projectile.Center - Projectile.velocity.SafeNormalize(Vector2.UnitX)
-                * (RushLength * 0.5f - 18f);
-
-            SoAVfx.BeginAdditive(Main.spriteBatch);
-            SoAVfx.DrawSpeedRush(Main.spriteBatch, rushCenter, aim,
-                RushLength * (0.75f + 0.35f * intensity), RushWidth, intensity, 0.55f + 0.45f * intensity);
-
-            // Дуги бегут тем быстрее, чем сильнее разгон
-            float phase = Main.GlobalTimeWrappedHourly * (1.4f + 1.6f * intensity) % 1f;
-            SoAVfx.DrawTravellingArcs(Main.spriteBatch, Projectile.Center, aim,
-                ArcLength, ArcBow * (0.7f + 0.5f * intensity), phase,
-                new Color(140, 220, 255, 0) * (0.55f + 0.45f * intensity));
-            SoAVfx.EndAdditive(Main.spriteBatch);
+            SpriteBatch sb = Main.spriteBatch;
+            SoAVfx.BeginPixelImmediate(sb);
+            TideSpearFx.DrawWake(tip, aim, WakeLength * (0.6f + 0.4f * intensity), SpriteHalfLength * 2f * Projectile.scale,
+                0.45f + 0.55f * intensity, ring, Projectile.identity * 0.6180339f % 1f);
+            SoAVfx.EndPixelBatch(sb);
         }
     }
 }

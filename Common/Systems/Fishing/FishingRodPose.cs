@@ -48,7 +48,7 @@ namespace SoA.Common.Systems.Fishing
             ?.CreateDelegate<Func<int, Color, Color>>();
 
         public override bool AppliesToEntity(Item entity, bool lateInstantiation)
-            => lateInstantiation && entity.fishingPole > 0;
+            => lateInstantiation && FishingRodStats.IsRod(entity);
 
         public override void Load()
         {

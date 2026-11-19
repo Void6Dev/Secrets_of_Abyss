@@ -109,6 +109,8 @@ namespace SoA.Content.Projectiles
         private const int GhostCount = 4;
         private const float GhostMinTurnSpeed = 0.06f;
         private const float GhostFullTurnSpeed = 0.25f;
+        private const float GhostMaxStep = 0.07f;      // рад между промежуточными копиями
+        private const int GhostMaxSubsteps = 5;
 
         private static readonly Color WaterGlow = new(120, 205, 255, 0);
         private static readonly Color HotCore = new(225, 250, 255, 0);
@@ -132,6 +134,7 @@ namespace SoA.Content.Projectiles
         private bool _projectionHitWall;
 
         private readonly float[] _ghostRotations = new float[GhostCount];
+        private readonly int[] _ghostFacing = new int[GhostCount];
         private float _lastRotation;
         private float _turnSpeed;
         private int _ghostCount;
@@ -314,9 +317,18 @@ namespace SoA.Content.Projectiles
             _turnSpeed = _age > 1 ? Math.Abs(MathHelper.WrapAngle(rotation - _lastRotation)) : 0f;
             _lastRotation = rotation;
 
+            // Развернулся (провёл пилу через верх/низ) — старые копии сняты с зеркального
+            // спрайта и легли бы под чужим углом: шлейф начинаем заново
+            if (_ghostCount > 0 && _ghostFacing[0] != FacingDirection)
+                _ghostCount = 0;
+
             for (int i = GhostCount - 1; i > 0; i--)
+            {
                 _ghostRotations[i] = _ghostRotations[i - 1];
+                _ghostFacing[i] = _ghostFacing[i - 1];
+            }
             _ghostRotations[0] = SpriteRotation(0f);
+            _ghostFacing[0] = FacingDirection;
             _ghostCount = Math.Min(_ghostCount + 1, GhostCount);
         }
 
@@ -700,9 +712,23 @@ namespace SoA.Content.Projectiles
             Vector2 drawPos = HandPosition + gfx - Main.screenPosition;
             for (int i = _ghostCount - 1; i >= 1; i--)
             {
-                float fade = 1f - i / (float)GhostCount;
-                Main.EntitySpriteDraw(silhouette, drawPos, frame, WaterGlow * (fade * fade * 0.45f * strength),
-                    _ghostRotations[i], origin, Projectile.scale, effects, 0);
+                if (_ghostFacing[i] != FacingDirection)
+                    continue;
+
+                // Между соседними поворотами при резком взмахе зазор большой — копии
+                // разъезжались отдельными «призраками». Досыпаем промежуточные, чтобы шёл ровный мазок
+                float gap = Math.Abs(MathHelper.WrapAngle(_ghostRotations[i - 1] - _ghostRotations[i]));
+                int steps = Math.Clamp((int)Math.Ceiling(gap / GhostMaxStep), 1, GhostMaxSubsteps);
+                for (int s = 0; s < steps; s++)
+                {
+                    float t = s / (float)steps;
+                    float rotation = _ghostRotations[i] + MathHelper.WrapAngle(_ghostRotations[i - 1] - _ghostRotations[i]) * t;
+                    float age = i - t;
+                    float fade = 1f - age / GhostCount;
+                    float alpha = fade * fade * 0.45f * strength / (float)Math.Sqrt(steps);
+                    Main.EntitySpriteDraw(silhouette, drawPos, frame, WaterGlow * alpha,
+                        rotation, origin, Projectile.scale, effects, 0);
+                }
             }
         }
 

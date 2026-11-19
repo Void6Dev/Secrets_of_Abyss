@@ -379,7 +379,7 @@ namespace SoA.Common.Systems.Fishing
         {
             Item rod = player.HeldItem;
             bool anyColorBobber = bobber.type >= ProjectileID.FishingBobber && bobber.type <= ProjectileID.FishingBobberGlowingRainbow;
-            return rod.fishingPole == 0 || player.CCed || player.noItems || player.pulley || player.dead
+            return !FishingRodStats.IsRod(rod) || player.CCed || player.noItems || player.pulley || player.dead
                 || (rod.shoot != bobber.type && !anyColorBobber);
         }
 

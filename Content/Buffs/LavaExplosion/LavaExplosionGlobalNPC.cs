@@ -18,22 +18,86 @@ namespace SoA.Content.Buffs
         private static readonly Color EmberColor = new(255, 120, 30);
         private static readonly Color HeatColor = new(255, 70, 20);
 
+        private const int MaxScars = 7;
+        private const float ScarCoolTicks = 40f;      // за сколько ожог остывает до тления
+        private const float ScarMinHeat = 0.2f;
+        private const float ScarLength = 22f;         // полудлина штриха у врага 40 px
+        private const float ScarSpacing = 10f;
+        private const float ScarWidth = 4.4f;
+        private const float ScarHeavyMul = 1.3f;
+        private const int FlashTicks = 7;
+        private const int WeakFlashTicks = 3;
+        private const float TextPopDecay = 0.8f;
+        private const float WeakTextPop = 0.4f;
+
+        private struct Scar
+        {
+            public Vector2 Offset;       // от центра врага
+            public float Angle;
+            public uint Born;
+            public bool Heavy;
+        }
+
         public int cumulativeDamage = 0;
         private int _markOwner = -1;
         private bool _wasMarked;
+
+        private readonly Scar[] _scars = new Scar[MaxScars];
+        private int _scarCount;
+        private int _scarNext;
+        private float _lastAngle;
+        private float _textPop;
+        private int _flash;
+        private bool _flashHeavy;
 
         public override bool InstancePerEntity => true;
 
         private static bool HasMark(NPC npc) => npc.HasBuff(ModContent.BuffType<LavaExplosionDebuff>());
         private float Intensity => MathHelper.Clamp(cumulativeDamage / LavaClawBurst.FullIntensityDamage, 0f, 1f);
 
-        // Зовётся на машине атакующего (OnHitNPC снаряда удара)
-        public void AddMark(int owner, int damage)
+        // Зовётся на машине атакующего (OnHitNPC снаряда удара или следа). angle — куда шёл коготь.
+        // weak — касание следа: копит, но заметно тише и не вытесняет ожоги от настоящих ударов
+        public void AddMark(NPC npc, int owner, int damage, float angle, bool heavy, bool weak = false)
         {
             if (_markOwner != owner)
+            {
                 cumulativeDamage = 0; // чужая метка не наследуется
+                _scarCount = 0;
+            }
             _markOwner = owner;
             cumulativeDamage += damage;
+
+            bool firstScar = _scarCount == 0;
+            if (weak)
+            {
+                _textPop = Math.Max(_textPop, WeakTextPop);
+                if (_flash < WeakFlashTicks)
+                {
+                    _flash = WeakFlashTicks;
+                    _flashHeavy = false;
+                }
+                if (!firstScar)
+                    return;
+            }
+            else
+            {
+                _textPop = 1f;
+                _flash = FlashTicks;
+                _flashHeavy = heavy;
+            }
+            _lastAngle = angle;
+
+            // Новый ожог ложится на тело врага и вытесняет самый старый
+            Vector2 spread = npc.Size * 0.26f;
+            _scars[_scarNext] = new Scar
+            {
+                Offset = new Vector2(Main.rand.NextFloat(-spread.X, spread.X), Main.rand.NextFloat(-spread.Y, spread.Y)),
+                Angle = angle + Main.rand.NextFloat(-0.25f, 0.25f),
+                Born = Main.GameUpdateCount,
+                Heavy = heavy,
+            };
+            _scarNext = (_scarNext + 1) % MaxScars;
+            _scarCount = Math.Min(_scarCount + 1, MaxScars);
         }
 
         public override void PostAI(NPC npc)
@@ -42,6 +106,10 @@ namespace SoA.Content.Buffs
             if (_wasMarked && !marked)
                 Detonate(npc);
             _wasMarked = marked;
+
+            _textPop *= TextPopDecay;
+            if (_flash > 0)
+                _flash--;
 
             if (marked && !Main.dedServ)
                 SpawnMarkEmbers(npc);
@@ -60,11 +128,12 @@ namespace SoA.Content.Buffs
             int owner = _markOwner;
             cumulativeDamage = 0;
             _markOwner = -1;
+            _scarCount = 0;
             if (damage <= 0 || owner != Main.myPlayer)
                 return;
 
             Projectile.NewProjectile(npc.GetSource_FromThis(), npc.Center, Vector2.Zero,
-                ModContent.ProjectileType<LavaClawBurst>(), damage, 4f, owner, LavaClawBurst.RadiusFor(damage));
+                ModContent.ProjectileType<LavaClawBurst>(), damage, 4f, owner, LavaClawBurst.RadiusFor(damage), _lastAngle);
         }
 
         // Раскалённый враг «дымится»: угольки поднимаются тем гуще, чем больше накоплено
@@ -91,6 +160,8 @@ namespace SoA.Content.Buffs
         // Накопленный урон над головой врага
         public override void PostDraw(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
+            DrawHitFlash(npc, spriteBatch, screenPos);
+
             if (cumulativeDamage <= 0)
                 return;
 
@@ -99,6 +170,7 @@ namespace SoA.Content.Buffs
                 return;
 
             bool aboutToExplode = npc.buffTime[buffIndex] <= 15;
+            DrawScars(npc, spriteBatch, aboutToExplode);
 
             // Жар вокруг раскалённого врага; перед взрывом — частый яркий пульс
             float heatPulse = aboutToExplode
@@ -135,8 +207,49 @@ namespace SoA.Content.Buffs
             {
                 float intensity = MathHelper.Clamp(cumulativeDamage / 350f, 0f, 1f);
                 Color textColor = Color.Lerp(new Color(255, 210, 80), Color.OrangeRed, intensity);
-                Utils.DrawBorderString(spriteBatch, text, pos, textColor, 1f);
+                Color popped = Color.Lerp(textColor, Color.White, _textPop);
+                Utils.DrawBorderString(spriteBatch, text, pos, popped, 1f + 0.35f * _textPop);
             }
+        }
+
+        // Вспышка силуэтом в момент удара: оранжевая, у тяжёлого — белая. Только у врагов с
+        // обычным листом кадров: у рисованных по частям (боссы, черви) он не совпал бы с телом
+        private void DrawHitFlash(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos)
+        {
+            if (_flash <= 0 || npc.frame.Width <= 0 || npc.boss || npc.realLife >= 0)
+                return;
+            Texture2D source = TextureAssets.Npc[npc.type].Value;
+            if (source == null)
+                return;
+
+            Texture2D silhouette = SilhouetteCache.Get(source);
+            float strength = _flash / (float)FlashTicks;
+            Color color = SoAVfx.Additive(_flashHeavy ? Color.White : new Color(255, 170, 90)) * (strength * (_flashHeavy ? 0.9f : 0.55f));
+            Vector2 half = npc.frame.Size() / 2f;
+            Vector2 position = new(npc.Center.X - screenPos.X,
+                npc.position.Y - screenPos.Y + npc.height - npc.frame.Height * npc.scale + 4f + half.Y * npc.scale + npc.gfxOffY);
+            spriteBatch.Draw(silhouette, position, npc.frame, color, npc.rotation, half, npc.scale,
+                npc.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+        }
+
+        // Ожоги от когтей на теле: свежие горят белым, старые тлеют, перед взрывом все вспыхивают
+        private void DrawScars(NPC npc, SpriteBatch spriteBatch, bool aboutToExplode)
+        {
+            if (_scarCount == 0)
+                return;
+
+            float size = MathHelper.Clamp(Math.Min(npc.width, npc.height) / 40f, 0.7f, 1.6f);
+            float flicker = aboutToExplode ? 0.75f + 0.25f * (float)Math.Sin(Main.GameUpdateCount * 0.9f) : 0f;
+            SoAVfx.BeginPixelImmediate(spriteBatch);
+            for (int i = 0; i < _scarCount; i++)
+            {
+                ref Scar scar = ref _scars[i];
+                float heat = Math.Max(ScarMinHeat, 1f - (Main.GameUpdateCount - scar.Born) / ScarCoolTicks);
+                float mul = size * (scar.Heavy ? ScarHeavyMul : 1f);
+                LavaClawFx.DrawScar(npc.Center + scar.Offset + new Vector2(0f, npc.gfxOffY), scar.Angle, Math.Max(heat, flicker),
+                    ScarLength * mul, ScarSpacing * mul, ScarWidth * mul, i * 0.37f % 1f);
+            }
+            SoAVfx.EndPixelBatch(spriteBatch);
         }
     }
 }

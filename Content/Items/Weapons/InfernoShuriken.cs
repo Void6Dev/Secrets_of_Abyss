@@ -15,10 +15,13 @@ namespace SoA.Content.Items.Weapons
     // замах и вид броска ведёт InfernoShurikenHeld, полёт — InfernoShurikenProjectile
     public class InfernoShuriken : ModItem
     {
+        public const int MaxThrown = 3;   // сколько сюрикенов одновременно в воздухе
+
         public override void SetDefaults()
         {
-            // Идеальный бросок бьёт несколько раз и взрывается, поэтому база ниже, чем у оружия этапа
-            Item.damage = 42;
+            // База — для прямых попаданий по одной цели. Взрывы, огонь, качение и кометы
+            // берут от неё урезанные доли, так что по толпе сюрикен сильнее не стал
+            Item.damage = 50;
             Item.DamageType = DamageClass.Ranged;
             Item.width = 30;
             Item.height = 30;
@@ -31,7 +34,8 @@ namespace SoA.Content.Items.Weapons
             Item.value = Item.sellPrice(gold: 3);
             Item.rare = ItemRarityID.Orange;
             // Без UseSound: он звучал в начале зарядки. Звук броска — у снаряда
-            Item.autoReuse = false;
+            // Зажал раньше конца паузы — замах начнётся сам, как только можно; бросок всё равно по отпусканию
+            Item.autoReuse = true;
             Item.channel = true;
             Item.shoot = ModContent.ProjectileType<InfernoShurikenHeld>();
             Item.shootSpeed = 1f;
@@ -39,16 +43,17 @@ namespace SoA.Content.Items.Weapons
             Item.maxStack = 1;
         }
 
+        // Новый замах — пока в воздухе меньше трёх сюрикенов и прошла короткая пауза после броска
         public override bool CanUseItem(Player player)
             => player.GetModPlayer<InfernoShurikenPlayer>().cooldown == 0
-            && player.ownedProjectileCounts[Item.shoot] == 0;
+            && player.ownedProjectileCounts[Item.shoot] == 0
+            && player.ownedProjectileCounts[ModContent.ProjectileType<InfernoShurikenProjectile>()] < MaxThrown;
 
-        // Жар везёт сам сюрикен в руке: так угольки на орбите видят и другие игроки
         public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source,
             Vector2 position, Vector2 velocity, int type, int damage, float knockback)
         {
             Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback, player.whoAmI,
-                0f, player.direction, player.GetModPlayer<InfernoShurikenPlayer>().heat);
+                0f, player.direction);
             return false;
         }
 

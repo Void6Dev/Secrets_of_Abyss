@@ -17,7 +17,6 @@ namespace SoA.Content.Projectiles
     {
         public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";
 
-        private const int Lifetime = 26;
         private const int DamageTicks = 3;            // бьёт в первые тики, дальше только догорает
         private const int RingSegments = 40;
         private const float ShockwaveThreshold = 0.6f;
@@ -29,10 +28,11 @@ namespace SoA.Content.Projectiles
 
         protected abstract DamageClass BurstDamageClass { get; }
         protected virtual float DefaultRadius => 90f;
+        protected virtual int Lifetime => 26;
 
         protected float Radius => Projectile.ai[0] > 0f ? Projectile.ai[0] : DefaultRadius;
         protected virtual float Intensity => MathHelper.Clamp(Projectile.ai[1], 0f, 1f);
-        private ref float Age => ref Projectile.localAI[0];
+        protected ref float Age => ref Projectile.localAI[0];
 
         public override void SetDefaults()
         {
@@ -82,11 +82,27 @@ namespace SoA.Content.Projectiles
 
             Vector2 at = Projectile.Center;
             float intensity = Intensity;
-            float power = 0.6f + 0.6f * intensity;
-            float spread = ParticleSpread;
 
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.3f, Volume = 0.8f }, at);
             SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.5f, Volume = 0.6f }, at);
+
+            SpawnParticles(at, intensity);
+
+            float punch = CameraPunch;
+            if (punch > 0f && Main.LocalPlayer.Distance(at) < 1000f)
+            {
+                ScreenShake.Punch(at, Main.rand.NextVector2Unit(),
+                    punch, 8f, 16, 1000f, "SoA:" + Name);
+            }
+            if (intensity > ShockwaveThreshold)
+                RoarShockwaveFx.Trigger(at, 26f, 0.35f + 0.35f * intensity);
+        }
+
+        // Частицы и свет взрыва; у наследников может быть свой набор
+        protected virtual void SpawnParticles(Vector2 at, float intensity)
+        {
+            float power = 0.6f + 0.6f * intensity;
+            float spread = ParticleSpread;
 
             // Радиальный выброс раскалённых брызг
             for (int i = 0; i < SparkCount; i++)
@@ -114,15 +130,6 @@ namespace SoA.Content.Projectiles
 
             SoAParticles.SpawnGlow(at, Vector2.Zero, HotWhite, Radius * 0.6f, Radius * 1.8f, 12);
             SoAParticles.AddLight(at, LavaOrange, 2.2f + 1.2f * intensity, 20);
-
-            float punch = CameraPunch;
-            if (punch > 0f && Main.LocalPlayer.Distance(at) < 1000f)
-            {
-                ScreenShake.Punch(at, Main.rand.NextVector2Unit(),
-                    punch, 8f, 16, 1000f, "SoA:" + Name);
-            }
-            if (intensity > ShockwaveThreshold)
-                RoarShockwaveFx.Trigger(at, 26f, 0.35f + 0.35f * intensity);
         }
 
         // Ударная волна кольцом из раскалённых штрихов + гаснущее ядро

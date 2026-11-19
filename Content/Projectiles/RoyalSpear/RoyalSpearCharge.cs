@@ -7,6 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using SoA.Common.Utils;
 
@@ -38,8 +39,11 @@ namespace SoA.Content.Projectiles
         private const float HoldDistance = 24f;
         private const float PullbackDistance = 18f;
 
-        private const float ArcLength = 70f;
-        private const float ArcBow = 11f;
+        // Водоворот вокруг острия (TideSpear.fx, VortexPass): размер и скорость вращения
+        private const float VortexRadius = 30f;
+        private const float VortexRadiusFull = 22f;
+        private const float VortexSpinSpeed = 0.6f;     // оборотов в секунду в начале замаха
+        private const float VortexSpinSpeedFull = 1.8f;
 
         // Копьё «выпрыгивает» в руку, набитый замах вспыхивает силуэтом (общее со шквалом ЛКМ)
         public const int PopTicks = 6;
@@ -136,13 +140,16 @@ namespace SoA.Content.Projectiles
                 return;
 
             SoundEngine.PlaySound(SoundID.Item21 with { Pitch = 0.5f, Volume = 0.7f }, center);
-            for (int i = 0; i < 16; i++)
+            TideSpearFx.RingBurst(center, 16, 5f, 8f);
+            TideSpearFx.Impact(center, Main.rand.NextFloat(MathHelper.TwoPi), 40f, false, 10);
+            for (int i = 0; i < 8; i++)
             {
-                Dust burst = Dust.NewDustPerfect(center,
-                    DustID.Water, Main.rand.NextVector2CircularEdge(3.5f, 3.5f));
-                burst.noGravity = true;
-                burst.scale = Main.rand.NextFloat(1.1f, 1.6f);
+                SoAParticles.SpawnDroplet(center + Main.rand.NextVector2Circular(10f, 10f),
+                    Main.rand.NextVector2Circular(2.5f, 2.5f) - Vector2.UnitY * 1.5f, TideSpearFx.SprayColor(),
+                    Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(24, 40));
             }
+            SoAParticles.SpawnGlow(center, Vector2.Zero, TideSpearFx.Crest * 0.6f, 20f, 80f, 12);
+            SoAParticles.AddLight(center, TideSpearFx.Crest, 1.2f, 12);
         }
 
         // Вода стягивается к копью: видно, что оружие набирает, а не просто висит
@@ -153,10 +160,12 @@ namespace SoA.Content.Projectiles
             if (!Main.rand.NextBool(power >= 1f ? 1 : 3))
                 return;
 
+            // Струйка летит к копью и гаснет, не долетев насквозь
             Vector2 spawn = center + Main.rand.NextVector2CircularEdge(46f, 46f);
-            Dust pull = Dust.NewDustPerfect(spawn, DustID.Water, (center - spawn) * 0.05f);
-            pull.noGravity = true;
-            pull.scale = Main.rand.NextFloat(0.8f, 1.3f) * (0.6f + 0.6f * power);
+            int life = Main.rand.Next(8, 12);
+            SoAParticles.SpawnStreak(spawn, (center - spawn) / (life + 2f),
+                Color.Lerp(TideSpearFx.Lite, TideSpearFx.Foam, Main.rand.NextFloat(power)), 2f,
+                gravity: 0f, life: life, lengthPerSpeed: 1.8f);
         }
 
         private void Launch(Player owner)
@@ -218,6 +227,7 @@ namespace SoA.Content.Projectiles
             Main.EntitySpriteDraw(tex, drawPos, null, Projectile.GetAlpha(lightColor),
                 Projectile.rotation, origin, scale, SpriteEffects.None, 0);
             DrawFlash(Projectile, tex, drawPos, origin, scale, _flash / (float)FlashTicks);
+            DrawChargeVortex(Projectile, Power, Aim, Projectile.ai[0]);
             return false;
         }
 
@@ -234,35 +244,47 @@ namespace SoA.Content.Projectiles
                 spear.rotation, origin, scale, SpriteEffects.None, 0);
         }
 
-        // Пока копится — синий ореол по силуэту, на полном заряде вдоль древка уже
-        // бегут те самые дуги, которые игрок увидит на разогнанном броске
+        // Пока копится — водяной ореол по силуэту: плоские копии маски со сдвигом на целые
+        // арт-пиксели, а не мягкое свечение. Рисуется до спрайта, батч не меняет
         public static void DrawChargeGlow(Projectile spear, Texture2D tex, Vector2 drawPos, Vector2 origin,
             float power, Vector2 aim)
         {
             if (power <= 0.05f)
                 return;
 
-            const int RimCopies = 6;
-            float pulse = 0.6f + 0.4f * (float)Math.Sin(Main.GameUpdateCount * 0.3f);
-            Color rim = new Color(110, 200, 255, 0) * (power * pulse * 0.8f);
-
-            for (int i = 0; i < RimCopies; i++)
+            Texture2D mask = SilhouetteCache.Get(tex);
+            bool pulse = Main.GameUpdateCount / 6 % 2 == 0 && power >= 1f;
+            Color rim = SoAVfx.Additive(pulse ? TideSpearFx.Foam : TideSpearFx.Crest) * (0.25f + 0.45f * power);
+            float step = power >= 0.5f ? 4f : 2f;
+            for (int i = 0; i < 4; i++)
             {
-                Vector2 offset = (MathHelper.TwoPi / RimCopies * i).ToRotationVector2() * (2f + 2f * power);
-                Main.EntitySpriteDraw(tex, drawPos + offset, null, rim,
+                Vector2 offset = (MathHelper.PiOver2 * i).ToRotationVector2() * step;
+                Main.EntitySpriteDraw(mask, drawPos + offset, null, rim,
                     spear.rotation, origin, spear.scale, SpriteEffects.None, 0);
             }
+        }
 
-            if (power < 1f)
+        // Водоворот вокруг острия: рукава стягиваются и светлеют с силой замаха, на полном
+        // замыкается пенное кольцо. Шейдер — смена батча; копьё в heldProj рисуется посреди
+        // прохода игрока, поэтому возвращаем тот батч, который ждёт его рендер
+        public static void DrawChargeVortex(Projectile spear, float power, Vector2 aim, float heldTicks)
+        {
+            if (power <= 0.05f)
                 return;
 
-            Vector2 shaftCenter = spear.Center + aim * (ArcLength * 0.5f - RoyalSpearProjectile.GripOffset * 0.5f);
-            // Батч не переключаем: копьё в руке рисуется внутри прохода игрока, и End/Begin
-            // посреди него сбрасывал бы состояние персонажу и его слоям — отсюда мерцание.
-            // Дуги и так идут цветом с A = 0, а это уже аддитив на премультиплированной альфе
-            SoAVfx.DrawTravellingArcs(Main.spriteBatch, shaftCenter, aim.ToRotation(),
-                ArcLength, ArcBow, Main.GlobalTimeWrappedHourly * 1.6f % 1f,
-                new Color(120, 210, 255, 0) * 0.7f);
+            Player owner = Main.player[spear.owner];
+            bool held = owner.heldProj == spear.whoAmI;
+            Vector2 tip = spear.Center + aim * ((RoyalSpearProjectile.SpriteLength - RoyalSpearProjectile.GripOffset) * spear.scale)
+                + new Vector2(0f, owner.gfxOffY);
+            bool full = power >= 1f;
+            float seconds = heldTicks / 60f;
+            float spin = seconds * MathHelper.Lerp(VortexSpinSpeed, VortexSpinSpeedFull, power) % 1f;
+            float radius = MathHelper.Lerp(VortexRadius, VortexRadiusFull, power);
+
+            SpriteBatch sb = Main.spriteBatch;
+            SoAVfx.BeginPixelImmediate(sb);
+            TideSpearFx.DrawVortex(tip, aim.ToRotation(), power, radius, spin, full, spear.identity * 0.6180339f % 1f);
+            SoAVfx.EndPixelBatch(sb, held);
         }
     }
 }

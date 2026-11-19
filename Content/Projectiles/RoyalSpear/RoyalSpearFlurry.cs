@@ -7,6 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using static SoA.Content.Projectiles.RoyalSpearProjectile;
 
@@ -65,7 +66,6 @@ namespace SoA.Content.Projectiles
 
         // Капли, которыми на копье видно число накопленных ударов
         private const float CounterOrbitRadius = 20f;
-        private static readonly Color CounterColor = new(130, 215, 255, 0);
 
         // Когда в серии уходит следующий удар и какой он по счёту — считает только
         // владелец, остальные видят готовые удары
@@ -183,13 +183,9 @@ namespace SoA.Content.Projectiles
                     float stage = (strikes - MinFlurryStrikes) / (float)(MaxFlurryStrikes - MinFlurryStrikes);
                     SoundEngine.PlaySound(SoundID.MaxMana with { Volume = 0.55f, Pitch = -0.3f + 0.9f * stage },
                         Projectile.Center);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        Dust drop = Dust.NewDustPerfect(Projectile.Center, DustID.Water,
-                            Main.rand.NextVector2CircularEdge(2f, 2f));
-                        drop.noGravity = true;
-                        drop.scale = Main.rand.NextFloat(0.9f, 1.3f);
-                    }
+                    Vector2 tip = Projectile.Center + Aim * ((SpriteLength - GripOffset) * Projectile.scale);
+                    TideSpearFx.RingBurst(tip, 6 + (int)(4 * stage), 2.5f + 2f * stage, 4f);
+                    SoAParticles.SpawnGlint(tip, TideSpearFx.Foam, 10f + 8f * stage, 9);
                 }
             }
 
@@ -317,13 +313,16 @@ namespace SoA.Content.Projectiles
             RoyalSpearCharge.DrawFlash(Projectile, tex, drawPos, origin, scale, _flash / (float)RoyalSpearCharge.FlashTicks);
 
             if (Charging)
+            {
+                RoyalSpearCharge.DrawChargeVortex(Projectile, Power, Aim, HeldTicks - TapTicks);
                 DrawStrikeCounter();
+            }
             return false;
         }
 
         // Накопленные сверх минимума удары кружат каплями вокруг острия: игрок видит,
-        // сколько получит, не считая звонки. Батч не переключаем — копьё рисуется внутри
-        // прохода игрока; аддитив даёт цвет с A = 0
+        // сколько получит, не считая звонки. Капли — пиксель-арт на сетке 2 px, батч не
+        // переключаем: копьё рисуется внутри прохода игрока
         private void DrawStrikeCounter()
         {
             int extra = ChargedStrikes - MinFlurryStrikes;
@@ -337,9 +336,12 @@ namespace SoA.Content.Projectiles
             for (int i = 0; i < extra; i++)
             {
                 float angle = spin + MathHelper.TwoPi * i / slots;
-                Vector2 at = tip + angle.ToRotationVector2() * CounterOrbitRadius;
-                SoAVfx.DrawTintedGlow(Main.spriteBatch, at, new Vector2(12f), CounterColor * 0.8f);
-                SoAVfx.DrawTintedGlow(Main.spriteBatch, at, new Vector2(5f), new Color(255, 255, 255, 0) * 0.9f);
+                // Орбита сплюснута, как водоворот: смотрим на неё сбоку
+                Vector2 orbit = angle.ToRotationVector2() * CounterOrbitRadius;
+                Vector2 at = tip + Aim * (orbit.X * 0.42f) + Aim.RotatedBy(MathHelper.PiOver2) * orbit.Y;
+                bool behind = orbit.Y < 0f;
+                TideSpearFx.DrawPixelDrop(at, 4, behind ? TideSpearFx.Lite : TideSpearFx.Crest,
+                    behind ? TideSpearFx.Deep : TideSpearFx.Abyss);
             }
         }
     }
