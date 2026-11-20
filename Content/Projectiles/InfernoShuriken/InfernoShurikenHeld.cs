@@ -72,6 +72,7 @@ namespace SoA.Content.Projectiles
         private int _chargeTime;
         private int _throwTimer;
         private float _releasedArm;
+        private float _releasedBackArm;
         private Vector2 _aim;
         private ShurikenThrow _kind;
         private float _lightRatio;
@@ -148,7 +149,10 @@ namespace SoA.Content.Projectiles
             if (!Projectile.active)
                 return;
 
-            HeldProjectiles.SetArms(owner, Direction, _arm, _backArm);
+            // Сюрикен в показанной руке: на входе и выходе руки ведёт WeaponPose
+            ArmPose shown = WeaponPose.Apply(owner, ArmPose.Both(_arm, _backArm));
+            _arm = shown.Front;
+            _backArm = shown.Back;
             Projectile.Center = HandPosition;
         }
 
@@ -161,7 +165,7 @@ namespace SoA.Content.Projectiles
 
             float t = ChargeT(_chargeTime);
             float overheat = OverheatT(_chargeTime);
-            float pull = SoAEasing.CircOut(t);
+            float pull = SoAEasing.CubicOut(t);
             _arm = MathHelper.Lerp(WindupArm, PulledBackArm, pull);
             _backArm = MathHelper.Lerp(BackArmRest, BackArmReach, pull);
 
@@ -221,6 +225,7 @@ namespace SoA.Content.Projectiles
             _aim = (Main.MouseWorld - owner.MountedCenter).SafeNormalize(Vector2.UnitX * Direction);
             Projectile.ai[1] = _aim.X >= 0f ? 1 : -1;
             _releasedArm = _arm;
+            _releasedBackArm = _backArm;
             _throwTimer = 0;
             State = HeldState.Throwing;
             Projectile.netUpdate = true;
@@ -290,7 +295,7 @@ namespace SoA.Content.Projectiles
 
             float target = Math.Max(AimArm(_aim) + FollowThrough, _releasedArm + MinThrowArc);
             _arm = MathHelper.Lerp(_releasedArm, target, SoAEasing.QuadOut(p));
-            _backArm = MathHelper.Lerp(BackArmReach, BackArmThrown, SoAEasing.QuadOut(p));
+            _backArm = MathHelper.Lerp(_releasedBackArm, BackArmThrown, SoAEasing.QuadOut(p));
             _spin += 0.6f;
 
             if (!_launched && p >= ReleaseAt)
@@ -359,6 +364,7 @@ namespace SoA.Content.Projectiles
             writer.Write((byte)_kind);
             writer.Write(_lightRatio);
             writer.Write(_releasedArm);
+            writer.Write(_releasedBackArm);
             writer.WriteVector2(_aim);
         }
 
@@ -369,6 +375,7 @@ namespace SoA.Content.Projectiles
             _kind = (ShurikenThrow)reader.ReadByte();
             _lightRatio = reader.ReadSingle();
             _releasedArm = reader.ReadSingle();
+            _releasedBackArm = reader.ReadSingle();
             _aim = reader.ReadVector2();
         }
 

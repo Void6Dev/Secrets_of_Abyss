@@ -63,6 +63,8 @@ namespace SoA.Common.Players
         public float PerfectHalf { get; private set; }
         public float Spin { get; private set; }
         public float SpinAngle { get; private set; }
+        // Показанный откат удочки на замахе: догоняет цель (FishingRodPose)
+        public float ShownWindUp;
         public CastQuality Quality { get; private set; }
 
         private int _chargeTicks;

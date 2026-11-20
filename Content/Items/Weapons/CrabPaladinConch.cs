@@ -9,6 +9,9 @@ using Terraria.ModLoader;
 using ReLogic.Content;
 using Terraria.GameContent;
 using SoA.Common.Graphics;
+using SoA.Common.Players;
+using SoA.Common.Utils;
+using SoA.Common.Weapons;
 using SoA.Content.Buffs;
 using SoA.Content.Projectiles;
 
@@ -102,7 +105,7 @@ namespace SoA.Content.Items.Weapons
         }
 
         // Через сколько тиков после начала использования раковина у рта и звучит рог
-        protected static int BlowDelay(Player player) => (int)MathF.Round(player.itemAnimationMax * RaiseEnd);
+        protected static int BlowDelay(Player player) => RaiseTicks(player);
 
         public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
         {
@@ -155,48 +158,57 @@ namespace SoA.Content.Items.Weapons
 
         // ---------- ДУТЬЁ ----------
 
-        // 0 → 1 за всё использование
-        public static float UseProgress(Player player)
-            => player.itemAnimationMax <= 0 ? 0f : 1f - player.itemAnimation / (float)player.itemAnimationMax;
+        // Подъём и опускание — доля использования, но не короче стольких тиков: за 3–4 тика
+        // поворот раковины и рук читается рывком
+        private const float RaiseShare = 0.18f;
+        private const float LowerShare = 0.15f;
+        private const int MinRaiseTicks = 7;
+        private const int MinLowerTicks = 10;
 
-        private const float RaiseEnd = 0.18f;   // до этой доли раковину подносят ко рту
-        private const float LowerStart = 0.85f; // с этой доли — опускают
+        public static int RaiseTicks(Player player) => WeaponPose.PhaseTicks(player.itemAnimationMax, RaiseShare, MinRaiseTicks);
+        private static int LowerTicks(Player player) => WeaponPose.PhaseTicks(player.itemAnimationMax, LowerShare, MinLowerTicks);
 
-        // Насколько раковина у рта: 0 — у груди, 1 — у губ
-        public static float Lift(float t)
+        private static int Elapsed(Player player) => player.itemAnimationMax - player.itemAnimation;
+
+        // Насколько раковина у рта: 0 — у груди, 1 — у губ. Плавно с обоих концов
+        public static float Lift(Player player)
         {
-            if (t < RaiseEnd)
-                return EaseOut(t / RaiseEnd);
-            if (t > LowerStart)
-                return 1f - EaseIn((t - LowerStart) / (1f - LowerStart));
+            int elapsed = Elapsed(player);
+            int raise = RaiseTicks(player);
+            if (elapsed < raise)
+                return SoAEasing.SmoothStep(WeaponPose.Phase(elapsed, 0, raise));
+            int lower = LowerTicks(player);
+            if (player.itemAnimation < lower)
+                return SoAEasing.SmoothStep(WeaponPose.Phase(player.itemAnimation, 0, lower));
             return 1f;
         }
 
         // Фаза дутья 0..1 (вне неё — 0)
-        public static float Blow(float t) => t < RaiseEnd || t > LowerStart ? 0f : (t - RaiseEnd) / (LowerStart - RaiseEnd);
+        public static float Blow(Player player)
+        {
+            int elapsed = Elapsed(player);
+            int raise = RaiseTicks(player);
+            int blowTicks = player.itemAnimationMax - raise - LowerTicks(player);
+            if (elapsed < raise || blowTicks <= 0 || elapsed - raise > blowTicks)
+                return 0f;
+            return (elapsed - raise) / (float)blowTicks;
+        }
 
-        private static float EaseOut(float x) => 1f - (1f - x) * (1f - x);
-        private static float EaseIn(float x) => x * x;
 
         public override void UseItemFrame(Player player)
         {
-            float t = UseProgress(player);
-            float lift = Lift(t);
-            int dir = player.direction;
-            // Угол предплечья: 0 — рука вниз. Передняя рука держит раковину снизу за тело,
-            // задняя — у самого рта
-            float front = MathHelper.Lerp(0.3f, 1.95f, lift);
-            float back = MathHelper.Lerp(0.2f, 2.55f, lift);
-            player.SetCompositeArmFront(true, lift > 0.5f ? Player.CompositeArmStretchAmount.ThreeQuarters : Player.CompositeArmStretchAmount.Quarter,
-                -dir * front);
-            player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Quarter, -dir * back);
+            float lift = Lift(player);
+            // Поворот руки для взгляда вправо: 0 — вниз, вперёд-вверх — отрицательный. Передняя рука
+            // держит раковину снизу за тело, задняя — у самого рта
+            float front = -MathHelper.Lerp(0.3f, 1.95f, lift);
+            float back = -MathHelper.Lerp(0.2f, 2.55f, lift);
+            WeaponPose.Apply(player, ArmPose.Both(front, back, MathHelper.Lerp(0.5f, 0.75f, lift), 0.5f));
         }
 
         public override void UseStyle(Player player, Rectangle heldItemFrame)
         {
-            float t = UseProgress(player);
-            float blow = Blow(t);
-            bool horn = player.altFunctionUse == 2;
+            float blow = Blow(player);
+            bool horn = BigBlow(player);
             bool blowStart = player.itemAnimation == player.itemAnimationMax - BlowDelay(player);
             if (blowStart && player.whoAmI == Main.myPlayer)
                 OnBlowStart(player, horn);
@@ -206,16 +218,22 @@ namespace SoA.Content.Items.Weapons
             // Боевой рог: вдох, пока раковину подносят ко рту
             if (horn && player.itemAnimation == player.itemAnimationMax - 1)
             {
-                BellAt(player, RaiseEnd, out Vector2 futureBell, out _);
+                BellAt(player, 1f, out Vector2 futureBell, out _);
                 CrabPaladinConchFx.Inhale(player, futureBell, BlowDelay(player));
             }
 
-            BellAt(player, t, out Vector2 bell, out Vector2 axis);
+            BellAt(player, Lift(player), out Vector2 bell, out Vector2 axis);
             if (blowStart)
                 CrabPaladinConchFx.Blast(player, bell, axis, horn, SignalWave);
             else if (blow > 0f)
                 CrabPaladinConchFx.Sustain(player, bell, axis, horn, blow, SignalWave);
         }
+
+        // Большой гудок: вдох, тяжёлый удар и долгое дутьё. У раковины паладина — боевой рог (ПКМ),
+        // у Поющей — заряженная волна
+        protected virtual bool BigBlow(Player player) => player.altFunctionUse == 2;
+
+        public static bool IsBigBlow(Player player) => player.HeldItem.ModItem is CrabPaladinConch conch && conch.BigBlow(player);
 
         // Сигнальная (не бьющая) волна: у рога призывателя она скромнее боевой Поющей раковины
         protected virtual bool SignalWave => true;
@@ -230,10 +248,10 @@ namespace SoA.Content.Items.Weapons
                 SoundHorn(player);
         }
 
-        // Раструб и ось звука в мире на доле использования t
-        public static void BellAt(Player player, float t, out Vector2 bell, out Vector2 axis)
+        // Раструб и ось звука в мире, когда раковина поднята на lift (0 — у груди, 1 — у губ)
+        public static void BellAt(Player player, float lift, out Vector2 bell, out Vector2 axis)
         {
-            CrabPaladinConchLayer.Placement(player, t, out Vector2 mouth, out float rotation, out _);
+            CrabPaladinConchLayer.Placement(player, lift, out Vector2 mouth, out float rotation, out _);
             Vector2 toBell = CrabPaladinConchLayer.TipToBell(player.direction).RotatedBy(rotation);
             axis = Vector2.Normalize(toBell);
             bell = player.MountedCenter + mouth + toBell;
@@ -244,7 +262,7 @@ namespace SoA.Content.Items.Weapons
         {
             if (player.active && !player.dead && player.itemAnimation > 0 && player.HeldItem.ModItem is CrabPaladinConch)
             {
-                BellAt(player, UseProgress(player), out bell, out axis);
+                BellAt(player, Lift(player), out bell, out axis);
                 return true;
             }
             bell = axis = Vector2.Zero;
@@ -255,7 +273,7 @@ namespace SoA.Content.Items.Weapons
     // Раковина в руках при дутье: верхушка у рта, раструб смотрит вперёд и чуть вверх.
     // Иконка 54x60 в руке втрое больше головы, поэтому в руке — свой маленький спрайт
     // CrabPaladinConch_Held, как у когтей (ClawsOfLavaShadow_Held): горизонтальный, масштаб 1,
-    // на сетке арт-пикселей героя, поворот ступенями. Слой между головой и передней рукой — кисть поверх раковины
+    // на сетке арт-пикселей героя, поворот плавный. Слой между головой и передней рукой — кисть поверх раковины
     public class CrabPaladinConchLayer : PlayerDrawLayer
     {
 
@@ -269,11 +287,10 @@ namespace SoA.Content.Items.Weapons
         // У груди, пока раковину поднимают и опускают
         private static readonly Vector2 ChestOffset = new(4f, -1f);
 
-        // Поворот ступенями по 22.5°, как у маленьких когтей: мелкий спрайт не рябит, а позы читаются
-        // как кадры — у груди раструб опущен на ступень, на подъёме прямо, у губ задран на ступень
-        public const float RotationStep = MathHelper.Pi / 8f;
-        public const float LiftedTilt = -RotationStep;
-        private const float LowTilt = 2f * RotationStep;
+        // Наклон раструба: у груди опущен, у губ чуть задран
+        private const float TiltStep = MathHelper.Pi / 8f;
+        public const float LiftedTilt = -TiltStep;
+        private const float LowTilt = 2f * TiltStep;
 
         // Угол оси «верхушка → устье» в самом спрайте (раструб нарисован чуть вверх)
         public static float SpriteAxis => MathF.Atan2(Bell.Y - Tip.Y, Bell.X - Tip.X);
@@ -285,10 +302,9 @@ namespace SoA.Content.Items.Weapons
         public static Vector2 TipToBell(int dir) => (Bell - Tip) * new Vector2(dir, 1f);
 
         // Точка рта (верхушки раковины) относительно центра героя, поворот спрайта и зеркало
-        public static void Placement(Player player, float t, out Vector2 mouth, out float rotation, out SpriteEffects effects)
+        public static void Placement(Player player, float lift, out Vector2 mouth, out float rotation, out SpriteEffects effects)
         {
             int dir = player.direction;
-            float lift = CrabPaladinConch.Lift(t);
 
             Vector2 offset = Vector2.Lerp(ChestOffset, MouthOffset, lift);
             offset.X *= dir;
@@ -296,10 +312,9 @@ namespace SoA.Content.Items.Weapons
             mouth = offset;
 
             // Положительный наклон опускает раструб; зеркало при dir = -1 переворачивает знак.
-            // Ступень считается здесь, поэтому и раструб для эффектов (BellAt) там же, где нарисован
+            // Раструб для эффектов (BellAt) считается здесь же, поэтому он там, где нарисован
             float lifted = player.HeldItem.ModItem is CrabPaladinConch conch ? conch.LiftedDown(player) : LiftedTilt;
             float down = lifted + MathHelper.Lerp(LowTilt, 0f, lift);
-            down = MathF.Round(down / RotationStep) * RotationStep;
             rotation = dir * down;
             effects = dir == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
         }
@@ -308,10 +323,14 @@ namespace SoA.Content.Items.Weapons
         // Шаг 2 px, как пиксели спрайта
         private static Vector2 Tremble(Player player)
         {
-            float blow = CrabPaladinConch.Blow(CrabPaladinConch.UseProgress(player));
+            SingingConchPlayer song = player.GetModPlayer<SingingConchPlayer>();
+            if (song.Charging)
+                return HoldTremble(song);
+
+            float blow = CrabPaladinConch.Blow(player);
             if (blow <= 0f || blow > 0.92f)
                 return Vector2.Zero;
-            bool horn = player.altFunctionUse == 2;
+            bool horn = CrabPaladinConch.IsBigBlow(player);
             if (!horn && blow > 0.3f)
                 return Vector2.Zero;
             uint tick = Main.GameUpdateCount / 2;
@@ -320,6 +339,23 @@ namespace SoA.Content.Items.Weapons
             if (horn)
                 return blow < 0.6f ? new Vector2(x, y) : new Vector2(0f, y);
             return new Vector2(0f, y);
+        }
+
+        // Вдох у губ: раковина вздрагивает тем чаще, чем больше набрано воздуха; задыхаясь —
+        // рывками вбок. Шаг 2 px
+        private static Vector2 HoldTremble(SingingConchPlayer song)
+        {
+            uint tick = Main.GameUpdateCount;
+            if (song.Suffocating)
+            {
+                uint jerk = tick / 4;
+                float x = (jerk * 7 % 5) switch { 0 => -2f, 1 => 2f, _ => 0f };
+                return new Vector2(x, jerk % 3 == 0 ? -2f : 0f);
+            }
+            int period = song.Stage switch { 0 => 0, 1 => 14, 2 => 8, _ => 4 };
+            if (period == 0)
+                return Vector2.Zero;
+            return tick / (uint)(period / 2) % 2 == 0 ? new Vector2(0f, -2f) : Vector2.Zero;
         }
 
         public override Position GetDefaultPosition() => new BeforeParent(PlayerDrawLayers.ArmOverItem);
@@ -335,7 +371,7 @@ namespace SoA.Content.Items.Weapons
         {
             Player player = drawInfo.drawPlayer;
             Texture2D tex = HeldTexture(player.HeldItem);
-            Placement(player, CrabPaladinConch.UseProgress(player), out Vector2 mouth, out float rotation, out SpriteEffects effects);
+            Placement(player, CrabPaladinConch.Lift(player), out Vector2 mouth, out float rotation, out SpriteEffects effects);
 
             // drawInfo.Position учитывает послеобразы, маунта и сдвиг по ступенькам (gfxOffY)
             Vector2 world = drawInfo.Position + player.Size / 2f + mouth + Tremble(player);

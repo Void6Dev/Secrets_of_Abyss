@@ -7,6 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
+using SoA.Common.Players;
 using SoA.Content.NPCs.Bosses.KingCrab;
 using SoA.Content.Projectiles;
 
@@ -83,6 +84,59 @@ namespace SoA.Content.Items.Weapons
                     SoAParticles.SpawnDroplet(from, v, FoamRim * 0.9f, 2f, life);
             }
             SoundEngine.PlaySound(CrabSounds.KingInhale with { Volume = 0.35f, Pitch = 0.55f }, bell);
+        }
+
+        // Вдох Поющей раковины, новая ступень: воздух рывком стягивается к раструбу, вдох слышно,
+        // с каждой ступенью выше. Полный вдох — ещё пенная вспышка у раструба и звон
+        public static void ChargeStep(Player player, Vector2 bell, int stage, bool full)
+        {
+            if (Main.dedServ)
+                return;
+            SoAImpactFx.Arc(bell, 120f + 50f * stage, FoamCore, FoamRim, 16, reverse: true);
+            for (int i = 0; i < 6 + 4 * stage; i++)
+            {
+                Vector2 from = bell + Main.rand.NextVector2CircularEdge(90f, 70f) * Main.rand.NextFloat(0.6f, 1f);
+                int life = Main.rand.Next(12, 20);
+                Vector2 v = (bell - from) / life;
+                if (i % 3 == 0)
+                    SoAParticles.SpawnBubble(from, v, Main.rand.NextFloat(2.5f, 4f), FoamCore, life);
+                else
+                    SoAParticles.SpawnDroplet(from, v, FoamRim * 0.9f, 2f, life);
+            }
+            SoundEngine.PlaySound(CrabSounds.KingInhale with { Volume = 0.3f, Pitch = 0.35f + 0.2f * stage, MaxInstances = 2 }, bell);
+
+            if (!full)
+                return;
+            SoAImpactFx.Burst(bell, 46f, FoamCore, FoamRim, 8, delay: 14);
+            Schedule(14, () => SoundEngine.PlaySound(SoundID.MaxMana with { Volume = 0.6f, Pitch = 0.2f }, bell));
+        }
+
+        // Держит вдох: к раструбу тянутся редкие капли, на полном вдохе у раструба искрит пена.
+        // Задыхаясь — изо рта срываются пузыри, как у тонущего
+        public static void ChargeHold(Player player, Vector2 bell, int stage, bool suffocating)
+        {
+            if (Main.dedServ)
+                return;
+            if (suffocating)
+            {
+                if (Main.rand.NextBool(6))
+                    SoAParticles.SpawnBubble(bell + Main.rand.NextVector2Circular(4f, 4f),
+                        new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), Main.rand.NextFloat(-1.4f, -0.8f)),
+                        Main.rand.NextFloat(2f, 3.5f), FoamCore, 40);
+                return;
+            }
+            if (stage >= SingingConchPlayer.MaxStage)
+            {
+                if (Main.rand.NextBool(10))
+                    SoAParticles.SpawnGlow(bell + Main.rand.NextVector2Circular(8f, 8f), Vector2.Zero, FoamCore, 6f, 0f, 14);
+                return;
+            }
+            if (Main.rand.NextBool(Math.Max(3, 9 - 2 * stage)))
+            {
+                Vector2 from = bell + Main.rand.NextVector2CircularEdge(70f, 55f);
+                int life = Main.rand.Next(16, 26);
+                SoAParticles.SpawnDroplet(from, (bell - from) / life, FoamRim * 0.8f, 2f, life);
+            }
         }
 
         // Удар звука в первый тик дутья.

@@ -5,6 +5,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Utils;
+using SoA.Common.Weapons;
 
 namespace SoA.Common.Players
 {
@@ -108,12 +109,20 @@ namespace SoA.Common.Players
             owner.itemRotation = aim.ToRotation();
             if (spear.spriteDirection == -1)
                 owner.itemRotation += MathHelper.Pi;
+
+            // Рука держит древко: смотрит вдоль прицела и подбирается, когда копьё оттянуто назад
+            float stretch = MathHelper.Clamp((reach - HandReachMin) / (HandReachFull - HandReachMin), 0.25f, 1f);
+            WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(aim, owner.direction)), stretch));
         }
+
+        // Вынос копья от центра героя, при котором рука подобрана (None) и вытянута (Full)
+        private const float HandReachMin = 4f;
+        private const float HandReachFull = 22f;
 
         // Вынос копья в замахе (ПКМ и ЛКМ): отходит назад быстро в начале и с замедлением
         // к пределу — как дубины, а не равномерно
         public static float PulledReach(float holdDistance, float pullbackDistance, float power)
-            => holdDistance - pullbackDistance * SoAEasing.CircOut(power);
+            => holdDistance - pullbackDistance * SoAEasing.CubicOut(power);
 
         // Натуга замаха: копьё мелко дрожит с ростом силы, набитое до предела — заметно
         public static float StrainShake(float power, int heldTicks)

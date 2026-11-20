@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -15,19 +16,23 @@ using SoA.Content.Items.Placeables;
 
 namespace SoA.Content.Tiles.Lighthouse
 {
-    // Маячная цепь: висит под лампой (или под полом её комнаты) и поворачивает луч.
+    // Маячная цепь поворачивает луч лампы, с которой соединена проводом (любого цвета).
     // Наводишь вблизи — курсор цепи; зажал ПКМ — луч тянется за мышью, пока держишь.
-    // Вешается сверху на блок или на другое звено, как гирлянда.
+    // Вешается сверху на блок, на другое звено или прямо под лампу, как гирлянда.
     // Рисуется не тайлами, а целиком от верхнего звена по физике
     // (LighthouseChainPhysics): держишь — цепь тянется за курсором и раскачивается.
     // Лист собирает Docs/tools/lighthouse_chain_sprite.py: звено и концевое звено с ручкой
     public class LighthouseChain_tile : ModTile
     {
-        // Насколько выше верхнего звена ищется лампа: цепь может висеть
-        // под полом лампового помещения, а не прямо под лампой
-        private const int LampSearchHeight = 8;
-        private const int LampSearchHalfWidth = 2;
         private const int MaxLinks = 64;
+
+        // Поиск лампы по проводу: сколько клеток провода одного цвета обходим
+        // и сколько тиков помним ответ
+        private const int WireSearchLimit = 4000;
+        private const int WireCacheTicks = 20;
+        private const int WireColors = 4;
+        private static readonly Point[] WireSteps = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+        private static readonly Dictionary<Point, (uint tick, int lampId)> WiredLampCache = new();
 
         // Кадры листа. Концевое звено выше обычного: ручка висит под последним отрезком,
         // а начало координат у обоих кадров одно — центр звена (8, 8)
@@ -45,7 +50,7 @@ namespace SoA.Content.Tiles.Lighthouse
             TileObjectData.newTile.AnchorBottom = AnchorData.Empty;
             TileObjectData.newTile.AnchorTop = new AnchorData(
                 AnchorType.SolidTile | AnchorType.SolidBottom | AnchorType.AlternateTile, 1, 0);
-            TileObjectData.newTile.AnchorAlternateTiles = new[] { (int)Type };
+            TileObjectData.newTile.AnchorAlternateTiles = new[] { (int)Type, ModContent.TileType<LighthouseLamp_tile>() };
             TileObjectData.newTile.LavaDeath = true;
             TileObjectData.newTile.WaterPlacement = LiquidPlacement.Allowed;
             TileObjectData.addTile(Type);
@@ -73,22 +78,71 @@ namespace SoA.Content.Tiles.Lighthouse
             return true;
         }
 
-        // Ищем лампу над верхним звеном в узком окне
+        // Лампа, к которой цепь подключена проводом: от любого звена идём по проводу
+        // каждого цвета, пока не упрёмся в тайл лампы. Без провода цепь просто висит.
+        // MouseOver зовёт это каждый кадр, поэтому ответ держится несколько тиков
         public static bool TryFindLamp(int i, int j, out LighthouseLampEntity lamp)
         {
             lamp = null;
-            int topY = TopLinkY(i, j);
+            var key = new Point(i, TopLinkY(i, j));
 
-            for (int y = topY - 1; y >= topY - LampSearchHeight && y > 1; y--)
+            if (!WiredLampCache.TryGetValue(key, out (uint tick, int lampId) cached)
+                || Main.GameUpdateCount - cached.tick > WireCacheTicks)
             {
-                for (int x = i - LampSearchHalfWidth; x <= i + LampSearchHalfWidth; x++)
+                cached = (Main.GameUpdateCount, FindWiredLampId(key.X, key.Y));
+                WiredLampCache[key] = cached;
+            }
+
+            if (cached.lampId < 0 || !TileEntity.ByID.TryGetValue(cached.lampId, out TileEntity entity))
+                return false;
+
+            lamp = entity as LighthouseLampEntity;
+            return lamp != null;
+        }
+
+        private static int FindWiredLampId(int x, int topY)
+        {
+            int links = LinkCount(x, topY);
+            var visited = new HashSet<Point>();
+            var queue = new Queue<Point>();
+
+            for (int color = 0; color < WireColors; color++)
+            {
+                visited.Clear();
+                queue.Clear();
+
+                for (int y = topY; y < topY + links; y++)
                 {
-                    if (WorldGen.InWorld(x, y) && LighthouseLampEntity.TryGetAt(x, y, out lamp))
-                        return true;
+                    var start = new Point(x, y);
+                    if (HasWire(Main.tile[x, y], color) && visited.Add(start))
+                        queue.Enqueue(start);
+                }
+
+                while (queue.Count > 0 && visited.Count <= WireSearchLimit)
+                {
+                    Point p = queue.Dequeue();
+                    if (LighthouseLampEntity.TryGetAt(p.X, p.Y, out LighthouseLampEntity lamp))
+                        return lamp.ID;
+
+                    foreach (Point step in WireSteps)
+                    {
+                        var next = new Point(p.X + step.X, p.Y + step.Y);
+                        if (WorldGen.InWorld(next.X, next.Y, 1) && HasWire(Main.tile[next.X, next.Y], color)
+                            && visited.Add(next))
+                            queue.Enqueue(next);
+                    }
                 }
             }
-            return false;
+            return -1;
         }
+
+        private static bool HasWire(Tile tile, int color) => color switch
+        {
+            0 => tile.RedWire,
+            1 => tile.BlueWire,
+            2 => tile.GreenWire,
+            _ => tile.YellowWire,
+        };
 
         private static bool IsLink(int i, int j)
         {

@@ -16,7 +16,7 @@ namespace SoA.Common.Weapons
 {
     // Основа тяжёлого оружия с зарядкой в духе Spirit Reforged — дубины, молоты, косы.
     // Весь цикл — один снаряд в руке:
-    //  1. Замах (WindupTicks): оружие «выпрыгивает» из руки и уходит за спину. Отпустить раньше
+    //  1. Замах (WindupTicks): оружие «выпрыгивает» из опущенной руки и уходит за спину. Отпустить раньше
     //     можно, но удар всё равно дождётся конца замаха.
     //  2. Зарядка (ChargeTicks): оружие дотягивается назад и дрожит от натуги. Заряд делится на
     //     ChargeStages ступеней; каждая — вспышка силуэта и звон, звон выше с каждой ступенью.
@@ -43,6 +43,7 @@ namespace SoA.Common.Weapons
         private const float LingerShrinkFrom = 0.55f;
         private const float StrainShake = 0.03f;
         private const float StagePitchStep = 0.2f;
+        private const float ScaleFrom = 0.15f;         // доля замаха, с которой оружие начинает расти
 
         #region Настройка наследника
 
@@ -70,7 +71,8 @@ namespace SoA.Common.Weapons
         protected virtual float FullKnockbackMult => 1.5f;
 
         // Повороты передней руки для взгляда вправо: 0 — вниз, -π/2 — вперёд, -π — вверх
-        protected virtual float WindupStartArm => -MathHelper.Pi * 0.55f;
+        // Замах начинается из опущенной руки и идёт через перед и верх за спину — одним плавным движением
+        protected virtual float WindupStartArm => WeaponPose.RestArm;
         protected virtual float PulledBackArm => -MathHelper.Pi * 1.2f;
         protected virtual float SwingEndArm => MathHelper.Pi * 0.1f;
         // Какую долю оттяжки оружие проходит за замах; остальное дотягивается зарядом
@@ -122,7 +124,8 @@ namespace SoA.Common.Weapons
         private int _flashTimer;
         private int _strainTimer;
 
-        private float _armRotation;   // для взгляда вправо
+        private float _armRotation;   // для взгляда вправо; после WeaponPose — показанный
+        private float _swingFrom;
         private float _animScale;
         private readonly Vector2[] _tipTrail = new Vector2[TrailLength];
         private readonly float[] _armTrail = new float[TrailLength];
@@ -225,7 +228,8 @@ namespace SoA.Common.Weapons
             if (!Projectile.active)
                 return;
 
-            HeldProjectiles.SetArms(owner, Direction, _armRotation, _armRotation + BackArmOffset);
+            // Оружие сидит в показанной руке. Замах сам начинается от опущенной руки — без второго подъёма
+            _armRotation = WeaponPose.Apply(owner, ArmPose.Both(_armRotation, _armRotation + BackArmOffset), enterTicks: 1).Front;
             Projectile.Center = PixelToWorld(HeadPixel);
         }
 
@@ -245,8 +249,9 @@ namespace SoA.Common.Weapons
 
             float windup = _windupTimer / (float)WindupTicks;
             float pullback = MathHelper.Lerp(windup, Charge, 1f - PullbackOnWindup);
-            _armRotation = MathHelper.Lerp(WindupStartArm, PulledBackArm, SoAEasing.CircOut(pullback));
-            _animScale = SoAEasing.BackOut(windup);
+            _armRotation = MathHelper.Lerp(WindupStartArm, PulledBackArm, SoAEasing.CubicOut(pullback));
+            // Оружие «выпрыгивает», когда рука уже вынесена вперёд: внизу длинный боёк чиркнул бы по земле
+            _animScale = SoAEasing.BackOut(WeaponPose.Phase(windup, ScaleFrom, 1f - ScaleFrom));
 
             // Натуга: оружие мелко дрожит, чем сильнее заряд — тем заметнее
             if (windup >= 1f)
@@ -289,6 +294,8 @@ namespace SoA.Common.Weapons
         {
             if (_swingTimer == 0)
             {
+                // Здесь, а не при отпускании: у остальных клиентов удар начинается с пакета
+                _swingFrom = _armRotation;
                 if (!Main.dedServ)
                     SoundEngine.PlaySound(SwingSound with { Pitch = SwingSound.Pitch + 0.25f * Charge }, owner.Center);
                 OnSwingStart(owner);
@@ -297,7 +304,8 @@ namespace SoA.Common.Weapons
 
             float progress = _swingTimer * SwingSpeed / SwingTicks;
             float previous = _armRotation;
-            float next = MathHelper.Lerp(PulledBackArm, SwingEndArm, SoAEasing.QuadOut(Math.Min(progress, 1f)));
+            // Удар — из той точки, где рука была при отпускании: неполный заряд оттянут не до конца
+            float next = MathHelper.Lerp(_swingFrom, SwingEndArm, SoAEasing.QuadOut(Math.Min(progress, 1f)));
             _animScale = progress > MissShrinkFrom
                 ? 1f - SoAEasing.CubicIn(Math.Min((progress - MissShrinkFrom) / (1f - MissShrinkFrom), 1f))
                 : 1f;

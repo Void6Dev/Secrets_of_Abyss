@@ -12,6 +12,7 @@ using Terraria.Graphics.Shaders;
 
 using SoA.Common.Graphics;
 using SoA.Common.Utils;
+using SoA.Common.Weapons;
 
 namespace SoA.Content.Projectiles
 {
@@ -40,6 +41,7 @@ namespace SoA.Content.Projectiles
         private const float FiringVibration = 0.012f;
         private const float RecoilKick = 0.16f;         // рад: насколько выстрел подбрасывает копьё
         private const float BackArmSupport = 0.32f;     // вторая рука держит древко чуть ниже
+        private const float BackStretch = 0.75f;
         private const float RestArm = 0.4f;             // поворот руки в покое (вниз-вперёд)
 
         private int _charge;
@@ -188,16 +190,16 @@ namespace SoA.Content.Projectiles
             int dir = player.direction;
             float aimArm = _aim.ToRotation() - MathHelper.PiOver2;
             float rest = RestArm * -dir;
-            _armRotation = rest.AngleLerp(aimArm, SoAEasing.CircOut(RaiseProgress));
+            _armRotation = rest.AngleLerp(aimArm, SoAEasing.CubicOut(RaiseProgress));
 
             float tremble = Charged
                 ? Main.rand.NextFloatDirection() * FiringVibration
                 : (float)Math.Sin(_age * 1.7f) * ChargeTremble * Power;
             _armRotation += tremble;
 
-            player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, _armRotation);
-            player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters,
-                _armRotation + BackArmSupport * dir);
+            ArmPose shown = WeaponPose.Apply(player, ArmPose.Both(HeldProjectiles.Mirror(_armRotation, dir),
+                HeldProjectiles.Mirror(_armRotation + BackArmSupport * dir, dir), 1f, BackStretch));
+            _armRotation = WeaponPose.World(player, shown.Front);
         }
 
         private void StartLowering()
@@ -213,7 +215,9 @@ namespace SoA.Content.Projectiles
             _lowerTimer++;
             float rest = RestArm * -player.direction;
             _armRotation = _lowerFromArm.AngleLerp(rest, SoAEasing.QuadIn(LowerProgress));
-            player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, _armRotation);
+            // Вторая рука отпускает древко — WeaponPose опускает её сама
+            ArmPose shown = WeaponPose.Apply(player, ArmPose.FrontOnly(HeldProjectiles.Mirror(_armRotation, player.direction)));
+            _armRotation = WeaponPose.World(player, shown.Front);
             if (_lowerTimer >= LowerTicks)
                 Projectile.Kill();
         }

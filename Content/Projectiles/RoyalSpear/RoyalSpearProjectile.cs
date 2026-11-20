@@ -10,6 +10,7 @@ using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using SoA.Common.Utils;
+using SoA.Common.Weapons;
 
 namespace SoA.Content.Projectiles
 {
@@ -149,6 +150,9 @@ namespace SoA.Content.Projectiles
         private int peakClock;
         private Vector2 peakOffset;
         private float peakAngle;
+        private bool armReleased;
+        private const int StrikeBlendTicks = 2;
+        private const int PutAwayBlendTicks = 3;
         private float drift;
         private float driftSpeed;
 
@@ -227,10 +231,13 @@ namespace SoA.Content.Projectiles
             // Рука идёт за ударом: копьё держит кисть, а не абстрактный центр игрока.
             // Формула поворота — ванильная (useStyle 13, «рапира»), поэтому работает
             // и на левом повороте, и при перевёрнутой гравитации
-            Player.CompositeArmStretchAmount stretch = StretchFor(extension);
+            // Рука — через WeaponPose: между ударами серии и на входе не прыгает
             float armRotation = player.itemRotation * player.gravDir
                 - MathHelper.PiOver2 * player.direction;
-            player.SetCompositeArmFront(true, stretch, armRotation);
+            ArmPose shown = WeaponPose.Apply(player,
+                ArmPose.FrontOnly(HeldProjectiles.Mirror(armRotation, player.direction), StretchFor(extension)));
+            Player.CompositeArmStretchAmount stretch = WeaponPose.StretchOf(shown.FrontStretch);
+            armRotation = WeaponPose.World(player, shown.Front);
 
             // Отскок: острие отпрыгивает от цели и снова доходит
             Projectile.Center = player.GetFrontHandPosition(stretch, armRotation)
@@ -261,6 +268,12 @@ namespace SoA.Content.Projectiles
         {
             Projectile.friendly = false;
             Player player = Main.player[Projectile.owner];
+            // Рука отпускает копьё: следующий удар или замах серии перетекает из последней позы
+            if (!armReleased)
+            {
+                armReleased = true;
+                WeaponPose.Blend(player, PutAwayBlendTicks);
+            }
             Projectile.Center = player.MountedCenter;
             age++;
 
@@ -275,6 +288,8 @@ namespace SoA.Content.Projectiles
         // владельца при спавне, — так его слышат все, кто видит удар
         private void Start()
         {
+            // Удар серии начинается из позы, в которой рука осталась после прошлого
+            WeaponPose.Blend(Main.player[Projectile.owner], StrikeBlendTicks);
             Projectile.timeLeft = Duration + 40;
             Projectile.scale = StyleScale[(int)Style];
 
@@ -328,7 +343,7 @@ namespace SoA.Content.Projectiles
 
         // Взмах поворачивает древко от нижнего края дуги к верхнему. «Низ» зависит от
         // того, куда смотрит игрок: вправо — поворот по часовой стрелке, влево — против
-        private static float SweepEase(float t) => MathHelper.SmoothStep(0f, 1f, t);
+        private static float SweepEase(float t) => SoAEasing.SmoothStep(t);
 
         private float SweepOffset(float t, Vector2 aim)
         {
@@ -339,17 +354,8 @@ namespace SoA.Content.Projectiles
         }
 
         // Рука уходит вперёд вместе с древком: от подобранной на замахе до полностью
-        // вытянутой на пике
-        private static Player.CompositeArmStretchAmount StretchFor(float extension)
-        {
-            if (extension < 0.25f)
-                return Player.CompositeArmStretchAmount.None;
-            if (extension < 0.55f)
-                return Player.CompositeArmStretchAmount.Quarter;
-            if (extension < 0.8f)
-                return Player.CompositeArmStretchAmount.ThreeQuarters;
-            return Player.CompositeArmStretchAmount.Full;
-        }
+        // вытянутой на пике (доля вытяжения для WeaponPose)
+        private static float StretchFor(float extension) => MathHelper.Lerp(0.25f, 1f, MathHelper.Clamp(extension, 0f, 1f));
 
         private void RecordTrail()
         {
@@ -422,9 +428,9 @@ namespace SoA.Content.Projectiles
                     const float Out = 0.2f;
                     const float Back = 0.8f;
                     if (t < Out)
-                        return Snap(t / Out);
+                        return SoAEasing.QuadIn(t / Out);
                     if (t > Back)
-                        return 1f - (t - Back) / (1f - Back);
+                        return 1f - SoAEasing.SmoothStep((t - Back) / (1f - Back));
                     return 1f;
                 }
                 case StrikeStyle.Lunge:
@@ -434,26 +440,23 @@ namespace SoA.Content.Projectiles
                     const float Strike = 0.45f;
                     const float Hold = 0.75f;
                     if (t < Windup)
-                        return -LungeWindupPull * (t / Windup);
+                        return -LungeWindupPull * SoAEasing.SmoothStep(t / Windup);
                     if (t < Strike)
-                        return MathHelper.Lerp(-LungeWindupPull, 1f, Snap((t - Windup) / (Strike - Windup)));
+                        return MathHelper.Lerp(-LungeWindupPull, 1f, SoAEasing.QuadIn((t - Windup) / (Strike - Windup)));
                     if (t < Hold)
                         return 1f;
-                    return 1f - (t - Hold) / (1f - Hold);
+                    return 1f - SoAEasing.SmoothStep((t - Hold) / (1f - Hold));
                 }
                 default:
                 {
-                    // Укол выстреливает и убирается чуть медленнее, чем бьёт
+                    // Укол выстреливает и убирается чуть медленнее, чем бьёт: с места, без рывка назад
                     const float StabOut = 0.4f;
                     return t < StabOut
-                        ? Snap(t / StabOut)
-                        : 1f - (t - StabOut) / (1f - StabOut);
+                        ? SoAEasing.QuadIn(t / StabOut)
+                        : 1f - SoAEasing.SmoothStep((t - StabOut) / (1f - StabOut));
                 }
             }
         }
-
-        // Разгон к концу фазы: удар должен выстреливать, а не выезжать
-        private static float Snap(float x) => x * x;
 
         // Капли срываются с острия по ходу удара и падают — гуще на самом выпаде
         private void EmitTip()

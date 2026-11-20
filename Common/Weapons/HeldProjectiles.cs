@@ -2,7 +2,8 @@ using Terraria;
 
 namespace SoA.Common.Weapons
 {
-    // Общее для оружия, которое держит в руке снаряд (дубины, косы, сюрикен в замахе)
+    // Общее для оружия, которое держит в руке снаряд (дубины, косы, сюрикен в замахе).
+    // Руки ставит WeaponPose
     public static class HeldProjectiles
     {
         // Повороты рук задаются для взгляда вправо; при взгляде влево — зеркально
@@ -15,13 +16,6 @@ namespace SoA.Common.Weapons
             owner.ChangeDir(direction);
             owner.heldProj = projectile.whoAmI;
             owner.itemTime = owner.itemAnimation = 2;
-        }
-
-        // Обе руки по поворотам для взгляда вправо, с зеркалом под направление
-        public static void SetArms(Player owner, int direction, float frontRightFacing, float backRightFacing)
-        {
-            owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Mirror(frontRightFacing, direction));
-            owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, Mirror(backRightFacing, direction));
         }
     }
 }

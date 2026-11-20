@@ -27,6 +27,7 @@ namespace SoA.Common.Systems.Fishing
         private const float WindUpMin = 0.15f;
         private const float WindUpMax = 0.7f;
         private const float WindUpShake = 0.04f;
+        private const float WindUpFollow = 0.35f;
 
         // Провис лески в долях её длины, когда удочку не тянут
         private const float MaxSag = 0.1f;
@@ -72,9 +73,12 @@ namespace SoA.Common.Systems.Fishing
             {
                 float windUp = WindUpMin + (WindUpMax - WindUpMin) * caster.Power
                     + WindUpShake * caster.Spin * MathF.Sin(caster.SpinAngle);
-                player.itemRotation = -windUp * player.direction * player.gravDir;
+                // Удочка догоняет замах, а не прыгает в него на первом тике
+                caster.ShownWindUp = MathHelper.Lerp(caster.ShownWindUp, windUp, WindUpFollow);
+                player.itemRotation = -caster.ShownWindUp * player.direction * player.gravDir;
                 return;
             }
+            caster.ShownWindUp = 0f;
 
             var fisher = player.GetModPlayer<FishingFightPlayer>();
             if (fisher.RodBend == 0f)

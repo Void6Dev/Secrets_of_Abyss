@@ -7,6 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Weapons;
 using SoA.Common.Graphics.Particles;
 
 namespace SoA.Content.Projectiles
@@ -119,6 +120,7 @@ namespace SoA.Content.Projectiles
         private static readonly Color AstralViolet = new(150, 110, 255, 0);
         private static readonly Color AstralBody = new(60, 130, 255, 0);
         private const float AstralTwinOffset = 1.5f;
+        private const float ArmStretch = 0.75f;
 
         #endregion
 
@@ -213,6 +215,10 @@ namespace SoA.Content.Projectiles
             _age++;
             if (_hitFlash > 0)
                 _hitFlash--;
+
+            // Рука держит пилу вдоль прицела — плавно, вместо ванильных кадров руки
+            Player owner = Owner;
+            WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(Aim, owner.direction)), ArmStretch));
 
             UpdatePressure();
             UpdateProjection();

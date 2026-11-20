@@ -40,10 +40,12 @@ namespace SoA.Content.Projectiles
 
         private const int LingerUpdates = 12;         // разрезы остывают после удара
         private const int LingerUpdatesHeavy = 18;
-        private const int ReturnUpdates = 8;          // бьющая рука плавно опускается после удара
+        private const int ReturnTicks = 4;            // после удара руки перетекают в стойку (WeaponPose.Blend)
+        private const int SlashBlendTicks = 2;        // из стойки в замах
 
         // ---------- РУКИ ----------
         private const float GuardArm = -1.35f;        // свободная рука держит коготь перед грудью
+        private const float GuardStretch = 0.5f;      // и прижата к телу
         private const float RecoilReach = 0.18f;      // отскок от цели: доля вылета
         private const float RecoilDecay = 0.82f;
         private const float Lunge = 8f;               // на сколько кисть выбрасывается в пике
@@ -183,17 +185,18 @@ namespace SoA.Content.Projectiles
             Projectile.Center = owner.MountedCenter;
             Projectile.velocity = Vector2.Zero;
 
-            // Удар закончен: коготь не режет, разрезы остывают, рука плавно опускается
+            // Удар закончен: коготь не режет, разрезы остывают, руки перетекают в стойку
             if (Lingering)
             {
                 Projectile.friendly = false;
                 if (!_flaredHand)
                 {
+                    // Стойку ставит сам предмет (ClawsOfLavaShadow.HoldItem); следующий удар начнёт свой переход
+                    WeaponPose.Blend(owner, ReturnTicks);
                     // Дальше кисть рисует слой игрока: отдаём ему размер, чтобы коготь опал плавно
                     _flaredHand = true;
                     owner.GetModPlayer<LavaClawsPlayer>().FlareHand(Side > 0f, (Heavy ? ClawScaleHeavy : ClawScale) / LavaClawHandLayer.ClawScale - 1f);
                 }
-                ReturnArm(owner);
                 return;
             }
 
@@ -216,14 +219,11 @@ namespace SoA.Content.Projectiles
             claws.MarkHandBusy(frontStrikes);
             owner.heldProj = Projectile.whoAmI;
             owner.ChangeDir(Math.Cos(Aim) >= 0.0 ? 1 : -1);
-            SetStrikingArm(owner, angle - MathHelper.PiOver2);
-
-            float guardEase = SoAEasing.CircOut(Math.Min(Age / (float)PopUpdates, 1f));
-            float guard = HeldProjectiles.Mirror(MathHelper.Lerp(claws.StanceRotation(!frontStrikes), GuardArm, guardEase), owner.direction);
-            if (frontStrikes)
-                owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Quarter, guard);
-            else
-                owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Quarter, guard);
+            // Бьющая рука — вдоль удара, свободная — в стойке у груди. Из прошлой позы перетекает WeaponPose
+            float strike = HeldProjectiles.Mirror(angle - MathHelper.PiOver2, owner.direction);
+            WeaponPose.Apply(owner, frontStrikes
+                ? ArmPose.Both(strike, GuardArm, 1f, GuardStretch)
+                : ArmPose.Both(GuardArm, strike, GuardStretch, 1f));
 
             if (!Main.dedServ && !frozen)
                 EmitSwing(owner, t, angle);
@@ -255,29 +255,9 @@ namespace SoA.Content.Projectiles
             }
         }
 
-        private void SetStrikingArm(Player owner, float rotation)
-        {
-            if (Side > 0f)
-                owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation);
-            else
-                owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation);
-        }
-
-        // После удара бьющая рука возвращается в стойку, а не падает рывком. Только если это
-        // последний взмах: следующий уже сам ведёт руки
-        private void ReturnArm(Player owner)
-        {
-            float since = Age - SlashUpdates;
-            if (since > ReturnUpdates || owner.ownedProjectileCounts[Type] > 1)
-                return;
-
-            float from = _angle - MathHelper.PiOver2;
-            float rest = HeldProjectiles.Mirror(owner.GetModPlayer<LavaClawsPlayer>().StanceRotation(Side > 0f), owner.direction);
-            SetStrikingArm(owner, from.AngleLerp(rest, SoAEasing.QuadOut(since / ReturnUpdates)));
-        }
-
         private void OnSlashStart(Player owner)
         {
+            WeaponPose.Blend(owner, SlashBlendTicks);
             Projectile.timeLeft = SlashUpdates + Linger + 2;
             _angle = AngleAt(0f);
             _reachNow = ReachAt(0f);

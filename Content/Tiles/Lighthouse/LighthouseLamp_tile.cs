@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.Enums;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -9,9 +10,10 @@ using SoA.Content.Items.Placeables;
 
 namespace SoA.Content.Tiles.Lighthouse
 {
-    // Лампа маяка 2x2. Сама только светит и хранит состояние (LighthouseLampEntity);
-    // луч рисует LighthouseBeamRenderer, поворачивают его маячной цепью.
-    // ПКМ по лампе — зажечь или погасить.
+    // Лампа маяка 2x2, ставится на пол или вешается под потолок. Сама только светит
+    // и хранит состояние (LighthouseLampEntity); луч рисует LighthouseBeamRenderer,
+    // поворачивают его маячной цепью, соединённой с лампой проводом.
+    // ПКМ по лампе или сигнал по проводу — зажечь или погасить.
     public class LighthouseLamp_tile : ModTile
     {
         private static readonly Vector3 LampLight = new(1.15f, 0.95f, 0.6f);
@@ -31,6 +33,16 @@ namespace SoA.Content.Tiles.Lighthouse
             TileObjectData.newTile.WaterPlacement = LiquidPlacement.Allowed;
             TileObjectData.newTile.HookPostPlaceMyPlayer =
                 ModContent.GetInstance<LighthouseLampEntity>().Generic_HookPostPlaceMyPlayer;
+
+            // Вторая установка — под потолок. Стиль тот же, поэтому кадры те же:
+            // сущность и поиск лампы по тайлам не знают, на чём она висит
+            TileObjectData.newAlternate.CopyFrom(TileObjectData.newTile);
+            TileObjectData.newAlternate.Origin = new Point16(0, 0);
+            TileObjectData.newAlternate.AnchorBottom = AnchorData.Empty;
+            TileObjectData.newAlternate.AnchorTop = new AnchorData(
+                AnchorType.SolidTile | AnchorType.SolidBottom, TileObjectData.newTile.Width, 0);
+            TileObjectData.addAlternate(0);
+
             TileObjectData.addTile(Type);
 
             DustType = DustID.Glass;
@@ -75,6 +87,23 @@ namespace SoA.Content.Tiles.Lighthouse
             lamp.SendState();
             SoundEngine.PlaySound(SoundID.MenuTick, lamp.Center);
             return true;
+        }
+
+        // Сигнал по проводу зажигает или гасит, как ванильные лампы.
+        // Проводка считается на сервере (или в одиночной), оттуда состояние и раздаётся
+        public override void HitWire(int i, int j)
+        {
+            if (!LighthouseLampEntity.TryGetAt(i, j, out LighthouseLampEntity lamp))
+                return;
+
+            // Один сигнал — одно переключение, даже если провод задел несколько ячеек
+            for (int x = lamp.Position.X; x < lamp.Position.X + LighthouseLampEntity.SizeInTiles; x++)
+                for (int y = lamp.Position.Y; y < lamp.Position.Y + LighthouseLampEntity.SizeInTiles; y++)
+                    Wiring.SkipWire(x, y);
+
+            lamp.Lit = !lamp.Lit;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.TileEntitySharing, -1, -1, null, lamp.ID, lamp.Position.X, lamp.Position.Y);
         }
     }
 }

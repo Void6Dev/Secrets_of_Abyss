@@ -6,8 +6,9 @@ Mods: {
 				Tooltip:
 					'''
 					Casts a beam of light that stops at the first solid rock
-					Hang a Lighthouse Chain beneath it to turn the beam
-					Right click to light or put out
+					Stands on the floor or hangs from the ceiling
+					Wire it to a Lighthouse Chain to turn the beam
+					Right click or a wire signal to light or put out
 					'''
 			}
 
@@ -15,7 +16,7 @@ Mods: {
 				DisplayName: Lighthouse Chain
 				Tooltip:
 					'''
-					Hang it beneath a Lighthouse Lamp
+					Wire it to a Lighthouse Lamp
 					Hold right click on the chain to turn the beam toward the cursor
 					'''
 			}
@@ -391,8 +392,9 @@ Mods: {
 					'''
 					Blows a sound wave that strikes every enemy in its cone 6 times
 					The wave passes through enemies but not through walls
-					Right click to unleash a roaring wave: knocks enemies far back and strikes them 12 times with double damage, twice the reach
-					Roaring wave cooldown: 15 seconds
+					Hold to draw breath: over 4 seconds the wave grows longer, wider and stronger
+					A full breath unleashes a roaring wave: knocks enemies far back and strikes 12 times with double damage
+					Don't hold your breath for too long
 					Shimmer turns it back into the Crab Paladin Conch
 					'''
 			}

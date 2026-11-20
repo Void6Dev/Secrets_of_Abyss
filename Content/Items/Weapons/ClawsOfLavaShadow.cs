@@ -168,7 +168,11 @@ namespace SoA.Content.Items.Weapons
         private const float FallBack = -2.2f;
         private const float BreatheAmount = 0.06f;
         private const float StrideAmount = 0.18f;
-        private const float StanceEase = 0.22f;
+        private const float StanceStiffness = 0.3f;
+        private const float DashStiffness = 0.5f;
+        private const float StretchEase = 0.22f;
+        private const float StanceStretch = 0.75f;
+        private const float MinDirStep = 1f;
         private const float RunThreshold = 1f;      // px/тик, с которых игрок считается бегущим
         private const float LeanDecay = 0.8f;
         private const float LeanFollow = 0.55f;
@@ -191,6 +195,9 @@ namespace SoA.Content.Items.Weapons
 
         private float _stanceFront = IdleFront;
         private float _stanceBack = IdleBack;
+        private float _stanceStretch = StanceStretch;
+        private float _stanceFrontSpeed;
+        private float _stanceBackSpeed;
         private bool _frontHandBusy;
         private bool _backHandBusy;
         private float _lean;
@@ -214,9 +221,6 @@ namespace SoA.Content.Items.Weapons
 
         public bool IsHandBusy(bool front) => front ? _frontHandBusy : _backHandBusy;
 
-        // Текущий поворот руки в стойке (для взгляда вправо)
-        public float StanceRotation(bool front) => front ? _stanceFront : _stanceBack;
-
         // Руки в стойке, пока Когти выбраны: хищная готовность, на бегу назад, в прыжке вверх.
         // Удар заменит руку сам: его AI идёт позже этого вызова
         public void UpdateStance()
@@ -231,8 +235,6 @@ namespace SoA.Content.Items.Weapons
             {
                 Player.ChangeDir(_dashDir.X >= 0f ? 1 : -1);
                 front = back = HeldProjectiles.Mirror(_dashDir.ToRotation() - MathHelper.PiOver2, Player.direction);
-                _stanceFront = front;
-                _stanceBack = back;
             }
             else if (Player.velocity.Y != 0f)
             {
@@ -251,22 +253,24 @@ namespace SoA.Content.Items.Weapons
                 back = IdleBack - breathe;
             }
 
-            _stanceFront = _stanceFront.AngleLerp(front, StanceEase);
-            _stanceBack = _stanceBack.AngleLerp(back, StanceEase);
+            // Руки догоняют позу пружиной: смена позы (прыжок, бег, рывок) не дёргает. Углы — без
+            // зеркала и без перехода через ±π, поэтому руки идут через перед, а не через голову
+            float stiffness = isDashing ? DashStiffness : StanceStiffness;
+            _stanceFront = WeaponPose.Spring(_stanceFront, ref _stanceFrontSpeed, WeaponPose.Natural(front), stiffness);
+            _stanceBack = WeaponPose.Spring(_stanceBack, ref _stanceBackSpeed, WeaponPose.Natural(back), stiffness);
 
-            var stretch = isDashing ? Player.CompositeArmStretchAmount.Full : Player.CompositeArmStretchAmount.ThreeQuarters;
-            Player.SetCompositeArmFront(true, stretch, HeldProjectiles.Mirror(_stanceFront, Player.direction));
-            Player.SetCompositeArmBack(true, stretch, HeldProjectiles.Mirror(_stanceBack, Player.direction));
+            _stanceStretch = MathHelper.Lerp(_stanceStretch, isDashing ? 1f : StanceStretch, StretchEase);
+            WeaponPose.Apply(Player, ArmPose.Both(_stanceFront, _stanceBack, _stanceStretch, _stanceStretch));
 
             if (!Main.dedServ)
-                SpawnStanceEmbers(stretch);
+                SpawnStanceEmbers();
         }
 
         // С когтей тянет жаром: редкие угольки и слабый свет у кистей
-        private void SpawnStanceEmbers(Player.CompositeArmStretchAmount stretch)
+        private void SpawnStanceEmbers()
         {
-            Vector2 front = Player.GetFrontHandPosition(stretch, Player.compositeFrontArm.rotation);
-            Vector2 back = Player.GetBackHandPosition(stretch, Player.compositeBackArm.rotation);
+            Vector2 front = Player.GetFrontHandPosition(Player.compositeFrontArm.stretch, Player.compositeFrontArm.rotation);
+            Vector2 back = Player.GetBackHandPosition(Player.compositeBackArm.stretch, Player.compositeBackArm.rotation);
             Lighting.AddLight(front, DashFire.ToVector3() * 0.22f);
             Lighting.AddLight(back, DashFire.ToVector3() * 0.14f);
 
@@ -481,7 +485,8 @@ namespace SoA.Content.Items.Weapons
             Vector2 target = PathPoint(_dashTravel);
             Vector2 from = Player.Center;
             Player.velocity = target - Player.position;
-            if (Player.velocity.LengthSquared() > 0.01f)
+            // Последний шаг пути бывает в доли пикселя: его направление — шум, руки бы дёрнулись
+            if (Player.velocity.LengthSquared() > MinDirStep * MinDirStep)
                 _dashDir = Player.velocity.SafeNormalize(_dashDir);
 
             Player.fallStart = (int)(Player.position.Y / 16f); // рывок вниз — не падение

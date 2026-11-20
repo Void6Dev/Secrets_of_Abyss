@@ -10,6 +10,7 @@ using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 using SoA.Common.Utils;
+using SoA.Common.Weapons;
 using SoA.Content.Items.Weapons;
 using SoA.Content.NPCs.Bosses.KingCrab;
 
@@ -47,6 +48,8 @@ namespace SoA.Content.Projectiles
         private const int GhostCount = 3;
         private const float GhostMinTurn = 0.07f;      // рад за тик: быстрее — остаётся след
         private const float AimResync = 0.995f;
+        private const float BackStretch = 0.75f;       // задняя рука на древке
+        private const float ThrustSnap = 0.75f;        // первый тик рывка: почти скачок, но с одним кадром пути
 
         private enum Mode { Idle, Volley, Charge, Slam }
 
@@ -215,7 +218,7 @@ namespace SoA.Content.Projectiles
                     {
                         // Рывок: проскакивает прицел вниз и вперёд, затем отдача вверх-назад
                         float t = (c - WindupTicks) / (float)ThrustTicks;
-                        rate = c == WindupTicks ? 1f : 0.5f;
+                        rate = c == WindupTicks ? ThrustSnap : 0.5f;
                         float overshoot = MathHelper.Lerp(0.16f, -0.1f, SoAEasing.QuadOut(t));
                         return new Pose
                         {
@@ -308,28 +311,25 @@ namespace SoA.Content.Projectiles
             };
         }
 
-        private static float Facing(Vector2 world, int dir) => MathF.Atan2(world.Y, world.X * dir);
+        private static float Facing(Vector2 world, int dir) => WeaponPose.Facing(world, dir);
 
         private static float World(float facing, int dir) => MathF.Atan2(MathF.Sin(facing), MathF.Cos(facing) * dir);
-
-        private static Player.CompositeArmStretchAmount StretchOf(float s) => s switch
-        {
-            > 0.875f => Player.CompositeArmStretchAmount.Full,
-            > 0.625f => Player.CompositeArmStretchAmount.ThreeQuarters,
-            > 0.375f => Player.CompositeArmStretchAmount.Quarter,
-            _ => Player.CompositeArmStretchAmount.None,
-        };
 
         // Руки по позе, посох в кисти. Формула поворота руки — ванильная: 0 — рука вниз
         private void ApplyPose(Player owner, CrabMageStaffPlayer staff)
         {
             int dir = owner.direction;
-            float armWorld = World(_pose.Arm, dir);
-            float armRotation = armWorld - MathHelper.PiOver2;
-            Player.CompositeArmStretchAmount stretch = StretchOf(_pose.Stretch);
-            owner.SetCompositeArmFront(true, stretch, armRotation);
+            // Руки — через WeaponPose: вход, выход и задняя рука, которая берётся за посох и отпускает его, — плавно
+            ArmPose arms = ArmPose.FrontOnly(WeaponPose.ArmToward(_pose.Arm), _pose.Stretch);
             if (_pose.BackOn > 0.5f)
-                owner.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.ThreeQuarters, World(_pose.Back, dir) - MathHelper.PiOver2);
+            {
+                arms.Back = WeaponPose.ArmToward(_pose.Back);
+                arms.BackStretch = BackStretch;
+                arms.BackOn = true;
+            }
+            ArmPose shown = WeaponPose.Apply(owner, arms);
+            Player.CompositeArmStretchAmount stretch = WeaponPose.StretchOf(shown.FrontStretch);
+            float armRotation = WeaponPose.World(owner, shown.Front);
 
             float staffWorld = World(_pose.Staff, dir);
             Vector2 axis = staffWorld.ToRotationVector2();

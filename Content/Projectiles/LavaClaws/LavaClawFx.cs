@@ -24,7 +24,6 @@ namespace SoA.Content.Projectiles
 
         // ClawsOfLavaShadow_Held: кончики вправо, запястье на чётных пикселях — на сетке арт-пикселей 2×2
         private static readonly Vector2 HeldWristOrigin = new(2f, 10f);
-        private const float HeldRotationStep = MathHelper.Pi / 8f;
 
         public static void DrawSlash(Vector2 pivot, float aim, float side, float arc, float head, float cool,
             float reach, float spacing, float halfWidth, bool heavy, float seed)
@@ -97,14 +96,10 @@ namespace SoA.Content.Projectiles
             out SpriteEffects effects)
             => Place(tex, WristOrigin, SpriteForward, angle, direction, out rotation, out origin, out effects);
 
-        // То же для маленького когтя в руке. Поворот ступенчатый: мелкий спрайт не рябит от дыхания
-        // стойки, а в стойке встаёт ровно на 0 и совпадает с пикселями героя
+        // То же для маленького когтя в руке. Поворот плавный, вслед за рукой (WeaponPose)
         public static void HeldClawPlacement(Texture2D tex, float angle, int direction, out float rotation, out Vector2 origin,
             out SpriteEffects effects)
-        {
-            Place(tex, HeldWristOrigin, 0f, angle, direction, out rotation, out origin, out effects);
-            rotation = MathF.Round(rotation / HeldRotationStep) * HeldRotationStep;
-        }
+            => Place(tex, HeldWristOrigin, 0f, angle, direction, out rotation, out origin, out effects);
 
         private static void Place(Texture2D tex, Vector2 wrist, float spriteForward, float angle, int direction,
             out float rotation, out Vector2 origin, out SpriteEffects effects)
