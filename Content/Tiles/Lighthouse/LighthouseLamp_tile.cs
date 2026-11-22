@@ -10,7 +10,7 @@ using SoA.Content.Items.Placeables;
 
 namespace SoA.Content.Tiles.Lighthouse
 {
-    // Лампа маяка 2x2, ставится на пол или вешается под потолок. Сама только светит
+    // Лампа маяка: на полу 2x2, под потолком 2x3 — сверху тайл подвеса. Сама только светит
     // и хранит состояние (LighthouseLampEntity); луч рисует LighthouseBeamRenderer,
     // поворачивают его маячной цепью, соединённой с лампой проводом.
     // ПКМ по лампе или сигнал по проводу — зажечь или погасить.
@@ -33,15 +33,22 @@ namespace SoA.Content.Tiles.Lighthouse
             TileObjectData.newTile.WaterPlacement = LiquidPlacement.Allowed;
             TileObjectData.newTile.HookPostPlaceMyPlayer =
                 ModContent.GetInstance<LighthouseLampEntity>().Generic_HookPostPlaceMyPlayer;
+            // Лист 72x108: столбец x=0 — на полу, x=36 — подвесная. Подвесная выше (3 ряда),
+            // поэтому её кадры уходят ниже 36; LineSkip 2 не даёт движку принять
+            // нижний ряд за следующую строку стилей
+            TileObjectData.newTile.StyleHorizontal = true;
+            TileObjectData.newTile.StyleMultiplier = 2;
+            TileObjectData.newTile.StyleLineSkip = 2;
 
-            // Вторая установка — под потолок. Стиль тот же, поэтому кадры те же:
-            // сущность и поиск лампы по тайлам не знают, на чём она висит
+            // Под потолок: сверху тайл подвеса, под ним та же лампа
             TileObjectData.newAlternate.CopyFrom(TileObjectData.newTile);
+            TileObjectData.newAlternate.Height = 3;
+            TileObjectData.newAlternate.CoordinateHeights = new[] { 16, 16, 16 };
             TileObjectData.newAlternate.Origin = new Point16(0, 0);
             TileObjectData.newAlternate.AnchorBottom = AnchorData.Empty;
             TileObjectData.newAlternate.AnchorTop = new AnchorData(
                 AnchorType.SolidTile | AnchorType.SolidBottom, TileObjectData.newTile.Width, 0);
-            TileObjectData.addAlternate(0);
+            TileObjectData.addAlternate(1);
 
             TileObjectData.addTile(Type);
 
@@ -62,12 +69,12 @@ namespace SoA.Content.Tiles.Lighthouse
             b = LampLight.Z;
         }
 
-        // Лист 36x72: сверху погашенная лампа, снизу горящая.
+        // В каждом столбце сверху погашенная лампа, под ней горящая.
         // Меняется только отрисовка, кадры в мире остаются верхними — по ним ищется сущность
         public override void AnimateIndividualTile(int type, int i, int j, ref int frameXOffset, ref int frameYOffset)
         {
             if (LighthouseLampEntity.TryGetAt(i, j, out LighthouseLampEntity lamp) && lamp.Lit)
-                frameYOffset = 36;
+                frameYOffset = lamp.HeightInTiles * 18;
         }
 
         public override void MouseOver(int i, int j)
@@ -98,7 +105,7 @@ namespace SoA.Content.Tiles.Lighthouse
 
             // Один сигнал — одно переключение, даже если провод задел несколько ячеек
             for (int x = lamp.Position.X; x < lamp.Position.X + LighthouseLampEntity.SizeInTiles; x++)
-                for (int y = lamp.Position.Y; y < lamp.Position.Y + LighthouseLampEntity.SizeInTiles; y++)
+                for (int y = lamp.Position.Y; y < lamp.Position.Y + lamp.HeightInTiles; y++)
                     Wiring.SkipWire(x, y);
 
             lamp.Lit = !lamp.Lit;

@@ -21,7 +21,8 @@ namespace SoA.Content.Tiles.Lighthouse
     // Вешается сверху на блок, на другое звено или прямо под лампу, как гирлянда.
     // Рисуется не тайлами, а целиком от верхнего звена по физике
     // (LighthouseChainPhysics): держишь — цепь тянется за курсором и раскачивается.
-    // Лист собирает Docs/tools/lighthouse_chain_sprite.py: звено и концевое звено с ручкой
+    // Лист нарисован вручную (старый генератор Docs/tools/lighthouse_chain_sprite.py устарел):
+    // звено и концевое звено с ручкой
     public class LighthouseChain_tile : ModTile
     {
         private const int MaxLinks = 64;
@@ -34,10 +35,12 @@ namespace SoA.Content.Tiles.Lighthouse
         private static readonly Point[] WireSteps = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
         private static readonly Dictionary<Point, (uint tick, int lampId)> WiredLampCache = new();
 
-        // Кадры листа. Концевое звено выше обычного: ручка висит под последним отрезком,
-        // а начало координат у обоих кадров одно — центр звена (8, 8)
-        private static readonly Rectangle LinkFrame = new(0, 0, 16, 16);
-        private static readonly Rectangle EndFrame = new(0, 18, 16, 28);
+        // Кадры листа 14x32 (рисован вручную): звено 16 высотой стыкуется со следующим,
+        // концевое звено с красной ручкой короче (14). Начало координат у обоих одно —
+        // (7, 8): верх кадра совпадает с началом отрезка верёвки
+        private static readonly Rectangle LinkFrame = new(0, 0, 14, 16);
+        private static readonly Rectangle EndFrame = new(0, 18, 14, 14);
+        private static readonly Vector2 FrameOrigin = new(7f, 8f);
 
         public override void SetStaticDefaults()
         {
@@ -187,7 +190,6 @@ namespace SoA.Content.Tiles.Lighthouse
             LighthouseChainPhysics.Rope rope = LighthouseChainPhysics.Get(i, j, links);
 
             Texture2D texture = TextureAssets.Tile[Type].Value;
-            var origin = new Vector2(8f, 8f);
 
             for (int k = 0; k < links; k++)
             {
@@ -199,7 +201,7 @@ namespace SoA.Content.Tiles.Lighthouse
                 Point lightAt = middle.ToTileCoordinates();
                 Color light = Lighting.GetColor(lightAt.X, lightAt.Y);
                 Rectangle frame = k == links - 1 ? EndFrame : LinkFrame;
-                spriteBatch.Draw(texture, middle - Main.screenPosition, frame, light, rotation, origin, 1f,
+                spriteBatch.Draw(texture, middle - Main.screenPosition, frame, light, rotation, FrameOrigin, 1f,
                     SpriteEffects.None, 0f);
             }
         }

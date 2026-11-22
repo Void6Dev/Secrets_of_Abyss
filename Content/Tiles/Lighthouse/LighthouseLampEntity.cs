@@ -29,19 +29,28 @@ namespace SoA.Content.Tiles.Lighthouse
 
         private float SeawardAngle => Position.X < Main.maxTilesX / 2 ? MathHelper.Pi : 0f;
 
+        // Ширина листа на один вариант: на полу кадры с x=0, подвесная — с x=36
+        private const int VariantFrameWidth = SizeInTiles * 18;
+
         // Центр линзы на спрайте: стекло ниже середины 2x2, под латунным куполом
         private const float LensOffsetY = 3f;
 
-        public Vector2 Center => new((Position.X + SizeInTiles / 2f) * 16f, (Position.Y + SizeInTiles / 2f) * 16f + LensOffsetY);
+        // Подвесная лампа на тайл выше: сверху подвес, сама лампа под ним
+        public bool Hanging => Main.tile[Position.X, Position.Y].TileFrameX >= VariantFrameWidth;
+        public int HeightInTiles => Hanging ? SizeInTiles + 1 : SizeInTiles;
+
+        public Vector2 Center => new((Position.X + SizeInTiles / 2f) * 16f,
+            (Position.Y + HeightInTiles - SizeInTiles / 2f) * 16f + LensOffsetY);
 
         public override bool IsTileValidForEntity(int x, int y)
         {
             Tile tile = Main.tile[x, y];
             return tile.HasTile && tile.TileType == ModContent.TileType<LighthouseLamp_tile>()
-                && tile.TileFrameX == 0 && tile.TileFrameY == 0;
+                && tile.TileFrameX % VariantFrameWidth == 0 && tile.TileFrameY == 0;
         }
 
-        // Лампа по любому из её тайлов
+        // Лампа по любому из её тайлов. Кадры в мире всегда верхние (горение — только
+        // смещение при отрисовке), поэтому ряд тайла — это просто TileFrameY / 18
         public static bool TryGetAt(int i, int j, out LighthouseLampEntity lamp)
         {
             lamp = null;
@@ -49,7 +58,7 @@ namespace SoA.Content.Tiles.Lighthouse
             if (!tile.HasTile || tile.TileType != ModContent.TileType<LighthouseLamp_tile>())
                 return false;
 
-            var topLeft = new Point16(i - tile.TileFrameX / 18 % SizeInTiles, j - tile.TileFrameY / 18 % SizeInTiles);
+            var topLeft = new Point16(i - tile.TileFrameX % VariantFrameWidth / 18, j - tile.TileFrameY / 18);
             if (!TileEntity.ByPosition.TryGetValue(topLeft, out TileEntity entity))
                 return false;
 
