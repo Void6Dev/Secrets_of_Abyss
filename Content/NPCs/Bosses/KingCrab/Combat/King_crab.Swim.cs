@@ -85,7 +85,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             // Подкоп, гвардия, свита и сцены сами ведут столкновения — плавание туда не лезет
             bool ownState = State is CrabState.Burrow or CrabState.CourtDuel
-                or CrabState.Dying or CrabState.Intro
+                or CrabState.Dying or CrabState.Intro or CrabState.SandVolley or CrabState.RoyalAscent
                 || LastTideScripted; // прибой и гребень волны — траектория «Последнего прилива», не плавание
             if (ownState || (!_swimming && NPC.noTileCollide))
             {
@@ -319,7 +319,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SpawnWaterSpray(at, (int)(20 * power), 9f * power, new Vector2(1f, -0.4f), 0.4f);
             TriggerImpactRing(at, 300f * power, 24f);
             ScreenPunch(3f + 3f * power, 16, leaving ? -Vector2.UnitY : Vector2.UnitY);
-            SoundEngine.PlaySound(SoundID.Splash with { Pitch = -0.4f, Volume = 1f }, at);
+            SoundEngine.PlaySound(CrabSounds.KingSplash, at);
             if (leaving)
                 HitStop(3); // на вылете — миг на пике всплеска
         }

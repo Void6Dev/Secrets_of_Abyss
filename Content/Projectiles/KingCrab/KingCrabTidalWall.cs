@@ -549,7 +549,7 @@ namespace SoA.Content.Projectiles
             Vector2 crest = ArtToWorld(new Vector2(ArtCrest.Center.X, ArtCrest.Center.Y));
             NPCs.Bosses.KingCrab.KingCrabStorm.StrikeAt(crest);
             SoundEngine.PlaySound(CrabSounds.KingWaveRush, Projectile.Center);
-            SoundEngine.PlaySound(SoundID.Splash with { Pitch = -0.9f, Volume = 1f }, crest);
+            SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = -0.25f, Volume = 1f }, crest);
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -1f, Volume = 0.6f }, Projectile.Center);
             for (int i = 0; i < 40; i++)
             {

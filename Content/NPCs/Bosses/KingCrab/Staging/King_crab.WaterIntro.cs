@@ -140,7 +140,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     new Vector2(Main.rand.NextFloatDirection() * 4f, -Main.rand.NextFloat(4f, 12f)));
                 d.scale = Main.rand.NextFloat(1.2f, 2f);
             }
-            SoundEngine.PlaySound(SoundID.Splash with { Pitch = -0.6f, Volume = 1f }, surface);
+            SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = -0.1f }, surface);
             SoundEngine.PlaySound(CrabSounds.KingWaveRush, surface);
         }
     }

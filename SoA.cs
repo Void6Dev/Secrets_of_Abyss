@@ -23,6 +23,8 @@ namespace SoA
         CrabAttackLanded,  // клиент -> сервер: атака короля достала игрока (для оглушения на промахе)
         CrabBubblePop,     // клиент -> сервер: игрок сбил пузырь оружием
         LeechShake,        // клиент -> сервер: игрок рывком стряхнул с себя пиявок
+        CrabGripCatch,     // клиент -> сервер: пинцер короля схватил этого игрока
+        CrabGripEscape,    // клиент -> сервер: игрок вырвался из пинцера
     }
 
     public class SoA : Mod
@@ -59,6 +61,12 @@ namespace SoA
                     break;
                 case SoAPacketType.LeechShake:
                     MireLeech.ShakeOff(whoAmI);
+                    break;
+                case SoAPacketType.CrabGripCatch:
+                    King_crab.ReceiveGripCatch(reader.ReadByte(), whoAmI);
+                    break;
+                case SoAPacketType.CrabGripEscape:
+                    King_crab.ReceiveGripEscape(reader.ReadByte(), whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

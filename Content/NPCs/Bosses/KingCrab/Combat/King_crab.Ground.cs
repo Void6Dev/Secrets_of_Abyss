@@ -28,10 +28,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private bool EruptingNow =>
             (State == CrabState.Burrow && SubState >= BurrowSubErupt)
             || (State == CrabState.CourtDuel && SubState >= 2f)
-            || (State == CrabState.Intro && SubState == IntroSubErupt);
+            || (State == CrabState.Intro && SubState == IntroSubErupt)
+            || (State == CrabState.SandVolley && SubState >= SandSubErupt);
 
         // Туша ещё в толще при выходе: аура и свечение из-под земли выдавали бы её сквозь грунт
-        private bool BodyInsideGround => EruptingNow && !float.IsNaN(_emergeSurfaceY) && NPC.Center.Y > _emergeSurfaceY;
+        private bool BodyInsideGround => (EruptingNow && !float.IsNaN(_emergeSurfaceY) && NPC.Center.Y > _emergeSurfaceY)
+            || SandSubmerged; // выглянул из песка: аура обвела бы и закопанную половину
 
         private void UpdateBurrowGround()
         {
@@ -90,6 +92,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             y = 0f;
             bool sinking = (State == CrabState.Burrow && SubState == BurrowSubSink)
                 || (State == CrabState.CourtDuel && SubState == CourtSubSink)
+                || SandSubmerged // подземный залп: над песком только то, что выглянуло
                 || (InVictory && !VictoryStanding);
 
             if (sinking && _burrowSurfaceY > 0f)

@@ -62,6 +62,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (State == CrabState.CrushingGrip)
                 StateData = target.Center.X;
             NPC.netUpdate = true;
+            // Захлоп — свой сигнал: перламутровая вспышка и звук (King_crab.Grip.cs)
+            if (State == CrabState.CrushingGrip && !_swimming)
+            {
+                StartGripSignal();
+                return;
+            }
             if (!Main.dedServ)
             {
                 SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Pitch = -0.5f, Volume = 0.6f }, NPC.Center);
@@ -108,7 +114,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         // Туша на рывке и выпаде безвредна — ранит клешня (ClawStrikeTick)
-        private bool BodyHarmless => (State == CrabState.ClawSweep || State == CrabState.CrushingGrip) && SubState == 1f;
+        private bool BodyHarmless => (State == CrabState.ClawSweep || State == CrabState.CrushingGrip) && SubState == 1f
+            || InGripCatchStage; // держит игрока у самой туши: касание не должно добивать зажатого
 
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => !BodyHarmless;
 
@@ -119,7 +126,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.dedServ || !ClawStrikeHitbox(out Rectangle box))
                 return;
             Player me = Main.LocalPlayer;
-            if (!me.active || me.dead || me.immune || !box.Intersects(me.Hitbox))
+            if (!me.active || me.dead || !box.Intersects(me.Hitbox))
+                return;
+            // Пинцер хватает, а не ранит: урон придёт ударом об землю. Неуязвимость
+            // после чужого удара хвату не мешает — иначе захлоп «проходил бы сквозь» игрока
+            if (State == CrabState.CrushingGrip && TryGripCatch(me))
+                return;
+            if (me.immune)
                 return;
 
             int damage = State == CrabState.ClawSweep ? ClawSweepContactDamage : GripContactDamage;

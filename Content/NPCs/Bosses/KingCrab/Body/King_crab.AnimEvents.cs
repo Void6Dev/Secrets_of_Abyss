@@ -54,6 +54,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
                 // ---------- Захлоп ----------
                 case "grip_snap": OnGripSnap(); break;
+                case "grip_catch": OnGripCatch(); break;
+                case "grip_squeeze": OnGripSqueeze(); break;
+                case "grip_heave": OnGripHeave(); break;
+                case "grip_shake": OnGripShake(); break;
+                case "grip_raise": OnGripRaise(); break;
+                case "grip_swing": OnGripSwing(); break;
+                case "grip_slam": OnGripSlam(); break;
+                case "grip_wrench": OnGripWrench(); break;
+                case "grip_escape": OnGripEscape(); break;
 
                 // ---------- Рёв ----------
                 case "roar_inhale": OnRoarInhale(); break;
@@ -81,6 +90,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case "burrow_dig": OnBurrowDig(); break;
                 case "burrow_stroke": OnBurrowStroke(); break;
                 case "burrow_out": OnBurrowOut(); break;
+
+                // ---------- Подземный залп ----------
+                case "peek_emerge": OnPeekEmerge(); break;
+                case "peek_snap": OnPeekSnap(); break;
+                case "peek_duck": OnPeekDuck(); break;
+
+                // ---------- Королевский взлёт ----------
+                case "ascent_kindle": OnAscentKindle(); break;
+                case "ascent_launch": OnAscentLaunch(); break;
+                case "ascent_volley": OnAscentVolley(); break;
 
                 // ---------- Настроение ----------
                 case "sulk_sigh": OnSulkSigh(); break;

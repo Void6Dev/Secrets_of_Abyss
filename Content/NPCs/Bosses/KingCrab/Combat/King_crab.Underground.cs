@@ -470,19 +470,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private bool _breachLandedFx;
 
-        // Дуга всплытия: рисует, где король пролетит и куда нырнёт
-        private void DrawBreachZones(Microsoft.Xna.Framework.Graphics.SpriteBatch sb)
-        {
-            if (State != CrabState.CourtDuel || SubState != CourtSubBreachWarn)
-                return;
-            float surfaceY = SurfaceAbove(StateData, NPC.Center.Y);
-            float progress = 1f - Timer / CourtBreachWarnTicks;
-            SoAVfx.DrawDangerZone(sb, new Vector2(StateData, surfaceY), new Vector2(NPC.width, NPC.height * 0.9f), progress, 0.9f, style: SoAVfx.ZoneStyle.King);
-            float landX = StateData + _breachDir * BreachSpan;
-            float landY = SurfaceAbove(landX, NPC.Center.Y + 300f);
-            SoAVfx.DrawDangerZone(sb, new Vector2(landX, landY), new Vector2(NPC.width, NPC.height * 0.6f), progress, 0.65f, style: SoAVfx.ZoneStyle.King);
-        }
-
         // ---------- КОРОЛЬ БЬЁТ ИЗ-ПОД ЗЕМЛИ В БОЮ СВИТЫ ----------
 
         private enum CourtStrike { Trap, FinRun, Scissors, Breach }
@@ -490,7 +477,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int CourtStrikeFirstDelay = 260;
         private const int CourtStrikePeriod = 600;      // пауза между ударами короля
         private const int ComboStrikeGap = 110;         // так близко к связке король не начинает: удары не накладываются
-        private const int CourtBreachCooldown = 1400;   // всплытие редко: окно для ответа, а не осада
+        private const int CourtBreachCooldown = 700;    // всплытие — главное окно для урона по королю в бою свиты: раз в ~12 с
         private const int FinWarnTicks = 62;
         private const int ScissorWarnTicks = 72;
         private const float FinLaneLength = 900f;
@@ -533,7 +520,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
 
             Span<CourtStrike> order = stackalloc[] { CourtStrike.FinRun, CourtStrike.Scissors, CourtStrike.Trap, CourtStrike.Breach };
-            int start = Main.rand.Next(order.Length);
+            // Всплытие готово — оно первое в очереди: иначе случайный порядок откладывал его на круг-другой
+            int start = _breachCooldown <= 0 && _lastStrike != CourtStrike.Breach
+                ? 3 : Main.rand.Next(order.Length); // 3 — Breach в order
             for (int i = 0; i < order.Length; i++)
             {
                 CourtStrike strike = order[(start + i) % order.Length];

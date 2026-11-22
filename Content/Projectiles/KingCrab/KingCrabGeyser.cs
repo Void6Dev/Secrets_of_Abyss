@@ -10,7 +10,10 @@ using SoA.Content.NPCs.Bosses.KingCrab;
 namespace SoA.Content.Projectiles
 {
     // СТОЛБ ВОДЫ МАГА: одна настоящая колонна с хитбоксом по видимой воде, а не поток пузырей.
-    //   1. Предупреждение (ai[0] тиков): лужица кипит на грунте, зона показывает всю высоту.
+    //   1. Предупреждение (ai[0] тиков): на грунте вспухает и кипит лужа, в будущей колонне снизу вверх
+    //      поднимается полупрозрачная вода и пузыри: дошла до верха — бьёт. Наверху блик высоты, под
+    //      конец по луже стягивается кольцо. Рамки нет (решение пользователя 2026-11-22: рамки только
+    //      у прыжков и рывков).
     //   2. Подъём и удар: вода бьёт вверх за RiseTicks, пенный гребень, брызги у основания.
     //   3. Спад: столб оседает сверху вниз, урона уже нет, вода стекает лужей.
     // ai[0] — предупреждение, ai[1] — сколько тиков столб стоит (с подъёмом и спадом).
@@ -31,10 +34,13 @@ namespace SoA.Content.Projectiles
         private Vector2 Ground => Projectile.Bottom;
 
         // Столб из посоха краба-мага (CrabStaffGeyser) наследует всё, кроме угрозы игроку:
-        // ему не нужна зона опасности и такая сильная тряска
-        protected virtual bool ShowWarnZone => true;
+        // ему не нужна такая сильная тряска
         protected virtual float EruptShake => 3f;
         protected virtual float WidthScale => 1f;   // столб посоха шире от заряда
+        protected virtual bool HostileWarning => true; // столб мага предупреждает; столб посоха игрока — нет
+
+        private static readonly Color WarnGlow = SoAVfx.MageZoneColor;
+        private bool _warnRing;
 
         public override void SetDefaults()
         {
@@ -81,11 +87,33 @@ namespace SoA.Content.Projectiles
             Lighting.AddLight(Ground - new Vector2(0f, 8f), 0.08f + 0.15f * t, 0.2f + 0.3f * t, 0.35f + 0.45f * t);
             if (Age == 1)
                 SoundEngine.PlaySound(CrabSounds.GeyserWarn, Ground);
+            if (HostileWarning)
+                ColumnWarnFx(t);
             if (Main.rand.NextFloat() < 0.35f + 0.65f * t)
                 SoAParticles.SpawnDroplet(Ground + new Vector2(Main.rand.NextFloatDirection() * (34f - 18f * t), -2f),
                     new Vector2(Main.rand.NextFloatDirection() * 0.5f, -Main.rand.NextFloat(1f, 2f + 5f * t)), Water, 2f, Main.rand.Next(16, 28));
             if (t > 0.6f && Age % 4 == 0)
                 SoAParticles.SpawnGlow(Ground - new Vector2(0f, 6f), Vector2.Zero, Water * 0.3f, 40f, 90f, 12);
+        }
+
+        // Пузыри поднимаются по будущей колонне, всё выше и чаще; под конец — бульканье и кольцо
+        private void ColumnWarnFx(float t)
+        {
+            float half = HitWidth * WidthScale * 0.5f;
+            if (Main.rand.NextFloat() < 0.25f + 0.6f * t)
+            {
+                Vector2 at = Ground + new Vector2(Main.rand.NextFloatDirection() * half * 0.8f, -Main.rand.NextFloat(4f, 40f + HitHeight * 0.6f * t));
+                SoAParticles.SpawnBubble(at, new Vector2(Main.rand.NextFloatDirection() * 0.3f, -Main.rand.NextFloat(1.5f, 2.5f + 3f * t)),
+                    Main.rand.NextFloat(4f, 8f + 4f * t), new Color(170, 225, 255), Main.rand.Next(20, 36));
+            }
+            if (Age % 6 == 0)
+                SoAParticles.AddLight(Ground - new Vector2(0f, HitHeight * 0.5f), WarnGlow, 0.2f + 0.5f * t, 6);
+            if (!_warnRing && WarnTicks - Age <= 16)
+            {
+                _warnRing = true;
+                SoAImpactFx.Arc(Ground, 150f, King_crab.FoamCore, King_crab.FoamRim, Math.Max(8, WarnTicks - Age), half: true, reverse: true);
+                SoundEngine.PlaySound(CrabSounds.GeyserWarn with { Pitch = 0.1f, Volume = 0.45f }, Ground);
+            }
         }
 
         private void EruptFx()
@@ -130,13 +158,12 @@ namespace SoA.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
+            // Призрак колонны гаснет, пока настоящая вода его догоняет: без этого между полной
+            // колонной-предупреждением и началом удара был провал в пару кадров
+            if (HostileWarning && ColumnAge < RiseTicks)
+                DrawWarning(ColumnAge < 0 ? Age / (float)WarnTicks : 1f, ColumnAge < 0 ? 1f : 1f - RiseAmount);
             SoAVfx.BeginAlphaImmediate(Main.spriteBatch);
-            if (ColumnAge < 0)
-            {
-                if (ShowWarnZone)
-                    SoAVfx.DrawDangerZone(Main.spriteBatch, Ground, new Vector2(HitWidth + 8f, HitHeight), Age / (float)WarnTicks, 0.6f, style: SoAVfx.ZoneStyle.Mage);
-            }
-            else
+            if (ColumnAge >= 0) // до выброса рамки нет: столб предупреждает бурлением и звуком
             {
                 // Квад шире и выше хитбокса: по бокам юбка пены у грунта, сверху гребень и брызги.
                 // Тело в шейдере — 0.19 ширины квада на сторону, то есть ровно полуширина хитбокса
@@ -144,6 +171,30 @@ namespace SoA.Content.Projectiles
             }
             SoAVfx.EndAdditive(Main.spriteBatch);
             return false;
+        }
+    
+        // Предупреждение: лужа вспухает и кипит, а в будущей колонне поднимается полупрозрачная вода —
+        // от грунта до верха ровно за время предупреждения. Видно ширину, высоту и момент удара
+        private void DrawWarning(float t, float fade)
+        {
+            var sb = Main.spriteBatch;
+            float width = HitWidth * WidthScale;
+            float pulse = 0.85f + 0.15f * (float)Math.Sin(Age * (0.25f + 0.35f * t));
+
+            SoAVfx.BeginAlphaImmediate(sb);
+            if (fade >= 1f)
+                CrabStaffFx.DrawPool(Ground, width * 0.5f, 0.3f + 0.7f * t, 0f, 0.6f + 0.4f * t);
+            float level = 0.08f + 0.92f * t * t * (3f - 2f * t);
+            SoAVfx.DrawGeyser(sb, Ground, new Vector2(width * 2.6f, HitHeight * 1.18f), level, 0f,
+                new Color(160, 220, 255), (0.22f + 0.2f * t) * pulse * fade);
+            SoAVfx.EndAdditive(sb);
+
+            // Верх удара: блик там, докуда дотянется вода
+            SoAVfx.BeginAdditive(sb);
+            Color top = WarnGlow * ((0.3f + 0.35f * t) * pulse * fade);
+            top.A = 0;
+            SoAVfx.DrawTintedGlow(sb, Ground - new Vector2(0f, HitHeight), new Vector2(width * 1.6f, 18f), top);
+            SoAVfx.EndAdditive(sb);
         }
     }
 }

@@ -424,7 +424,6 @@ namespace SoA.Content.Projectiles
             int s = StrikeAge;
             if (s < 0)
             {
-                DrawWarning(Age / (float)WarnTicks);
                 DrawGhostClaw(Age / (float)WarnTicks);
                 if (-s <= PeekTicks)
                     DrawClaw(lightColor);
@@ -442,14 +441,6 @@ namespace SoA.Content.Projectiles
         }
 
         private const int BurstCloudTicks = 26;
-
-        // Зона удара ровно по хитбоксу клешни: залилась — клешня вылетает
-        private void DrawWarning(float t)
-        {
-            SoAVfx.BeginAlphaImmediate(Main.spriteBatch);
-            SoAVfx.DrawDangerZone(Main.spriteBatch, Surface, new Vector2(Projectile.width, HitboxHeight), t, 0.75f, style: SoAVfx.ZoneStyle.King);
-            SoAVfx.EndAdditive(Main.spriteBatch);
-        }
 
         // Призрак клешни в позе удара: зона даёт границы, а это показывает, ЧТО сейчас вылетит
         private void DrawGhostClaw(float t)

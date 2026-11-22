@@ -20,11 +20,15 @@ namespace SoA.Content.Projectiles
     //   3 — «взвод» от рёва короля: замирает, вспыхивает, тянет луч к цели — и летит в режиме 1.
     //       Раньше рёв разворачивал все пузыри разом и мгновенно, без предупреждения
     //   4 — сбит оружием: режим приходит с сервера, клиенты доигрывают лопание
+    //   5 — «дождь» (королевский взлёт): веер с вершины падает вниз по пологой дуге, лопается о грунт
     // Любой пузырь лопается от любого попадания игрока: снаряда или взмаха (BubbleBreakPlayer)
     public class KingCrabBubble : ModProjectile
     {
         public const float ModeArm = 3f;
         public const float ModePopped = 4f;
+        public const float ModeRain = 5f;
+        private const float RainGravity = 0.07f;
+        private const float RainMaxFall = 8f;
         private const int ArmTicks = 14;
         private const float ArmLaunchSpeed = 8f;
 
@@ -112,6 +116,11 @@ namespace SoA.Content.Projectiles
                         * Projectile.velocity.Length();
                     Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, 0.03f);
                 }
+            }
+            else if (Mode == ModeRain)
+            {
+                Projectile.velocity.X *= 0.992f;
+                Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + RainGravity, RainMaxFall);
             }
             else if (Mode == 0f)
             {

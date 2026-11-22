@@ -89,6 +89,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case CrabState.RoyalRoar:
                     CameraFocusFx.HoldZoom(1.03f);
                     break;
+                case CrabState.RoyalAscent:
+                    CameraFocusFx.HoldZoom(0.9f); // взлёт вертикальный: в кадре и грунт, и вершина
+                    break;
             }
         }
 

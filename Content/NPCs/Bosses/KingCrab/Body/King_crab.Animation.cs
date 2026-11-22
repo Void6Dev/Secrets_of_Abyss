@@ -214,6 +214,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 CrabState.RoyalRoar => true,
                 CrabState.ClawSlam => SubState == 0f,
                 CrabState.Burrow => SubState == BurrowSubPrep,
+                CrabState.SandVolley => SubState == 0f,
+                CrabState.RoyalAscent => SubState == AscentSubCrouch,
                 CrabState.LastTide => SubState is LastTideSubCall or LastTideSubSwell,
                 _ => false,
             };
@@ -373,10 +375,22 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (to == "death")
                 return 6f; // лежал — клип начинается с той же позы; стоял — удар валит его сразу
+            // Захват: пинцер смыкается на игроке сразу; удар об землю начинается с той же позы,
+            // которой кончается удержание; вырывание — откуда угодно, поэтому мягче
+            if (to == "grip_hold")
+                return 4f;
+            if (to is "grip_smash" or "grip_reslam")
+                return 3f;
+            if (to == "grip_escape")
+                return 7f;
             if (IsRecoverClip(to))
                 return 6f;
-            if (to is "sweep_dash" or "grip_lunge" or "burrow_erupt")
+            if (to is "sweep_dash" or "grip_lunge" or "burrow_erupt" or "ascent_rise" or "sand_rise")
                 return 5f;
+            if (to is "sand_duck")
+                return 4f;
+            if (to is "sand_peek" or "ascent_apex")
+                return 8f;
             if (to is "jump_rise" or "jump_apex" or "jump_fall" or "burrow_dive" or "burrow_swim")
                 return 9f;
             // В замах входим быстро: при фейде 14 тиков упреждение в первых тиках клипа шло с весом
@@ -393,11 +407,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         private static bool IsRecoverClip(string name) => name
-            is "slam_recover" or "grip_recover" or "clap_recover" or "jump_land" or "roar_release";
+            is "slam_recover" or "grip_recover" or "clap_recover" or "jump_land" or "roar_release"
+            or "grip_smash" or "grip_escape";
 
         private static bool IsWindupClip(string name) => name
             is "claw_slam" or "sweep_windup" or "grip_windup" or "bubble_volley" or "tide_call" or "roar"
-            or "tsunami_clap" or "jump_crouch" or "burrow_prep" or "rage_ignite";
+            or "tsunami_clap" or "jump_crouch" or "burrow_prep" or "rage_ignite" or "ascent_crouch";
 
         // Ноги ходят по пройденному пути, и ритм корпуса и клешней обязан идти с ними:
         // раньше цикл walk крутился одинаково и на 1 px/тик, и на 7
@@ -407,6 +422,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // назад не идёт
             if (State == CrabState.Dying && _anim.CurrentClip == "death")
                 return MathHelper.Clamp(DeathElapsed - _anim.Time, 0f, 4f);
+            // Удержание: удар об землю наносит AI на конце стадии, клип обязан прийти туда же.
+            // Стоп-кадр хвата его задерживает — после него клип догоняет Timer
+            if (InGripHold && _anim.CurrentClip is "grip_hold" or "grip_reslam")
+                return MathHelper.Clamp(GripStageTicks - Timer - _anim.Time, 0f, 2.5f);
             if (_anim.CurrentClip != "walk")
                 return BaseClipRate;
             return MathHelper.Lerp(0.45f, 1.5f, MathHelper.Clamp(Math.Abs(NPC.velocity.X) / FullSpeed, 0f, 1f));
@@ -455,8 +474,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     return SubState == 0f ? "jump_crouch"
                         : SubState == 1f ? AirborneClip() : "jump_land";
                 case CrabState.CrushingGrip:
-                    return SubState == 0f ? "grip_windup"
-                        : SubState == 1f ? "grip_lunge" : "grip_recover";
+                    return SubState switch
+                    {
+                        0f => "grip_windup",
+                        1f => "grip_lunge",
+                        GripSubHold => "grip_hold",
+                        GripSubSmash => "grip_smash",
+                        GripSubEscape => "grip_escape",
+                        GripSubReslam or GripSubReslamLast => "grip_reslam",
+                        _ => "grip_recover",
+                    };
                 case CrabState.RoyalRoar:
                     return "roar";
                 case CrabState.TsunamiClap:
@@ -469,6 +496,26 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                         BurrowSubTravel or BurrowSubClaws or BurrowSubFeint or BurrowSubWarn => "burrow_swim",
                         // Вылет: сначала раскрытие, дальше обычные фазы полёта
                         _ => BurrowMaxAir - Timer < BurrowEruptClipTicks ? "burrow_erupt" : AirborneClip(),
+                    };
+                case CrabState.SandVolley:
+                    return SubState switch
+                    {
+                        0f => "burrow_prep",
+                        SandSubSink => "burrow_dive",
+                        SandSubLurk => "burrow_swim",
+                        SandSubRise => "sand_rise",
+                        SandSubPeek => "sand_peek",
+                        SandSubDuck => "sand_duck",
+                        _ => BurrowMaxAir - Timer < BurrowEruptClipTicks ? "burrow_erupt" : AirborneClip(),
+                    };
+                case CrabState.RoyalAscent:
+                    return SubState switch
+                    {
+                        AscentSubCrouch => "ascent_crouch",
+                        AscentSubLaunch => "ascent_rise",
+                        AscentSubApex => "ascent_apex",
+                        AscentSubFall => "jump_fall",
+                        _ => "jump_land",
                     };
                 case CrabState.CourtDuel:
                     // Присед → нырок → гребёт под землёй → вылет: как подкоп, а не исчезновение
@@ -560,8 +607,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Color target = State switch
             {
                 CrabState.TideCall or CrabState.BubbleVolley or CrabState.TsunamiClap => new Color(110, 190, 255),
-                CrabState.RoyalRoar => new Color(255, 200, 90),
+                CrabState.RoyalRoar or CrabState.RoyalAscent => new Color(255, 200, 90), // корона и приказ — золото
                 CrabState.OceanRage => new Color(255, 45, 25),
+                CrabState.CrushingGrip when GripCommitted && !_swimming => PearlPink, // сигнал захвата: глаза в цвет вспышки
                 CrabState.ClawSlam or CrabState.ClawSweep or CrabState.CrushingGrip
                     or CrabState.JumpCrush => new Color(255, 75, 30),
                 _ => new Color(255, 110, 50),
@@ -625,6 +673,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             LayerPose p = AnimPose(LayerEyes);
             Vector2 pos = AnimatedFacingToWorld((new Vector2(0f, -15f) + p.Offset) * NPC.scale) + _eyesLook * NPC.scale;
+            // Глаза рисуются поверх обрезки по грунту: ушли за кромку — не светят сквозь песок
+            if (GroundClipLine(out float clipY) && pos.Y > clipY - 4f)
+                return;
             Color glow = _eyesColor * (_eyesGlow * 0.85f);
             glow.A = 0;
 

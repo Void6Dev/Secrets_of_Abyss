@@ -109,7 +109,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 CrabState.OceanRage => new Color(255, 70, 20),
                 CrabState.BubbleVolley or CrabState.TideCall or CrabState.TsunamiClap => new Color(90, 180, 255),
-                CrabState.RoyalRoar => new Color(255, 190, 90),
+                CrabState.RoyalRoar or CrabState.RoyalAscent => new Color(255, 190, 90),
                 _ => new Color(150, 40, 30),
             };
             // Смерть: давится ключом — в пасти его холодный свет

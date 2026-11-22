@@ -45,6 +45,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private Asset<Texture2D> _crownTex;
         private Asset<Texture2D> _crownGlowTex;
+        private bool _crownGlowChecked;
 
         // Слетевшая корона: локальная симуляция; старт детерминирован по синхронизированному Timer
         // Корона живёт отдельным маленьким автоматом: пока король под землёй (или умирает)
@@ -588,7 +589,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void EnsureCrownTextures()
         {
             _crownTex ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrown", AssetRequestMode.ImmediateLoad);
-            _crownGlowTex ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrown_Glow", AssetRequestMode.ImmediateLoad);
+            // Свечение — по желанию: пока его PNG нет (перерисовывается), корона рисуется без него.
+            // Раньше отсутствующий файл ронял отрисовку короля целиком
+            if (!_crownGlowChecked)
+            {
+                _crownGlowChecked = true;
+                const string glowPath = "SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrown_Glow";
+                if (ModContent.HasAsset(glowPath))
+                    _crownGlowTex = ModContent.Request<Texture2D>(glowPath, AssetRequestMode.ImmediateLoad);
+            }
         }
 
         // Мировая позиция ОСНОВАНИЯ короны, когда она сидит на панцире. Пивот у короны —
@@ -713,7 +722,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (loose) // слетевшая — едва тлеет, но видна в темноте; сбитая молнией и уходящая — горит
                 glow = Math.Max(CrownSelfGlow, State == CrabState.Dying ? _crownHeat : 0f) * (drawColor.A / 255f);
-            if (glow > 0f && _crownGlowTex.Value != null)
+            if (glow > 0f && _crownGlowTex?.Value != null)
                 spriteBatch.Draw(_crownGlowTex.Value, pos - screenPos, null, Color.White * glow, rot, origin, crownScale, fx, 0f);
         }
 
@@ -734,7 +743,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SpriteEffects fx = NPC.spriteDirection * ClawDirFix > 0f ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 
             spriteBatch.Draw(tex, top - screenPos, src, light, 0f, origin, NPC.scale, fx, 0f);
-            if (_crownGlowTex.Value != null)
+            if (_crownGlowTex?.Value != null)
             {
                 float glow = 0.55f + 0.3f * (float)Math.Sin(Main.GameUpdateCount * 0.12f) + 0.35f * IntroTremble;
                 spriteBatch.Draw(_crownGlowTex.Value, top - screenPos, src, Color.White * glow, 0f, origin, NPC.scale, fx, 0f);

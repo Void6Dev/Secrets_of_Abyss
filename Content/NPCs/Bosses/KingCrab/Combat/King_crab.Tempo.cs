@@ -65,7 +65,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static bool IsTempoState(CrabState state) => state
             is CrabState.ClawSlam or CrabState.ClawSweep or CrabState.BubbleVolley or CrabState.JumpCrush
             or CrabState.TideCall or CrabState.Burrow or CrabState.CrushingGrip
-            or CrabState.TsunamiClap or CrabState.RoyalRoar;
+            or CrabState.TsunamiClap or CrabState.RoyalRoar or CrabState.SandVolley or CrabState.RoyalAscent;
 
         // С какой скоростью сейчас идёт время атаки. Вне атак (ходьба, ярость, кат-сцены) — 1.
         // Телеграфы «уйди из зоны» быстрее 1 не идут: темп 1.2 сжимал выход из-под земли до
@@ -74,13 +74,21 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float TelegraphTempoMax = 1f;
 
         private float ActionTempo => !IsTempoState(State) ? 1f
-            : InTelegraphStage ? Math.Min(_actionTempo, TelegraphTempoMax) : _actionTempo;
+            : IsSweepDash ? SweepDashTempo
+            : IsGripRealtime ? 1f
+            : InTelegraphStage ? Math.Min(_actionTempo, TelegraphTempoMax) * LessonTelegraphScale : _actionTempo;
+
+        // Сам рывок клешнёй идёт с одной скоростью на всех этапах боя, быстрее прежнего максимума (1.2):
+        // 13 × 1.3 ≈ 17 px/тик, дальность прежняя (390 px). Замах перед ним по-прежнему следует темпу
+        private const float SweepDashTempo = 1.3f;
+        private bool IsSweepDash => State == CrabState.ClawSweep && SubState == 1f;
 
         private bool InTelegraphStage => State switch
         {
             CrabState.ClawSlam or CrabState.ClawSweep or CrabState.CrushingGrip
                 or CrabState.TsunamiClap or CrabState.JumpCrush => SubState == 0f,
             CrabState.Burrow => SubState is BurrowSubWarn or BurrowSubFeint,
+            CrabState.RoyalAscent => SubState == AscentSubCrouch,
             CrabState.TideCall or CrabState.RoyalRoar => true,
             _ => false,
         };
@@ -114,6 +122,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.CrushingGrip => CrabState.ClawSlam,
             CrabState.TsunamiClap => CrabState.JumpCrush,
             CrabState.TideCall => CrabState.JumpCrush,                                   // перепрыгивает собственную стену
+            CrabState.SandVolley => CrabState.ClawSweep,                                 // вылез из песка — и рывком к игроку
             _ => CrabState.Scuttle,
         };
 
@@ -129,6 +138,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             _queuedCombo = CrabState.Scuttle;
             if (Main.netMode == NetmodeID.MultiplayerClient)
+                return false;
+
+            if (Teaching) // в первом круге фазы 2 связок нет: атаки показываются по одной
                 return false;
 
             int maxLength = Desperate ? ComboMaxLengthDesperate : 1;

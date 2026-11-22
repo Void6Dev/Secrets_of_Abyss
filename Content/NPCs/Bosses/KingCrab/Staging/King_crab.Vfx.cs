@@ -70,6 +70,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return true;
             if (State == CrabState.Burrow && SubState >= 2f)
                 return true;
+            if (State == CrabState.SandVolley && SubState >= SandSubErupt)
+                return true;
+            if (State == CrabState.RoyalAscent && SubState is AscentSubLaunch or AscentSubFall)
+                return true;
             if (State == CrabState.CourtDuel && SubState >= 2f)
                 return true;
             if (State == CrabState.Intro && SubState == IntroSubErupt)
@@ -288,7 +292,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (InOceanRage)
                 return new Color(255, 70, 40);
-            if ((State == CrabState.Burrow || State == CrabState.CourtDuel) && SubState >= 2f
+            if ((State == CrabState.Burrow || State == CrabState.CourtDuel || State == CrabState.SandVolley) && SubState >= 2f
                 || State == CrabState.Intro && SubState == IntroSubErupt)
                 return DustTone(NPC.Bottom);
             return new Color(170, 226, 255);
@@ -503,13 +507,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Рисовать внутри BeginAlphaImmediate/EndAdditive.
         private void DrawDangerZones(SpriteBatch sb)
         {
+            // Рамки — только у прыжка и рывков (решение пользователя 2026-11-22): остальные удары
+            // читаются по телу короля, сигналам и частицам. Безопасные зоны (брешь, купол) — не удары
             DrawLandingZone(sb);
-            DrawSlamZone(sb);
+            DrawAscentZones(sb); // взлёт — тоже прыжок: полоса вверх и зона посадки (King_crab.Ascent.cs)
             DrawSweepZone(sb);
-            DrawGripZone(sb);
-            DrawClapZones(sb);
-            DrawBurrowExitZone(sb);
-            DrawBreachZones(sb);
             DrawTideGapZone(sb);
             DrawLastTideDomeZone(sb);
         }
@@ -522,7 +524,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             bool jumping = (State == CrabState.JumpCrush && SubState == 1f)
                         || (State == CrabState.OceanRage && SubState == RageSubFlank)
-                        || (State == CrabState.Burrow && SubState >= BurrowSubErupt && NPC.velocity.Y > 0f);
+                        || (State == CrabState.Burrow && SubState >= BurrowSubErupt && NPC.velocity.Y > 0f)
+                        || (State == CrabState.SandVolley && SubState >= SandSubErupt && NPC.velocity.Y > 0f);
             if (!jumping)
                 return;
 
@@ -546,32 +549,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 0.2f + 0.8f * closeness);
         }
 
-        // Слэм: точка удара клешнёй, откуда в обе стороны побегут разломы
-        private void DrawSlamZone(SpriteBatch sb)
-        {
-            if (State != CrabState.ClawSlam || SubState != 0f)
-                return;
-
-            Vector2 impact = SlamImpactPoint();
-            float ground = FindGroundY(impact.X, impact.Y - 30f, ZoneGroundProbe, true);
-            if (float.IsNaN(ground))
-                return;
-            SoAVfx.DrawDangerZone(sb, new Vector2(impact.X, ground), new Vector2(190f, 70f), 1f - Timer / ClawWindupTicks);
-
-            // Ранит не сам удар, а ударные волны в обе стороны: под конец замаха — их полосы,
-            // высотой с волну, чтобы читалось «перепрыгни»
-            if (Timer > SlamLaneWarnTicks)
-                return;
-            float lanes = 1f - Timer / SlamLaneWarnTicks;
-            for (int side = -1; side <= 1; side += 2)
-                SoAVfx.DrawDangerZone(sb, new Vector2(impact.X + side * SlamWaveReach * 0.5f, ground),
-                    new Vector2(SlamWaveReach, SlamWaveHeight), lanes, 0.45f + 0.4f * lanes);
-        }
-
-        private const float SlamLaneWarnTicks = 15f;
-        private const float SlamWaveReach = 630f;   // 7 px/тик × 90 тиков жизни KingCrabShockwave
-        private const float SlamWaveHeight = 46f;   // = высота хитбокса волны
-
         // Рывок: полоса, которую пройдёт клешня у грунта (ранит она, туша безвредна), высотой
         // с её хитбокс — видно, что её перепрыгивают. Таран ярости — вся полоса туши.
         // До фиксации зона полупрозрачная (король ещё доворачивается), после — сплошная
@@ -591,33 +568,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        // Захлоп: место, куда щёлкнет пинцер. До фиксации — под игроком (следит), после — в
-        // запомненной точке. В воде выпад идёт прямо к игроку — зона на нём самом
-        private void DrawGripZone(SpriteBatch sb)
-        {
-            if (State != CrabState.CrushingGrip || SubState != 0f)
-                return;
-
-            Player target = Main.player[NPC.target];
-            float progress = 1f - Timer / GripWindupTicks;
-            if (_swimming)
-            {
-                SoAVfx.DrawDangerZone(sb, target.Bottom + new Vector2(0f, 20f), new Vector2(GripPincerWidth, GripPincerHeight), progress, 0.7f);
-                return;
-            }
-
-            float snapX = GripCommitted && StateData != 0f ? StateData : target.Center.X;
-            int dir = NPC.spriteDirection;
-            float near = NPC.Center.X + dir * GripReach;
-            float x = dir > 0 ? MathHelper.Clamp(snapX, near, near + GripLungeMax)
-                              : MathHelper.Clamp(snapX, near - GripLungeMax, near);
-            float ground = FindGroundY(x, NPC.Bottom.Y - 40f, ZoneGroundProbe, true);
-            if (float.IsNaN(ground))
-                return;
-            SoAVfx.DrawDangerZone(sb, new Vector2(x, ground), new Vector2(GripPincerWidth, GripPincerHeight),
-                progress, GripCommitted ? 1f : 0.55f);
-        }
-
         // Полоса по направлению взгляда: от near до far px от центра туши
         private void DrawLaneZone(SpriteBatch sb, float near, float far, float height, float progress, float opacity = 1f)
         {
@@ -626,36 +576,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             float centerX = NPC.Center.X + NPC.spriteDirection * (near + far) * 0.5f;
             SoAVfx.DrawDangerZone(sb, new Vector2(centerX, ground), new Vector2(far - near, height), progress, opacity);
-        }
-
-        // Хлопок: два вала уходят от туши в обе стороны — размечаем их старт
-        private void DrawClapZones(SpriteBatch sb)
-        {
-            if (State != CrabState.TsunamiClap || SubState != 0f)
-                return;
-
-            float progress = (TsunamiWindupTicks - Timer) / 47f; // клап на 47-м тике замаха
-            float ground = FindGroundY(NPC.Center.X, NPC.Bottom.Y - 20f, ZoneGroundProbe, true);
-            if (float.IsNaN(ground))
-                return;
-            const float length = 260f;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float x = NPC.Center.X + side * (NPC.width * 0.5f + length * 0.5f);
-                SoAVfx.DrawDangerZone(sb, new Vector2(x, ground), new Vector2(length, 64f), progress);
-            }
-        }
-
-        // Выход из-под земли: бугор уже есть, но зона показывает всю ширину туши
-        private void DrawBurrowExitZone(SpriteBatch sb)
-        {
-            if (State == CrabState.CourtDuel && SubState == CourtSubBreachWarn)
-                return; // всплытие рисует свои две зоны
-            if (!InEmergenceWarn(out float exitX, out float total))
-                return;
-            float ground = SurfaceAbove(exitX, NPC.Center.Y);
-            SoAVfx.DrawDangerZone(sb, new Vector2(exitX, ground), new Vector2(NPC.width, NPC.height * 0.9f),
-                1f - Timer / total, 0.7f, style: SoAVfx.ZoneStyle.King); // зона в рост туши не должна закрывать игрока
         }
 
         // Брешь в приливной стене — единственный проход, размечен безопасной зоной заранее

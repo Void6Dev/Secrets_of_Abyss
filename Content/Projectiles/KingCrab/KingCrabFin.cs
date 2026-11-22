@@ -254,26 +254,9 @@ namespace SoA.Content.Projectiles
             if (float.IsNaN(_groundY))
                 return false;
 
+            // Рамки полосы больше нет: плавник предупреждает песком и звуком (WarnFx)
             if (RunAge < 0)
-            {
-                float laneLength = Length + HitWidth;
-                float centerX = StartX + Dir * (Length - HitWidth) * 0.5f;
-                SoAVfx.BeginAlphaImmediate(Main.spriteBatch);
-                SoAVfx.DrawDangerZone(Main.spriteBatch, new Vector2(centerX, _groundY), new Vector2(laneLength, HitHeight),
-                    Age / (float)WarnTicks, 0.8f, style: SoAVfx.ZoneStyle.King, dir: Dir);
-                SoAVfx.EndAdditive(Main.spriteBatch);
                 return false;
-            }
-
-            // Остаток полосы — пока острие не прошло: видно, докуда оно ещё дойдёт
-            float remaining = Length - Speed * RunAge;
-            if (remaining > HitWidth && _sinkAge < 0)
-            {
-                SoAVfx.BeginAlphaImmediate(Main.spriteBatch);
-                SoAVfx.DrawDangerZone(Main.spriteBatch, new Vector2(Projectile.Center.X + Dir * (HitWidth * 0.5f + remaining * 0.5f), _groundY),
-                    new Vector2(remaining, HitHeight), 1f, 0.4f, style: SoAVfx.ZoneStyle.King, dir: Dir);
-                SoAVfx.EndAdditive(Main.spriteBatch);
-            }
 
             // Острие наклонено по ходу и покачивается: не плавает в воздухе, а режет грунт
             float raise = Raise;

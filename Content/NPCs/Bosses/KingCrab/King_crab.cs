@@ -30,7 +30,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ClawSlam,      // удар клешнёй вперёд, шоквейв по земле
             ClawSweep,     // рывок клешнёй в сторону, оставляет волну
             BubbleVolley,  // веер из 6 пузырей
-            JumpCrush,     // прыжок и приземление: двойной шоквейв и кольцо пузырей
+            JumpCrush,     // прыжок и приземление: шоквейв в обе стороны и кольцо пузырей
             TideCall,      // стена воды через арену (с брешью)
             Burrow,        // уход под песок и появление в другой точке
             CrushingGrip,  // захлоп клешнёй в выпаде, большой урон
@@ -43,6 +43,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Intro,            // появление: идёт под песком, из грунта встаёт корона, выход и рёв (King_crab.Cinematics.cs)
             Stagger,          // промахнулся тяжёлой атакой: стоит оглушённый, бить его — самое время
             LastTide,         // «Последний прилив» на входе в агонию: стена воды с моря (King_crab.LastTide.cs)
+            SandVolley,       // подземный залп: из-под песка шарами, между залпами выглядывает (King_crab.SandVolley.cs)
+            RoyalAscent,      // королевский взлёт, Expert+: ракетой на струе к игроку наверху (King_crab.Ascent.cs)
         }
 
         // ---------- СТАТЫ ----------
@@ -123,11 +125,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static readonly CrabState[] Phase1Attacks =
         {
             CrabState.ClawSlam, CrabState.ClawSweep, CrabState.BubbleVolley, CrabState.Burrow,
+            CrabState.CrushingGrip, // захват с фазы 1: там бьёт об землю раз, дальше — больше (King_crab.Grip.cs)
+            CrabState.SandVolley,   // только если игрок далеко или выше короля
         };
         private static readonly CrabState[] Phase2Attacks =
         {
-            CrabState.JumpCrush, CrabState.TideCall, CrabState.CrushingGrip, CrabState.TsunamiClap,
+            CrabState.JumpCrush, CrabState.TideCall, CrabState.TsunamiClap,
             CrabState.RoyalRoar,
+            CrabState.RoyalAscent,  // Expert+, только если игрок высоко над королём
         };
 
         // Свита фазы 2: паладин и маг выходят прямо в кат-сцене, отсчёт по её таймеру
@@ -135,6 +140,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int EscortSpawnTicks = 70;       // сам выход
         private const float EscortSpawnOffsetX = 200f;
         private const int CourtDuelMaxTicks = 9000;    // предохранитель: 150 секунд под песком
+        private const int CourtHealPeriod = 180;       // бой свиты: король лечится под песком, +1% HP раз в 3 с
+        private const float CourtHealShare = 0.01f;
+        private const float CourtHealCap = 0.7f;       // выше 70% не лечится; фаза 2 второй раз не начнётся (_phase2Announced)
         private const float CourtDuelDepth = 360f;     // глубже обычного подкопа: короля не должно быть видно
         private const float CourtPatrolRadius = 260f;  // кружит под ареной: след ходит вокруг игрока
         private const float CourtPatrolRate = 0.016f;
@@ -259,7 +267,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             set => NPC.ai[3] = value;
         }
 
-        private bool Phase2 => NPC.life <= NPC.lifeMax * Phase2Threshold;
+        // Фаза 2 держится флагом: в бою свиты король лечится выше 60%, но назад в фазу 1 не откатывается
+        private bool Phase2 => _phase2Announced || NPC.life <= NPC.lifeMax * Phase2Threshold;
         private bool Desperate => NPC.life <= NPC.lifeMax * DesperateThreshold;
 
         // Король полностью в толще грунта: не рисуется, не бьётся и не бьёт.
@@ -267,7 +276,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private bool BurrowHidden =>
             (State == CrabState.Burrow && SubState >= BurrowSubTravel && SubState < BurrowSubErupt)
             || (State == CrabState.CourtDuel && SubState >= 1f && SubState < 2f)
-            || (State == CrabState.Intro && SubState < IntroSubErupt);
+            || (State == CrabState.Intro && SubState < IntroSubErupt)
+            || SandHidden;
 
         // Король идёт сквозь тайлы: подкоп, гвардия, свита, спуск сквозь настил.
         // В этот момент нельзя входить ни в ярость, ни в кат-сцену смены фазы: обе возвращают
@@ -289,7 +299,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (BurrowHidden)
                     return true;
                 bool sinking = (State == CrabState.Burrow && SubState == BurrowSubSink)
-                    || (State == CrabState.CourtDuel && SubState == CourtSubSink);
+                    || (State == CrabState.CourtDuel && SubState == CourtSubSink)
+                    || SandSubmerged; // подземный залп: выныривает и ныряет на виду
                 if (!sinking || _burrowSurfaceY <= 0f)
                     return false;
                 // Туша скрылась целиком: верх панциря (с короной и клешнями) ушёл за кромку.
@@ -468,7 +479,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case CrabState.Intro: AIIntro(target); break;
                 case CrabState.Stagger: AIStagger(); break;
                 case CrabState.LastTide: AILastTide(target); break;
+                case CrabState.SandVolley: AISandVolley(target); break;
+                case CrabState.RoyalAscent: AIRoyalAscent(target); break;
             }
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                TickAscentCooldown();
 
             // Ступенька по ходу — шагом вверх. Раньше и один блок останавливал рывок
             // как «удар о стену», а ходьба упиралась и подпрыгивала
@@ -557,6 +572,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 CrabState.JumpCrush when SubState >= 1f => JumpContactDamage,
                 CrabState.ClawSweep when SubState >= 1f => ClawSweepContactDamage,
                 CrabState.CrushingGrip when SubState >= 1f => GripContactDamage,
+                CrabState.RoyalAscent when SubState == AscentSubLaunch => AscentContactDamage, // ракетой сквозь игрока
+                CrabState.RoyalAscent when SubState == AscentSubFall => JumpContactDamage,
+                // Выглянувший из песка — окно для удара, а не ловушка: касание не ранит
+                CrabState.SandVolley when SubState < SandSubErupt => 0,
                 // В ярости туша не ранит вообще: король не убивает нарушителя, а выдворяет его.
                 // Единственный урон состояния — бросок (см. RageThrowDamage), а толчок при
                 // касании считает RageContactCheck: ваниль пропускает NPC с damage <= 0
@@ -645,6 +664,19 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
+            // Игрок наверху — подземный залп (и взлёт в Expert) вне очереди (King_crab.SandVolley.cs)
+            if (TryHighGroundAttack(dist))
+                return;
+
+            // Первый круг фазы 2: новые атаки по одной (King_crab.Teaching.cs)
+            if (TryPickLesson(dist, out CrabState lesson))
+            {
+                StartAttack(lesson);
+                return;
+            }
+
+
+
             // Новая фаза — новый цикл: мешок фазы 1 не должен откладывать атаки фазы 2
             if (_attackBagPhase2 != Phase2)
             {
@@ -674,6 +706,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void StartAttack(CrabState next)
         {
             _attackSerial = _attackSerial % 250 + 1; // 1..250: ноль — «касание туши, текущая атака»
+            MarkLesson(next);
             _attackBag.Remove(next); // и продолжение связки засчитывается в цикл мешка
             _lastAttack = next;
             _attackConnected = false;
@@ -684,6 +717,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 StateData = PickTideGap();
             if (next == CrabState.Burrow)
                 _burrowFeintUsed = _burrowSkipClaws = false;
+            if (next == CrabState.SandVolley)
+                StartSandVolley();
+            if (next == CrabState.RoyalAscent)
+                StartRoyalAscent(Main.player[NPC.target]);
         }
 
         // Добивает мешок атаками текущей фазы. То, что в прошлом цикле так и не подошло
@@ -727,6 +764,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.Burrow => dist > MeleeRange,
             CrabState.CrushingGrip => dist < MeleeRange * 1.6f,
             CrabState.RoyalRoar => CountBubbles() >= RoarMinBubbles,
+            CrabState.SandVolley => SandVolleyReady(dist),
+            CrabState.RoyalAscent => RoyalAscentReady(),
             _ => true,
         };
 
@@ -741,6 +780,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.CrushingGrip => GripWindupTicks,
             CrabState.TsunamiClap => TsunamiWindupTicks,
             CrabState.RoyalRoar => RoarWindupTicks,
+            CrabState.SandVolley => BurrowPrepTicks,
+            CrabState.RoyalAscent => AscentCrouchTicks,
             _ => PauseBetweenAttacks(),
         };
 
@@ -856,7 +897,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 StrikeWindupFacing(target, ClawSweepWindupTicks); // доворот до фиксации (King_crab.Strikes.cs)
                 if (Timer <= 0f)
                 {
-                    NPC.velocity.X = NPC.spriteDirection * SweepDashSpeed * _actionTempo; // короче по времени — быстрее, дистанция та же
+                    NPC.velocity.X = NPC.spriteDirection * SweepDashSpeed * SweepDashTempo; // одна скорость на весь бой, дистанция та же
                     SoundEngine.PlaySound(CrabSounds.KingClawSwing, NPC.Center);
                     EnterSubState(1f, ClawSweepDashTicks);
 
@@ -910,6 +951,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void AICrushingGrip(Player target)
         {
             ApplyGravity();
+
+            // Хват, удар об землю, вырывание (King_crab.Grip.cs)
+            if (SubState >= GripSubHold)
+            {
+                AIGripCatch();
+                return;
+            }
 
             if (SubState == 0f)
             {
@@ -981,8 +1029,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Vector2 muzzle = FacingToWorld(new Vector2(150f, -30f));
             // Нисходящий питч по номеру выстрела: очередь получает «динамику ствола»,
             // шесть одинаковых щелчков скучны по определению
-            float pitch = MathHelper.Lerp(0.5f, 0.2f, VolleyShots <= 1 ? 0f : shot / (float)(VolleyShots - 1));
-            SoundEngine.PlaySound(SoundID.Item54 with { Pitch = pitch }, NPC.Center);
+            float pitch = MathHelper.Lerp(0.15f, -0.15f, VolleyShots <= 1 ? 0f : shot / (float)(VolleyShots - 1));
+            SoundEngine.PlaySound(CrabSounds.BubbleShot with { Pitch = pitch }, NPC.Center);
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
@@ -1169,7 +1217,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         #region Атаки: перемещение
 
-        // JUMP CRUSH: присед → прыжок → приземление с двойным шоквейвом и кольцом пузырей
+        // JUMP CRUSH: присед → прыжок → приземление с шоквейвом в обе стороны и кольцом пузырей
         private void AIJumpCrush(Player target)
         {
             if (SubState == 0f)
@@ -1243,15 +1291,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            // Двойной шоквейв (реф) + кольцо пузырей
+            // По одной ударной волне в каждую сторону (было по две) + кольцо пузырей
             for (int side = -1; side <= 1; side += 2)
             {
-                for (int wave = 0; wave < 2; wave++)
-                {
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Bottom,
-                        new Vector2(side * (6f + wave * 3f), 0f), ModContent.ProjectileType<KingCrabShockwave>(),
-                        ProjDamage(ShockwaveDamage), 4f, Main.myPlayer, 0f, 0f, AttackTag);
-                }
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Bottom,
+                    new Vector2(side * 7.5f, 0f), ModContent.ProjectileType<KingCrabShockwave>(),
+                    ProjDamage(ShockwaveDamage), 4f, Main.myPlayer, 0f, 0f, AttackTag);
             }
 
             int ringCount = Desperate ? 10 : 8;
@@ -1635,6 +1680,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 // Король дирижирует свитой снизу; пока идёт её связка, сам не вмешивается
                 if (!CourtDirectorTick(target))
                     CourtStrikeTick(target);
+                CourtHealTick(target);
 
                 // Свита пала (или не заспавнилась вовсе): король поднимается сам
                 if (Main.netMode != NetmodeID.MultiplayerClient && (EscortsAlive() == 0 || Timer <= 0f))
@@ -2090,6 +2136,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             writer.Write((sbyte)_breachDir); // куда нырнёт на всплытии: зона показывается заранее
             writer.Write(_keyLand.X); // куда ляжет выплюнутый ключ: сцена кладёт его туда же, где выпадет добыча
             writer.Write(_keyLand.Y);
+            writer.Write(_phase2Announced); // фаза 2 после хила в бою свиты — по флагу, клиенту он тоже нужен
+            writer.Write(_lessonAttack);    // урок фазы 2: телеграф медленнее на всех машинах
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -2112,6 +2160,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _introToss = reader.ReadBoolean();
             _breachDir = reader.ReadSByte();
             _keyLand = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            _phase2Announced = reader.ReadBoolean();
+            _lessonAttack = reader.ReadBoolean();
         }
 
         #endregion

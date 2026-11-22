@@ -932,7 +932,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void OnRideWaveBirth()
         {
             Vector2 at = NPC.Bottom;
-            SoundEngine.PlaySound(SoundID.Splash with { Pitch = -0.7f, Volume = 1f }, at);
+            SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = -0.15f }, at);
             SoundEngine.PlaySound(CrabSounds.KingWaveRush, at);
             SpawnWaterSpray(at, 60, 16f, -Vector2.UnitY, 0.9f);
             ScreenPunch(6f, 22, Vector2.UnitY);
@@ -956,7 +956,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void OnCrestLeap()
         {
             SoundEngine.PlaySound(CrabSounds.KingBark with { Volume = 0.8f }, NPC.Center);
-            SoundEngine.PlaySound(SoundID.Splash with { Pitch = -0.5f, Volume = 1f }, NPC.Bottom);
+            SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = -0.05f }, NPC.Bottom);
             SpawnWaterSpray(NPC.Bottom, 40, 14f, new Vector2(LastTideWaveDir, -1f), 0.8f);
         }
 
@@ -972,7 +972,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ImpactLight(at, TideLightColor, 3f, 26);
             SoundEngine.PlaySound(CrabSounds.KingHit with { Pitch = -0.3f }, at);
             SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.5f, Volume = 0.9f }, at);
-            SoundEngine.PlaySound(SoundID.Splash with { Pitch = -0.3f, Volume = 0.9f }, at);
+            SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = 0.05f, Volume = 0.8f }, at);
             SoundEngine.PlaySound(CrabSounds.KingRoar with { Pitch = 0.25f, Volume = 0.7f }, NPC.Center); // от боли, а не грозно
 
             // Брызги летят от оболочки наружу; по оболочке пробегают искры

@@ -24,6 +24,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Попадание по панцирю: два случайных варианта (ElevenLabs, обрезана только тишина по краям)
         public static readonly SoundStyle KingHit = new(Path + "ShellHit", 2) { Volume = 0.5f, PitchVariance = 0.15f, MaxInstances = 3 };
         public static readonly SoundStyle KingWaveRush = new(Path + "KingWaveRush") { PitchVariance = 0.05f, MaxInstances = 2 };
+        // ElevenLabs (kingcrab_el2): выстрел пузырём из клешни (bubble_B, 0,35 с) и большой всплеск короля (splash_D, 1 с)
+        public static readonly SoundStyle BubbleShot = new(Path + "BubbleShot") { Volume = 0.7f, PitchVariance = 0.05f, MaxInstances = 3 };
+        public static readonly SoundStyle KingSplash = new(Path + "KingSplash") { Volume = 0.9f, PitchVariance = 0.08f, MaxInstances = 2 };
         public static readonly SoundStyle KingBurrow = new(Path + "KingBurrow") { Volume = 0.8f, PitchVariance = 0.1f, MaxInstances = 2 };
 
         public static readonly SoundStyle KnightBlock = new(Path + "KnightBlock") { Volume = 0.7f, PitchVariance = 0.1f, MaxInstances = 2 };
@@ -46,6 +49,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // акцент хорошо бы подобрать на слух и заменить здесь одной строкой
         public static readonly SoundStyle TitleHit = new(Path + "KingSlam") { Pitch = -0.7f, Volume = 0.85f, MaxInstances = 1 };
         public static readonly SoundStyle TitleShine = SoundID.Item29 with { Pitch = -0.35f, Volume = 0.5f, MaxInstances = 1 };
+
+        // ---------- ЗАХВАТ (Т8) ----------
+        // Слоты 25–27 из Docs/KingCrab_SoundSlots.md ждут своих звуков. Пока — сборка из ванили и
+        // своих: сигнал обязан не походить ни на один телеграф, поэтому это звон, а не удар.
+        // Свой звук ложится одной строкой: new(Path + "GripSignal") { ... }
+        public static readonly SoundStyle GripSignal = SoundID.Item29 with { Pitch = 0.55f, Volume = 0.85f, MaxInstances = 1 };   // слот 25: звон-блик
+        public static readonly SoundStyle GripSignalBody = new(Path + "KingClawSnap") { Pitch = -0.6f, Volume = 0.6f, MaxInstances = 1 }; // под ним — хитиновый взвод
+        public static readonly SoundStyle GripSlam = SoundID.DD2_OgreGroundPound with { Pitch = -0.35f, Volume = 1f, MaxInstances = 1 }; // слот 26: игроком об землю
+        public static readonly SoundStyle GripEscape = new(Path + "KingClawSnap") { Pitch = 0.35f, Volume = 0.9f, MaxInstances = 1 };  // слот 27: щёлк впустую
+
+        // ---------- ПОДЗЕМНЫЙ ЗАЛП (Т5), КОРОЛЕВСКИЙ ВЗЛЁТ (Т13), КОРОНА ПРИЛИВА (Т14) ----------
+        // Слоты 28–32 из Docs/KingCrab_SoundSlots.md ждут своих звуков. Пока — сборка из ванили и своих
+        public static readonly SoundStyle SandBallLaunch = SoundID.Item61 with { Pitch = -0.45f, Volume = 0.6f, PitchVariance = 0.12f, MaxInstances = 4 }; // слот 28: глухой выстрел из песка
+        public static readonly SoundStyle SandBallShatter = SoundID.Dig with { Pitch = -0.6f, Volume = 0.85f, PitchVariance = 0.15f, MaxInstances = 4 }; // слот 29: ком рассыпался
+        public static readonly SoundStyle SandPeek = new(Path + "ShellHit", 2) { Pitch = 0.25f, Volume = 0.45f, PitchVariance = 0.1f, MaxInstances = 1 }; // слот 30: выглянул
+        public static readonly SoundStyle RoyalAscent = SoundID.Item96 with { Pitch = -0.7f, Volume = 1f, MaxInstances = 1 }; // слот 31: струя-ракета
+        public static readonly SoundStyle TideCrownDash = SoundID.Item13 with { Pitch = 0.35f, Volume = 0.35f, PitchVariance = 0.1f, MaxInstances = 2 }; // слот 32: рывок короны, тихо и коротко
 
         // ---------- ПЛАВНИК-КЛЕШНЯ ----------
         public static readonly SoundStyle FinRip = new(Path + "KingClawSwing") { Pitch = -0.35f, Volume = 0.9f, MaxInstances = 3 };

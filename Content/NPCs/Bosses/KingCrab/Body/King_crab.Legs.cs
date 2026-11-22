@@ -60,6 +60,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             UpdateAnimation(); // кейфреймовый слой первым: риг ниже читает его позы
             UpdateLegs();
             UpdateClaws();
+            UpdateGripHold(); // игрок в пинцере — по только что решённой клешне (King_crab.Grip.cs)
             UpdateAppendages();
             UpdateClawTrails();
             UpdateCrown();
@@ -105,6 +106,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (!_visualsTicked)
                 TickVisuals();
 
+            // Подземный залп: центр туши в толще грунта, а свет там — чёрный. Видна только часть над
+            // кромкой, свет берём над ней — иначе выныривающий король был тёмным силуэтом
+            if (SandSubmerged && _burrowSurfaceY > 0f)
+            {
+                float fade = drawColor.A / 255f;
+                drawColor = Lighting.GetColor(new Vector2(NPC.Center.X, _burrowSurfaceY - 40f).ToTileCoordinates()) * fade;
+            }
+
             // Трещины на грунте — единственное тёмное, что рисует босс: это повреждение
             // поверхности, оно обязано быть темнее грунта. Всё остальное СВЕТИТСЯ:
             // затемнять картинку в бою нечем.
@@ -149,6 +158,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 SoAVfx.BeginAlphaImmediate(spriteBatch);
                 DrawBursts(spriteBatch);
+                SoAVfx.EndAdditive(spriteBatch);
+            }
+
+            // Струя королевского взлёта — позади туши (King_crab.Ascent.cs)
+            if (_ascentJetAge >= 0)
+            {
+                SoAVfx.BeginAlphaImmediate(spriteBatch);
+                DrawAscentJet(spriteBatch);
                 SoAVfx.EndAdditive(spriteBatch);
             }
 
@@ -233,11 +250,21 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             DrawSpatKey(spriteBatch, screenPos); // выплюнутый ключ — перед тушей (King_crab.KeySpit.cs)
 
-            // Блик на мокром хитине и вспышки импактов — самым верхним слоем
+            // Блик на мокром хитине и вспышки импактов — самым верхним слоем.
+            // Туша наполовину в грунте (выход, подземный залп) — вспышка и блик по той же кромке,
+            // иначе белый силуэт попадания проступал бы сквозь песок целиком
+            if (groundClip)
+                SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
             SoAVfx.BeginAdditive(spriteBatch);
             DrawHitFlash();
             DrawShellGlint(spriteBatch);
+            DrawAscentCrown(spriteBatch); // корона горит перед взлётом (King_crab.Ascent.cs)
+            SoAVfx.EndAdditive(spriteBatch);
+            if (groundClip)
+                SoAVfx.EndClipped(spriteBatch);
+            SoAVfx.BeginAdditive(spriteBatch);
             DrawFlashes(spriteBatch);
+            DrawGripSignal(spriteBatch); // сигнал захвата — поверх клешни
             SoAVfx.EndAdditive(spriteBatch);
 
             DevDrawOverlay(spriteBatch); // dev-сборка: хитбоксы — что на самом деле ранит (Dev/Crab)
@@ -297,6 +324,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // иначе мелкие подскоки/шаг-апы дёргают лапки между «стоит» и «висит»
             bool stateAir = (State == CrabState.JumpCrush && SubState >= 1f)
                          || (State == CrabState.Burrow && SubState >= BurrowSubSink) // с провала лапы уже не на грунте
+                         || (State == CrabState.SandVolley && SubState >= SandSubSink)
+                         || AscentAirborne
                          || (State == CrabState.CourtDuel && SubState >= CourtSubSink)
                          || (State == CrabState.Intro && SubState == IntroSubErupt)
                          || LastTideLegsAirborne // прыжок в прибой, гребень волны, срыв с него

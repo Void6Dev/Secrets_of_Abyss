@@ -1,5 +1,7 @@
 using System;
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -207,6 +209,47 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     break;
                 }
             }
+        }
+
+        // Бой свиты затянулся — король копит силы под песком: +1% HP раз в 3 с, не выше 70%.
+        // Отсчёт по Timer: он синхронизирован, поэтому клиенты показывают лечение в тот же тик,
+        // а сами HP меняет и рассылает сервер
+        private void CourtHealTick(Player target)
+        {
+            if (Timer >= CourtDuelMaxTicks || Timer % CourtHealPeriod != 0f)
+                return;
+            int cap = (int)(NPC.lifeMax * CourtHealCap);
+            if (NPC.life >= cap)
+                return;
+            int heal = Math.Min(Math.Max(1, (int)(NPC.lifeMax * CourtHealShare)), cap - NPC.life);
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                NPC.life += heal;
+                NPC.netUpdate = true;
+            }
+            if (!Main.dedServ)
+                CourtHealFx(heal);
+        }
+
+        // Король под песком не виден: лечение показываем на поверхности над ним — бьёт родник
+        private void CourtHealFx(int heal)
+        {
+            float x = NPC.Center.X;
+            float surfaceY = SurfaceAbove(x, NPC.Center.Y);
+            if (float.IsNaN(surfaceY))
+                return;
+            Vector2 at = new(x, surfaceY);
+            CombatText.NewText(new Rectangle((int)x - 20, (int)surfaceY - 60, 40, 20), CombatText.HealLife, heal);
+            SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.35f, Pitch = -0.3f }, at);
+            for (int i = 0; i < 14; i++)
+            {
+                Dust d = Dust.NewDustPerfect(at + new Vector2(Main.rand.NextFloatDirection() * 24f, -2f), DustID.Water,
+                    new Vector2(Main.rand.NextFloatDirection() * 1.2f, -Main.rand.NextFloat(3f, 6.5f)), 0, default, 1.3f);
+                d.noGravity = false;
+            }
+            for (int i = 0; i < 3; i++)
+                Dust.NewDustPerfect(at + new Vector2(Main.rand.NextFloatDirection() * 16f, -10f), DustID.HealingPlus,
+                    new Vector2(0f, -Main.rand.NextFloat(1f, 2f)), 0, default, 1.1f).noGravity = true;
         }
     }
 }

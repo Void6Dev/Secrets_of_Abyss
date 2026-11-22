@@ -111,8 +111,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Король вызывает его на такте перед рёвом: EruptTick совпадает с рёвом в кат-сцене
         public const int EntranceTicks = 100;
         // Построение: сцена выхода кончилась, а в бой свита идёт не сразу — стоит неуязвимая и не бьёт,
-        // чтобы игрок успел разглядеть, кто вышел и где (всего ~3.8 с от появления)
-        public const int MusterTicks = 130;
+        // чтобы игрок успел разглядеть, кто вышел и где: 1.5 с (всего ~3.2 с от появления)
+        public const int MusterTicks = 90;
         public const int EntranceTotalTicks = EntranceTicks + MusterTicks;
         private const int EntranceEruptTick = 25;
         private const int EntranceRiseEnd = 33;
@@ -1062,14 +1062,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 _windupTotal = Math.Max(1f, Timer + 1f);
             else if (!windup)
                 _windupTotal = 0f;
-            if (!windup && !bash && !air)
+            // Рамки — только у тарана (рывок) и прыжка; удар щитом читается по замаху
+            if (!windup && !air)
                 return;
 
             SoAVfx.BeginAlphaImmediate(spriteBatch);
             if (windup)
                 DrawChargeLane(spriteBatch);
-            else if (bash)
-                DrawBashZone(spriteBatch);
             else
                 DrawSlamZone(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
@@ -1089,14 +1088,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float opacity = Feint && Timer <= FeintTellTicks ? Timer / FeintTellTicks * 0.8f : Timer <= ChargeLockTicks ? 1f : 0.6f;
             SoAVfx.DrawDangerZone(spriteBatch, new Vector2(NPC.Center.X + NPC.direction * (front + _laneReach * 0.5f), NPC.Bottom.Y),
                 new Vector2(_laneReach, ChargeLaneHeight), progress, opacity, style: SoAVfx.ZoneStyle.Knight, dir: NPC.direction);
-        }
-
-        private void DrawBashZone(SpriteBatch spriteBatch)
-        {
-            float windup = _riposting ? RiposteWindupTicks : BashWindupTicks;
-            float front = NPC.width * 0.5f;
-            SoAVfx.DrawDangerZone(spriteBatch, new Vector2(NPC.Center.X + NPC.direction * (front + BashLaneLength * 0.5f), NPC.Bottom.Y),
-                new Vector2(BashLaneLength, ChargeLaneHeight), 1f - Timer / windup, 0.85f, style: SoAVfx.ZoneStyle.Knight, dir: NPC.direction);
         }
 
         // Точка посадки: столб воды задаёт её заранее, обычный прыжок считает баллистику

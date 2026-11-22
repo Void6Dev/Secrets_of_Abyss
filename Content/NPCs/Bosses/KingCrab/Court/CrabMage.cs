@@ -77,8 +77,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // ---------- Выход на арену ----------
         public const int EntranceTicks = 100;
         // Построение: сцена выхода кончилась, а в бой свита идёт не сразу — стоит неуязвимая и не бьёт,
-        // чтобы игрок успел разглядеть, кто вышел и где (всего ~3.8 с от появления)
-        public const int MusterTicks = 130;
+        // чтобы игрок успел разглядеть, кто вышел и где: 1.5 с (всего ~3.2 с от появления)
+        public const int MusterTicks = 90;
         public const int EntranceTotalTicks = EntranceTicks + MusterTicks;
         private const int EntranceGeyserTick = 44;
         private const int EntranceLiftEnd = 56;
