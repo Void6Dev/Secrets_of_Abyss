@@ -403,6 +403,16 @@ Mods: {
 					'''
 			}
 
+			TideCrown: {
+				DisplayName: Корона прилива
+				Tooltip:
+					'''
+					Нажмите %KEY% или дважды «вверх», чтобы рвануться вверх на струе воды
+					Короткая неуязвимость на рывке и никакого урона от падения до приземления
+					Перезаряжается на земле, не чаще раза в 1,5 секунды
+					'''
+			}
+
 			TideskimmerBoots: {
 				// DisplayName: Tideskimmer Boots
 				/* Tooltip:
@@ -474,6 +484,8 @@ Mods: {
 			// FirestormBurst.DisplayName: Firestorm Burst
 			// InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: Клешня из песка
+			KingCrabSandBall.DisplayName: Песчаный шар
+			TideCrownDashFx.DisplayName: Рывок Короны прилива
 			// LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
 			// LavaClawTrail.DisplayName: Lava Claw Trail
 			// KingCrabFin.DisplayName: King Crab Fin
@@ -567,6 +579,7 @@ Mods: {
 			AltarNeedsBait: Алтарь жаждет королевского подношения...
 			AltarNeedsTide: Алтарь молчит. Король откликается только у воды в Приливе Теней.
 			KingCrabRageWarning: Прилив вскипает — Король-краб не выпустит тебя из своих вод!
+			KingCrabGripHint: Вырвись!
 			KingCrabTitle: Король-краб
 			KingCrabSubtitle: Владыка Прилива Теней
 			KingCrabLastTideTitle: Последний прилив
@@ -628,7 +641,14 @@ Mods: {
 
 			King_crab: {
 				DisplayName: Король-краб
-				Bestiary: Тиран Прилива Теней. Его треснувшая корона правит приливами с тех времён, когда у морей ещё не было имён.
+				Bestiary: Тиран Прилива Теней. Его треснувшая корона правит приливами с тех времён, когда у морей ещё не было имён. Древние поставили его первым стражем печатей Бездны: в корону вплавлен ключ из пелагиума, и её зубцы — бородка этого ключа.
+			}
+		}
+
+		BossChecklist: {
+			KingCrab: {
+				SpawnInfo: Используй Королевскую наживку на Алтаре Прилива в затонувшем галеоне.
+				Despawn: Король-краб уходит обратно под прилив...
 			}
 		}
 
@@ -717,6 +737,7 @@ Mods: {
 			// DevMenu.DisplayName: Dev menu
 			StructureUndo.DisplayName: Жезл построек — отмена
 			// RigLab.DisplayName: Rig Lab
+			TideCrownDash.DisplayName: Рывок Короны прилива
 		}
 
 		StructureTool: {

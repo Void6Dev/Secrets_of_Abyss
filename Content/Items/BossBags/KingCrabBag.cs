@@ -10,7 +10,8 @@ namespace SoA.Content.Items.BossBags
 {
     // Мешок Короля-краба. Как у ванильных боссов: падает в Expert и Master, каждому игроку свой;
     // в Classic всё это падает напрямую (см. King_crab.ModifyNPCLoot).
-    // В мешке: одно оружие из трёх (Регалия, посох краба-мага, раковина краба-паладина), клешни, маска 1/7, трофей 1/10, в Master — реликвия.
+    // В мешке: одно оружие из трёх (Регалия, посох краба-мага, раковина краба-паладина), клешни, Корона прилива
+    // (предмет Expert), маска 1/7, трофей 1/10, в Master — реликвия.
     // Ключ Врат в мешок не кладём: в сцене смерти он собирается из песка там, где выпадает
     public class KingCrabBag : ModItem
     {
@@ -44,6 +45,7 @@ namespace SoA.Content.Items.BossBags
             // Маска и трофей — без учёта удачи, как в ванильных мешках
             itemLoot.Add(ItemDropRule.NotScalingWithLuck(ModContent.ItemType<Vanity.KingCrabMask>(), King_crab.MaskDropChance));
             itemLoot.Add(ItemDropRule.NotScalingWithLuck(ModContent.ItemType<Placeables.KingCrabTrophy>(), King_crab.TrophyDropChance));
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<Accessories.TideCrown>())); // предмет Expert — в каждом мешке
             itemLoot.Add(ItemDropRule.CoinsBasedOnNPCValue(ModContent.NPCType<King_crab>()));
         }
 

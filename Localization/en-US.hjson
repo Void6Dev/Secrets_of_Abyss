@@ -399,6 +399,16 @@ Mods: {
 					'''
 			}
 
+			TideCrown: {
+				DisplayName: Tide Crown
+				Tooltip:
+					'''
+					Press %KEY% or double tap Up to dash upward on a jet of water
+					Brief invulnerability during the dash, no fall damage until you land
+					Recharges on landing, at most once every 1.5 seconds
+					'''
+			}
+
 			TideskimmerBoots: {
 				DisplayName: Tideskimmer Boots
 				Tooltip:
@@ -470,6 +480,8 @@ Mods: {
 			FirestormBurst.DisplayName: Firestorm Burst
 			InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: King Crab Sand Claw
+			KingCrabSandBall.DisplayName: Sand Ball
+			TideCrownDashFx.DisplayName: Tide Crown Dash
 			LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
 			LavaClawTrail.DisplayName: Lava Claw Trail
 			KingCrabFin.DisplayName: King Crab Fin
@@ -563,6 +575,7 @@ Mods: {
 			AltarNeedsBait: The altar hungers for a royal offering...
 			AltarNeedsTide: The altar is silent. The King answers only by the water of the Tide of Shadows.
 			KingCrabRageWarning: The tide churns — the King Crab will not let you leave his waters!
+			KingCrabGripHint: Break free!
 			KingCrabTitle: King Crab
 			KingCrabSubtitle: Lord of the Tide of Shadows
 			KingCrabLastTideTitle: The Last Tide
@@ -624,7 +637,14 @@ Mods: {
 
 			King_crab: {
 				DisplayName: King Crab
-				Bestiary: The tyrant of the shadowed tide. Its cracked crown has ruled the tides since before the seas had names.
+				Bestiary: The tyrant of the shadowed tide. Its cracked crown has ruled the tides since before the seas had names. The Ancients made it the first warden of the Abyss seals: a pelagium key is fused into the crown, and its spikes are the key's teeth.
+			}
+		}
+
+		BossChecklist: {
+			KingCrab: {
+				SpawnInfo: Use Royal Bait on the Royal Tide Altar in the sunken galleon.
+				Despawn: The King Crab sinks back beneath the tide...
 			}
 		}
 
@@ -713,6 +733,7 @@ Mods: {
 			DevMenu.DisplayName: Dev menu
 			StructureUndo.DisplayName: Structure wand undo
 			RigLab.DisplayName: Rig Lab
+			TideCrownDash.DisplayName: Tide Crown dash
 		}
 
 		StructureTool: {
