@@ -87,7 +87,8 @@ namespace SoA.Content.Items.Weapons
         }
 
         // Вдох Поющей раковины, новая ступень: воздух рывком стягивается к раструбу, вдох слышно,
-        // с каждой ступенью выше. Полный вдох — ещё пенная вспышка у раструба и звон
+        // с каждой ступенью выше. Ступень 2 (с неё трубит рог) — вспышка поменьше и звон ниже,
+        // полный вдох — большая вспышка и звон
         public static void ChargeStep(Player player, Vector2 bell, int stage, bool full)
         {
             if (Main.dedServ)
@@ -105,6 +106,12 @@ namespace SoA.Content.Items.Weapons
             }
             SoundEngine.PlaySound(CrabSounds.KingInhale with { Volume = 0.3f, Pitch = 0.35f + 0.2f * stage, MaxInstances = 2 }, bell);
 
+            if (stage == 2 && !full)
+            {
+                SoAImpactFx.Burst(bell, 30f, FoamCore, FoamRim, 7, delay: 12);
+                SoAImpactFx.Arc(bell, 70f, FoamCore, FoamRim, 12, delay: 12);
+                Schedule(12, () => SoundEngine.PlaySound(SoundID.MaxMana with { Volume = 0.45f, Pitch = -0.25f }, bell));
+            }
             if (!full)
                 return;
             SoAImpactFx.Burst(bell, 46f, FoamCore, FoamRim, 8, delay: 14);
@@ -131,6 +138,9 @@ namespace SoA.Content.Items.Weapons
                     SoAParticles.SpawnGlow(bell + Main.rand.NextVector2Circular(8f, 8f), Vector2.Zero, FoamCore, 6f, 0f, 14);
                 return;
             }
+            // Ступень 2: рог готов — у раструба изредка вспыхивает пена, слабее полного вдоха
+            if (stage == 2 && Main.rand.NextBool(18))
+                SoAParticles.SpawnGlow(bell + Main.rand.NextVector2Circular(6f, 6f), Vector2.Zero, FoamCore * 0.8f, 4.5f, 0f, 12);
             if (Main.rand.NextBool(Math.Max(3, 9 - 2 * stage)))
             {
                 Vector2 from = bell + Main.rand.NextVector2CircularEdge(70f, 55f);
@@ -149,17 +159,20 @@ namespace SoA.Content.Items.Weapons
             int who = player.whoAmI;
             float spread = (horn ? 0.72f : 0.5f) * (signal ? 0.8f : 1f);
             float k = signal ? 0.5f : 1f;
+            // Заряд 2 Поющей раковины — тот же рог, но вполсилы: всё меньше, короче и реже полного
+            bool mid = MidHorn(player, horn, signal);
+            float p = mid ? 0.65f : 1f;
 
             // 1. Контакт: звезда из раструба; у рога ещё кольцо давления
-            SoAImpactFx.Burst(bell + axis * 4f, (horn ? 124f : 66f) * (signal ? 0.7f : 1f), FoamCore, FoamRim, horn ? 10 : 7);
+            SoAImpactFx.Burst(bell + axis * 4f, (horn ? 124f * p : 66f) * (signal ? 0.7f : 1f), FoamCore, FoamRim, horn ? 10 : 7);
             if (horn)
-                SoAImpactFx.Arc(bell, 210f * (signal ? 0.65f : 1f), FoamCore, FoamRim, 14);
+                SoAImpactFx.Arc(bell, 210f * (signal ? 0.65f : 1f) * p, FoamCore, FoamRim, mid ? 11 : 14);
 
             // 2. Звуковые серпы друг за другом — каждый из того места, где раструб сейчас
-            int fronts = signal ? (horn ? 3 : 2) : (horn ? 5 : 3);
+            int fronts = signal ? (horn ? 3 : 2) : (horn ? (mid ? 3 : 5) : 3);
             for (int i = 0; i < fronts; i++)
             {
-                float size = (horn ? 560f + i * 120f : 300f + i * 50f) * k;
+                float size = (horn ? (560f + i * 120f) * (mid ? 0.75f : 1f) : 300f + i * 50f) * k;
                 int life = (horn ? 28 : 20) + i * 3;
                 Schedule(i * (horn ? 4 : 5), () =>
                 {
@@ -169,11 +182,11 @@ namespace SoA.Content.Items.Weapons
             }
 
             // 3. Воздух преломляется конусом, центр едет за раструбом
-            HornWaveFx.Trigger(bell, axis, (horn ? 64f : 36f) * k, (horn ? 1.0f : 0.45f) * k, horn ? 4 : 2, horn ? 0.15f : 0.3f,
-                spread + 0.05f, (horn ? 760f : 320f) * k, () => CrabPaladinConch.TryGetBell(Main.player[who], out Vector2 b, out Vector2 a) ? (b, a) : null);
+            HornWaveFx.Trigger(bell, axis, (horn ? 64f * (mid ? 0.75f : 1f) : 36f) * k, (horn ? (mid ? 0.7f : 1.0f) : 0.45f) * k, horn ? 4 : 2, horn ? 0.15f : 0.3f,
+                spread + 0.05f, (horn ? (mid ? 540f : 760f) : 320f) * k, () => CrabPaladinConch.TryGetBell(Main.player[who], out Vector2 b, out Vector2 a) ? (b, a) : null);
 
             // 4. Брызги, пузыри и штрихи воздуха конусом
-            int spray = (int)((horn ? 22 : 10) * k);
+            int spray = (int)((horn ? 22 : 10) * k * p);
             for (int i = 0; i < spray; i++)
             {
                 Vector2 dir = axis.RotatedBy(Main.rand.NextFloat(-spread, spread) * 0.8f);
@@ -181,7 +194,7 @@ namespace SoA.Content.Items.Weapons
                 if (i % 2 == 0)
                     SoAParticles.SpawnBubble(bell, dir * Main.rand.NextFloat(1.5f, 4f), Main.rand.NextFloat(3f, 6f), FoamCore, Main.rand.Next(40, 70));
             }
-            int streaks = (int)((horn ? 12 : 5) * k);
+            int streaks = (int)((horn ? 12 : 5) * k * p);
             for (int i = 0; i < streaks; i++)
             {
                 Vector2 dir = axis.RotatedBy(Main.rand.NextFloat(-spread, spread) * 0.6f);
@@ -189,24 +202,31 @@ namespace SoA.Content.Items.Weapons
             }
 
             // 5. Свет и толчок экрана
-            SoAParticles.AddLight(bell, FoamRim, (horn ? 2.6f : 1.3f) * (signal ? 0.6f : 1f), horn ? 26 : 14);
+            SoAParticles.AddLight(bell, FoamRim, (horn ? 2.6f * p : 1.3f) * (signal ? 0.6f : 1f), horn ? (mid ? 18 : 26) : 14);
             if (who == Main.myPlayer)
-                ScreenShake.Punch(player.Center, axis, (horn ? 4.5f : 1.6f) * k, 8f, horn ? 20 : 10, uniqueIdentity: "SoA_ConchBlow");
+                ScreenShake.Punch(player.Center, axis, (horn ? 4.5f * (mid ? 0.55f : 1f) : 1.6f) * k, 8f, horn ? (mid ? 14 : 20) : 10, uniqueIdentity: "SoA_ConchBlow");
 
             // 6. Звук: у ПКМ — ниже и с накатом прибоя
             // Сигнальный рог — мягкий гудок, Поющая раковина — тяжёлый звуковой удар
-            SoundStyle blowSound = signal ? CrabPaladinConch.BlowSound : CrabPaladinConch.RoarSound;
-            SoundEngine.PlaySound(horn ? blowSound with { Pitch = -0.25f, Volume = 1f } : blowSound, bell);
+            // Рог: «Боевой рог» паладина и ступени 2–3 — полный, ступень 1 — слабый, щелчок (0) — старая волна
+            int stage = signal ? SingingConchPlayer.MaxStage : player.GetModPlayer<SingingConchPlayer>().ReleasedStage;
+            if (horn)
+                SoundEngine.PlaySound(!mid ? CrabPaladinConch.HornFullSound with { Volume = 0.75f }
+                    : CrabPaladinConch.HornFullSound with { Volume = 0.5f, Pitch = 0.08f }, bell);
+            else if (!signal && stage >= 1)
+                SoundEngine.PlaySound(CrabPaladinConch.HornWeakSound, bell);
+            else
+                SoundEngine.PlaySound(signal ? CrabPaladinConch.BlowSound : CrabPaladinConch.RoarSound, bell);
             if (horn)
             {
-                SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.4f * k, Pitch = 0.25f }, bell);
+                SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.4f * k * p, Pitch = 0.25f }, bell);
                 // Порыв срывает грунт — это сила удара, у сигнального рога его нет
                 if (!signal)
-                    Gust(bell, axis, spread);
-                int rumbles = signal ? 3 : 6;
+                    Gust(bell, axis, spread, mid ? 15 : 26);
+                int rumbles = signal || mid ? 3 : 6;
                 for (int i = 1; i <= rumbles; i++)
                 {
-                    float strength = 2.2f * k * (1f - i / (rumbles + 1f));
+                    float strength = 2.2f * k * p * (1f - i / (rumbles + 1f));
                     Schedule(i * 5, () =>
                     {
                         if (who == Main.myPlayer)
@@ -221,10 +241,11 @@ namespace SoA.Content.Items.Weapons
         {
             if (Main.dedServ)
                 return;
-            int every = (horn ? 5 : 8) * (signal ? 2 : 1);
-            if (blow < 0.85f && Main.GameUpdateCount % every == 0)
+            bool mid = MidHorn(player, horn, signal);
+            int every = (horn ? (mid ? 8 : 5) : 8) * (signal ? 2 : 1);
+            if (blow < (mid ? 0.65f : 0.85f) && Main.GameUpdateCount % every == 0)
             {
-                float size = (horn ? 380f : 210f) * (signal ? 0.5f : 1f) * Main.rand.NextFloat(0.9f, 1.1f);
+                float size = (horn ? (mid ? 290f : 380f) : 210f) * (signal ? 0.5f : 1f) * Main.rand.NextFloat(0.9f, 1.1f);
                 SoAImpactFx.Horn(bell, size, axis, (horn ? 0.6f : 0.42f) * (signal ? 0.8f : 1f), FoamCore, FoamRim, horn ? 18 : 14);
             }
             if (Main.rand.NextBool(horn ? 2 : 4))
@@ -233,18 +254,23 @@ namespace SoA.Content.Items.Weapons
                 SoAParticles.SpawnBubble(bell + Main.rand.NextVector2Circular(4f, 4f), dir * Main.rand.NextFloat(1.2f, 2.8f),
                     Main.rand.NextFloat(2.5f, 4.5f), FoamCore, Main.rand.Next(30, 60));
             }
-            if (horn && Main.rand.NextBool(2))
+            if (horn && Main.rand.NextBool(mid ? 4 : 2))
                 SoAParticles.SpawnDroplet(bell, axis.RotatedBy(Main.rand.NextFloat(-0.5f, 0.5f)) * Main.rand.NextFloat(5f, 9f), FoamRim, 2f, 24);
-            Lighting.AddLight(bell, FoamRim.ToVector3() * (horn ? 0.9f : 0.45f) * (1f - blow * 0.5f));
+            Lighting.AddLight(bell, FoamRim.ToVector3() * (horn ? (mid ? 0.65f : 0.9f) : 0.45f) * (1f - blow * 0.5f));
         }
+
+        // Рог Поющей раковины с заряда 2 (не полного): у «Боевого рога» паладина такого нет
+        public static bool MidHorn(Player player, bool horn, bool signal)
+            => horn && !signal && player.HeldItem.ModItem is SingingConch
+                && player.GetModPlayer<SingingConchPlayer>().ReleasedStage < SingingConchPlayer.MaxStage;
 
         // Порыв боевого рога: по ходу волны с земли срывает песок, траву и пыль. Каждая полоса
         // грунта отзывается, когда до неё дошёл фронт
-        private static void Gust(Vector2 bell, Vector2 axis, float spread)
+        private static void Gust(Vector2 bell, Vector2 axis, float spread, int columns = 26)
         {
             int dir = axis.X >= 0f ? 1 : -1;
             const float FrontSpeed = 15f;   // px за тик — как бегут серпы
-            for (int i = 1; i <= 26; i++)
+            for (int i = 1; i <= columns; i++)
             {
                 float x = bell.X + dir * i * 16f;
                 float groundY = CrabMage.GroundBelow(x, bell.Y - 48f);

@@ -70,6 +70,11 @@ namespace SoA.Content.Items.Weapons
         private static SoundStyle? _roarSound;
         public static SoundStyle RoarSound => _roarSound ??= new SoundStyle(RoarSoundPath) { PitchVariance = 0.08f, MaxInstances = 3 };
 
+        // Рог (ElevenLabs, horn_el1 дубль A): полный — сильный заряд и «Боевой рог»,
+        // слабый — тот же рог тише, короче, без низа и верха, для ступени 1
+        public static readonly SoundStyle HornFullSound = new("SoA/Assets/Sounds/CrabPaladin/HornFull") { PitchVariance = 0.05f, MaxInstances = 2 };
+        public static readonly SoundStyle HornWeakSound = new("SoA/Assets/Sounds/CrabPaladin/HornWeak") { PitchVariance = 0.06f, MaxInstances = 2 };
+
         // Раковина на курсоре (слот 58) считается оружием в руке, а ПКМ в мире её выбрасывает —
         // тот же клик не должен трубить в рог
         public override bool AltFunctionUse(Player player) => player.selectedItem != 58;
@@ -336,6 +341,8 @@ namespace SoA.Content.Items.Weapons
             uint tick = Main.GameUpdateCount / 2;
             float x = (tick % 3) switch { 0 => -2f, 1 => 0f, _ => 2f };
             float y = tick % 2 == 0 ? -2f : 0f;
+            if (horn && CrabPaladinConchFx.MidHorn(player, true, false))
+                return blow < 0.4f ? new Vector2(x, y) : blow < 0.7f ? new Vector2(0f, y) : Vector2.Zero;
             if (horn)
                 return blow < 0.6f ? new Vector2(x, y) : new Vector2(0f, y);
             return new Vector2(0f, y);

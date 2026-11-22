@@ -33,9 +33,9 @@ namespace SoA.Content.Projectiles
 
         private float Power => MathHelper.Clamp(Projectile.ai[2], 0f, 1f);
 
-        protected override bool ShowWarnZone => false;
         protected override float EruptShake => 0f;
         protected override float WidthScale => WidthFor(Power);
+        protected override bool HostileWarning => false; // свой столб игрока: предупреждать некого
 
         private static float WidthFor(float power) => MathHelper.Lerp(MinWidthScale, MaxWidthScale, power);
 

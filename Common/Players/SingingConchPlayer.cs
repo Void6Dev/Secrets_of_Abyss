@@ -15,9 +15,9 @@ namespace SoA.Common.Players
     // и тёмная виньетка по краям (BreathVignette). Ванильный запас воздуха не трогаем
     public class SingingConchPlayer : ModPlayer
     {
-        public const int StageTicks = 80;
+        public const int StageTicks = 55;
         public const int MaxStage = 3;
-        public const int FullChargeTicks = StageTicks * MaxStage;   // 4 секунды
+        public const int FullChargeTicks = StageTicks * MaxStage;   // 2,75 секунды
         public const int BreathLimitTicks = 35 * 60;
 
         // Как у ванильного утопления: −2 жизни раз в 7 тиков
