@@ -24,6 +24,11 @@ namespace SoA.Common.Utils
         public static Rectangle Frame(int itemType, Texture2D texture)
             => Main.itemAnimations[itemType]?.GetFrame(texture) ?? texture.Frame();
 
+        // Кадр предмета, лежащего в мире. С ItemID.Sets.AnimatesAsSoul у каждого лежащего предмета
+        // свой счётчик (Main.itemFrameCounter), поэтому фаза отличается от инвентарной
+        public static Rectangle WorldFrame(int itemType, Texture2D texture, int whoAmI)
+            => Main.itemAnimations[itemType]?.GetFrame(texture, Main.itemFrameCounter[whoAmI]) ?? texture.Frame();
+
         // Центр кадра — origin для Draw, чтобы предмет вращался и масштабировался вокруг середины
         public static Vector2 Origin(int itemType, Texture2D texture)
             => Frame(itemType, texture).Size() / 2f;
