@@ -12,7 +12,7 @@ using Strand = SoA.Common.Systems.TideKelpPhysics.Strand;
 
 namespace SoA.Common.Graphics.Kelp
 {
-    // Дальний лес вместо стен II зоны (Чёрные леса). Вся вода зала заложена стенами биома;
+    // Дальний лес вместо стен II зоны (Чёрный лес). Вся вода зала заложена стенами биома;
     // там, где они стоят, вместо камня видна толща воды и в ней два слоя силуэтов водорослей
     // на параллаксе (атлас-дымка KelpAtlas_Haze) — зал читается огромным лесом, а не стеной.
     // Ведёт себя как стена: освещается светом мира (но не темнее своего тления), лежит под блоками,
@@ -51,11 +51,11 @@ namespace SoA.Common.Graphics.Kelp
             new(0.55f, 0.25f, 40f, 0.45f, 1.30f, 0.60f, 202),
         };
 
-        private const int BackdropZone = 2;                // Чёрные леса
+        private const int BackdropZone = 2;                // Чёрный лес
         private const int BackdropSegments = 100;          // стебли длиннее экрана: комель всегда ниже кадра
         private const float BackdropTintShare = 0.45f;     // насколько силуэты уходят в оттенок зоны
         private const float BackdropWaterShade = 0.14f;    // толща воды между силуэтами, до света
-        // Свет не ниже этого: в Чёрных лесах мир почти не освещён, и честная стена была бы
+        // Свет не ниже этого: в Чёрном лесу мир почти не освещён, и честная стена была бы
         // чёрной — лес за ней тлеет сам, как и живой лес (SelfLight)
         private const float BackdropLightFloor = 0.4f;
         private const float BackdropEdgeFade = 0.12f;      // доля зоны по глубине на переход в стены

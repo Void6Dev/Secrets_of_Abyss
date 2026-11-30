@@ -96,11 +96,16 @@ namespace SoA.Content.NPCs.Enemies
 
         // Кольцо: в начале медузы гаснут (BlinkTicks) и проступают на своих местах круга,
         // кружат и сужают его, у минимума держат паузу и разряжаются. Шаг по кругу — не
-        // больше трети оборота, поэтому пара висит дугой-лезвием, а не насквозь через игрока
+        // больше трети оборота, поэтому пара висит дугой-лезвием, а не насквозь через игрока.
+        // Сеть тока и сужение ждут, пока все медузы кольца встанут на орбиту (OrbitTolerance);
+        // застрявшую за стеной ждут не дольше GatherMaxTicks
         private const float RecruitRange = 400f;
         private const int BlinkTicks = 24;
         private const int AppearTicks = 12;
-        private const float RingStartRadius = 150f;
+        private const int GatherTick = BlinkTicks + AppearTicks;
+        private const float OrbitTolerance = 24f;
+        private const int GatherMaxTicks = 120;
+        private const float RingStartRadius = 210f;
         private const float RingMinRadius = 60f;
         private const int ShrinkTicks = 360;
         private const int RingHoldTicks = 40;
@@ -108,8 +113,8 @@ namespace SoA.Content.NPCs.Enemies
         private const float RingSteer = 0.2f;
         private const float RingMaxSpeed = 12f;
         private const int RingPulsePeriod = 30;
-        private const float RingLinkRange = 300f;
-        public const float RingBreakRange = 340f;
+        private const float RingLinkRange = 380f;
+        public const float RingBreakRange = 420f;
         private const int RingLinkCheckTicks = 5;
 
         private static readonly Color GlowColor = new(180, 80, 230);
@@ -138,6 +143,11 @@ namespace SoA.Content.NPCs.Enemies
         private ref float Timer => ref NPC.ai[1];
         private ref float PulseTimer => ref NPC.ai[2];
         private ref float Cooldown => ref NPC.ai[3];
+
+        // Встала на своё место круга (1) и сколько тиков кольцо ждёт отстающих — свои у
+        // каждого клиента, Timer всё равно правит сервер
+        private ref float InOrbit => ref NPC.localAI[0];
+        private ref float GatherWait => ref NPC.localAI[1];
 
         private float ChargeProgress => State == JellyState.Charge ? 1f - Timer / ChargeTicks : 0f;
 
@@ -254,9 +264,10 @@ namespace SoA.Content.NPCs.Enemies
         }
 
         // Пустая медуза и медуза на суше току не проводят — так сеть и рвут: разряд или молот
-        // Пока гаснет и проступает на кольце — тоже: старые дуги рвутся, клетка разгорается заново
+        // Пока гаснет, проступает и собирается кольцо — тоже: старые дуги рвутся, клетка
+        // разгорается заново, только когда все на орбите (сужение уже пошло)
         public bool CanTether => NPC.wet && State != JellyState.Spent
-            && !(State == JellyState.Encircle && Timer < BlinkTicks + AppearTicks);
+            && !(State == JellyState.Encircle && (Timer <= GatherTick || InOrbit == 0f));
 
         // Дугу заводит медуза с меньшим whoAmI — у пары она одна
         private void LinkSchool()
@@ -406,6 +417,8 @@ namespace SoA.Content.NPCs.Enemies
             State = JellyState.Encircle;
             Timer = timer;
             PulseTimer = Main.rand.Next(RingPulsePeriod);
+            InOrbit = 0f;
+            GatherWait = 0f;
             NPC.target = target.whoAmI;
             NPC.netUpdate = true;
         }
@@ -430,6 +443,18 @@ namespace SoA.Content.NPCs.Enemies
         }
 
         // Обе в одном кольце; neighbors — соседки по кругу (только между ними бывает дуга)
+        // Все медузы кольца встали на свои места
+        private static bool RingAssembled(NPC npc)
+        {
+            foreach (NPC other in Main.ActiveNPCs)
+            {
+                if (other.ModNPC is ShadowJelly { State: JellyState.Encircle } jelly && other.target == npc.target
+                    && jelly.InOrbit == 0f)
+                    return false;
+            }
+            return true;
+        }
+
         public static bool SameRing(NPC a, NPC b, out bool neighbors)
         {
             neighbors = false;
@@ -444,7 +469,7 @@ namespace SoA.Content.NPCs.Enemies
         // Точка на круге через ticksAhead тиков: круг вращается и сужается, центр — игрок
         private Vector2 RingPoint(Player target, int slot, int count, int leader, int ticksAhead)
         {
-            float shrink = MathHelper.Clamp((Timer + ticksAhead - BlinkTicks) / ShrinkTicks, 0f, 1f);
+            float shrink = MathHelper.Clamp((Timer + ticksAhead - GatherTick) / ShrinkTicks, 0f, 1f);
             float radius = MathHelper.Lerp(RingStartRadius, RingMinRadius, shrink);
             float spin = (Main.GameUpdateCount + ticksAhead) * OrbitSpeed * (leader % 2 == 0 ? 1f : -1f);
             float angle = spin + MathHelper.TwoPi * slot / Math.Max(count, 3);
@@ -453,10 +478,15 @@ namespace SoA.Content.NPCs.Enemies
 
         private void UpdateEncircle(Player target)
         {
-            Timer++;
+            // Пока кольцо не собралось, таймер стоит: круг не сужается, сети нет
+            bool gathering = Timer == GatherTick && !RingAssembled(NPC) && GatherWait < GatherMaxTicks;
+            if (gathering)
+                GatherWait++;
+            else
+                Timer++;
 
             // Круг сжат до предела — все разом разряжаются (таймер у кольца общий)
-            if (Timer >= BlinkTicks + ShrinkTicks + RingHoldTicks)
+            if (Timer >= GatherTick + ShrinkTicks + RingHoldTicks)
             {
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
@@ -498,6 +528,8 @@ namespace SoA.Content.NPCs.Enemies
             Vector2 slotNow = RingPoint(target, slot, count, leader, 0);
             if (Timer == BlinkTicks)
                 BlinkTo(target, slotNow);
+            if (Timer >= GatherTick && NPC.Distance(slotNow) < OrbitTolerance)
+                InOrbit = 1f;
 
             // Скорость места на круге плюс подтяжка к нему — держит строй и на ходу игрока
             Vector2 slotNext = RingPoint(target, slot, count, leader, 1);

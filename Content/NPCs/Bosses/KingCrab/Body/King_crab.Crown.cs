@@ -706,7 +706,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
 
             SpriteEffects fx = VisualDir > 0f ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            spriteBatch.Draw(tex, pos - screenPos, null, drawColor, rot, origin, crownScale, fx, 0f);
+            spriteBatch.Draw(WornCrownTexture(tex), pos - screenPos, null, drawColor, rot, origin, crownScale, fx, 0f);
+            if (!loose)
+                DrawCrownAgonyGlow(spriteBatch, pos - screenPos, rot, origin, crownScale, fx); // King_crab.Wear.cs
 
             // Свечение слабого места: слабое в фазе 2, пульс в Desperate;
             // клипы добавляют своё через канал Aux слоя crown (разгорание на входе в фазу 2)
@@ -742,7 +744,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Color light = Lighting.GetColor(top.ToTileCoordinates());
             SpriteEffects fx = NPC.spriteDirection * ClawDirFix > 0f ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 
-            spriteBatch.Draw(tex, top - screenPos, src, light, 0f, origin, NPC.scale, fx, 0f);
+            spriteBatch.Draw(WornCrownTexture(tex), top - screenPos, src, light, 0f, origin, NPC.scale, fx, 0f);
             if (_crownGlowTex?.Value != null)
             {
                 float glow = 0.55f + 0.3f * (float)Math.Sin(Main.GameUpdateCount * 0.12f) + 0.35f * IntroTremble;

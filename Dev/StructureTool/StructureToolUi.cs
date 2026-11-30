@@ -22,10 +22,16 @@ namespace SoA.Common.UI
         public readonly int Scroll;
         public readonly bool EnterPressed;
         public readonly bool EscapePressed;
+        public readonly bool UpPressed;
+        public readonly bool DownPressed;
+        public readonly bool DeletePressed;
 
         public UiInput(Point mouse, bool leftClick, bool leftHeld, bool rightClick, int scroll,
-            bool enterPressed, bool escapePressed)
+            bool enterPressed, bool escapePressed, bool upPressed, bool downPressed, bool deletePressed)
         {
+            DeletePressed = deletePressed;
+            UpPressed = upPressed;
+            DownPressed = downPressed;
             Mouse = mouse;
             LeftClick = leftClick;
             LeftHeld = leftHeld;
@@ -137,7 +143,10 @@ namespace SoA.Common.UI
                 Main.mouseRight && !_previousRight,
                 PlayerInput.ScrollWheelDeltaForUI,
                 keys.IsKeyDown(Keys.Enter) && !_previousKeys.IsKeyDown(Keys.Enter),
-                keys.IsKeyDown(Keys.Escape) && !_previousKeys.IsKeyDown(Keys.Escape));
+                keys.IsKeyDown(Keys.Escape) && !_previousKeys.IsKeyDown(Keys.Escape),
+                keys.IsKeyDown(Keys.Up) && !_previousKeys.IsKeyDown(Keys.Up),
+                keys.IsKeyDown(Keys.Down) && !_previousKeys.IsKeyDown(Keys.Down),
+                keys.IsKeyDown(Keys.Delete) && !_previousKeys.IsKeyDown(Keys.Delete));
 
             _previousKeys = keys;
             _previousLeft = Main.mouseLeft;
@@ -209,6 +218,7 @@ namespace SoA.Common.UI
             }
             else if (StructureLibraryDialog.IsOpen)
             {
+                StructureLibraryDialog.ReadTypedText();
                 StructureLibraryDialog.Draw(spriteBatch);
             }
         }

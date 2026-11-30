@@ -5,37 +5,41 @@ Mods: {
 				DisplayName: Лампа маяка
 				Tooltip:
 					'''
-					Бросает луч света, который упирается в первую скалу
-					Ставится на пол или вешается под потолок
+					Бросает луч света
 					Соедини проводом с маячной цепью, чтобы поворачивать луч
-					ПКМ или сигнал по проводу — зажечь или погасить
+					ПКМ — зажечь или погасить
+					'''
+			}
+
+			OakCask: {
+				DisplayName: Дубовая бочка (Декоративная)
+				Tooltip: Можно ставить на друг на друга
+			}
+
+			WineCask: {
+				DisplayName: Бочка с вином (Декоративная)
+				Tooltip:
+					'''
+					Можно ставить на друг на друга
+					Вино немного выливается, что будет если выпить?
 					'''
 			}
 
 			LighthouseChain: {
 				DisplayName: Маячная цепь
-				Tooltip:
-					'''
-					Соедини проводом с лампой маяка
-					Зажми ПКМ на цепи, чтобы повернуть луч к курсору
-					'''
+				Tooltip: Зажми ПКМ, чтобы повернуть луч подключённой лампы маяка
 			}
 
 			Ichthyofang: {
 				DisplayName: Ихтиофанг
-				/* Tooltip:
-					'''
-					A barbed fang torn from the creatures of the black tide
-					Dropped by new ocean life and fished out of the abyss
-					''' */
+				// Tooltip: A barbed fang from the creatures of the black tide
 			}
 
 			Aquasaw: {
 				DisplayName: Аквапила
 				/* Tooltip:
 					'''
-					A water-driven chainsaw of the forgotten tides
-					Deals 25% more damage to enemies soaked in liquid
+					Deals 25% more damage to soaked enemies
 					Cuts faster underwater
 					''' */
 			}
@@ -72,20 +76,12 @@ Mods: {
 
 			GlowGuppy: {
 				DisplayName: Светящийся гаппи
-				/* Tooltip:
-					'''
-					Keeps glowing long after it stops swimming
-					Bottles into a Shine Potion
-					''' */
+				// Tooltip: Bottles into a Shine Potion
 			}
 
 			SunkenTackle: {
 				DisplayName: Утопленная снасть
-				/* Tooltip:
-					'''
-					Rusted hooks and rotten netting from the village on stilts
-					Still good for rod parts
-					''' */
+				// Tooltip: Rusted hooks and netting, still good for rod parts
 			}
 
 			AbyssGrouper: {
@@ -101,39 +97,25 @@ Mods: {
 				// DisplayName: Tidecaller Rod
 				/* Tooltip:
 					'''
-					Its bobber lights the black water
-					The fishing line will never break
-					Holds a fighting fish better than any other rod
+					The line never breaks and holds fighting fish better
 					{0}% chance not to consume bait
-					+{1} fishing power inside the Tide of Shadows
+					+{1} fishing power in the Tide of Shadows
 					''' */
 			}
 
 			TidewovenLine: {
 				// DisplayName: Tidewoven Line
-				/* Tooltip:
-					'''
-					Village netting unpicked and soaked in dark lumen
-					Used to build a Tidecaller Rod
-					''' */
+				// Tooltip: Used to build a Tidecaller Rod
 			}
 
 			ClawReel: {
 				// DisplayName: Claw Reel
-				/* Tooltip:
-					'''
-					The King Crab's knuckle still snaps shut on its own
-					Used to build a Tidecaller Rod
-					''' */
+				// Tooltip: Used to build a Tidecaller Rod
 			}
 
 			FangHook: {
 				// DisplayName: Fang Hook
-				/* Tooltip:
-					'''
-					Whatever bites it does not let go
-					Used to build a Tidecaller Rod
-					''' */
+				// Tooltip: Used to build a Tidecaller Rod
 			}
 
 			TideCrate: {
@@ -155,28 +137,26 @@ Mods: {
 					''' */
 			}
 
-			CurseOfMe: {
-				// DisplayName: Curse of Me
-				/* Tooltip:
+			BoneToPick: {
+				DisplayName: Кость в горле
+				Tooltip:
 					'''
-					Decrease Player regeneration by 3
-					If Player get damaged by enemy or projectile fire 5 projectile 
-					Damage from projectiles based on Player magic damage
-					Spookie
-					''' */
+					30% полученного урона застревает в горле и уходит за 4 секунды
+					Ком в горле повышает урон, до 30%
+					Пока он есть, зелья лечат на 25% меньше
+					«Встал поперёк горла»
+					'''
 			}
 
 			InfernoShuriken: {
 				// DisplayName: Inferno Shuriken
 				/* Tooltip:
 					'''
-					Hold to heat the shuriken in your hand, release to throw
-					An early release throws it in an arc that ricochets between nearby enemies
-					Release when it flashes white-hot: it bites into the first enemy, saws it apart and tears out in an explosion, then rolls along the ground as a fire wheel, setting it ablaze, and flies back
-					Enemies that die burning from its fire release embers that fly to you (up to 3)
-					With 3 embers, your next throw unleashes three fire comets that circle the shuriken and crash into enemies
-					Hold too long and it overheats: it burns your hand but pierces straight through enemies
-					Up to 3 shurikens can be in the air at once
+					Hold to heat, release to throw
+					An early release ricochets between enemies
+					Release when white-hot to saw through an enemy and leave a fire wheel
+					Burning kills give embers, 3 embers call down fire comets
+					Overheating burns your hand but pierces enemies
 					''' */
 			}
 
@@ -184,10 +164,8 @@ Mods: {
 				// DisplayName: Lava claw
 				/* Tooltip:
 					'''
-					Rakes toward the cursor with alternating claws, every fourth strike is a heavy one
-					Hits brand the enemy: the brand stores the damage and erupts once you stop attacking
-					The burning marks your claws leave behind also sear enemies, for less damage and a weaker brand
-					Right click to dash through fire with brief invulnerability (2 second cooldown)
+					Hits brand enemies, brands erupt when you stop attacking
+					Right click to dash through fire (2 second cooldown)
 					Ouch, too hot
 					''' */
 			}
@@ -206,10 +184,8 @@ Mods: {
 				// DisplayName: Structure Wand
 				/* Tooltip:
 					'''
-					Dev tool: saves any shape of the world into a structure file
-					Hold left click and drag to sweep an area
-					Pick select / add / erase in the left toolbar (or middle click)
-					Right click clears the selection, the wand button saves it
+					Dev tool: saves an area of the world as a structure
+					Drag to select, right click to clear
 					''' */
 			}
 
@@ -220,34 +196,22 @@ Mods: {
 
 			Tcampfire: {
 				// DisplayName: Tide Campfire
-				/* Tooltip:
-					'''
-					Grants the Cozy Fire buff
-					Keeps burning even underwater
-					Right click to extinguish or relight
-					''' */
+				// Tooltip: Keeps burning even underwater
 			}
 
 			ShardedSpear: {
 				// DisplayName: Spear of Waves
-				/* Tooltip:
-					'''
-					Hold to channel a piercing beam of the abyssal tide
-					The crown's spear, reforged by the deep
-					''' */
+				// Tooltip: Hold to channel a piercing beam of the abyssal tide
 			}
 
 			ScytheOfFireStorm: {
 				// DisplayName: Scythe of Fire Storm
 				/* Tooltip:
 					'''
-					Hold to heat the blade through three stages, release to swing
-					A quick swing throws a fiery crescent, a heated one unleashes a blazing tornado
-					Each stage grows the tornado and costs extra mana
-					The tornado travels forward, pulling enemies in and setting them ablaze
-					Swing through your tornado to feed it: it burns longer and turns toward the cursor
-					Launching a third tornado snuffs out the oldest one
-					Touching water turns the vortex into a scalding steam geyser that hurls enemies skyward
+					Hold to heat the blade, release to swing
+					A heated swing unleashes a fire tornado that pulls enemies in
+					Swing through the tornado to feed it
+					In water the tornado turns into a steam geyser
 					''' */
 			}
 
@@ -264,18 +228,44 @@ Mods: {
 				// Tooltip: Increases summon damage by 5%
 			}
 
-			HaloOfBreathing: {
-				// DisplayName: Halo Of Breathing
-				/* Tooltip:
+			MermaidsWreath: {
+				DisplayName: Венок Русалки
+				Tooltip:
 					'''
-					In a large, deep body of water you use up air three times slower
-					The halo softly lights up the water around you
-					''' */
+					В глубокой воде воздуха хватает втрое дольше
+					Освещает воду вокруг
+					'''
 			}
 
 			HellStar: {
 				// Tooltip: ""
 				// DisplayName: Hell Star
+			}
+
+			BalloonWings: {
+				DisplayName: Крылья на шариках
+				Tooltip:
+					'''
+					Летают как крылья, из которых сделаны
+					Позволяет прыгнуть ещё три раза в воздухе
+					Увеличивает высоту прыжка
+					'''
+			}
+
+			FusedBlossom: {
+				DisplayName: Цветок слияния
+				Tooltip:
+					'''
+					Увеличивает магический урон на 15%
+					Снижает расход маны на 8%
+					Автоматически использует зелья маны при необходимости
+					Увеличивает радиус подбора звёзд маны
+					'''
+			}
+
+			FusionSoul: {
+				DisplayName: Душа слияния
+				Tooltip: Сплавляет сильнейшие безделушки воедино
 			}
 
 			RoyalClaw: {
@@ -287,9 +277,8 @@ Mods: {
 				DisplayName: Зубодробилка
 				Tooltip:
 					'''
-					Зажмите, чтобы занести молот над головой, отпустите — чтобы обрушить его
-					Чем дольше замах, тем сильнее удар
-					Полностью заряженный удар сотрясает землю и оглушает врагов
+					Зажмите, чтобы замахнуться, отпустите — чтобы ударить
+					Полный замах сотрясает землю и оглушает врагов
 					'''
 			}
 
@@ -305,11 +294,7 @@ Mods: {
 
 			GateKey: {
 				DisplayName: Ключ Врат
-				Tooltip:
-					'''
-					Кусок пелагиума с зубчатым сколом
-					Зубцы скола подходят к замку первой печати
-					'''
+				Tooltip: Подходит к замку первой печати
 			}
 
 			KingCrabRelic: {
@@ -328,16 +313,18 @@ Mods: {
 
 			KingCrabMask: {
 				DisplayName: Маска Короля-краба
-				Tooltip: Ваши рывки - как у короля: песок, пена и шлейф за спиной
+				Tooltip:
+					'''
+					Ваши рывки оставляют за собой песок и пену
+					Кстати, от вас пахнет крабом
+					'''
 			}
 
 			CrabRoyalBait: {
 				// DisplayName: Royal Bait
 				/* Tooltip:
 					'''
-					A royal offering
-					Right click the Royal Tide Altar in the sunken galleon
-					with this in your inventory to summon the King Crab
+					Right click the Royal Tide Altar in the sunken galleon to summon the King Crab
 					Not consumed
 					''' */
 			}
@@ -346,8 +333,8 @@ Mods: {
 				// DisplayName: Abyss Arrow
 				/* Tooltip:
 					'''
-					Underwater it keeps full speed and steers toward nearby prey
-					Out of water it drops fast and flies straight
+					Homes in on enemies underwater
+					Falls fast out of water
 					''' */
 			}
 
@@ -355,13 +342,10 @@ Mods: {
 				DisplayName: Королевская Регалия
 				Tooltip:
 					'''
-					Удары промачивают врагов; промокшие получают на 25% больше урона. Под водой атакует быстрее
-					Клик — укол, взмах и тяжёлый выпад
-					Зажмите, чтобы подготовить шквал уколов: чем дольше держите, тем больше ударов
-					Зажмите ПКМ, чтобы зарядить бросок. Копьё остаётся там, куда воткнулось
-					Подойдите к воткнутому копью, чтобы забрать его, или держите ПКМ, чтобы пересобрать его из песка
-					Урон наполняет шкалу прилива. С полной шкалой ПКМ становится приливным рывком:
-					вы проноситесь к точке над курсором и пикируете вниз вместе с копьём, оглушая цель
+					Удары промачивают врагов: они получают на 25% больше урона
+					Зажмите, чтобы подготовить шквал уколов
+					ПКМ — бросок, подойдите к копью или зажмите ПКМ, чтобы вернуть его
+					С полной шкалой прилива ПКМ — пике на курсор
 					'''
 			}
 
@@ -369,10 +353,9 @@ Mods: {
 				DisplayName: Посох краба-мага
 				Tooltip:
 					'''
-					Выпускает веер из трёх пузырей, которые тянутся к врагам
-					Зажмите ПКМ, чтобы зарядить столб воды под курсором: чем дольше заряд, тем он шире, дольше и сильнее
-					Столб ранит врагов, пока стоит. Перезарядка 1 секунда
-					Попадания промачивают врагов; промокшие получают на 25% больше урона
+					Выпускает три самонаводящихся пузыря
+					Зажмите ПКМ, чтобы зарядить столб воды под курсором
+					Удары промачивают врагов: они получают на 25% больше урона
 					'''
 			}
 
@@ -380,12 +363,8 @@ Mods: {
 				DisplayName: Раковина краба-паладина
 				Tooltip:
 					'''
-					Призывает краба-паладина, который сражается за вас
-					Рубит врагов мечом, к тем, кто выше, подпрыгивает
-					Проходит под песком к дальним врагам и обратно к вашим ногам
-					Пока нет врагов, паладины идут за вами строем
-					ПКМ — боевой рог: все паладины выскакивают из песка под врагом у курсора
-					Перезарядка боевого рога: 15 секунд
+					Призывает краба-паладина, который ходит под песком к врагам
+					ПКМ — боевой рог: паладины выскакивают из песка у курсора (перезарядка 15 секунд)
 					Мерцание превращает её в Поющую раковину
 					'''
 			}
@@ -394,60 +373,63 @@ Mods: {
 				DisplayName: Поющая раковина
 				Tooltip:
 					'''
-					Выдувает звуковую волну, которая 6 раз бьёт всех врагов в конусе
-					Волна проходит сквозь врагов, но не сквозь стены
-					Зажми, чтобы набрать воздуха: за 4 секунды волна становится дальше, шире и сильнее
-					Полный вдох — ревущая волна: далеко отбрасывает и бьёт 12 раз с двойным уроном
+					Выдувает звуковую волну, бьющую врагов в конусе
+					Зажми, чтобы набрать воздуха: полный вдох — ревущая волна
 					Не задерживай дыхание слишком долго
 					Мерцание превращает её обратно в раковину краба-паладина
 					'''
 			}
 
-			TideCrown: {
-				DisplayName: Корона прилива
+			ShellfishCrown: {
+				DisplayName: Крабья корона
 				Tooltip:
 					'''
-					Нажмите %KEY% или дважды «вверх», чтобы рвануться вверх на струе воды
-					Короткая неуязвимость на рывке и никакого урона от падения до приземления
-					Перезаряжается на земле, не чаще раза в 1,5 секунды
+					Удерживайте %KEY% или дважды нажмите «вверх», чтобы взлететь на струе воды
+					Неуязвимость на подъёме
+					Безопасная высота падения ×2.5
 					'''
 			}
 
-			TideskimmerBoots: {
-				// DisplayName: Tideskimmer Boots
-				/* Tooltip:
+			GildedAegis: {
+				DisplayName: Золочёная эгида
+				Tooltip:
 					'''
-					Water no longer slows you down: you move freely while submerged
-					Underwater you can make one low jump before touching the bottom again
-					Hold jump to build pressure, then the boots shoot you up and out of the water
-					Water landings and your own launch never deal fall damage
-					''' */
+					Нажмите %KEY% и направление (или дважды «влево»/«вправо»), чтобы рвануться на струе воды
+					%KEY% без направления — подъём, как у Крабьей короны
+					Неуязвимость на рывке
+					Безопасная высота падения ×2.5
+					'''
+			}
+
+			KunkasBoots: {
+				DisplayName: Сапоги Кунки
+				Tooltip:
+					'''
+					Вода больше не замедляет
+					Зажмите прыжок под водой, чтобы вылететь из воды
+					Нет урона от падения в воду
+					'''
 			}
 
 			DepthPearl: {
 				DisplayName: Жемчужина глубины
 				Tooltip:
 					'''
-					Навсегда ослабляет давление глубины
+					Навсегда ослабляет давление глубины (до 4 штук)
 					Полностью глубина не отпускает никогда
-					Можно съесть до 4 штук
 					'''
 			}
 
 			CrabRoyalAltar: {
 				// DisplayName: Royal Tide Altar
-				/* Tooltip:
-					'''
-					The drowned throne of the King Crab
-					Right click with a Royal Bait in your inventory to call the tyrant of the tides
-					''' */
+				// Tooltip: Right click with a Royal Bait to summon the King Crab
 			}
 		}
 
 		Projectiles: {
 			ConchSoundWave.DisplayName: Звуковая волна
+			KeeperBellChime.DisplayName: Звон колокольчика
 			// AquasawProjectile.DisplayName: Aquasaw Projectile
-			// CursedProjectile.DisplayName: Cursed Projectile
 			// InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			// InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion
 			// InfernoGroundFire.DisplayName: Burning Ground
@@ -457,7 +439,6 @@ Mods: {
 			// ShardedSpearProjectile.DisplayName: Sharded Spear Projectile
 			// ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
 			// ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
-			// CursedExplosion.DisplayName: Cursed Explosion
 			KingCrabShockwave.DisplayName: Сокрушающая волна
 			KingCrabBubble.DisplayName: Королевский пузырь
 			// ShadowJellyDischarge.DisplayName: Shadow Discharge
@@ -485,7 +466,7 @@ Mods: {
 			// InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: Клешня из песка
 			KingCrabSandBall.DisplayName: Песчаный шар
-			TideCrownDashFx.DisplayName: Рывок Короны прилива
+			ShellfishCrownDashFx.DisplayName: Рывок Крабьей короны
 			// LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
 			// LavaClawTrail.DisplayName: Lava Claw Trail
 			// KingCrabFin.DisplayName: King Crab Fin
@@ -497,15 +478,17 @@ Mods: {
 			// CrabStaffHoldout.DisplayName: Crab Staff Holdout
 		}
 
+		DeathMessages.Choked: "{0} подавился костью"
+
 		Buffs: {
+			LumpInThroat: {
+				DisplayName: Ком в горле
+				Description: В горле застряло {0} урона, урон +{1}%
+			}
+
 			BloodLossDebuff: {
 				DisplayName: Обескровлен
 				Description: Пиявки выпили {0} макс. здоровья. Оно понемногу вернётся, когда их на тебе не останется
-			}
-
-			CoMDebuff: {
-				// DisplayName: Hollofication
-				// Description: Reloading...
 			}
 
 			LavaExplosionDebuff: {
@@ -559,12 +542,21 @@ Mods: {
 			// GlowShell_tile.MapEntry: Glowing Shell
 			// Tidekelp_tile.MapEntry: Tidekelp
 			// TideCrate_tile.MapEntry: Crate
+			OakCask_tile.MapEntry: Бочка
+			WineCask_tile.MapEntry: Бочка с вином
 			// TideSeal_tile.MapEntry: Tide Seal
 			// TideSealBarrier_tile.MapEntry: Sealed Passage
 			DepthPearlShrine_tile.MapEntry: Святилище жемчужины
 		}
 
 		Misc: {
+			AnyWings: Любые крылья
+
+			BalloonWings: {
+				Bound: Крылья: {0}
+				Unbound: Крылья не привязаны
+			}
+
 			AltarBusy: Алтарь уже отвечает на зов.
 			AltarNoArena: Королю негде подняться. Ему нужна длинная полоса сухой земли под открытым небом у берега.
 			AltarAwakens: Под толщей прилива шевельнулось что-то огромное...
@@ -643,6 +635,115 @@ Mods: {
 				DisplayName: Король-краб
 				Bestiary: Тиран Прилива Теней. Его треснувшая корона правит приливами с тех времён, когда у морей ещё не было имён. Древние поставили его первым стражем печатей Бездны: в корону вплавлен ключ из пелагиума, и её зубцы — бородка этого ключа.
 			}
+
+			LighthouseKeeper: {
+				DisplayName: Смотрительница маяка
+				Unknown: ???
+				Bestiary: Живёт на маяке у моря Прилива Теней. Шляпа с часами досталась ей от бабушки.
+				Conditions.AfterKingCrab: После победы над Королём-крабом
+
+				Dialogue: {
+					Common1: Маяк горит. Значит, всё как обычно.
+					Common2: Свет нужен тем, кто в море. В море давно никого нет. Кроме тебя.
+					Common3: Не пей здешнюю воду. Ни здесь, ни в джунглях.
+					Common4: Я не воин. Если твари полезут, я уйду наверх. И тебе советую.
+					Common5: Бабушка пела, и твари не подходили. Я помню только начало песни.
+					Day: Днём море спокойное. Это ненадолго.
+					Night: Ночью они выходят на волнолом. Не спускайся к воде.
+					Rain: В дождь луч видно дальше. Не знаю почему.
+					Angler: "{0} опять ловит с перил. Я ему говорила, что здесь клюёт не рыба."
+					BeforeKingCrab: На затонувшем корабле стоит алтарь с клешнёй. Не трогай его, пока не будешь готов.
+					AfterKingCrab: В короне краба был кусок металла. Холодный. Держи его при себе.
+					SealOpened: После печати вода у берега потемнела. Ты тоже видишь?
+					BloodMoon1: *Часы* на шляпе идут. Не выходи из маяка.
+					BloodMoon2: Вода красная. Я такое уже видела. Стой рядом.
+					FirstMeet: Живой. Давно сюда живые не заходили. Заходи, только у воды не стой.
+					GoingToLight: Темнеет. Мне наверх, к лампе. Потом поговорим.
+					GoingToDouse: Уже светло. Пойду гасить. Не стой на лестнице.
+					Dusk: Скоро зажигать. Лампа ждать не любит.
+					BloodMoon3: Тише. Я пою. Пока пою, они не подойдут.
+				}
+
+				Ask: {
+					Button: Расспросить
+					Prompt1: Спрашивай. Только коротко.
+					Prompt2: Что ты хочешь знать?
+					Back: Назад
+
+					Topics: {
+						Who: Кто ты?
+						Village: Деревня
+						Grandma: Бабушка
+						Lighthouse: Маяк
+						Seal: Печать
+						Weather: Погода
+					}
+
+					Who: {
+						1: Смотрительница. Вечером зажигаю маяк, утром гашу. Так и зови.
+						2: Имя у меня было. Звать меня по нему давно некому.
+					}
+
+					Village: {
+						1: Я из деревни на озере, в джунглях. Её больше нет.
+						2: Вода в озере всегда была плохая. Люди болели и умирали рано. Все думали, что так и должно быть.
+						3: Однажды ночью вода покраснела. К утру в деревне осталась я одна.
+					}
+
+					Grandma: {
+						1: Бабушка пела мне *колыбельную*. Твари к нам не подошли. Бабушку я так и не нашла.
+						2: Шляпа бабушкина. *Часы* на ней стоят, пока всё спокойно.
+					}
+
+					Lighthouse: {
+						1: Каждый вечер поднимаюсь наверх и зажигаю *лампу*, утром гашу. Свет нужен тем, кто в море.
+						2: Однажды ночью маяк загорелся сам. Людей на нём не было. Я пришла на свет и осталась.
+					}
+
+					Seal.1: Под *печатью* что-то есть. Не знаю что и знать не хочу. Береги себя.
+				}
+
+				Weather: {
+					BloodMoon: Сегодня не до погоды. *Часы* идут. Слушай меня, а не ветер.
+					Storm: Шторм.
+
+					RainEnds: {
+						Long: Дождь зарядил надолго, не на один день.
+						Soon: Дождь скоро кончится.
+						Morning: Дождь кончится утром.
+						Midday: Дождь кончится днём.
+						Evening: Дождь кончится к вечеру.
+						Night: Дождь кончится ночью.
+						BeforeDawn: Дождь кончится под утро.
+					}
+
+					NoRain: Дождя не жду. Хотя море меня не спрашивает.
+
+					RainStarts: {
+						Soon: Скоро пойдёт дождь. Чувствуешь запах?
+						Morning: Утром пойдёт дождь.
+						Midday: Днём пойдёт дождь.
+						Evening: К вечеру пойдёт дождь.
+						Night: Ночью будет дождь.
+						BeforeDawn: Под утро пойдёт дождь.
+					}
+
+					Wind: {
+						Calm: Ветра нет, море гладкое.
+						FromSea: Ветер с моря.
+						FromShore: Ветер с берега, в море.
+						StrongFromSea: Сильный ветер с моря. Волны будут бить в волнолом.
+						StrongFromShore: Сильный ветер с берега. Что лёгкое, унесёт в море.
+					}
+
+					Moon: {
+						Full: Сегодня полная луна. Рыба берёт лучше.
+						New: Луны сегодня не будет. Клёва тоже.
+					}
+
+					FishRain: В дождь рыба клюёт лучше.
+				}
+			}
 		}
 
 		BossChecklist: {
@@ -682,9 +783,15 @@ Mods: {
 				}
 
 				Headers: {
+					Interface: Интерфейс
 					Atmosphere: Атмосфера
 					Fishing: Рыбалка
 					Experimental: Экспериментальное
+				}
+
+				KeeperDialogue: {
+					Label: Окно разговора Смотрительницы
+					Tooltip: Своё окно разговора со Смотрительницей маяка: латунная рамка, портрет в иллюминаторе, текст печатается по буквам под тиканье часов. Клик по окну показывает весь текст сразу. Выключите, чтобы было ванильное окно.
 				}
 
 				SwampAtmosphere: {
@@ -737,11 +844,13 @@ Mods: {
 			// DevMenu.DisplayName: Dev menu
 			StructureUndo.DisplayName: Жезл построек — отмена
 			// RigLab.DisplayName: Rig Lab
-			TideCrownDash.DisplayName: Рывок Короны прилива
+			ShellfishCrownJet.DisplayName: Струя Крабьей короны (подъём / рывок)
 		}
 
 		StructureTool: {
 			Toolbar: {
+				StatusCells: "{0} кл."
+
 				Select: {
 					Title: Выделение зоны
 					Description:
@@ -813,18 +922,27 @@ Mods: {
 
 			Dialog: {
 				Title: Сохранить структуру
-				NameLabel: Название:
-				FiltersLabel: Игнорируемые тайлы:
+				NameLabel: Название
+				FiltersLabel: Игнорируемые тайлы
+				SummaryLabel: Что сохранится
+				NoName: введи название
 				ToSources: Сохранить в исходники мода
 				ToExport: Сохранится в папку экспорта
 				Overwrite: Перезаписать
-				StatsSize: Размер {0}x{1}, клеток {2}
-				StatsTiles: Блоков: {0} (видов: {1})
-				StatsWalls: Стен: {0}, клеток с жидкостью: {1}
 				WarnChests: Сундуки сохранятся без содержимого
-				WarnOverwrite: Файл с таким именем уже есть
+				WarnOverwrite: "{0} уже есть, перезапишется"
 				Cancel: Отмена
 				Save: Сохранить
+			}
+
+			Stats: {
+				Size: Размер
+				SizeValue: "{0}x{1}"
+				Cells: Клеток
+				Blocks: Блоков
+				Kinds: Видов блоков
+				Walls: Стен
+				Liquids: С жидкостью
 			}
 
 			Filters: {
@@ -847,7 +965,12 @@ Mods: {
 				OpenFolder: Открыть папку
 				Close: Закрыть
 				Place: Разместить
-				Stats: "{0}x{1}, клеток {2}, блоков {3}, стен {4}"
+				Delete: Удалить
+				DeleteConfirm: Точно?
+				Count: файлов: {0}
+				Search: Поиск
+				NoMatches: Ничего не нашлось по "{0}"
+				Unreadable: не читается
 				MissingTypes: Не найдено типов тайлов/стен: {0}, эти клетки останутся пустыми
 				LoadFailed: Файл не читается — подробности в логе мода
 
@@ -892,6 +1015,10 @@ Mods: {
 				UndonePlacement: Размещение отменено.
 				Placed: Поставлено: {0}. Теперь это выделение — можно править и пересохранить.
 				PlaceSingleplayerOnly: Ставить постройки можно только в одиночной игре.
+				Deleted: Постройка {0} удалена, файл перенесён в {1}
+				DeletedStillInMod: В собранном моде она останется до следующей сборки.
+				DeleteFailed: Не удалось удалить: {0}
+				DeleteModFile: Эта постройка упакована в мод — удалить можно только её файл из исходников или экспорта.
 				SaveFailed: Не удалось сохранить: {0}
 				SavedToSources: Сохранено {0}x{1}, {2} тайлов в исходники мода (пересобери мод): {3}
 			}

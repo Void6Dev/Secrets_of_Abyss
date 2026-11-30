@@ -186,7 +186,7 @@ namespace SoA.Common.Audio
             float shallow = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((depth - 0.2f) / 0.5f, 0f, 1f));
             _tideWaves.Update(presence * surfNear * shallow * MathHelper.Lerp(1f, UnderwaterSurf, submerged));
 
-            // Тёмный гул — Чёрные леса, Город, Разлом; в Бездне его сменяет свой. Встаёт сразу
+            // Тёмный гул — Чёрный лес, Город, Разлом; в Бездне его сменяет свой. Встаёт сразу
             // на входе во II зону — вместе с тем, как затихает музыка (TideAtmosphere.MusicHushed)
             float deep = Band(depth, 0.8f, 1.3f) * (1f - Band(depth, 3.6f, 4.4f));
             float abyss = Band(depth, 3.4f, 4.4f);

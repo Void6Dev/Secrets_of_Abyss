@@ -306,7 +306,7 @@ namespace SoA.Content.Biomes
 
         // ВРЕМЕННО: ИИ-заглушка верхней зоны, пока не найден композитор.
         // Петля (вступление играет один раз) задана тегами LOOPSTART/LOOPEND внутри .ogg.
-        // С Чёрных лесов вниз трек затухает (TideAtmosphere.MusicLevel), потом — 0, тишина:
+        // С Чёрного леса вниз трек затухает (TideAtmosphere.MusicLevel), потом — 0, тишина:
         // слышна только глубина (AmbientSoundscape). Музыку боссов это не трогает — приоритет выше
         public const string MusicPath = "Assets/Music/DuskResolve";
 

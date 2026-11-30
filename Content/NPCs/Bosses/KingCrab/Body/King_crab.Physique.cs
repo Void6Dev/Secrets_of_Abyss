@@ -253,6 +253,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     shell[i] = _bodyPixels[i];
             }
 
+            CacheJawMask(mask); // износ режет свои текстуры по тому же разделению (King_crab.Wear.cs)
             _jawTex?.Dispose();
             _shellCutTex?.Dispose();
             _jawTex = new Texture2D(Main.graphics.GraphicsDevice, w, h);
@@ -269,6 +270,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _jawTex = null;
             _shellCutTex = null;
             _jawSourceTex = null;
+            UnloadWear();
         }
 
         // ---------- ОТРИСОВКА ПАНЦИРЯ ----------
@@ -286,8 +288,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
-            int frameHeight = _jawTex.Height;
-            Vector2 origin = new(_jawTex.Width / 2f, frameHeight / 2f);
+            // Износ (King_crab.Wear.cs): та же пасть и панцирь, но с трещинами
+            Texture2D jawTex = _jawTex, shellTex = _shellCutTex;
+            if (WornJawTextures(out Texture2D wornJaw, out Texture2D wornShell))
+            {
+                jawTex = wornJaw;
+                shellTex = wornShell;
+            }
+
+            int frameHeight = jawTex.Height;
+            Vector2 origin = new(jawTex.Width / 2f, frameHeight / 2f);
             Vector2 widthScale = new(scale.X, scale.Y);
 
             if (!_bodyOverlayPass)
@@ -295,20 +305,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 // Глотка: тёмная копия пластины на месте покоя — видна там, откуда пластина ушла
                 Color throat = new Color(34, 8, 10);
                 throat = throat.MultiplyRGB(color);
-                Main.EntitySpriteDraw(_jawTex, center - screenPos, null, throat, rotation, origin, widthScale, BodyFlip, 0);
+                Main.EntitySpriteDraw(jawTex, center - screenPos, null, throat, rotation, origin, widthScale, BodyFlip, 0);
 
                 if (_throatGlow.R + _throatGlow.G + _throatGlow.B > 0 && open > 0.1f)
                 {
                     Color glow = _throatGlow * (0.55f * MathHelper.Clamp(open, 0f, 1f));
                     glow.A = 0;
-                    Main.EntitySpriteDraw(_jawTex, center - screenPos, null, glow, rotation, origin, widthScale, BodyFlip, 0);
+                    Main.EntitySpriteDraw(jawTex, center - screenPos, null, glow, rotation, origin, widthScale, BodyFlip, 0);
                 }
             }
 
             Vector2 jawOffset = new Vector2(0f, open * JawMaxPx * scale.Y).RotatedBy(rotation);
-            Main.EntitySpriteDraw(_jawTex, center + jawOffset - screenPos, null, color, rotation, origin, widthScale, BodyFlip, 0);
+            Main.EntitySpriteDraw(jawTex, center + jawOffset - screenPos, null, color, rotation, origin, widthScale, BodyFlip, 0);
 
-            DrawBodySprite(center, rotation, scale, color, screenPos, 0f, deform: true, texture: _shellCutTex);
+            DrawBodySprite(center, rotation, scale, color, screenPos, 0f, deform: true, texture: shellTex);
         }
 
         // Панцирь горизонтальными полосами: каждая сдвигается по-своему. Так одна картинка

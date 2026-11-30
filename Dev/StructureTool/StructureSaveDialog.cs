@@ -16,20 +16,24 @@ namespace SoA.Common.UI
     // тайлов и сводка; справа — интерактивное превью ровно того, что уйдёт в файл.
     public static class StructureSaveDialog
     {
-        private const int LeftColumnWidth = 300;
-        private const int ColumnGap = 24;
+        private const int LeftColumnWidth = 310;
+        private const int ColumnGap = 22;
         private const int MaxNameLength = 48;
         private const int FieldHeight = 34;
-        private const int TargetRowY = 98;
-        private const int FiltersLabelY = 132;
-        private const int FiltersTop = 156;
-        private const int FilterColumnWidth = 150;
-        private const int FilterRowHeight = 28;
-        private const int StatsTop = 248;
-        private const int StatsLineHeight = 20;
-        private const int PreviewFooterHeight = 46;
-        private const int CancelButtonWidth = 140;
+        private const int FilterColumnWidth = 155;
+        private const int FilterRowHeight = 26;
+        private const int ToggleRowHeight = 24;
+        private const int CancelButtonWidth = 124;
         private const int ButtonGap = 10;
+
+        // Вертикальная раскладка левой колонки, от верха содержимого
+        private const int FieldY = 22;
+        private const int FileLineY = FieldY + FieldHeight + 8;
+        private const int TargetRowY = FileLineY + 26;
+        private const int FiltersLabelY = TargetRowY + ToggleRowHeight + StructureDialogFrame.SectionGap;
+        private const int FiltersTop = FiltersLabelY + 22;
+        private const int SummaryLabelY = FiltersTop + 3 * FilterRowHeight + StructureDialogFrame.SectionGap;
+        private const int SummaryTop = SummaryLabelY + 22;
 
         // Порядок галочек в две колонки: слева направо, сверху вниз
         private static readonly (StructureFilter Flag, string Key)[] Filters =
@@ -263,23 +267,25 @@ namespace SoA.Common.UI
 
         private static int LeftX(Rectangle panel) => panel.X + StructureDialogFrame.Padding;
 
+        private static int Top(Rectangle panel) => panel.Y + StructureDialogFrame.ContentTop;
+
         private static Rectangle FieldBounds(Rectangle panel)
-            => new(LeftX(panel), panel.Y + 54, LeftColumnWidth, FieldHeight);
+            => new(LeftX(panel), Top(panel) + FieldY, LeftColumnWidth, FieldHeight);
 
         private static Rectangle TargetRowBounds(Rectangle panel)
-            => new(LeftX(panel), panel.Y + TargetRowY, LeftColumnWidth, SoAHudDraw.CheckboxSize + 6);
+            => new(LeftX(panel), Top(panel) + TargetRowY, LeftColumnWidth, ToggleRowHeight);
 
         private static Rectangle FilterRowBounds(Rectangle panel, int index)
             => new(LeftX(panel) + index % 2 * FilterColumnWidth,
-                panel.Y + FiltersTop + index / 2 * FilterRowHeight,
-                FilterColumnWidth - 6, SoAHudDraw.CheckboxSize + 6);
+                Top(panel) + FiltersTop + index / 2 * FilterRowHeight,
+                FilterColumnWidth - 8, ToggleRowHeight);
 
         private static Rectangle PreviewBounds(Rectangle panel)
         {
             int x = LeftX(panel) + LeftColumnWidth + ColumnGap;
-            int y = panel.Y + StructureDialogFrame.ContentTop;
+            int y = Top(panel);
             return new Rectangle(x, y, panel.Right - StructureDialogFrame.Padding - x,
-                panel.Bottom - StructureDialogFrame.Padding - PreviewFooterHeight - y);
+                panel.Bottom - StructureDialogFrame.Padding - y);
         }
 
         private static Rectangle CancelButtonBounds(Rectangle panel)
@@ -297,37 +303,60 @@ namespace SoA.Common.UI
             Point mouse = Main.MouseScreen.ToPoint();
             RefreshFileExists();
 
-            StructureDialogFrame.Draw(spriteBatch, panel, ToolText.Get("Dialog.Title"), mouse);
+            StructureDialogFrame.Draw(spriteBatch, panel, ToolText.Get("Dialog.Title"),
+                ToolText.Get("Stats.SizeValue", _area.Width, _area.Height), mouse);
             DrawNameField(spriteBatch, panel);
             DrawTarget(spriteBatch, panel, mouse);
             DrawFilters(spriteBatch, panel, mouse);
-            DrawStats(spriteBatch, panel);
+            DrawSummary(spriteBatch, panel);
             DrawPreview(spriteBatch, panel);
 
-            SoAHudDraw.Button(spriteBatch, CancelButtonBounds(panel), ToolText.Get("Dialog.Cancel"),
-                SoAHudDraw.CancelFill, SoAHudDraw.CancelBorder, CancelButtonBounds(panel).Contains(mouse));
-            SoAHudDraw.Button(spriteBatch, SaveButtonBounds(panel),
-                ToolText.Get(_fileExists ? "Dialog.Overwrite" : "Dialog.Save"),
-                SoAHudDraw.SaveFill, SoAHudDraw.SaveBorder, SaveButtonBounds(panel).Contains(mouse));
+            Rectangle cancel = CancelButtonBounds(panel);
+            SoAHudDraw.ActionButton(spriteBatch, cancel, ToolText.Get("Dialog.Cancel"),
+                SoAHudDraw.CancelFill, SoAHudDraw.CancelBorder, cancel.Contains(mouse), key: "Esc");
+            Rectangle save = SaveButtonBounds(panel);
+            SoAHudDraw.ActionButton(spriteBatch, save, ToolText.Get(_fileExists ? "Dialog.Overwrite" : "Dialog.Save"),
+                SoAHudDraw.SaveFill, SoAHudDraw.SaveBorder, save.Contains(mouse), key: "Enter");
         }
 
         private static void DrawNameField(SpriteBatch spriteBatch, Rectangle panel)
         {
-            SoAHudDraw.Text(spriteBatch, ToolText.Get("Dialog.NameLabel"),
-                new Vector2(LeftX(panel), panel.Y + StructureDialogFrame.ContentTop), SoAHudDraw.BodyText, 0.9f);
+            StructureDialogFrame.SectionLabel(spriteBatch, ToolText.Get("Dialog.NameLabel"), LeftX(panel), Top(panel),
+                LeftColumnWidth);
 
             Rectangle field = FieldBounds(panel);
-            SoAHudDraw.Panel(spriteBatch, field, new Color(16, 18, 36, 235),
-                _fieldFocused ? SoAHudDraw.ActiveBorder : SoAHudDraw.PanelBorder);
+            Color border = _fileExists ? SoAHudDraw.WarnText
+                : _fieldFocused ? SoAHudDraw.ActiveBorder : SoAHudDraw.CardBorder;
+            SoAHudDraw.Inset(spriteBatch, field, border);
 
             bool caret = _fieldFocused && (int)(Main.GlobalTimeWrappedHourly * 2f) % 2 == 0;
-            string shown = _name + (caret ? "|" : string.Empty);
-            SoAHudDraw.Text(spriteBatch, shown, new Vector2(field.X + 10, field.Y + 6),
-                _name.Length == 0 ? SoAHudDraw.DimText : Color.White, 0.9f);
+            string shown = StructureDialogFrame.Ellipsize(_name, field.Width - 44, 0.9f);
+            var textPosition = new Vector2(field.X + 10, field.Y + 7);
+            SoAHudDraw.Text(spriteBatch, shown, textPosition, Color.White, 0.9f);
+            if (caret)
+            {
+                float caretX = textPosition.X + SoAHudDraw.Measure(shown, 0.9f).X + 1;
+                SoAHudDraw.Fill(spriteBatch, new Rectangle((int)caretX, field.Y + 8, 2, field.Height - 16), SoAHudDraw.ActiveBorder);
+            }
 
             var pencil = new Rectangle(field.Right - 26, field.Y + 10, 14, 14);
-            if (!DevIcons.TryDraw(spriteBatch, "Pencil", pencil, Color.White))
+            if (!DevIcons.TryDraw(spriteBatch, "Pencil", pencil, Color.White * (_fieldFocused ? 1f : 0.6f)))
                 SoAHudDraw.Pencil(spriteBatch, pencil, SoAHudDraw.DimText);
+
+            // Куда ляжет файл: метка папки и итоговое имя — видно, во что превратится введённое
+            int y = Top(panel) + FileLineY;
+            bool toSources = _saveToSources && _sourcesAvailable;
+            StructureSource source = toSources ? StructureSource.Sources : StructureSource.Export;
+            int pill = SoAHudDraw.Pill(spriteBatch, new Vector2(field.X, y), ToolText.Get("Library.Source." + source),
+                StructureLibraryDialog.SourceColor(source));
+
+            string file = SanitizeFileName(_name);
+            string fileText = file.Length == 0 ? ToolText.Get("Dialog.NoName") : file + StructureIO.Extension;
+            Color fileColor = file.Length == 0 ? SoAHudDraw.WarnText : _fileExists ? SoAHudDraw.WarnText : SoAHudDraw.DimText;
+            if (_fileExists)
+                fileText = ToolText.Get("Dialog.WarnOverwrite", fileText);
+            SoAHudDraw.Text(spriteBatch, StructureDialogFrame.Ellipsize(fileText, LeftColumnWidth - pill - 8, 0.74f),
+                new Vector2(field.X + pill + 8, y + 1), fileColor, 0.74f);
         }
 
         // Галочка «в исходники мода» есть, только если исходники лежат на этой машине
@@ -336,64 +365,57 @@ namespace SoA.Common.UI
             Rectangle row = TargetRowBounds(panel);
             if (_sourcesAvailable)
             {
-                SoAHudDraw.Checkbox(spriteBatch, row, ToolText.Get("Dialog.ToSources"), _saveToSources,
-                    row.Contains(mouse));
+                SoAHudDraw.Toggle(spriteBatch, row, ToolText.Get("Dialog.ToSources"), _saveToSources, row.Contains(mouse));
                 return;
             }
 
-            SoAHudDraw.Text(spriteBatch, ToolText.Get("Dialog.ToExport"), new Vector2(row.X, row.Y + 1),
-                SoAHudDraw.DimText, 0.85f);
+            SoAHudDraw.Text(spriteBatch, ToolText.Get("Dialog.ToExport"), new Vector2(row.X, row.Y + 3),
+                SoAHudDraw.DimText, 0.8f);
         }
 
         private static void DrawFilters(SpriteBatch spriteBatch, Rectangle panel, Point mouse)
         {
-            SoAHudDraw.Text(spriteBatch, ToolText.Get("Dialog.FiltersLabel"),
-                new Vector2(LeftX(panel), panel.Y + FiltersLabelY), SoAHudDraw.BodyText, 0.9f);
+            StructureDialogFrame.SectionLabel(spriteBatch, ToolText.Get("Dialog.FiltersLabel"), LeftX(panel),
+                Top(panel) + FiltersLabelY, LeftColumnWidth);
 
             for (int i = 0; i < Filters.Length; i++)
             {
                 Rectangle row = FilterRowBounds(panel, i);
-                SoAHudDraw.Checkbox(spriteBatch, row, ToolText.Get("Filters." + Filters[i].Key),
-                    StructureSelection.HasFilter(Filters[i].Flag), row.Contains(mouse));
+                SoAHudDraw.Toggle(spriteBatch, row, ToolText.Get("Filters." + Filters[i].Key),
+                    StructureSelection.HasFilter(Filters[i].Flag), row.Contains(mouse), 0.8f);
             }
         }
 
-        private static void DrawStats(SpriteBatch spriteBatch, Rectangle panel)
+        private static void DrawSummary(SpriteBatch spriteBatch, Rectangle panel)
         {
-            var position = new Vector2(LeftX(panel), panel.Y + StatsTop);
+            int x = LeftX(panel);
+            StructureDialogFrame.SectionLabel(spriteBatch, ToolText.Get("Dialog.SummaryLabel"), x,
+                Top(panel) + SummaryLabelY, LeftColumnWidth);
 
-            void Line(string text, Color color)
-            {
-                text = StructureDialogFrame.Ellipsize(text, LeftColumnWidth, 0.82f);
-                SoAHudDraw.Text(spriteBatch, text, position, color, 0.82f);
-                position.Y += StatsLineHeight;
-            }
+            var card = new Rectangle(x, Top(panel) + SummaryTop, LeftColumnWidth, 3 * StructureDialogFrame.StatRowHeight + 14);
+            SoAHudDraw.Card(spriteBatch, card, SoAHudDraw.InsetFill * 0.6f, SoAHudDraw.CardBorder * 0.7f, shadow: false);
+            StructureDialogFrame.StatGrid(spriteBatch, new Rectangle(card.X + 12, card.Y + 8, card.Width - 12, card.Height), 2,
+                (ToolText.Get("Stats.Size"), ToolText.Get("Stats.SizeValue", _area.Width, _area.Height)),
+                (ToolText.Get("Stats.Cells"), _stats.Cells.ToString()),
+                (ToolText.Get("Stats.Blocks"), _stats.Tiles.ToString()),
+                (ToolText.Get("Stats.Kinds"), _stats.TileKinds.ToString()),
+                (ToolText.Get("Stats.Walls"), _stats.Walls.ToString()),
+                (ToolText.Get("Stats.Liquids"), _stats.Liquids.ToString()));
 
-            Line(ToolText.Get("Dialog.StatsSize", _area.Width, _area.Height, _stats.Cells), SoAHudDraw.BodyText);
-            Line(ToolText.Get("Dialog.StatsTiles", _stats.Tiles, _stats.TileKinds), SoAHudDraw.BodyText);
-            Line(ToolText.Get("Dialog.StatsWalls", _stats.Walls, _stats.Liquids), SoAHudDraw.BodyText);
-
-            position.Y += 6;
             StructureData data = _preview.Data;
             if (data != null && data.HasChests)
-                Line(ToolText.Get("Dialog.WarnChests"), Color.Orange);
-            if (_fileExists)
-                Line(ToolText.Get("Dialog.WarnOverwrite"), Color.Orange);
+            {
+                int y = card.Bottom + 8;
+                SoAHudDraw.Text(spriteBatch, StructureDialogFrame.Ellipsize(ToolText.Get("Dialog.WarnChests"),
+                    LeftColumnWidth, 0.76f), new Vector2(x, y), SoAHudDraw.WarnText, 0.76f);
+            }
         }
 
         private static void DrawPreview(SpriteBatch spriteBatch, Rectangle panel)
         {
             Rectangle box = PreviewBounds(panel);
             _preview.Draw(spriteBatch, box);
-
-            string hover = _preview.DescribeHover();
-            float maxWidth = box.Width;
-            if (hover != null)
-                SoAHudDraw.Text(spriteBatch, StructureDialogFrame.Ellipsize(hover, maxWidth, 0.8f),
-                    new Vector2(box.X, box.Bottom + 6), SoAHudDraw.BodyText, 0.8f);
-
-            SoAHudDraw.Text(spriteBatch, StructureDialogFrame.Ellipsize(ToolText.Get("Preview.Hint"), maxWidth, 0.75f),
-                new Vector2(box.X, box.Bottom + 26), SoAHudDraw.DimText, 0.75f);
+            StructureDialogFrame.PreviewCaption(spriteBatch, box, _preview.DescribeHover(), ToolText.Get("Preview.Hint"));
         }
     }
 }

@@ -618,12 +618,12 @@ namespace SoA.Common.Systems.TideOcean
 
         // --- Приливная флора ---
         private const int PortMaxHeight = 30;      // порт: мелководье, стебель не торчит из воды
-        private const int ForestMaxHeight = 110;   // чёрные леса: стебель во всю высоту зала
+        private const int ForestMaxHeight = 110;   // чёрный лес: стебель во всю высоту зала
         private const int KelpSurfaceMargin = 6;   // верхушка не торчит из воды
         private const int SeabedSearchMargin = 3;  // ближе этого к своду дно не ищем
 
         // Смесь видов по зонам. В порту мелко и светло — там правит папоротник,
-        // в Чёрных лесах несущий вид ель; рыжий куст везде идёт мелким акцентом
+        // в Чёрном лесу несущий вид ель; рыжий куст везде идёт мелким акцентом
         // у дна. Доля вида задана числом вхождений, а не отдельными весами:
         // так смесь читается с одного взгляда
         private static readonly int[] PortSpeciesMix =
@@ -656,8 +656,8 @@ namespace SoA.Common.Systems.TideOcean
             ushort tidesandType = (ushort)ModContent.TileType<Tidesand_tile>();
             ushort tidestoneType = (ushort)ModContent.TileType<Tidestone_tile>();
 
-            // Ламинария не растёт сквозь руины волнолома — начинаем за ними
-            int gx = Math.Max((int)(_shoreGx * BandCliff) + 6, _breakwaterEndGx + 4);
+            // Ламинария не растёт сквозь маяк — начинаем за ним
+            int gx = Math.Max((int)(_shoreGx * BandCliff) + 6, _lighthouseEndGx + 4);
             int limit = _shoreGx - BeachWidth + 8;
             int strands = 0;
 
@@ -689,7 +689,7 @@ namespace SoA.Common.Systems.TideOcean
             Log($"ламинария порта: {strands} стеблей");
         }
 
-        // Зона II — Чёрные леса. То же растение, но во всю высоту зала: стебли
+        // Зона II — Чёрный лес. То же растение, но во всю высоту зала: стебли
         // тянутся от пола до свода, и лес читается как лес, а не как трава на дне.
         // Заросли гуще портовых и почти без разрывов: сквозь них надо продираться,
         // это и есть обещанный лабиринт растительности

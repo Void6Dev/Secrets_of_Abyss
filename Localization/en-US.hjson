@@ -5,37 +5,37 @@ Mods: {
 				DisplayName: Lighthouse Lamp
 				Tooltip:
 					'''
-					Casts a beam of light that stops at the first solid rock
-					Stands on the floor or hangs from the ceiling
+					Casts a beam of light
 					Wire it to a Lighthouse Chain to turn the beam
-					Right click or a wire signal to light or put out
+					Right click to light or put out
 					'''
+			}
+
+			OakCask: {
+				DisplayName: Oak Cask
+				Tooltip: Stacks on other casks, bottles and candles fit on the lid
+			}
+
+			WineCask: {
+				DisplayName: Wine Cask
+				Tooltip: An open cask with a little wine on top
 			}
 
 			LighthouseChain: {
 				DisplayName: Lighthouse Chain
-				Tooltip:
-					'''
-					Wire it to a Lighthouse Lamp
-					Hold right click on the chain to turn the beam toward the cursor
-					'''
+				Tooltip: Hold right click to turn the beam of a wired Lighthouse Lamp
 			}
 
 			Ichthyofang: {
 				DisplayName: Ichthyofang
-				Tooltip:
-					'''
-					A barbed fang torn from the creatures of the black tide
-					Dropped by new ocean life and fished out of the abyss
-					'''
+				Tooltip: A barbed fang from the creatures of the black tide
 			}
 
 			Aquasaw: {
 				DisplayName: Aquasaw
 				Tooltip:
 					'''
-					A water-driven chainsaw of the forgotten tides
-					Deals 25% more damage to enemies soaked in liquid
+					Deals 25% more damage to soaked enemies
 					Cuts faster underwater
 					'''
 			}
@@ -72,20 +72,12 @@ Mods: {
 
 			GlowGuppy: {
 				DisplayName: Glowsilt Guppy
-				Tooltip:
-					'''
-					Keeps glowing long after it stops swimming
-					Bottles into a Shine Potion
-					'''
+				Tooltip: Bottles into a Shine Potion
 			}
 
 			SunkenTackle: {
 				DisplayName: Sunken Tackle
-				Tooltip:
-					'''
-					Rusted hooks and rotten netting from the village on stilts
-					Still good for rod parts
-					'''
+				Tooltip: Rusted hooks and netting, still good for rod parts
 			}
 
 			AbyssGrouper: {
@@ -97,39 +89,25 @@ Mods: {
 				DisplayName: Tidecaller Rod
 				Tooltip:
 					'''
-					Its bobber lights the black water
-					The fishing line will never break
-					Holds a fighting fish better than any other rod
+					The line never breaks and holds fighting fish better
 					{0}% chance not to consume bait
-					+{1} fishing power inside the Tide of Shadows
+					+{1} fishing power in the Tide of Shadows
 					'''
 			}
 
 			TidewovenLine: {
 				DisplayName: Tidewoven Line
-				Tooltip:
-					'''
-					Village netting unpicked and soaked in dark lumen
-					Used to build a Tidecaller Rod
-					'''
+				Tooltip: Used to build a Tidecaller Rod
 			}
 
 			ClawReel: {
 				DisplayName: Claw Reel
-				Tooltip:
-					'''
-					The King Crab's knuckle still snaps shut on its own
-					Used to build a Tidecaller Rod
-					'''
+				Tooltip: Used to build a Tidecaller Rod
 			}
 
 			FangHook: {
 				DisplayName: Fang Hook
-				Tooltip:
-					'''
-					Whatever bites it does not let go
-					Used to build a Tidecaller Rod
-					'''
+				Tooltip: Used to build a Tidecaller Rod
 			}
 
 			TideCrate: {
@@ -151,14 +129,14 @@ Mods: {
 					'''
 			}
 
-			CurseOfMe: {
-				DisplayName: Curse of Me
+			BoneToPick: {
+				DisplayName: Bone to Pick
 				Tooltip:
 					'''
-					Decrease Player regeneration by 3
-					If Player get damaged by enemy or projectile fire 5 projectile 
-					Damage from projectiles based on Player magic damage
-					Spookie
+					30% of damage taken gets stuck in your throat and drains over 4 seconds
+					The lump boosts your damage, up to 30%
+					Healing potions heal 25% less while it's there
+					'Hard to swallow'
 					'''
 			}
 
@@ -166,13 +144,11 @@ Mods: {
 				DisplayName: Inferno Shuriken
 				Tooltip:
 					'''
-					Hold to heat the shuriken in your hand, release to throw
-					An early release throws it in an arc that ricochets between nearby enemies
-					Release when it flashes white-hot: it bites into the first enemy, saws it apart and tears out in an explosion, then rolls along the ground as a fire wheel, setting it ablaze, and flies back
-					Enemies that die burning from its fire release embers that fly to you (up to 3)
-					With 3 embers, your next throw unleashes three fire comets that circle the shuriken and crash into enemies
-					Hold too long and it overheats: it burns your hand but pierces straight through enemies
-					Up to 3 shurikens can be in the air at once
+					Hold to heat, release to throw
+					An early release ricochets between enemies
+					Release when white-hot to saw through an enemy and leave a fire wheel
+					Burning kills give embers, 3 embers call down fire comets
+					Overheating burns your hand but pierces enemies
 					'''
 			}
 
@@ -180,10 +156,8 @@ Mods: {
 				DisplayName: Lava claw
 				Tooltip:
 					'''
-					Rakes toward the cursor with alternating claws, every fourth strike is a heavy one
-					Hits brand the enemy: the brand stores the damage and erupts once you stop attacking
-					The burning marks your claws leave behind also sear enemies, for less damage and a weaker brand
-					Right click to dash through fire with brief invulnerability (2 second cooldown)
+					Hits brand enemies, brands erupt when you stop attacking
+					Right click to dash through fire (2 second cooldown)
 					Ouch, too hot
 					'''
 			}
@@ -202,10 +176,8 @@ Mods: {
 				DisplayName: Structure Wand
 				Tooltip:
 					'''
-					Dev tool: saves any shape of the world into a structure file
-					Hold left click and drag to sweep an area
-					Pick select / add / erase in the left toolbar (or middle click)
-					Right click clears the selection, the wand button saves it
+					Dev tool: saves an area of the world as a structure
+					Drag to select, right click to clear
 					'''
 			}
 
@@ -216,42 +188,29 @@ Mods: {
 
 			Tcampfire: {
 				DisplayName: Tide Campfire
-				Tooltip:
-					'''
-					Grants the Cozy Fire buff
-					Keeps burning even underwater
-					Right click to extinguish or relight
-					'''
+				Tooltip: Keeps burning even underwater
 			}
 
 			ShardedSpear: {
 				DisplayName: Spear of Waves
-				Tooltip:
-					'''
-					Hold to channel a piercing beam of the abyssal tide
-					The crown's spear, reforged by the deep
-					'''
+				Tooltip: Hold to channel a piercing beam of the abyssal tide
 			}
 
 			ScytheOfFireStorm: {
 				DisplayName: Scythe of Fire Storm
 				Tooltip:
 					'''
-					Hold to heat the blade through three stages, release to swing
-					A quick swing throws a fiery crescent, a heated one unleashes a blazing tornado
-					Each stage grows the tornado and costs extra mana
-					The tornado travels forward, pulling enemies in and setting them ablaze
-					Swing through your tornado to feed it: it burns longer and turns toward the cursor
-					Launching a third tornado snuffs out the oldest one
-					Touching water turns the vortex into a scalding steam geyser that hurls enemies skyward
+					Hold to heat the blade, release to swing
+					A heated swing unleashes a fire tornado that pulls enemies in
+					Swing through the tornado to feed it
+					In water the tornado turns into a steam geyser
 					'''
 			}
 
 			FlinxHood: {
 				SetBonus:
 					'''
-					Increases whip range by 30%
-					Wraps you in a snow aura
+					Whip range +30% and a snow aura
 					Double tap {0} to toggle the aura
 					'''
 				AuraOn: Snow aura on
@@ -260,18 +219,44 @@ Mods: {
 				Tooltip: Increases summon damage by 5%
 			}
 
-			HaloOfBreathing: {
-				DisplayName: Halo Of Breathing
+			MermaidsWreath: {
+				DisplayName: Mermaid's Wreath
 				Tooltip:
 					'''
-					In a large, deep body of water you use up air three times slower
-					The halo softly lights up the water around you
+					Air lasts 3 times longer in deep water
+					Lights the water around you
 					'''
 			}
 
 			HellStar: {
 				Tooltip: ""
 				DisplayName: Hell Star
+			}
+
+			BalloonWings: {
+				DisplayName: Balloon Wings
+				Tooltip:
+					'''
+					Grants the flight of the wings it was made from
+					Allows the holder to triple jump
+					Increases jump height
+					'''
+			}
+
+			FusedBlossom: {
+				DisplayName: Fused Blossom
+				Tooltip:
+					'''
+					15% increased magic damage
+					8% reduced mana cost
+					Automatically use mana potions when needed
+					Increases pickup range for mana stars
+					'''
+			}
+
+			FusionSoul: {
+				DisplayName: Fusion Soul
+				Tooltip: Binds the strongest of trinkets into one
 			}
 
 			RoyalClaw: {
@@ -283,9 +268,8 @@ Mods: {
 				DisplayName: Toothbreaker
 				Tooltip:
 					'''
-					Hold to raise the hammer overhead, release to bring it crashing down
-					Longer charge hits harder
-					A fully charged slam shakes the ground and stuns enemies
+					Hold to charge, release to slam
+					A full charge shakes the ground and stuns enemies
 					'''
 			}
 
@@ -301,11 +285,7 @@ Mods: {
 
 			GateKey: {
 				DisplayName: Gate Key
-				Tooltip:
-					'''
-					A piece of pelagium with a jagged break
-					The teeth of the break fit the lock of the first seal
-					'''
+				Tooltip: Fits the lock of the first seal
 			}
 
 			KingCrabRelic: {
@@ -322,7 +302,7 @@ Mods: {
 				DisplayName: King Crab Mask
 				Tooltip:
 					'''
-					Your dashes tear through like the King's: sand, foam and a trail behind you
+					Your dashes leave sand and foam behind
 					You smell like a crab by the way
 					'''
 			}
@@ -331,9 +311,7 @@ Mods: {
 				DisplayName: Royal Bait
 				Tooltip:
 					'''
-					A royal offering
-					Right click the Royal Tide Altar in the sunken galleon
-					with this in your inventory to summon the King Crab
+					Right click the Royal Tide Altar in the sunken galleon to summon the King Crab
 					Not consumed
 					'''
 			}
@@ -342,8 +320,8 @@ Mods: {
 				DisplayName: Abyss Arrow
 				Tooltip:
 					'''
-					Underwater it keeps full speed and steers toward nearby prey
-					Out of water it drops fast and flies straight
+					Homes in on enemies underwater
+					Falls fast out of water
 					'''
 			}
 
@@ -351,13 +329,10 @@ Mods: {
 				DisplayName: Royal Regalia
 				Tooltip:
 					'''
-					Hits soak enemies; soaked enemies take 25% more damage. Attacks faster underwater
-					Click to strike with a thrust, a sweep and a heavy lunge
-					Hold to wind up a flurry of thrusts: the longer you hold, the more strikes
-					Hold right click to charge a throw. The spear stays where it lands
-					Walk up to the planted spear to take it back, or hold right click to reforge it from sand
-					Damage fills the tide meter. With a full meter, right click becomes a tidal dash:
-					you dash above the cursor and dive down with the spear, stunning its target
+					Hits soak enemies: they take 25% more damage
+					Hold to wind up a flurry of thrusts
+					Right click to throw, walk up to it or hold right click to get it back
+					With a full tide meter, right click dives onto the cursor
 					'''
 			}
 
@@ -365,10 +340,9 @@ Mods: {
 				DisplayName: Crab Mage Staff
 				Tooltip:
 					'''
-					Casts a fan of three bubbles that drift toward enemies
-					Hold right click to charge a water column under the cursor: the longer you charge, the wider, longer and stronger it is
-					The column keeps hitting enemies while it stands. 1 second cooldown
-					Hits soak enemies; soaked enemies take 25% more damage
+					Casts three homing bubbles
+					Hold right click to charge a water column under the cursor
+					Hits soak enemies: they take 25% more damage
 					'''
 			}
 
@@ -376,12 +350,8 @@ Mods: {
 				DisplayName: Crab Paladin Conch
 				Tooltip:
 					'''
-					Summons a crab paladin to fight for you
-					It cuts enemies down with its sword and jumps at enemies above
-					It tunnels through the sand to distant enemies and back to your feet
-					Paladins march in a line behind you until they see enemies
-					Right click to sound the war horn: all paladins burst out of the sand under the enemy near the cursor
-					War horn cooldown: 15 seconds
+					Summons a crab paladin that tunnels through sand to enemies
+					Right click to sound the war horn: paladins burst out under the cursor (15 second cooldown)
 					Shimmer turns it into the Singing Conch
 					'''
 			}
@@ -390,33 +360,41 @@ Mods: {
 				DisplayName: Singing Conch
 				Tooltip:
 					'''
-					Blows a sound wave that strikes every enemy in its cone 6 times
-					The wave passes through enemies but not through walls
-					Hold to draw breath: over 4 seconds the wave grows longer, wider and stronger
-					A full breath unleashes a roaring wave: knocks enemies far back and strikes 12 times with double damage
+					Blows a sound wave that hits enemies in a cone
+					Hold to draw breath: a full breath unleashes a roaring wave
 					Don't hold your breath for too long
 					Shimmer turns it back into the Crab Paladin Conch
 					'''
 			}
 
-			TideCrown: {
-				DisplayName: Tide Crown
+			ShellfishCrown: {
+				DisplayName: Shellfish Crown
 				Tooltip:
 					'''
-					Press %KEY% or double tap Up to dash upward on a jet of water
-					Brief invulnerability during the dash, no fall damage until you land
-					Recharges on landing, at most once every 1.5 seconds
+					Hold %KEY% or double tap Up to rise on a jet of water
+					Invulnerable while rising
+					2.5x safe fall height
 					'''
 			}
 
-			TideskimmerBoots: {
-				DisplayName: Tideskimmer Boots
+			GildedAegis: {
+				DisplayName: Gilded Aegis
 				Tooltip:
 					'''
-					Water no longer slows you down: you move freely while submerged
-					Underwater you can make one low jump before touching the bottom again
-					Hold jump to build pressure, then the boots shoot you up and out of the water
-					Water landings and your own launch never deal fall damage
+					Press %KEY% with a direction (or double tap left/right) to dash on a jet of water
+					%KEY% alone rises, like Shellfish Crown
+					Invulnerable while dashing
+					2.5x safe fall height
+					'''
+			}
+
+			KunkasBoots: {
+				DisplayName: Kunka's Boots
+				Tooltip:
+					'''
+					Water no longer slows you down
+					Hold jump underwater to shoot up out of the water
+					No fall damage from water landings
 					'''
 			}
 
@@ -424,26 +402,21 @@ Mods: {
 				DisplayName: Depth Pearl
 				Tooltip:
 					'''
-					Permanently eases the pressure of the deep
+					Permanently eases the pressure of the deep (up to 4)
 					The deep never lets go completely
-					Up to 4 can be consumed
 					'''
 			}
 
 			CrabRoyalAltar: {
 				DisplayName: Royal Tide Altar
-				Tooltip:
-					'''
-					The drowned throne of the King Crab
-					Right click with a Royal Bait in your inventory to call the tyrant of the tides
-					'''
+				Tooltip: Right click with a Royal Bait to summon the King Crab
 			}
 		}
 
 		Projectiles: {
 			ConchSoundWave.DisplayName: Sound Wave
+			KeeperBellChime.DisplayName: Bell Chime
 			AquasawProjectile.DisplayName: Aquasaw Projectile
-			CursedProjectile.DisplayName: Cursed Projectile
 			InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion
 			InfernoGroundFire.DisplayName: Burning Ground
@@ -453,7 +426,6 @@ Mods: {
 			ShardedSpearProjectile.DisplayName: Sharded Spear Projectile
 			ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
 			ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
-			CursedExplosion.DisplayName: Cursed Explosion
 			KingCrabShockwave.DisplayName: Crushing Wave
 			KingCrabBubble.DisplayName: Royal Bubble
 			ShadowJellyDischarge.DisplayName: Shadow Discharge
@@ -481,7 +453,7 @@ Mods: {
 			InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: King Crab Sand Claw
 			KingCrabSandBall.DisplayName: Sand Ball
-			TideCrownDashFx.DisplayName: Tide Crown Dash
+			ShellfishCrownDashFx.DisplayName: Shellfish Crown Dash
 			LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
 			LavaClawTrail.DisplayName: Lava Claw Trail
 			KingCrabFin.DisplayName: King Crab Fin
@@ -493,15 +465,17 @@ Mods: {
 			CrabStaffHoldout.DisplayName: Crab Staff Holdout
 		}
 
+		DeathMessages.Choked: "{0} choked on a bone"
+
 		Buffs: {
+			LumpInThroat: {
+				DisplayName: Lump in the Throat
+				Description: "{0} damage stuck in your throat, +{1}% damage"
+			}
+
 			BloodLossDebuff: {
 				DisplayName: Blood Loss
 				Description: Leeches drank {0} of your max life. It comes back slowly once they are gone
-			}
-
-			CoMDebuff: {
-				DisplayName: Hollofication
-				Description: Reloading...
 			}
 
 			LavaExplosionDebuff: {
@@ -555,12 +529,21 @@ Mods: {
 			GlowShell_tile.MapEntry: Glowing Shell
 			Tidekelp_tile.MapEntry: Tidekelp
 			TideCrate_tile.MapEntry: Crate
+			OakCask_tile.MapEntry: Cask
+			WineCask_tile.MapEntry: Wine Cask
 			TideSeal_tile.MapEntry: Tide Seal
 			TideSealBarrier_tile.MapEntry: Sealed Passage
 			DepthPearlShrine_tile.MapEntry: Pearl Shrine
 		}
 
 		Misc: {
+			AnyWings: Any Wings
+
+			BalloonWings: {
+				Bound: Wings: {0}
+				Unbound: No wings bound
+			}
+
 			AltarBusy: The altar is already answering a call.
 			AltarNoArena: The King has nowhere to rise. He needs a long stretch of dry ground under open sky near the shore.
 			AltarAwakens: Something vast stirs beneath the tide...
@@ -639,6 +622,115 @@ Mods: {
 				DisplayName: King Crab
 				Bestiary: The tyrant of the shadowed tide. Its cracked crown has ruled the tides since before the seas had names. The Ancients made it the first warden of the Abyss seals: a pelagium key is fused into the crown, and its spikes are the key's teeth.
 			}
+
+			LighthouseKeeper: {
+				DisplayName: Lighthouse Keeper
+				Unknown: ???
+				Bestiary: She lives in the lighthouse by the sea of the shadowed tide. The hat with the clock was her grandmother's.
+				Conditions.AfterKingCrab: After the King Crab is defeated
+
+				Dialogue: {
+					Common1: The light is on. So everything is as usual.
+					Common2: The light is for people at sea. Nobody has been at sea for a long time. Except you.
+					Common3: Don't drink the water here. Not here, not in the jungle.
+					Common4: I'm no fighter. If they come up, I go upstairs. I'd do the same if I were you.
+					Common5: My grandmother sang, and they didn't come near. I only remember how the song begins.
+					Day: The sea is calm in the daytime. It won't last.
+					Night: At night they climb onto the breakwater. Stay away from the water.
+					Rain: In the rain the beam reaches further. I don't know why.
+					Angler: "{0} is fishing off the railing again. I told him it isn't fish that bites here."
+					BeforeKingCrab: There's an altar with a claw on the sunken ship. Leave it alone until you're ready.
+					AfterKingCrab: There was a piece of metal in the crab's crown. Cold. Keep it with you.
+					SealOpened: Since the seal came off, the water by the shore has gone darker. You see it too?
+					BloodMoon1: The *clock* on my hat is running. Don't leave the lighthouse.
+					BloodMoon2: The water is red. I've seen this before. Stay close.
+					FirstMeet: Alive. It's been a long time since anyone alive came here. Come in, just keep away from the water.
+					GoingToLight: It's getting dark. I have to go up to the lamp. We'll talk later.
+					GoingToDouse: It's light already. I'm going to put it out. Don't stand on the stairs.
+					Dusk: Time to light it soon. The lamp doesn't like to wait.
+					BloodMoon3: Quiet. I'm singing. While I sing, they won't come near.
+				}
+
+				Ask: {
+					Button: Ask
+					Prompt1: Ask. Keep it short.
+					Prompt2: What do you want to know?
+					Back: Back
+
+					Topics: {
+						Who: Who are you?
+						Village: The village
+						Grandma: Grandmother
+						Lighthouse: The lighthouse
+						Seal: The seal
+						Weather: Weather
+					}
+
+					Who: {
+						1: The keeper. I light the lighthouse in the evening and put it out in the morning. Call me that.
+						2: I had a name. There's been no one to call me by it for a long time.
+					}
+
+					Village: {
+						1: I'm from the village on the lake, in the jungle. It's gone now.
+						2: The lake water was always bad. People got sick and died young. Everyone thought that was just how it was.
+						3: One night the water turned red. By morning I was the only one left in the village.
+					}
+
+					Grandma: {
+						1: My grandmother sang me a *lullaby*. The creatures didn't come near us. I never found her.
+						2: The hat was my grandmother's. The *clock* on it stands still while things are quiet.
+					}
+
+					Lighthouse: {
+						1: Every evening I go up and light the *lamp*, and in the morning I put it out. The light is for people at sea.
+						2: One night the lighthouse lit up by itself. There was no one in it. I came to the light and stayed.
+					}
+
+					Seal.1: There's something under the *seal*. I don't know what, and I don't want to. Take care of yourself.
+				}
+
+				Weather: {
+					BloodMoon: No weather tonight. The *clock* is running. Listen to me, not the wind.
+					Storm: A storm.
+
+					RainEnds: {
+						Long: This rain has set in for a long while. More than a day.
+						Soon: The rain will stop soon.
+						Morning: The rain will stop in the morning.
+						Midday: The rain will stop during the day.
+						Evening: The rain will stop by evening.
+						Night: The rain will stop at night.
+						BeforeDawn: The rain will stop before dawn.
+					}
+
+					NoRain: I don't expect rain. Not that the sea asks me.
+
+					RainStarts: {
+						Soon: Rain is coming soon. Can you smell it?
+						Morning: It will rain in the morning.
+						Midday: It will rain during the day.
+						Evening: It will rain by evening.
+						Night: It will rain tonight.
+						BeforeDawn: It will rain before dawn.
+					}
+
+					Wind: {
+						Calm: No wind, the sea is flat.
+						FromSea: The wind is off the sea.
+						FromShore: The wind is off the shore, out to sea.
+						StrongFromSea: A strong wind off the sea. The waves will hit the breakwater.
+						StrongFromShore: A strong wind off the shore. Anything light will blow out to sea.
+					}
+
+					Moon: {
+						Full: Full moon tonight. The fish bite better.
+						New: No moon tonight. No bites either.
+					}
+
+					FishRain: Fish bite better in the rain.
+				}
+			}
 		}
 
 		BossChecklist: {
@@ -678,9 +770,15 @@ Mods: {
 				}
 
 				Headers: {
+					Interface: Interface
 					Atmosphere: Atmosphere
 					Fishing: Fishing
 					Experimental: Experimental
+				}
+
+				KeeperDialogue: {
+					Label: Lighthouse Keeper dialogue window
+					Tooltip: Own dialogue window for the Lighthouse Keeper: brass frame, portrait in a porthole, text typed letter by letter to a ticking clock. Click the window to show the whole text at once. Off: the vanilla window.
 				}
 
 				SwampAtmosphere: {
@@ -733,11 +831,13 @@ Mods: {
 			DevMenu.DisplayName: Dev menu
 			StructureUndo.DisplayName: Structure wand undo
 			RigLab.DisplayName: Rig Lab
-			TideCrownDash.DisplayName: Tide Crown dash
+			ShellfishCrownJet.DisplayName: Shellfish Crown jet (rise / dash)
 		}
 
 		StructureTool: {
 			Toolbar: {
+				StatusCells: "{0} cells"
+
 				Select: {
 					Title: Area selection
 					Description:
@@ -808,18 +908,27 @@ Mods: {
 
 			Dialog: {
 				Title: Save structure
-				NameLabel: Name:
-				FiltersLabel: Ignored tiles:
+				NameLabel: Name
+				FiltersLabel: Ignored tiles
+				SummaryLabel: What gets saved
+				NoName: enter a name
 				ToSources: Save into mod sources
 				ToExport: Saved to the export folder
 				Overwrite: Overwrite
-				StatsSize: Size {0}x{1}, {2} cells
-				StatsTiles: Blocks: {0} ({1} kinds)
-				StatsWalls: Walls: {0}, liquid cells: {1}
 				WarnChests: Chests are saved without contents
-				WarnOverwrite: A file with this name exists
+				WarnOverwrite: "{0} exists, will be overwritten"
 				Cancel: Cancel
 				Save: Save
+			}
+
+			Stats: {
+				Size: Size
+				SizeValue: "{0}x{1}"
+				Cells: Cells
+				Blocks: Blocks
+				Kinds: Block kinds
+				Walls: Walls
+				Liquids: Liquid cells
 			}
 
 			Filters: {
@@ -842,7 +951,12 @@ Mods: {
 				OpenFolder: Open folder
 				Close: Close
 				Place: Place
-				Stats: "{0}x{1}, {2} cells, {3} blocks, {4} walls"
+				Delete: Delete
+				DeleteConfirm: Sure?
+				Count: "{0} files"
+				Search: Search
+				NoMatches: Nothing matches "{0}"
+				Unreadable: unreadable
 				MissingTypes: "{0} tile/wall types are missing: those cells stay empty"
 				LoadFailed: Could not read the file — see the mod log
 
@@ -887,6 +1001,10 @@ Mods: {
 				UndonePlacement: Placement undone.
 				Placed: Placed {0}. It is now the selection — edit and save again.
 				PlaceSingleplayerOnly: Structures can only be placed in singleplayer.
+				Deleted: Structure {0} deleted, file moved to {1}
+				DeletedStillInMod: The built mod keeps it until the next build.
+				DeleteFailed: Could not delete: {0}
+				DeleteModFile: This structure is packed into the mod — only its file in sources or export can be deleted.
 				SaveFailed: Save failed: {0}
 				SavedToSources: Saved {0}x{1}, {2} tiles into mod sources (rebuild the mod): {3}
 			}

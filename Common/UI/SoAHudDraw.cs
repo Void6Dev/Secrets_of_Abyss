@@ -30,6 +30,19 @@ namespace SoA.Common.UI
         public static readonly Color CloseFill = new(176, 52, 52);
         public static readonly Color CloseBorder = new(240, 120, 120);
 
+        // Скруглённые карточки (инструмент построек): чуть светлее и плотнее старых панелей
+        public static readonly Color CardFill = new(22, 25, 48);
+        public static readonly Color CardBorder = new(66, 76, 138);
+        public static readonly Color CardBorderHot = new(118, 134, 214);
+        public static readonly Color InsetFill = new(13, 15, 30);
+        public static readonly Color HeaderTop = new(44, 50, 96);
+        public static readonly Color HeaderBottom = new(28, 32, 62);
+        public static readonly Color WarnText = new(255, 170, 70);
+
+        private static readonly int[] SmallCorner = { 2, 1 };
+        private static readonly int[] TinyCorner = { 1 };
+        private static readonly int[] ShadowCorner = { 4, 2, 1, 1 };
+
         private static Texture2D Pixel => TextureAssets.MagicPixel.Value;
 
         // --- Текст ---
@@ -249,6 +262,168 @@ namespace SoA.Common.UI
                 if (width <= 0)
                     continue;
                 spriteBatch.Draw(Pixel, new Rectangle((int)top.X - width, (int)top.Y + row, width * 2, 1), gem);
+            }
+        }
+
+        // --- Скруглённые карточки ---
+
+        // Прямоугольник со срезанными углами: insets[i] — отступ i-й строки от края
+        public static void RoundFill(SpriteBatch spriteBatch, Rectangle area, Color color, int[] insets)
+        {
+            int rows = Math.Min(insets.Length, area.Height / 2);
+            for (int i = 0; i < rows; i++)
+            {
+                int inset = insets[i];
+                spriteBatch.Draw(Pixel, new Rectangle(area.X + inset, area.Y + i, area.Width - inset * 2, 1), color);
+                spriteBatch.Draw(Pixel, new Rectangle(area.X + inset, area.Bottom - 1 - i, area.Width - inset * 2, 1), color);
+            }
+            spriteBatch.Draw(Pixel, new Rectangle(area.X, area.Y + rows, area.Width, area.Height - rows * 2), color);
+        }
+
+        // Мягкая тень под карточкой: два слоя, второй шире и прозрачнее
+        public static void Shadow(SpriteBatch spriteBatch, Rectangle area, float strength = 1f)
+        {
+            Rectangle near = area;
+            near.Inflate(1, 1);
+            near.Offset(0, 3);
+            Rectangle far = area;
+            far.Inflate(4, 4);
+            far.Offset(0, 6);
+            RoundFill(spriteBatch, far, Color.Black * (0.18f * strength), ShadowCorner);
+            RoundFill(spriteBatch, near, Color.Black * (0.32f * strength), ShadowCorner);
+        }
+
+        // Вертикальный градиент полосами — MagicPixel не умеет вершинные цвета
+        public static void GradientV(SpriteBatch spriteBatch, Rectangle area, Color top, Color bottom, int steps = 12)
+        {
+            steps = Math.Clamp(steps, 1, Math.Max(1, area.Height));
+            for (int i = 0; i < steps; i++)
+            {
+                int y0 = area.Y + area.Height * i / steps;
+                int y1 = area.Y + area.Height * (i + 1) / steps;
+                Color color = Color.Lerp(top, bottom, steps == 1 ? 0f : i / (float)(steps - 1));
+                spriteBatch.Draw(Pixel, new Rectangle(area.X, y0, area.Width, y1 - y0), color);
+            }
+        }
+
+        // Карточка: рамка 1 px со скруглением, блик по верхнему краю, по желанию тень
+        public static void Card(SpriteBatch spriteBatch, Rectangle area, Color fill, Color border, bool shadow = true)
+        {
+            if (shadow)
+                Shadow(spriteBatch, area);
+            RoundFill(spriteBatch, area, border, SmallCorner);
+            Rectangle inner = area;
+            inner.Inflate(-1, -1);
+            RoundFill(spriteBatch, inner, fill, TinyCorner);
+            spriteBatch.Draw(Pixel, new Rectangle(inner.X + 2, inner.Y, inner.Width - 4, 1), Color.White * 0.07f);
+        }
+
+        // Утопленное поле (ввод, список, превью): темнее фона, тень по верхней кромке
+        public static void Inset(SpriteBatch spriteBatch, Rectangle area, Color border)
+        {
+            RoundFill(spriteBatch, area, border, SmallCorner);
+            Rectangle inner = area;
+            inner.Inflate(-1, -1);
+            RoundFill(spriteBatch, inner, InsetFill, TinyCorner);
+            spriteBatch.Draw(Pixel, new Rectangle(inner.X + 1, inner.Y, inner.Width - 2, 2), Color.Black * 0.35f);
+        }
+
+        // Кнопка с градиентом и «толщиной» снизу; key — подсказка клавиши справа (Enter, Esc)
+        public static void ActionButton(SpriteBatch spriteBatch, Rectangle area, string label, Color fill, Color border,
+            bool hovered, bool enabled = true, string key = null)
+        {
+            if (!enabled)
+            {
+                fill = ButtonFill * 0.7f;
+                border = PanelBorder * 0.6f;
+            }
+            else if (hovered)
+            {
+                fill = Color.Lerp(fill, Color.White, 0.14f);
+                border = Color.Lerp(border, Color.White, 0.25f);
+            }
+
+            RoundFill(spriteBatch, area, border, SmallCorner);
+            Rectangle inner = area;
+            inner.Inflate(-1, -1);
+            RoundFill(spriteBatch, inner, Color.Lerp(fill, Color.Black, 0.35f), TinyCorner);
+            var face = new Rectangle(inner.X, inner.Y, inner.Width, inner.Height - 3);
+            GradientV(spriteBatch, face, Color.Lerp(fill, Color.White, 0.10f), fill, 8);
+            spriteBatch.Draw(Pixel, new Rectangle(face.X + 2, face.Y, face.Width - 4, 1), Color.White * 0.18f);
+
+            Color text = enabled ? Color.White : DimText;
+            const float Scale = 0.92f;
+            float labelWidth = Measure(label, Scale).X;
+            float keyWidth = key == null ? 0f : KeyChipWidth(key) + 8f;
+            if (labelWidth + keyWidth > face.Width - 16)
+                keyWidth = 0f;
+
+            float x = face.X + (face.Width - labelWidth - keyWidth) / 2f;
+            Text(spriteBatch, label, new Vector2(x, face.Y + (face.Height - Measure(label, Scale).Y) / 2f + 3), text, Scale);
+            if (keyWidth > 0f)
+                KeyChip(spriteBatch, new Vector2(x + labelWidth + 8f, face.Center.Y - KeyChipHeight / 2), key,
+                    enabled ? 1f : 0.5f);
+        }
+
+        public const int KeyChipHeight = 18;
+        private const float KeyChipScale = 0.68f;
+
+        public static int KeyChipWidth(string key) => (int)Measure(key, KeyChipScale).X + 10;
+
+        // Клавиша-подсказка: маленький колпачок с подписью
+        public static int KeyChip(SpriteBatch spriteBatch, Vector2 position, string key, float opacity = 1f)
+        {
+            int width = KeyChipWidth(key);
+            var area = new Rectangle((int)position.X, (int)position.Y, width, KeyChipHeight);
+            RoundFill(spriteBatch, area, new Color(8, 10, 22) * (0.85f * opacity), TinyCorner);
+            var cap = new Rectangle(area.X, area.Y, area.Width, area.Height - 2);
+            RoundFill(spriteBatch, cap, new Color(52, 58, 100) * opacity, TinyCorner);
+            spriteBatch.Draw(Pixel, new Rectangle(cap.X + 1, cap.Y, cap.Width - 2, 1), Color.White * (0.2f * opacity));
+            Vector2 size = Measure(key, KeyChipScale);
+            Text(spriteBatch, key, new Vector2(area.X + (width - size.X) / 2f, area.Y + 1), BodyText * opacity, KeyChipScale);
+            return width;
+        }
+
+        // Галочка в стиле карточек: зелёная заливка, когда отмечена
+        public static void Toggle(SpriteBatch spriteBatch, Rectangle row, string label, bool isChecked, bool hovered,
+            float scale = 0.85f)
+        {
+            if (hovered)
+                RoundFill(spriteBatch, new Rectangle(row.X - 4, row.Y, row.Width + 4, row.Height), Color.White * 0.05f,
+                    SmallCorner);
+
+            var box = new Rectangle(row.X, row.Y + (row.Height - CheckboxSize) / 2, CheckboxSize, CheckboxSize);
+            Color border = isChecked ? SaveBorder : hovered ? CardBorderHot : CardBorder;
+            RoundFill(spriteBatch, box, border, SmallCorner);
+            Rectangle inner = box;
+            inner.Inflate(-1, -1);
+            RoundFill(spriteBatch, inner, isChecked ? SaveFill : InsetFill, TinyCorner);
+            if (isChecked)
+                CheckMark(spriteBatch, box, Color.White);
+
+            Text(spriteBatch, label, new Vector2(box.Right + 8, row.Y + (row.Height - Measure(label, scale).Y) / 2f + 3),
+                hovered || isChecked ? Color.White : BodyText, scale);
+        }
+
+        // Маленькая цветная плашка-метка (источник файла, режим)
+        public static int Pill(SpriteBatch spriteBatch, Vector2 position, string text, Color color, float scale = 0.68f)
+        {
+            Vector2 size = Measure(text, scale);
+            var area = new Rectangle((int)position.X, (int)position.Y, (int)size.X + 12, 18);
+            RoundFill(spriteBatch, area, color * 0.22f, SmallCorner);
+            Text(spriteBatch, text, new Vector2(area.X + 6, area.Y + 1), color, scale);
+            return area.Width;
+        }
+
+        // Треугольник-указатель влево (хвостик тултипа к кнопке)
+        public static void PointerLeft(SpriteBatch spriteBatch, Vector2 tip, int size, Color fill, Color border)
+        {
+            for (int i = 0; i <= size; i++)
+            {
+                int half = i;
+                spriteBatch.Draw(Pixel, new Rectangle((int)tip.X + i, (int)tip.Y - half, 1, half * 2 + 1), border);
+                if (i > 1)
+                    spriteBatch.Draw(Pixel, new Rectangle((int)tip.X + i, (int)tip.Y - half + 1, 1, half * 2 - 1), fill);
             }
         }
     }

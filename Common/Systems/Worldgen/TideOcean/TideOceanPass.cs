@@ -20,7 +20,7 @@ namespace SoA.Common.Systems.TideOcean
     // Вертикальная раскладка (доли бюджета глубины D от зеркала воды).
     // Пять зон — это пять глав одной истории, а не пять биомов: см. Docs/BiomeConcept.md
     //   0.00–0.18  I   Затопленный порт   открытая вода, шельф, уступы, котловина
-    //   0.18–0.40  II  Чёрные леса        затопленный зал, заросший ламинарией
+    //   0.18–0.40  II  Чёрный лес        затопленный зал, заросший ламинарией
     //   0.40–0.60  III Погружённый город  вертикальный провал с ярусами
     //   0.60–0.80  IV  Разлом             узкая траншея с трещинами
     //   0.80–1.00  V   Бездна             пустота, каскад камер
@@ -54,7 +54,7 @@ namespace SoA.Common.Systems.TideOcean
         private const float ZonePortBottom = 0.18f;       // дно котловины, ниже начинаются пещеры
         // Доля бюджета на большом мире давала от 130 до 200+ тайлов моря — в зависимости
         // от того, где лёг слой камня. Раскладка моря (LayOutSea) рассчитана на ~140;
-        // всё, что глубже, отдаётся Чёрным лесам
+        // всё, что глубже, отдаётся Чёрному лесу
         private const int MaxSeaDepth = 140;
         private const float ZoneForestBottom = 0.40f;     // дно зала с ламинарией
         private const float ZoneCityBottom = 0.60f;       // дно провала с городом
@@ -97,7 +97,7 @@ namespace SoA.Common.Systems.TideOcean
         private const float StackHeightToWidth = 0.45f;   // предел надводной части к ширине
 
         // У края мира вместо горы — низкий риф, остов волнолома затопленного порта:
-        // гребень у самой воды, местами захлёстывается. На нём стоят руины (Breakwater)
+        // гребень у самой воды, местами захлёстывается. На нём стоит маяк (TideOceanPass.Lighthouse)
         private const int CliffHeight = 9;           // высота гребня рифа над водой
         private const float CliffTalusReach = 2.6f;  // на сколько ширин полосы растянут склон рифа от дна котловины
         private const float CliffTerraces = 2f;      // уступов на склоне: не гладкая наклонная
@@ -195,6 +195,7 @@ namespace SoA.Common.Systems.TideOcean
 
             _grid.Smooth(2, ShellThickness - 2, 2);
             _grid.Erode(ShellThickness - 2, 2);
+            RaiseLighthouseCape();
             progress.Value = 0.82f;
 
             _grid.SealRim(InlandEdgeAt, ShellThickness, _gWater);
@@ -212,7 +213,8 @@ namespace SoA.Common.Systems.TideOcean
             BlendInlandRock();
             RoundOffNeighbourCaves();
             HardenInlandShell();
-            PlaceBreakwaterRuin();
+            RaiseHinterland();
+            PlaceLighthouse();
             DecorateSeabed();
             PlantKelpForests();
             PlantBlackForest();
@@ -221,7 +223,7 @@ namespace SoA.Common.Systems.TideOcean
 
             Log($"биом построен: зоны по Y = {string.Join(", ", TideOfShadowsWorldData.ZoneBottomY)}, "
                 + $"вылеты = {string.Join(", ", TideOfShadowsWorldData.ZoneWidth)}, печатей = {_sealSites.Count}");
-            Log($"чёрные леса: высота зала {_cavernMinHeight}..{_cavernMaxHeight}; "
+            Log($"чёрный лес: высота зала {_cavernMinHeight}..{_cavernMaxHeight}; "
                 + $"город {(_cityCarved ? "вырезан" : "НЕ ВЛЕЗ")} {_topY + _gForestBottom}..{_topY + _gCityBottom}; "
                 + $"траншея {_trenchTopGy + _topY}..{_topY + _gAbyssBottom}, "
                 + $"Сердце {_grid.ToWorldX(_heartGx)},{_topY + _heartGy} ({_heartWidth}x{_heartHeight})");
@@ -843,15 +845,23 @@ namespace SoA.Common.Systems.TideOcean
         private static void Log(string message)
             => ModContent.GetInstance<global::SoA.SoA>()?.Logger.Info("[TideOcean] " + message);
 
+        // Верх земли в столбце. Живое дерево (ствол и листва — сплошные блоки) и облака
+        // в счёт не идут: иначе крона у берега читалась сушей, пляж поднимался к ней
+        // и за деревом вставал обрыв. Платформы тоже не земля
         private static int FindSurface(int x, int startY)
         {
             for (int y = Math.Max(30, startY); y < Main.maxTilesY - 200; y++)
             {
                 Tile tile = Main.tile[x, y];
-                if (tile.HasTile && Main.tileSolid[tile.TileType])
+                if (tile.HasTile && IsGroundTile(tile.TileType))
                     return y;
             }
             return -1;
         }
+
+        private static bool IsGroundTile(ushort type)
+            => Main.tileSolid[type] && !Main.tileSolidTop[type]
+               && type is not (TileID.LivingWood or TileID.LeafBlock or TileID.LivingMahogany
+                   or TileID.LivingMahoganyLeaves or TileID.Cloud or TileID.RainCloud or TileID.SnowCloud);
     }
 }

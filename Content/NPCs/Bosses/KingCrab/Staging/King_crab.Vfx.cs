@@ -874,7 +874,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void DrawBodySprite(Vector2 worldCenter, float rotation, Vector2 scale, Color color, Vector2 screenPos,
             float topCut = 0f, bool deform = false, Texture2D texture = null)
         {
-            Texture2D tex = texture ?? TextureAssets.Npc[Type].Value;
+            Texture2D tex = texture ?? WornBodyTexture() ?? TextureAssets.Npc[Type].Value;
             if (tex == null)
                 return;
             if (deform && topCut <= 0f && !_dissolveActive)

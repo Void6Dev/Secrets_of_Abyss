@@ -25,7 +25,19 @@ namespace SoA.Content.Tiles.Lighthouse
         // не прыгал между сетевыми пакетами. Не сохраняется
         public float DisplayAngle = float.NaN;
 
+        // Насколько лампа разгорелась на экране, 0..1. Зажгли — луч выходит из линзы и
+        // разгорается со вспышкой, погасили — меркнет. Ведёт LighthouseBeamRenderer, только клиент,
+        // не сохраняется. NaN — лампу ещё не видели: при загрузке мира она горит сразу, без вспышки
+        public float Glow = float.NaN;
+        // Сколько тиков назад лампа зажглась на экране (для вспышки и выхода луча); -1 — давно
+        public int IgniteAge = -1;
+        // Яркость луча в последний тик, когда лампа горела: погашенный луч меркнет от неё
+        public float FadeOpacity;
+
         public float BeamAngle => float.IsNaN(Angle) ? SeawardAngle : Angle;
+
+        // Горит на экране: по-настоящему или на время сцены первой встречи (KeeperGreetingSystem)
+        public bool ShowsLit => Lit || global::SoA.Common.Systems.KeeperGreetingSystem.Forces(this);
 
         private float SeawardAngle => Position.X < Main.maxTilesX / 2 ? MathHelper.Pi : 0f;
 

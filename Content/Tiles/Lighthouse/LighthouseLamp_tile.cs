@@ -61,19 +61,24 @@ namespace SoA.Content.Tiles.Lighthouse
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
-            if (!LighthouseLampEntity.TryGetAt(i, j, out LighthouseLampEntity lamp) || !lamp.Lit)
+            if (!LighthouseLampEntity.TryGetAt(i, j, out LighthouseLampEntity lamp))
                 return;
 
-            r = LampLight.X;
-            g = LampLight.Y;
-            b = LampLight.Z;
+            // На клиенте свет идёт за разгоранием луча, на сервере света нет
+            float glow = float.IsNaN(lamp.Glow) ? (lamp.ShowsLit ? 1f : 0f) : lamp.Glow;
+            if (glow <= 0f)
+                return;
+
+            r = LampLight.X * glow;
+            g = LampLight.Y * glow;
+            b = LampLight.Z * glow;
         }
 
         // В каждом столбце сверху погашенная лампа, под ней горящая.
         // Меняется только отрисовка, кадры в мире остаются верхними — по ним ищется сущность
         public override void AnimateIndividualTile(int type, int i, int j, ref int frameXOffset, ref int frameYOffset)
         {
-            if (LighthouseLampEntity.TryGetAt(i, j, out LighthouseLampEntity lamp) && lamp.Lit)
+            if (LighthouseLampEntity.TryGetAt(i, j, out LighthouseLampEntity lamp) && lamp.ShowsLit)
                 frameYOffset = lamp.HeightInTiles * 18;
         }
 

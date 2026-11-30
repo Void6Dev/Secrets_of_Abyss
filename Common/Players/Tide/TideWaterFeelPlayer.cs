@@ -54,7 +54,7 @@ namespace SoA.Common.Players
             && TideOfShadowsWorldData.Contains(Player.Center);
 
         private bool PhysicsActive => Player.whoAmI == Main.myPlayer && TideCurrents.Enabled && InTideWater
-            && !Player.GetModPlayer<TideskimmerPlayer>().hasTideskimmerBoots && Player.mount?.Active != true;
+            && !Player.GetModPlayer<KunkasBootsPlayer>().Equipped && Player.mount?.Active != true;
 
         #region Физика
 

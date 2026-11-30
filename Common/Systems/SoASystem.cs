@@ -34,16 +34,6 @@ namespace SoA.Common.Systems
                 "BeamPass"
             );
 
-            GameShaders.Misc["SoA:CursedSmoke"] = new MiscShaderData(
-                Mod.Assets.Request<Effect>("Assets/Effects/CursedTrail", AssetRequestMode.ImmediateLoad),
-                "SmokePass"
-            );
-
-            GameShaders.Misc["SoA:CursedBlast"] = new MiscShaderData(
-                Mod.Assets.Request<Effect>("Assets/Effects/CursedTrail", AssetRequestMode.ImmediateLoad),
-                "BlastPass"
-            );
-
              GameShaders.Misc["SoA:WaveNoise"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/WaveNoise", AssetRequestMode.ImmediateLoad),
                 "WavePass"
@@ -85,6 +75,12 @@ namespace SoA.Common.Systems
             GameShaders.Misc["SoA:CrabGeyser"] = new MiscShaderData(crabGeyser, "ColumnPass");
             // Лужа заряда посоха краба-мага: из неё бьёт тот же столб (CrabStaffFx.DrawPool)
             GameShaders.Misc["SoA:StaffPool"] = new MiscShaderData(crabGeyser, "PoolPass");
+
+            // Барьер колыбельной Смотрительницы: кромка купола, соты проявляются у подошедших
+            GameShaders.Misc["SoA:LullabyBarrier"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/LullabyBarrier", AssetRequestMode.ImmediateLoad),
+                "BarrierPass"
+            );
 
             // Электрическое поле: телеграф разряда медузы-тени (рваная кромка, трескучие нити)
             GameShaders.Misc["SoA:ElectricField"] = new MiscShaderData(

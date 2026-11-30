@@ -51,7 +51,7 @@ namespace SoA.Common.Graphics.Atmosphere
             // I. Затопленный порт: бирюза, свет сверху, почти чисто
             new() { Tint = new Vector3(0.27f, 0.74f, 0.78f), TintStrength = 0.20f, Vignette = 0.14f, Warp = 1.2f,
                 SnowDensity = 45f, PlanktonDensity = 4f, EyeDensity = 0f, VentRate = 0.020f },
-            // II. Чёрные леса: сине-фиолетовая толща, биолюминесценция
+            // II. Чёрный лес: сине-фиолетовая толща, биолюминесценция
             new() { Tint = new Vector3(0.28f, 0.34f, 0.72f), TintStrength = 0.36f, Vignette = 0.28f, Warp = 1.0f,
                 SnowDensity = 80f, PlanktonDensity = 70f, EyeDensity = 0f, VentRate = 0.015f },
             // III. Погружённый город: холодная серая синева, планктон редеет
@@ -84,7 +84,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
         public static bool IsActive => Presence > 0.001f;
 
-        // С Чёрных лесов и глубже музыка биома уходит, остаётся только звук глубины.
+        // С Чёрного леса и глубже музыка биома уходит, остаётся только звук глубины.
         // Порог с запасом: на границе зон музыка не дёргается.
         // Гасим сами: ваниль на «тишине» (музыка 0) обрывает трек сразу, без затухания. Пока
         // MusicLevel > 0, биом держит свой трек, а громкость его прижимается сверху (ClampTideMusic);

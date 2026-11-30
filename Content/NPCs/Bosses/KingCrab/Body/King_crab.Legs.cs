@@ -64,6 +64,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             UpdateAppendages();
             UpdateClawTrails();
             UpdateCrown();
+            UpdateWear(); // износ по ходу боя (King_crab.Wear.cs)
             UpdateGroundFx();
             UpdateBursts();
             UpdateRageAura();

@@ -42,6 +42,12 @@ namespace SoA.Common.Config
         // Полноэкранные эффекты (искажение волной рёва, кадр удара, цветокоррекция) разрешены
         public static bool ScreenFx => !Terraria.Main.dedServ && Instance.BossScreenEffects;
 
+        // Своё окно разговора со Смотрительницей маяка (KeeperDialogue): рамка, портрет,
+        // текст по буквам с тиканьем часов. Выключено — ванильное окно, как у всех жителей
+        [Header("Interface")]
+        [DefaultValue(true)]
+        public bool KeeperDialogue { get; set; }
+
         // Болото у деревни на сваях: сила дымки, тумана, грейда и лучей (SwampHazeFx)
         // и живности в воздухе (SwampAmbience), в процентах
         [Header("Atmosphere")]

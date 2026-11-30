@@ -161,7 +161,14 @@ namespace SoA.Common.UI
                 spriteBatch.Draw(_view, box, Color.White);
             else
                 SoAHudDraw.TextCentered(spriteBatch, "...", box, SoAHudDraw.DimText, 0.9f);
-            SoAHudDraw.Frame(spriteBatch, box, SoAHudDraw.PanelBorder);
+
+            // Рамка в тон карточкам и внутренняя тень по верхней кромке — превью «утоплено»
+            SoAHudDraw.Frame(spriteBatch, box, SoAHudDraw.CardBorder, 1);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(box.X + 1, box.Y + 1, box.Width - 2, 3), Color.Black * 0.3f);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(box.X, box.Y, 1, 1), SoAHudDraw.CardFill);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(box.Right - 1, box.Y, 1, 1), SoAHudDraw.CardFill);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(box.X, box.Bottom - 1, 1, 1), SoAHudDraw.CardFill);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(box.Right - 1, box.Bottom - 1, 1, 1), SoAHudDraw.CardFill);
         }
 
         // Строка про клетку под курсором: координаты, тайл, стена, жидкость

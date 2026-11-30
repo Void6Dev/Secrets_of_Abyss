@@ -211,7 +211,7 @@ namespace SoA.Common.Systems
                 slot++;
             }
 
-            Add(ModContent.ItemType<TideskimmerBoots>(), 1);
+            Add(ModContent.ItemType<KunkasBoots>(), 1);
             Add(ModContent.ItemType<CrabRoyalBait>(), 1);
             baitPlaced = true;
             Add(ItemID.GoldCoin, WorldGen.genRand.Next(5, 12));

@@ -13,7 +13,8 @@ namespace SoA.Common.UI
     {
         private const int OffsetX = 20;
         private const int OffsetY = 22;
-        private const int Padding = 8;
+        private const int Padding = 9;
+        private const int AccentWidth = 3;
         private const int LineHeight = 20;
         private const float TextScale = 0.8f;
         private const int ScreenMargin = 8;
@@ -38,15 +39,17 @@ namespace SoA.Common.UI
                 width = MathF.Max(width, SoAHudDraw.Measure(text, TextScale).X);
 
             var panel = new Rectangle(mouse.X + OffsetX, mouse.Y + OffsetY,
-                (int)width + Padding * 2, lines.Count * LineHeight + Padding * 2 - 4);
+                (int)width + Padding * 2 + AccentWidth, lines.Count * LineHeight + Padding * 2 - 4);
             panel.X = Math.Min(panel.X, Main.screenWidth - panel.Width - ScreenMargin);
             panel.Y = Math.Min(panel.Y, Main.screenHeight - panel.Height - ScreenMargin);
 
-            SoAHudDraw.Panel(spriteBatch, panel, SoAHudDraw.PanelFill * 0.9f, SoAHudDraw.PanelBorder);
+            // Полоска слева — цветом первой строки (режим мазка или золото размещения)
+            SoAHudDraw.Card(spriteBatch, panel, SoAHudDraw.CardFill * 0.95f, SoAHudDraw.CardBorder);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(panel.X + 3, panel.Y + 5, AccentWidth, panel.Height - 10), lines[0].Color);
             int y = panel.Y + Padding;
             foreach ((string text, Color color) in lines)
             {
-                SoAHudDraw.Text(spriteBatch, text, new Vector2(panel.X + Padding, y), color, TextScale);
+                SoAHudDraw.Text(spriteBatch, text, new Vector2(panel.X + Padding + AccentWidth, y), color, TextScale);
                 y += LineHeight;
             }
         }

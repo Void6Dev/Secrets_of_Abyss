@@ -9,15 +9,18 @@ using SoA.Common.Utils;
 namespace SoA.Common.UI
 {
     // Вертикальный тулбар инструмента: три режима выделения и размещение из библиотеки,
-    // под чертой — отмена и сохранение. Тултип по наведению. Иконки берутся из
-    // icons/*.png, пока файла нет — рисуются примитивами в DrawIcon.
+    // под чертой — отмена и сохранение, ниже — плашка статуса (размер выделения или
+    // размещаемая постройка). Тултип по наведению. Иконки берутся из icons/*.png,
+    // пока файла нет — рисуются примитивами в DrawIcon.
     public static class StructureToolbar
     {
-        private const int MarginX = 20;
+        private const int MarginX = 22;
         private const int ButtonSize = 44;
-        private const int ButtonGap = 6;
-        private const int DividerGap = 16;
-        private const int StripPadding = 6;
+        private const int ButtonGap = 5;
+        private const int DividerGap = 17;
+        private const int StripPadding = 7;
+        private const int StatusGap = 8;
+        private const int StatusHeight = 38;
 
         private const int PlaceButtonIndex = 3;
         private const int UndoButtonIndex = 4;
@@ -54,17 +57,30 @@ namespace SoA.Common.UI
             _ => new Color(90, 180, 255)
         };
 
+        // Вся занятая тулбаром область вместе с плашкой статуса — по ней мышь не уходит в мир
         public static Rectangle Bounds()
         {
+            Rectangle strip = StripBounds();
+            return new Rectangle(strip.X, strip.Y, strip.Width, strip.Height + StatusGap + StatusHeight);
+        }
+
+        private static Rectangle StripBounds()
+        {
             int height = ButtonCount * ButtonSize + (ButtonCount - 2) * ButtonGap + DividerGap;
-            int top = (Main.screenHeight - height) / 2;
+            int top = (Main.screenHeight - height - StatusGap - StatusHeight) / 2;
             return new Rectangle(MarginX - StripPadding, top - StripPadding,
                 ButtonSize + StripPadding * 2, height + StripPadding * 2);
         }
 
+        private static Rectangle StatusBounds()
+        {
+            Rectangle strip = StripBounds();
+            return new Rectangle(strip.X, strip.Bottom + StatusGap, strip.Width, StatusHeight);
+        }
+
         private static Rectangle ButtonBounds(int index)
         {
-            Rectangle strip = Bounds();
+            Rectangle strip = StripBounds();
             int y = strip.Y + StripPadding + index * (ButtonSize + ButtonGap);
             if (index >= FirstActionIndex)
                 y += DividerGap - ButtonGap;
@@ -112,16 +128,20 @@ namespace SoA.Common.UI
 
         public static void Draw(SpriteBatch spriteBatch)
         {
-            Rectangle strip = Bounds();
-            SoAHudDraw.Panel(spriteBatch, strip, SoAHudDraw.PanelFill * 0.85f, SoAHudDraw.PanelBorder);
+            Rectangle strip = StripBounds();
+            SoAHudDraw.Card(spriteBatch, strip, SoAHudDraw.CardFill * 0.94f, SoAHudDraw.CardBorder);
 
             Rectangle firstAction = ButtonBounds(FirstActionIndex);
-            SoAHudDraw.Fill(spriteBatch,
-                new Rectangle(strip.X + StripPadding, firstAction.Y - DividerGap / 2 - 1, ButtonSize, 2),
-                SoAHudDraw.PanelBorder);
+            int dividerY = firstAction.Y - DividerGap / 2 - 1;
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(strip.X + StripPadding + 4, dividerY, ButtonSize - 8, 1),
+                SoAHudDraw.CardBorder);
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(strip.X + StripPadding + 4, dividerY + 1, ButtonSize - 8, 1),
+                Color.Black * 0.35f);
 
             for (int i = 0; i < ButtonCount; i++)
                 DrawButton(spriteBatch, i);
+
+            DrawStatus(spriteBatch, StatusBounds());
 
             if (_hovered >= 0)
                 DrawTooltip(spriteBatch, _hovered);
@@ -143,14 +163,73 @@ namespace SoA.Common.UI
             bool enabled = IsEnabled(index);
             bool hovered = _hovered == index && enabled;
 
-            Color fill = active
-                ? SoAHudDraw.ActiveFill
-                : hovered ? SoAHudDraw.ButtonHoverFill : SoAHudDraw.ButtonFill;
-            Color border = active ? SoAHudDraw.ActiveBorder : SoAHudDraw.PanelBorder;
-            SoAHudDraw.Panel(spriteBatch, button, fill, border);
+            if (active)
+            {
+                SoAHudDraw.RoundFill(spriteBatch, button, SoAHudDraw.ActiveBorder, new[] { 2, 1 });
+                Rectangle inner = button;
+                inner.Inflate(-1, -1);
+                SoAHudDraw.RoundFill(spriteBatch, inner, new Color(176, 136, 40), new[] { 1 });
+                var face = new Rectangle(inner.X, inner.Y, inner.Width, inner.Height - 2);
+                SoAHudDraw.GradientV(spriteBatch, face, new Color(250, 214, 104), SoAHudDraw.ActiveFill, 8);
+
+                // Полоска цвета режима — тем же цветом рисуется мазок в мире
+                Color accent = index == PlaceButtonIndex ? PlaceColor : ModeColor((SelectionMode)index);
+                if (index != PlaceButtonIndex)
+                    SoAHudDraw.Fill(spriteBatch, new Rectangle(face.X + 8, face.Bottom - 4, face.Width - 16, 2),
+                        Color.Lerp(accent, Color.Black, 0.25f));
+            }
+            else if (hovered)
+            {
+                SoAHudDraw.RoundFill(spriteBatch, button, SoAHudDraw.CardBorderHot, new[] { 2, 1 });
+                Rectangle inner = button;
+                inner.Inflate(-1, -1);
+                SoAHudDraw.RoundFill(spriteBatch, inner, SoAHudDraw.ButtonHoverFill, new[] { 1 });
+            }
+            else
+            {
+                SoAHudDraw.RoundFill(spriteBatch, button, SoAHudDraw.ButtonFill * (enabled ? 0.75f : 0.4f), new[] { 2, 1 });
+            }
 
             Color icon = active ? new Color(28, 30, 58) : SoAHudDraw.BodyText;
             DrawIcon(spriteBatch, index, button, enabled ? icon : SoAHudDraw.DimText * 0.6f, enabled);
+        }
+
+        // Плашка под тулбаром: что сейчас в руках у жезла
+        private static void DrawStatus(SpriteBatch spriteBatch, Rectangle status)
+        {
+            SoAHudDraw.Card(spriteBatch, status, SoAHudDraw.CardFill * 0.94f, SoAHudDraw.CardBorder);
+            const float Scale = 0.66f;
+            int width = status.Width - 8;
+
+            string top;
+            string bottom;
+            Color topColor;
+            if (StructurePlacement.Active)
+            {
+                StructureData data = StructurePlacement.Data;
+                top = ToolText.Get("Stats.SizeValue", data.Width, data.Height);
+                bottom = StructurePlacement.Name;
+                topColor = PlaceColor;
+            }
+            else if (StructureSelection.Count > 0)
+            {
+                Rectangle area = StructureSelection.Bounds;
+                top = ToolText.Get("Stats.SizeValue", area.Width, area.Height);
+                bottom = ToolText.Get("Toolbar.StatusCells", StructureSelection.Count);
+                topColor = StructureSelection.OverLimit ? LimitColor : ModeColor(StructureSelection.Mode);
+            }
+            else
+            {
+                SoAHudDraw.TextCentered(spriteBatch, "-", new Rectangle(status.X, status.Y + 3, status.Width, status.Height),
+                    SoAHudDraw.DimText, 0.8f);
+                return;
+            }
+
+            top = StructureDialogFrame.Ellipsize(top, width, Scale);
+            bottom = StructureDialogFrame.Ellipsize(bottom, width, Scale);
+            SoAHudDraw.TextCentered(spriteBatch, top, new Rectangle(status.X, status.Y + 3, status.Width, 18), topColor, Scale);
+            SoAHudDraw.TextCentered(spriteBatch, bottom, new Rectangle(status.X, status.Y + 19, status.Width, 18),
+                SoAHudDraw.DimText, Scale);
         }
 
         private static void DrawIcon(SpriteBatch spriteBatch, int index, Rectangle button, Color color, bool enabled)
@@ -196,21 +275,25 @@ namespace SoA.Common.UI
             int controlCount = hasRightClick ? 2 : 1;
             Rectangle button = ButtonBounds(index);
 
-            int height = TooltipPadding * 2 + TooltipLineHeight
-                + description.Length * TooltipLineHeight + 6
+            int height = TooltipPadding * 2 + TooltipLineHeight + 8
+                + description.Length * TooltipLineHeight + 8
                 + controlCount * (GlyphHeight + 4);
-            var panel = new Rectangle(Bounds().Right + 10, button.Y - StripPadding, TooltipWidth, height);
+            var panel = new Rectangle(StripBounds().Right + 14, button.Center.Y - 22, TooltipWidth, height);
             if (panel.Bottom > Main.screenHeight - 20)
                 panel.Y = Main.screenHeight - 20 - panel.Height;
 
-            SoAHudDraw.Panel(spriteBatch, panel, SoAHudDraw.PanelFill, SoAHudDraw.PanelBorder);
+            SoAHudDraw.Card(spriteBatch, panel, SoAHudDraw.CardFill, SoAHudDraw.CardBorderHot);
+            SoAHudDraw.PointerLeft(spriteBatch, new Vector2(panel.X - 7, button.Center.Y), 7,
+                SoAHudDraw.CardFill, SoAHudDraw.CardBorderHot);
 
             int textX = panel.X + TooltipPadding;
             int y = panel.Y + TooltipPadding;
 
             SoAHudDraw.Text(spriteBatch, ToolText.Get($"Toolbar.{key}.Title"), new Vector2(textX, y),
                 SoAHudDraw.TitleText, 0.95f);
-            y += TooltipLineHeight + 2;
+            y += TooltipLineHeight + 3;
+            SoAHudDraw.Fill(spriteBatch, new Rectangle(textX, y, panel.Width - TooltipPadding * 2, 1), SoAHudDraw.CardBorder);
+            y += 5;
 
             foreach (string line in description)
             {
@@ -218,7 +301,7 @@ namespace SoA.Common.UI
                 y += TooltipLineHeight;
             }
 
-            y += 6;
+            y += 8;
             DrawControlLine(spriteBatch, textX, ref y, key, leftButton: true);
             if (hasRightClick)
                 DrawControlLine(spriteBatch, textX, ref y, key, leftButton: false);
