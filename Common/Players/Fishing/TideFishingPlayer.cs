@@ -2,8 +2,13 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Content.Items.Fishing;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Consumables.Food;
+using SoA.Content.Items.Materials.Fishes;
+using SoA.Content.Items.Materials.FishingDrops;
+using SoA.Content.Items.Materials.MonsterDrops;
+using SoA.Content.Items.Placeables;
+using SoA.Content.Items.Tools.FishingRods;
+using SoA.Content.Items.Weapons;
 using SoA.Content.Biomes;
 
 namespace SoA.Common.Players
@@ -22,33 +27,32 @@ namespace SoA.Common.Players
         private const int JunkChanceDenominator = 4;
         private const int LumenStackMin = 2;
         private const int LumenStackMax = 5;
+        // Шанс, что очень редкий улов окажется легендарной вещью зоны: 1 из N
+        private const int SignatureVeryRareDenominator = 4;
 
-        public override void GetFishingLevel(Item fishingRod, Item bait, ref float fishingLevel)
-        {
-            if (fishingRod.type == ModContent.ItemType<TidecallerRod>()
-                && Player.InModBiome<TideOfShadowsBiome>())
-            {
-                fishingLevel += TidecallerRod.BiomeFishingBonus;
-            }
-        }
-
-        // Удочка прилива держит рыбу, как с прочной леской: флаг сбрасывается каждый кадр,
-        // поэтому выставляем его, пока удочка в руках
+        // Удочки Прилива (RingRod) держат рыбу, как с прочной леской, а в своём биоме ловят сильнее.
+        // Оба флага сбрасываются каждый кадр, поэтому выставляем их, пока удочка в руках.
+        // Прибавка — к самой силе ловли (fishingSkill): GetFishingLevel в tML получает
+        // множитель, и «+4» там умножало силу впятеро
         public override void PostUpdateEquips()
         {
-            if (HoldsTidecallerRod)
-                Player.accFishingLine = true;
+            if (HeldRingRod is not RingRod rod)
+                return;
+
+            Player.accFishingLine = true;
+            if (Player.InModBiome<TideOfShadowsBiome>())
+                Player.fishingSkill += rod.BiomeFishingBonus;
         }
 
         public override bool? CanConsumeBait(Item bait)
         {
-            if (HoldsTidecallerRod && Main.rand.Next(100) < TidecallerRod.BaitSaveChancePercent)
+            if (HeldRingRod is RingRod rod && Main.rand.Next(100) < rod.BaitSaveChancePercent)
                 return false;
 
             return null;
         }
 
-        private bool HoldsTidecallerRod => Player.HeldItem.type == ModContent.ItemType<TidecallerRod>();
+        private RingRod HeldRingRod => Player.HeldItem.ModItem as RingRod;
 
         public override void CatchFish(FishingAttempt attempt, ref int itemDrop, ref int npcSpawn,
             ref AdvancedPopupRequest sonar, ref Vector2 sonarPosition)
@@ -72,7 +76,14 @@ namespace SoA.Common.Players
                 return;
             }
 
-            int catchType = zone <= CoastalZoneMax ? CoastalCatch(attempt) : AbyssCatch(attempt);
+            int catchType = zone switch
+            {
+                1 => PortCatch(attempt),
+                2 => BlackForestCatch(attempt),
+                3 => DeepCatch(attempt, signature: 0),
+                4 => DeepCatch(attempt, signature: ModContent.ItemType<Archerfish>()),
+                _ => BottomCatch(attempt),
+            };
             if (catchType > 0)
                 itemDrop = catchType;
         }
@@ -95,9 +106,12 @@ namespace SoA.Common.Players
             return Player.InModBiome<TideOfShadowsBiome>() ? 1 : 0;
         }
 
-        // Легендарный улов не перехватывается намеренно: ванильный океан отдаёт там
+        // Зоны открываются печатями по ступеням мира, поэтому у каждой свой улов:
+        // I — порт (с начала), II — Чёрный лес (после первой печати), III — город (хардмод),
+        // IV — Разлом (после Плантеры), V — дно (после Лунного лорда).
+        // В порту легендарный улов не перехватывается намеренно: ванильный океан отдаёт там
         // Reaver Shark и прочее, и для морского биома это уместнее своей мелочи
-        private static int CoastalCatch(FishingAttempt attempt)
+        private static int PortCatch(FishingAttempt attempt)
         {
             if (attempt.legendary)
                 return 0;
@@ -106,13 +120,16 @@ namespace SoA.Common.Players
                 return ModContent.ItemType<DarkLumen>();
 
             if (attempt.rare)
-                return ModContent.ItemType<GlowGuppy>();
+                return Main.rand.NextBool(3) ? ModContent.ItemType<GlowGuppy>() : ModContent.ItemType<PilotFish>();
 
             if (attempt.uncommon)
             {
-                return Main.rand.NextBool()
-                    ? ModContent.ItemType<GlowGuppy>()
-                    : ModContent.ItemType<SunkenTackle>();
+                return Main.rand.Next(4) switch
+                {
+                    0 => ModContent.ItemType<PilotFish>(),
+                    1 => ModContent.ItemType<SunkenTackle>(),
+                    _ => ModContent.ItemType<GlowGuppy>(),
+                };
             }
 
             if (!attempt.common)
@@ -124,8 +141,30 @@ namespace SoA.Common.Players
             return Main.rand.NextBool(JunkChanceDenominator) ? ModContent.ItemType<SunkenTackle>() : 0;
         }
 
-        private static int AbyssCatch(FishingAttempt attempt)
+        private static int BlackForestCatch(FishingAttempt attempt)
         {
+            if (attempt.legendary)
+                return ModContent.ItemType<LiveWire>();
+
+            if (attempt.veryrare)
+                return Main.rand.NextBool(SignatureVeryRareDenominator) ? ModContent.ItemType<LiveWire>() : ModContent.ItemType<Ichthyofang>();
+
+            if (attempt.rare)
+                return Main.rand.NextBool() ? ModContent.ItemType<Potbelly>() : ModContent.ItemType<DarkLumen>();
+
+            if (attempt.uncommon)
+                return Main.rand.NextBool() ? ModContent.ItemType<Potbelly>() : ModContent.ItemType<GlowGuppy>();
+
+            return CommonDeepCatch(attempt);
+        }
+
+        // Город и Разлом. signature — легендарный улов зоны, он же изредка попадается
+        // и как очень редкий. 0 — своего нет
+        private static int DeepCatch(FishingAttempt attempt, int signature)
+        {
+            if (signature > 0 && (attempt.legendary || attempt.veryrare && Main.rand.NextBool(SignatureVeryRareDenominator)))
+                return signature;
+
             if (attempt.legendary || attempt.veryrare)
                 return ModContent.ItemType<Ichthyofang>();
 
@@ -134,11 +173,28 @@ namespace SoA.Common.Players
 
             if (attempt.uncommon)
             {
-                return Main.rand.NextBool()
-                    ? ModContent.ItemType<AbyssGrouper>()
-                    : ModContent.ItemType<DarkLumen>();
+                return Main.rand.Next(3) switch
+                {
+                    0 => ModContent.ItemType<Potbelly>(),
+                    1 => ModContent.ItemType<DarkLumen>(),
+                    _ => ModContent.ItemType<AbyssGrouper>(),
+                };
             }
 
+            return CommonDeepCatch(attempt);
+        }
+
+        // Дно: легендарная — Пелагиевая удочка, Брызгун из Разлома заходит и сюда
+        private static int BottomCatch(FishingAttempt attempt)
+        {
+            if (attempt.legendary)
+                return ModContent.ItemType<PelagiumRod>();
+
+            return DeepCatch(attempt, signature: ModContent.ItemType<Archerfish>());
+        }
+
+        private static int CommonDeepCatch(FishingAttempt attempt)
+        {
             if (!attempt.common)
                 return 0;
 

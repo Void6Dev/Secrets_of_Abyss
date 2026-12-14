@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 using SoA.Common.Systems.Fishing;
 
 namespace SoA.Common.Players
@@ -10,7 +11,10 @@ namespace SoA.Common.Players
     // Запоминает редкость последнего броска рыбалки. Сам поплавок в CatchFish не виден,
     // поэтому FishingFight забирает значение сразу после FishingCheck своего поплавка.
     // Здесь же живёт изгиб удочки: поплавок в схватке каждый тик сообщает нагрузку и жар
-    // лески, перестал сообщать — удочка плавно распрямляется (FishingRodPose)
+    // лески, перестал сообщать — удочка плавно распрямляется (FishingRodPose).
+    // GearBonus — множители снасти от аксессуаров, собираются каждый тик.
+    // Серия — сколько схваток подряд выиграно чисто; сорвалась рыба или вытащена кое-как —
+    // серия начинается заново. Лучшая серия хранится: за неё рыбак выдаёт бирки
     public class FishingFightPlayer : ModPlayer
     {
         public const float MaxBend = 0.55f;
@@ -19,8 +23,18 @@ namespace SoA.Common.Players
 
         public FishTier RolledTier;
 
+        // Ящик для мастерского вылова: следующий бросок FishingCheck обязан дать ящик
+        public bool ForceCrate;
+
         public float RodBend { get; private set; }
         public float LineHeat { get; private set; }
+        public FishingRodStats GearBonus = FishingRodStats.Neutral;
+
+        public int Streak { get; private set; }
+        public int BestStreak { get; private set; }
+
+        // Какие бирки рыбак уже выдал: биты по AnglerTags.Thresholds
+        public int ClaimedTags;
 
         private float _loadTarget;
         private float _heatTarget;
@@ -29,6 +43,18 @@ namespace SoA.Common.Players
         {
             _loadTarget = MathF.Max(_loadTarget, load);
             _heatTarget = MathF.Max(_heatTarget, heat);
+        }
+
+        // Итог схватки для серии: clean — вытащена чисто
+        public void CountFight(bool clean)
+        {
+            Streak = clean ? Streak + 1 : 0;
+            BestStreak = Math.Max(BestStreak, Streak);
+        }
+
+        public override void ResetEffects()
+        {
+            GearBonus = FishingRodStats.Neutral;
         }
 
         public override void PostUpdate()
@@ -42,8 +68,31 @@ namespace SoA.Common.Players
             _heatTarget = 0f;
         }
 
+        public override void ModifyFishingAttempt(ref FishingAttempt attempt)
+        {
+            if (ForceCrate)
+                attempt.crate = true;
+        }
+
         public override void CatchFish(FishingAttempt attempt, ref int itemDrop, ref int npcSpawn,
             ref AdvancedPopupRequest sonar, ref Vector2 sonarPosition)
             => RolledTier = FishProfile.TierOf(attempt);
+
+        public override void SaveData(TagCompound tag)
+        {
+            if (Streak > 0)
+                tag["fishingStreak"] = Streak;
+            if (BestStreak > 0)
+                tag["fishingBestStreak"] = BestStreak;
+            if (ClaimedTags != 0)
+                tag["anglerTags"] = ClaimedTags;
+        }
+
+        public override void LoadData(TagCompound tag)
+        {
+            Streak = tag.GetInt("fishingStreak");
+            BestStreak = Math.Max(Streak, tag.GetInt("fishingBestStreak"));
+            ClaimedTags = tag.GetInt("anglerTags");
+        }
     }
 }

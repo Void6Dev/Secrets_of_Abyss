@@ -6,10 +6,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Config;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
 
 namespace SoA.Common.Systems.Fishing
@@ -22,6 +22,7 @@ namespace SoA.Common.Systems.Fishing
         Turn,
         Dash,
         Slack,
+        Thrash,
     }
 
     // Вываживание. В ванилле подсечка сразу отдаёт улов; здесь она только сажает рыбу
@@ -37,11 +38,17 @@ namespace SoA.Common.Systems.Fishing
     //  - рывок: стрелка стоит, но рыба тянет изо всех сил и греет леску — курсор надо
     //    подтянуть ближе или отпустить кнопку;
     //  - бросок к берегу: вместо стрелки «||» — леску надо отпустить, рыба сама идёт
-    //    навстречу. Кто тянет в этот момент, вырывает крючок у неё из губы.
+    //    навстречу. Кто тянет в этот момент, вырывает крючок у неё из губы;
+    //  - метания: стрелка часто и резко мечется вокруг курса, за ней надо успевать.
     // Ближе к концу рыба делает последний рывок — разворот на другую сторону в рывке.
+    // Какие манёвры рыба знает и насколько она сильна, решает ступень мира (FishingStage,
+    // FishProfile): в начале игры рыба смирная, к концу — злая.
     // Раскалилась леска докрасна — лопнула, отдал всю леску — рыба ушла, вырвал крючок —
-    // сорвалась. Чистая схватка может принести больше одной вещи: мелочь ходит косяками,
-    // а на крючок цепляется ещё что-нибудь из того же водоёма.
+    // сорвалась. Вытащенную рыбу оценивают: «чисто» — тянул точно, «мастерски» — точно,
+    // без проскальзываний и ни разу не раскалив леску. Чистая схватка может принести больше
+    // одной вещи: мелочь ходит косяками, а на крючок цепляется ещё что-нибудь из того же
+    // водоёма; мастерская — обязательно приносит добавку и иногда ящик этого водоёма.
+    // Чистые схватки подряд складываются в серию (FishingFightPlayer).
     //
     // Подсечку не перехватываем, а узнаём по состоянию поплавка: ванильный код ставит
     // ai[0] = 1 и переносит улов из localAI[1] в ai[1]. Схватку ведёт владелец поплавка,
@@ -89,11 +96,20 @@ namespace SoA.Common.Systems.Fishing
         private const float FeintMax = 70f;
         private const int FeintTicks = 20;
 
-        // Бросок к берегу предупреждает короче остальных манёвров
+        // Бросок к берегу предупреждает короче остальных манёвров, второй поворот подряд — тоже
         private const float SlackWarnShare = 0.5f;
+        private const float ChainWarnShare = 0.6f;
 
-        // Последний рывок: разворот в рывке, когда выбрано больше 85% лески
+        // Метания: стрелка каждые ThrashRetargetTicks прыгает в новую точку не дальше
+        // ThrashDegrees от курса; кто тянет в этот миг, получает толчок в леску
+        private const float ThrashDegrees = 32f;
+        private const float ThrashSpeed = 320f;
+        private const int ThrashRetargetTicks = 9;
+        private const float ThrashJerkShare = 0.3f;
+
+        // Последний рывок: разворот в рывке, когда выбрано больше 85% лески. Второй — у самого берега
         private const float FinalRunProgress = 0.85f;
+        private const float SecondFinalRunProgress = 0.94f;
         private const float FinalRunWarnStretch = 1.5f;
         private const float FinalRunTurnBoost = 1.3f;
         private const float FinalRunDashStretch = 1.5f;
@@ -141,9 +157,21 @@ namespace SoA.Common.Systems.Fishing
         private const float FatigueDashEase = 0.5f;
         private const float FatigueCalmStretch = 0.8f;
 
-        // Оценка схватки для добавочного улова: 80% времени тянуть точно — уже отлично
+        // Оценка схватки для добавочного улова: 80% времени тянуть точно — уже отлично.
+        // Чисто — от CleanGrade, мастерски — от MasterGrade, если леска ни разу не раскалилась
         private const float GradeStretch = 1.25f;
         private const float SlipGradePenalty = 0.75f;
+        private const float CleanGrade = 0.55f;
+        private const float MasterGrade = 0.85f;
+
+        // Мастерский вылов: ящик этого водоёма с шансом от редкости рыбы. Бросков
+        // FishingCheck несколько — ванильный клёв может и не случиться с первого раза
+        private const float MasterCrateBase = 0.15f;
+        private const float MasterCratePerTier = 0.05f;
+        private const int ExtraRollAttempts = 8;
+
+        private static readonly Color CleanColor = new(130, 235, 150);
+        private static readonly Color MasterColor = new(255, 220, 90);
 
         private const float MaxBobberDistance = 900f;
 
@@ -176,6 +204,7 @@ namespace SoA.Common.Systems.Fishing
         public bool Pulling { get; private set; }
         public int CatchType { get; private set; }
         public FishTier Tier => _tier;
+        public int Stage { get; private set; }
         public FishMove Move { get; private set; }
         public FishMove PendingMove { get; private set; }
         public bool FinalRun { get; private set; }
@@ -190,6 +219,7 @@ namespace SoA.Common.Systems.Fishing
         public float OverheatFraction { get; private set; }
         public bool Warning => Move == FishMove.Warn;
         public bool Slack => Move == FishMove.Slack;
+        public bool Thrashing => Move == FishMove.Thrash;
 
         // Поклёвка до подсечки: над головой загорается «!»
         public bool Biting { get; private set; }
@@ -204,12 +234,18 @@ namespace SoA.Common.Systems.Fishing
 
         private FishTier _biteTier;
         private FishTier _tier;
+        private FishProfile _fish;
+        private FishingRodStats _rod;
+        private bool _shownFighting;
         private Vector2 _anchor;
         private float _awayDirection;
         private float _swimOffset;
         private float _realTarget;
         private bool _feinting;
-        private bool _finalRunDone;
+        private bool _chained;
+        private bool _redlined;
+        private int _finalRuns;
+        private float _thrashCenter;
         private int _moveTicks;
         private int _driftTicks;
         private int _jerkTicks;
@@ -281,6 +317,9 @@ namespace SoA.Common.Systems.Fishing
             Pulling = false;
             CatchType = catchType;
             _tier = _biteTier != FishTier.None ? _biteTier : TierByRarity(catchType);
+            Stage = FishingStage.Current;
+            _fish = FishProfile.For(_tier, Stage);
+            _rod = FishingRodStats.For(player);
             _awayDirection = bobber.Center.X >= player.Center.X ? 1f : -1f;
 
             // Сначала рыбу тянут вверх и прочь от воды
@@ -300,7 +339,9 @@ namespace SoA.Common.Systems.Fishing
             PullAnchor = bobber.Center;
             _swimOffset = 0f;
             _feinting = false;
-            _finalRunDone = false;
+            _chained = false;
+            _redlined = false;
+            _finalRuns = 0;
             _moveTicks = FirstCalmTicks;
             _driftTicks = 0;
             _jerkTicks = 0;
@@ -318,11 +359,12 @@ namespace SoA.Common.Systems.Fishing
             bobber.netUpdate = true;
 
             SoundEngine.PlaySound(SoundID.SplashWeak, bobber.Center);
-            Mod.Logger.Debug($"Fishing fight started: item {catchType}, tier {_tier}");
+            Mod.Logger.Debug($"Fishing fight started: item {catchType}, tier {_tier}, stage {Stage}, rod {_rod}");
         }
 
         public override bool PreAI(Projectile projectile)
         {
+            ShowOutcome(projectile);
             TrackBite(projectile);
 
             if (!Fighting && projectile.owner == Main.myPlayer)
@@ -372,6 +414,25 @@ namespace SoA.Common.Systems.Fishing
 
             BiteTicks = biting ? BiteTicks + 1 : 0;
             Biting = biting;
+            if (biting)
+                Main.player[bobber.owner].GetModPlayer<FishingRodMotion>().Nibble(BiteTicks);
+        }
+
+        // Начало и исход схватки видны у всех по флагу Fighting и улову в ai[1]: удочка
+        // отвечает подсечкой, подъёмом вытащенной рыбы или хлёстом сорвавшейся лески
+        private void ShowOutcome(Projectile bobber)
+        {
+            if (Fighting == _shownFighting)
+                return;
+
+            _shownFighting = Fighting;
+            var motion = Main.player[bobber.owner].GetModPlayer<FishingRodMotion>();
+            if (Fighting)
+                motion.HookSet();
+            else if (bobber.ai[1] > 0f)
+                motion.Landed();
+            else
+                motion.Lost();
         }
 
         // Те же условия, при которых ванильный поплавок исчезает
@@ -385,8 +446,8 @@ namespace SoA.Common.Systems.Fishing
 
         private void UpdateFight(Projectile bobber, Player player)
         {
-            FishProfile fish = FishProfile.For(_tier);
-            FishingRodStats rod = FishingRodStats.For(player.HeldItem);
+            FishProfile fish = _fish;
+            FishingRodStats rod = _rod;
             _ticks++;
 
             AdvanceFish(bobber, fish, rod);
@@ -455,6 +516,7 @@ namespace SoA.Common.Systems.Fishing
             {
                 Heat = 1f;
                 _overheatTicks++;
+                _redlined = true;
             }
             else
                 _overheatTicks = 0;
@@ -516,7 +578,8 @@ namespace SoA.Common.Systems.Fishing
                         Splash(bobber, 2, 1.5f);
                     }
 
-                    if (!_finalRunDone && Progress >= FinalRunProgress)
+                    float finalRunAt = _finalRuns == 0 ? FinalRunProgress : SecondFinalRunProgress;
+                    if (_finalRuns < fish.FinalRuns && Progress >= finalRunAt)
                         Announce(bobber, fish, rod, FishMove.Turn, finalRun: true);
                     else if (--_moveTicks <= 0)
                         Announce(bobber, fish, rod, PickMove(fish), finalRun: false);
@@ -539,9 +602,20 @@ namespace SoA.Common.Systems.Fishing
                     {
                         if (FinalRun)
                             StartDash(bobber, fish.DashSeconds * FinalRunDashStretch);
+                        else if (!_chained && Main.rand.NextFloat() < fish.ChainTurnChance)
+                        {
+                            _chained = true;
+                            Announce(bobber, fish, rod, FishMove.Turn, finalRun: false);
+                        }
                         else
                             Calm(fish);
                     }
+                    break;
+
+                case FishMove.Thrash:
+                    Thrash(bobber, fish, rod);
+                    if (--_moveTicks <= 0)
+                        Calm(fish);
                     break;
 
                 case FishMove.Dash:
@@ -552,14 +626,35 @@ namespace SoA.Common.Systems.Fishing
             }
         }
 
-        private FishMove PickMove(FishProfile fish)
+        private static FishMove PickMove(FishProfile fish)
         {
             float roll = Main.rand.NextFloat();
             if (roll < fish.DashWeight)
                 return FishMove.Dash;
-            if (roll < fish.DashWeight + fish.SlackWeight)
+            roll -= fish.DashWeight;
+            if (roll < fish.SlackWeight)
                 return FishMove.Slack;
+            roll -= fish.SlackWeight;
+            if (roll < fish.ThrashWeight)
+                return FishMove.Thrash;
             return FishMove.Turn;
+        }
+
+        // Стрелка мечется вокруг курса; кто в момент броска тянет, получает толчок в леску
+        private void Thrash(Projectile bobber, FishProfile fish, FishingRodStats rod)
+        {
+            if (--_driftTicks <= 0)
+            {
+                _driftTicks = ThrashRetargetTicks;
+                float swing = MathHelper.ToRadians(Main.rand.NextFloat(ThrashDegrees * 0.4f, ThrashDegrees));
+                float side = TargetAngle >= _thrashCenter ? -1f : 1f;
+                TargetAngle = MathHelper.Clamp(_thrashCenter + side * swing, MinAngle, MaxAngle);
+                _jerkTicks = JerkVisualTicks / 2;
+                if (Pulling)
+                    Heat += fish.JerkHeat * ThrashJerkShare / rod.LineStrength;
+                Splash(bobber, 2, 2f);
+            }
+            Angle = Approach(Angle, TargetAngle, MathHelper.ToRadians(ThrashSpeed) / 60f);
         }
 
         // Предупреждение: у поворота сразу видна цель (призрачная стрелка), у броска к берегу
@@ -569,16 +664,21 @@ namespace SoA.Common.Systems.Fishing
             PendingMove = move;
             FinalRun = finalRun;
             if (finalRun)
-                _finalRunDone = true;
+                _finalRuns++;
 
             float warn = fish.WarnTicks * rod.Sensitivity;
             if (move == FishMove.Slack)
                 warn *= SlackWarnShare;
+            if (_chained && !finalRun)
+                warn *= ChainWarnShare;
             if (finalRun)
                 warn *= FinalRunWarnStretch;
 
             if (move == FishMove.Turn)
-                PlanTurn(fish, sharp: finalRun || Main.rand.NextFloat() < fish.FarTurnChance, feint: !finalRun && Main.rand.NextFloat() < fish.FeintChance);
+            {
+                bool feint = !finalRun && !_chained && Main.rand.NextFloat() < fish.FeintChance;
+                PlanTurn(fish, sharp: finalRun || Main.rand.NextFloat() < fish.FarTurnChance, feint);
+            }
 
             Move = FishMove.Warn;
             _moveTicks = (int)warn;
@@ -650,6 +750,14 @@ namespace SoA.Common.Systems.Fishing
                     Move = FishMove.Slack;
                     _moveTicks = (int)(fish.SlackSeconds * Main.rand.NextFloat(0.85f, 1.15f) * 60f);
                     break;
+
+                case FishMove.Thrash:
+                    Move = FishMove.Thrash;
+                    _thrashCenter = Angle;
+                    _driftTicks = 0;
+                    _moveTicks = (int)(fish.ThrashSeconds * Main.rand.NextFloat(0.85f, 1.15f) * 60f);
+                    SoundEngine.PlaySound(SoundID.Splash with { Volume = 0.5f, Pitch = 0.4f }, bobber.Center);
+                    break;
             }
             bobber.netUpdate = true;
         }
@@ -667,6 +775,7 @@ namespace SoA.Common.Systems.Fishing
             Move = FishMove.Calm;
             Dashing = false;
             FinalRun = false;
+            _chained = false;
             float calm = fish.CalmSeconds * Main.rand.NextFloat(0.7f, 1.3f) * (1f + Fatigue * FatigueCalmStretch);
             _moveTicks = (int)(calm * 60f);
             _driftTicks = 0;
@@ -693,41 +802,89 @@ namespace SoA.Common.Systems.Fishing
             Fighting = false;
             Dashing = false;
             Pulling = false;
+            var fisher = player.GetModPlayer<FishingFightPlayer>();
             if (landed)
-                RollExtraCatches(bobber, player);
+            {
+                float grade = Grade();
+                bool master = grade >= MasterGrade && !_redlined;
+                bool clean = master || grade >= CleanGrade;
+                fisher.CountFight(clean);
+                RollExtraCatches(bobber, player, grade, master);
+                AnnounceGrade(player, clean, master, fisher.Streak);
+            }
+            else
+                fisher.CountFight(clean: false);
 
             bobber.ai[1] = landed ? CatchType : 0f;
             bobber.ai[0] = ReelInState;
             bobber.netUpdate = true;
-            Mod.Logger.Debug($"Fishing fight ended: {failKey ?? "landed"}, {_ticks / 60f:0.0}s");
+            Mod.Logger.Debug($"Fishing fight ended: {failKey ?? "landed"}, {_ticks / 60f:0.0}s, streak {fisher.Streak}");
 
             if (failKey == null)
                 return;
 
+            // Лопнувшая леска не тянет поплавок обратно: он остаётся в воде и пропадает
             if (failKey == "LineSnapped")
             {
                 SoundEngine.PlaySound(SoundID.Tink with { Pitch = 0.4f }, bobber.Center);
                 SoundEngine.PlaySound(SoundID.LiquidsWaterLava with { Volume = 0.8f }, bobber.Center);
                 BurstLine(bobber, player);
+                player.GetModPlayer<FishingRodMotion>().Lost();
+                Splash(bobber, 6, 2f);
+                bobber.Kill();
             }
-            else if (failKey == "FishUnhooked")
+            else
+            {
+                // Рыба сорвалась или ушла: всплеск у поплавка, без надписи
                 SoundEngine.PlaySound(SoundID.Splash, bobber.Center);
+                Splash(bobber, 8, 2.5f);
+            }
+        }
 
-            CombatText.NewText(player.Hitbox, new Color(190, 200, 220),
-                Language.GetTextValue("Mods.SoA.Fishing." + failKey));
+        // Доля тиков точной тяги; каждое проскальзывание прочной лески снижает оценку
+        private float Grade()
+            => MathHelper.Clamp(_goodTicks / (float)Math.Max(1, _ticks) * GradeStretch, 0f, 1f) * MathF.Pow(SlipGradePenalty, _slips);
+
+        // Над головой — оценка и длина серии без слов: чистая схватка — зелёные искры,
+        // мастерская — золотой всплеск со звоном, а дугой над головой горит по звёздочке
+        // на каждую чистую рыбу серии подряд (до десяти)
+        private static void AnnounceGrade(Player player, bool clean, bool master, int streak)
+        {
+            if (!clean || Main.dedServ)
+                return;
+
+            Color color = master ? MasterColor : CleanColor;
+            Vector2 head = player.Top - new Vector2(0f, 14f);
+            int burst = master ? 14 : 7;
+            for (int k = 0; k < burst; k++)
+                SoAParticles.SpawnGlint(head + Main.rand.NextVector2Circular(18f, 10f), color,
+                    Main.rand.NextFloat(master ? 4f : 3f, master ? 8f : 5f), Main.rand.Next(14, 26));
+
+            int stars = Math.Min(streak, 10);
+            for (int k = 0; k < stars && streak > 1; k++)
+            {
+                float a = MathHelper.Pi + MathHelper.Pi * (k + 1f) / (stars + 1f);   // дуга над головой
+                Vector2 at = head - new Vector2(0f, 6f) + a.ToRotationVector2() * new Vector2(34f, 22f);
+                SoAParticles.SpawnGlint(at, color, 5f, 40 + k * 3);
+            }
+
+            if (master)
+                SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.5f, Pitch = 0.3f }, player.Center);
+            else
+                SoundEngine.PlaySound(SoundID.Item35 with { Volume = 0.4f, Pitch = 0.4f }, player.Center);
         }
 
         // Чем чище шла схватка, тем больше шансов на добавку: ещё одна такая же рыба
         // из косяка (только если она складывается в стопку) и попутный улов — честный
-        // ванильный бросок FishingCheck из того же водоёма
-        private void RollExtraCatches(Projectile bobber, Player player)
+        // ванильный бросок FishingCheck из того же водоёма. Мастерская схватка добавку
+        // приносит всегда, а иногда и ящик этого водоёма
+        private void RollExtraCatches(Projectile bobber, Player player, float grade, bool master)
         {
-            FishProfile fish = FishProfile.For(_tier);
-            float grade = MathHelper.Clamp(_goodTicks / (float)Math.Max(1, _ticks) * GradeStretch, 0f, 1f)
-                * MathF.Pow(SlipGradePenalty, _slips);
+            FishProfile fish = _fish;
             _extraCatches = new List<int>();
+            bool schools = ContentSamples.ItemsByType[CatchType].maxStack > 1;
 
-            if (ContentSamples.ItemsByType[CatchType].maxStack > 1)
+            if (schools)
             {
                 for (int i = 0; i < fish.SchoolRolls; i++)
                 {
@@ -738,39 +895,69 @@ namespace SoA.Common.Systems.Fishing
 
             if (Main.rand.NextFloat() < grade * fish.ByCatchChance)
             {
-                int byCatch = RollFromSameWater(bobber, player);
+                int byCatch = RollFromSameWater(bobber, player, crate: false);
                 if (byCatch > 0)
                     _extraCatches.Add(byCatch);
             }
 
-            Mod.Logger.Debug($"Fishing fight grade {grade:0.00}, extra catches: {string.Join(", ", _extraCatches)}");
+            if (master)
+            {
+                int bonus = schools ? CatchType : RollFromSameWater(bobber, player, crate: false);
+                if (bonus > 0)
+                    _extraCatches.Add(bonus);
+
+                float crateChance = MasterCrateBase + MasterCratePerTier * ((int)_tier - (int)FishTier.Common);
+                if (Main.rand.NextFloat() < crateChance)
+                {
+                    int crate = RollFromSameWater(bobber, player, crate: true);
+                    if (crate > 0)
+                        _extraCatches.Add(crate);
+                }
+            }
+
+            Mod.Logger.Debug($"Fishing fight grade {grade:0.00}, master {master}, extra catches: {string.Join(", ", _extraCatches)}");
         }
 
         // FishingCheck пишет поклёвку в ai[1] и улов в localAI[1]; сохраняем и возвращаем
         // поля поплавка как были. Пустой бросок, враги, квестовая рыба и лавовая
-        // «прибавка» к таймеру (тоже в localAI[1]) добавкой не считаются
-        private static int RollFromSameWater(Projectile bobber, Player player)
+        // «прибавка» к таймеру (тоже в localAI[1]) добавкой не считаются. Ванильный клёв
+        // случается не каждый раз, поэтому бросаем несколько раз. Сонар на время бросков
+        // гасим, иначе над водой всплыла бы подсказка о добавке.
+        // crate — бросок обязан дать ящик (FishingFightPlayer.ForceCrate): ванилла сама
+        // выберет ящик по биому и редкости, а прилив — свой
+        private static int RollFromSameWater(Projectile bobber, Player player, bool crate)
         {
             if (player.GetFishingConditions().BaitItemType == ItemID.TruffleWorm)
                 return 0;
 
+            var fisher = player.GetModPlayer<FishingFightPlayer>();
             float ai1 = bobber.ai[1];
             float local1 = bobber.localAI[1];
             float local2 = bobber.localAI[2];
-            bobber.ai[1] = 0f;
-            bobber.localAI[1] = 0f;
+            bool sonar = player.sonarPotion;
+            player.sonarPotion = false;
+            fisher.ForceCrate = crate;
 
-            bobber.FishingCheck();
-            bool bit = bobber.ai[1] < 0f;
-            int rolled = (int)bobber.localAI[1];
+            int result = 0;
+            for (int attempt = 0; attempt < ExtraRollAttempts && result == 0; attempt++)
+            {
+                bobber.ai[1] = 0f;
+                bobber.localAI[1] = 0f;
+                bobber.FishingCheck();
+                int rolled = (int)bobber.localAI[1];
+                bool bit = bobber.ai[1] < 0f && rolled > 0;
+                if (!bit || Array.IndexOf(Main.anglerQuestItemNetIDs, rolled) >= 0)
+                    continue;
+                if (!crate || ItemID.Sets.IsFishingCrate[rolled])
+                    result = rolled;
+            }
 
+            fisher.ForceCrate = false;
+            player.sonarPotion = sonar;
             bobber.ai[1] = ai1;
             bobber.localAI[1] = local1;
             bobber.localAI[2] = local2;
-
-            if (!bit || rolled <= 0 || Array.IndexOf(Main.anglerQuestItemNetIDs, rolled) >= 0)
-                return 0;
-            return rolled;
+            return result;
         }
 
         // Ванилла выдаёт основной улов в Kill поплавка, добавку — следом
@@ -795,7 +982,7 @@ namespace SoA.Common.Systems.Fishing
         // С прогрессом поплавок подтягивается к игроку. Двигаем только туда, где есть вода
         private void MoveBobber(Projectile bobber, Player player)
         {
-            FishProfile fish = FishProfile.For(_tier);
+            FishProfile fish = _fish;
             Vector2 pull = ArrowVector(Angle);
             float target = Slack
                 ? MathF.Sign(player.Center.X - _anchor.X) * fish.RunDistance * SlackRunShare
@@ -810,6 +997,7 @@ namespace SoA.Common.Systems.Fishing
                 center.X = x;
 
             float dip = Dashing ? DashDip + 2f * MathF.Sin(_ticks * 0.9f)
+                : Thrashing ? 3f * MathF.Sin(_ticks * 1.6f)
                 : Slack ? -1f
                 : Warning ? 2f * MathF.Sin(_ticks * 1.3f)
                 : _jerkTicks > 0 ? 3f
@@ -824,7 +1012,7 @@ namespace SoA.Common.Systems.Fishing
             bobber.rotation += (lean - bobber.rotation) * 0.2f;
             bobber.Center = center;
 
-            if (Dashing && _ticks % 3 == 0)
+            if ((Dashing || Thrashing) && _ticks % 3 == 0)
                 Splash(bobber, 3, 2.5f);
             else if (Warning && _ticks % 6 == 0)
                 Splash(bobber, 1, 1f);
@@ -838,6 +1026,10 @@ namespace SoA.Common.Systems.Fishing
         private void ShowStrain(Projectile bobber, Player player)
         {
             player.GetModPlayer<FishingFightPlayer>().StrainRod(RodLoad, Heat);
+
+            // Тянут к себе — удочку поднимают выше; угол стрелки знает только владелец
+            float toward = bobber.owner == Main.myPlayer && Pulling ? -ArrowVector(Angle).X * player.direction : 0f;
+            player.GetModPlayer<FishingRodMotion>().Fight(RodLoad, toward, Dashing);
             _strainTicks++;
             if (Main.dedServ || Heat < SparkHeat)
                 return;

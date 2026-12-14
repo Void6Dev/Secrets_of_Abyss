@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using SoA.Common.Config;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Systems;
 using SoA.Common.Systems.Fishing;
 
@@ -56,6 +56,11 @@ namespace SoA.Common.Players
         // Сколько ждать появления поплавка после броска, прежде чем забыть бонус
         private const int CastWaitTicks = 30;
 
+        // Замах: насколько удочка откинута назад в начале и на пике шкалы, в радианах
+        private const float WindUpMin = 0.15f;
+        private const float WindUpMax = 0.7f;
+        private const float WindUpShake = 0.04f;
+
         public bool Charging { get; private set; }
         public float Power { get; private set; }
         public float ZoneCenter { get; private set; }
@@ -63,9 +68,11 @@ namespace SoA.Common.Players
         public float PerfectHalf { get; private set; }
         public float Spin { get; private set; }
         public float SpinAngle { get; private set; }
-        // Показанный откат удочки на замахе: догоняет цель (FishingRodPose)
-        public float ShownWindUp;
         public CastQuality Quality { get; private set; }
+
+        // Насколько удочка откинута назад на замахе: вслед за стрелкой шкалы, с дрожью
+        // от крутящегося поплавка. Догоняет её FishingRodMotion
+        public float WindUpTarget => WindUpMin + (WindUpMax - WindUpMin) * Power + WindUpShake * Spin * MathF.Sin(SpinAngle);
 
         private int _chargeTicks;
         private float _spinTravel;
@@ -79,11 +86,13 @@ namespace SoA.Common.Players
             On_Player.ItemCheck_HackHoldStyles += HoldRodWhileCharging;
         }
 
-        // Ванилла показывает удочку в руке, только пока поплавок в воде; на замахе — тоже
+        // Ванилла показывает удочку в руке, только пока поплавок в воде; на замахе — тоже.
+        // На броске ванилла держание снимает, а с ним и леску (она рисуется, только пока
+        // holdStyle не 0): наш бросок длиннее ванильного, и поплавок летел бы без лески
         private static void HoldRodWhileCharging(On_Player.orig_ItemCheck_HackHoldStyles orig, Player self, Item sItem)
         {
             orig(self, sItem);
-            if (FishingRodStats.IsRod(sItem) && self.GetModPlayer<FishingCastPlayer>().Charging)
+            if (FishingRodStats.IsRod(sItem) && (self.GetModPlayer<FishingCastPlayer>().Charging || self.itemAnimation > 0))
                 sItem.holdStyle = 1;
         }
 
@@ -154,7 +163,7 @@ namespace SoA.Common.Players
 
         private void StartCharge()
         {
-            float sensitivity = FishingRodStats.For(Player.HeldItem).Sensitivity;
+            float sensitivity = FishingRodStats.For(Player).Sensitivity;
             Charging = true;
             Quality = CastQuality.None;
             Power = 0f;
@@ -177,16 +186,27 @@ namespace SoA.Common.Players
             _throwScale = MathHelper.Lerp(MinThrow, MaxThrow, Power);
             _castWait = CastWaitTicks;
 
+            // Попадание в зону — искры у руки с удочкой: золото за точный бросок, зелень за хороший
             if (Quality == CastQuality.Perfect)
             {
                 SoundEngine.PlaySound(SoundID.MaxMana, Player.Center);
-                CombatText.NewText(Player.Hitbox, new Color(255, 220, 90), Language.GetTextValue("Mods.SoA.Fishing.CastPerfect"));
+                CastSparks(new Color(255, 220, 90), 10, 7f);
             }
             else if (Quality == CastQuality.Good)
             {
                 SoundEngine.PlaySound(SoundID.MenuTick with { Pitch = 0.4f }, Player.Center);
-                CombatText.NewText(Player.Hitbox, new Color(130, 235, 150), Language.GetTextValue("Mods.SoA.Fishing.CastGood"));
+                CastSparks(new Color(130, 235, 150), 5, 4.5f);
             }
+        }
+
+        private void CastSparks(Color color, int count, float size)
+        {
+            if (Main.dedServ)
+                return;
+            Vector2 hand = Player.Center + new Vector2(Player.direction * 14f, -10f);
+            for (int k = 0; k < count; k++)
+                SoAParticles.SpawnGlint(hand + Main.rand.NextVector2Circular(14f, 12f), color,
+                    Main.rand.NextFloat(size * 0.6f, size), Main.rand.Next(12, 22));
         }
 
         // Забирается один раз — броском, который сделала эта удочка

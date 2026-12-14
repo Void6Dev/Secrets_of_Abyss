@@ -8,26 +8,30 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Players;
+using SoA.Common.Weapons;
 
 namespace SoA.Common.Systems.Fishing
 {
-    // Удочка в схватке: гнётся к рыбе тем сильнее, чем сильнее тянут (FishingFightPlayer.RodBend),
-    // дрожит, когда леска раскалена. Удочка в руке рисуется повёрнутой на itemRotation вокруг
-    // itemLocation, а ванильная леска выходит из неповёрнутого кончика — поэтому, пока удочка
-    // согнута, леску рисуем сами: из повёрнутого кончика, натянутую по нагрузке и
-    // светящуюся по жару. Точку кончика считаем так же, как DrawProj_FishingLine.
-    // На замахе перед забросом (FishingCastPlayer) удочка откинута назад, а дальность
-    // броска домножается на силу замаха
+    // Удочка в руках. Наклон и изгиб считает FishingRodMotion; здесь они ложатся на позу:
+    // передняя рука идёт через WeaponPose и поднимается вместе с удочкой, рукоять лежит
+    // в кисти по показанной позе руки, удочка повёрнута на наклон, а согнутую текстуру
+    // подставляет FishingRodBendLayer. Раскалённая леска заставляет удочку дрожать.
+    // Бросок — свой, а не ванильный взмах через голову: в нём удочка остаётся в той же
+    // хватке, что и в покое, и только наклоняется (UseStyle). Поэтому ни на замахе, ни
+    // после броска удочка не прыгает.
+    // Ванильная леска выходит из неповёрнутого кончика — пока удочка в руках, леску рисуем
+    // сами: из повёрнутого и согнутого кончика, натянутую по нагрузке и светящуюся по жару.
+    // Точку кончика считаем так же, как DrawProj_FishingLine. Дальность броска домножается
+    // на силу замаха (FishingCastPlayer)
     public class FishingRodPose : GlobalItem
     {
         private const float MaxTremble = 0.04f;
         private const float TrembleHeat = 0.6f;
 
-        // Замах: насколько удочка откинута назад в начале и на пике шкалы, в радианах
-        private const float WindUpMin = 0.15f;
-        private const float WindUpMax = 0.7f;
-        private const float WindUpShake = 0.04f;
-        private const float WindUpFollow = 0.35f;
+        // Передняя рука: угол в покое (как у ванильного кадра держания) и насколько она
+        // поднимается вслед за наклоном удочки
+        private const float RestArm = -1.4f;
+        private const float ArmFollow = 0.7f;
 
         // Провис лески в долях её длины, когда удочку не тянут
         private const float MaxSag = 0.1f;
@@ -38,6 +42,11 @@ namespace SoA.Common.Systems.Fishing
         private const float HaloWidth = 3f;
         private const float HaloStrength = 0.55f;
         private const float WhiteHotFrom = 0.85f;
+
+        // Хватка ванильной удочки (ItemCheck_ApplyHoldStyle_Inner): вперёд на долю ширины
+        // спрайта, вниз от макушки — на случай броска, когда держания ещё не было
+        private const float HoldForwardOfWidth = 0.18f;
+        private const float HoldBelowTop = 28f;
 
         private static readonly Color HotColor = new(255, 110, 40, 210);
         private static readonly Color WhiteHotColor = new(255, 225, 160, 230);
@@ -56,6 +65,14 @@ namespace SoA.Common.Systems.Fishing
             On_Main.DrawProj_FishingLine += DrawStrainedLine;
         }
 
+        // Своему броску нужны его фазы (FishingRodMotion.CastTicks): ванильные 8 тиков —
+        // это щелчок, а не бросок
+        public override void SetDefaults(Item item)
+        {
+            item.useAnimation = Math.Max(item.useAnimation, FishingRodMotion.CastTicks);
+            item.useTime = Math.Max(item.useTime, FishingRodMotion.CastTicks);
+        }
+
         // Дальность заброса — по силе замаха (FishingCastPlayer)
         public override void ModifyShootStats(Item item, Player player, ref Vector2 position, ref Vector2 velocity,
             ref int type, ref int damage, ref float knockback)
@@ -64,37 +81,60 @@ namespace SoA.Common.Systems.Fishing
         }
 
         // Вызывается после ModItem.HoldStyle, так что itemLocation уже окончательный.
-        // На замахе удочка отходит назад вслед за стрелкой шкалы и чуть дрожит от
-        // крутящегося поплавка
+        // Ванилла зовёт хук и тогда, когда удочка в руке не видна (поплавка нет) — там позы нет
         public override void HoldStyle(Item item, Player player, Rectangle heldItemFrame)
         {
-            var caster = player.GetModPlayer<FishingCastPlayer>();
-            if (caster.Charging)
-            {
-                float windUp = WindUpMin + (WindUpMax - WindUpMin) * caster.Power
-                    + WindUpShake * caster.Spin * MathF.Sin(caster.SpinAngle);
-                // Удочка догоняет замах, а не прыгает в него на первом тике
-                caster.ShownWindUp = MathHelper.Lerp(caster.ShownWindUp, windUp, WindUpFollow);
-                player.itemRotation = -caster.ShownWindUp * player.direction * player.gravDir;
-                return;
-            }
-            caster.ShownWindUp = 0f;
-
-            var fisher = player.GetModPlayer<FishingFightPlayer>();
-            if (fisher.RodBend == 0f)
+            if (item.holdStyle != 1)
                 return;
 
-            float tremble = MaxTremble * Terraria.Utils.GetLerpValue(TrembleHeat, 1f, fisher.LineHeat, clamped: true)
-                * Main.rand.NextFloat(-1f, 1f);
-            player.itemRotation = (fisher.RodBend + tremble) * player.direction * player.gravDir;
+            var motion = player.GetModPlayer<FishingRodMotion>();
+            motion.HoldOffset = player.itemLocation - player.position;
+            Pose(player, motion);
         }
+
+        // Бросок: та же хватка, что и в покое, вместо ванильного взмаха
+        public override void UseStyle(Item item, Player player, Rectangle heldItemFrame)
+        {
+            var motion = player.GetModPlayer<FishingRodMotion>();
+            if (!motion.Casting)
+                return;
+
+            if (motion.HoldOffset is Vector2 offset)
+                player.itemLocation = player.position + offset;
+            else
+            {
+                player.itemLocation = VanillaGrip(player, heldItemFrame.Width);
+                item.ModItem?.HoldStyle(player, heldItemFrame);
+            }
+            Pose(player, motion);
+        }
+
+        // Куда ванилла ставит удочку шириной spriteWidth в держании
+        public static Vector2 VanillaGrip(Player player, int spriteWidth) => new(
+            player.position.X + player.width * 0.5f + spriteWidth * HoldForwardOfWidth * player.direction,
+            player.position.Y + HoldBelowTop);
+
+        private static void Pose(Player player, FishingRodMotion motion)
+        {
+            ArmPose shown = WeaponPose.Apply(player, ArmPose.FrontOnly(RestArm - ArmFollow * motion.Tilt));
+            Vector2 shift = Hand(player, shown.Front) - Hand(player, RestArm);
+            player.itemLocation += shift;
+            motion.GripShift = shift;
+
+            float heat = player.GetModPlayer<FishingFightPlayer>().LineHeat;
+            float tremble = MaxTremble * Terraria.Utils.GetLerpValue(TrembleHeat, 1f, heat, clamped: true) * Main.rand.NextFloat(-1f, 1f);
+            player.itemRotation = (-motion.Tilt + tremble) * player.direction * player.gravDir;
+        }
+
+        private static Vector2 Hand(Player player, float rightFacingArm)
+            => player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, WeaponPose.World(player, rightFacingArm));
 
         private static void DrawStrainedLine(On_Main.orig_DrawProj_FishingLine orig, Projectile proj,
             ref float polePosX, ref float polePosY, Vector2 mountedCenter)
         {
             Player player = Main.player[proj.owner];
             var fisher = player.GetModPlayer<FishingFightPlayer>();
-            if (!proj.TryGetGlobalProjectile(out FishingFight fight) || (!fight.Fighting && fisher.RodBend == 0f))
+            if (!proj.TryGetGlobalProjectile(out FishingFight fight) || !player.GetModPlayer<FishingRodMotion>().Active)
             {
                 orig(proj, ref polePosX, ref polePosY, mountedCenter);
                 return;
@@ -110,7 +150,8 @@ namespace SoA.Common.Systems.Fishing
             fight.LineTip = start;
 
             float heat = fight.Fighting ? fisher.LineHeat : 0f;
-            DrawLine(start, end, lineColor, heat, fisher.RodBend / FishingFightPlayer.MaxBend, DrawNow);
+            float load = fight.Fighting ? fisher.RodBend / FishingFightPlayer.MaxBend : 0f;
+            DrawLine(start, end, lineColor, heat, load, DrawNow);
         }
 
         private static readonly Action<DrawData> DrawNow = data => Main.EntitySpriteDraw(data);
@@ -121,12 +162,23 @@ namespace SoA.Common.Systems.Fishing
             => TurnWithRod(player, PolePosition(probe, player, mountedCenter, out lineColor));
 
         // Ванилла рисует каждый кусок лески со сдвигом на полтекстуры — видимая леска
-        // начинается там же, где у неё. Удочка в руке повёрнута на itemRotation вокруг хвата
+        // начинается там же, где у неё. Удочка в руке сдвинута вместе с кистью, согнута
+        // и повёрнута на itemRotation вокруг хвата
         private static Vector2 TurnWithRod(Player player, Vector2 pole)
         {
+            var motion = player.GetModPlayer<FishingRodMotion>();
             Vector2 texHalf = TextureAssets.FishingLine.Size() / 2f;
             Vector2 pivot = player.itemLocation + new Vector2(0f, player.gfxOffY);
-            return pivot + (pole + texHalf - pivot).RotatedBy(player.itemRotation);
+            Vector2 tip = pole + texHalf + motion.GripShift + new Vector2(0f, TipDrop(player, motion));
+            return pivot + (tip - pivot).RotatedBy(player.itemRotation);
+        }
+
+        private static float TipDrop(Player player, FishingRodMotion motion)
+        {
+            int type = player.HeldItem.type;
+            if (player.gravDir != 1f || !FishingRodStats.IsRod(player.HeldItem) || !TextureAssets.Item[type].IsLoaded)
+                return 0f;
+            return RodBendTextures.TipDrop(TextureAssets.Item[type].Value, motion.Bend);
         }
 
         // Повтор DrawProj_FishingLine до точки, где ванилла начинает рисовать

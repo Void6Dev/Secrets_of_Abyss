@@ -16,7 +16,7 @@ namespace SoA.Common.UI
     // видно только размер, что на крючке — показывает лишь зелье сонара. Вокруг поплавка по дуге ходит
     // стрелка, куда тянуть, — ровно на том расстоянии от него, где тяга полная. Зеленеет, когда тяга попадает, краснеет, когда тянут мимо. Перед
     // поворотом рядом проступает призрачная стрелка цели, перед рывком стрелка мигает
-    // рыжим, в рывке обведена рыжим. В броске к берегу вместо стрелки «||» — отпусти;
+    // рыжим, в рывке обведена рыжим; перед метаниями ещё и дрожит, в метаниях обведена рыжим. В броске к берегу вместо стрелки «||» — отпусти;
     // тянешь — значок краснеет и мигает тем чаще, чем меньше держится крючок.
     // До подсечки, пока рыба клюёт, над головой горит «!». На замахе перед забросом —
     // шкала силы с зоной удачного заброса (FishingCastPlayer). Всё рисуется в мировых
@@ -166,9 +166,13 @@ namespace SoA.Common.UI
             else if (fight.Pulling && fight.Match < BadMatch)
                 arrow = ArrowMissColor;
 
+            // Перед метаниями стрелка дрожит на месте
             bool dashWarning = fight.Warning && fight.PendingMove == FishMove.Dash;
-            Color outline = fight.Dashing || (dashWarning && blink) ? WarnColor : OutlineColor;
-            DrawArrow(sb, arrowAt, fight.Angle, arrow, outline);
+            bool thrashWarning = fight.Warning && fight.PendingMove == FishMove.Thrash;
+            if (thrashWarning)
+                arrowAt.X += MathF.Sin(time * 50f) > 0f ? ArtPixel : -ArtPixel;
+            bool alarm = fight.Dashing || fight.Thrashing || ((dashWarning || thrashWarning) && blink);
+            DrawArrow(sb, arrowAt, fight.Angle, arrow, alarm ? WarnColor : OutlineColor);
         }
 
         // «||»: голубой, пока леску не трогают; тянут — краснеет к вырванному крючку и мигает
@@ -200,7 +204,7 @@ namespace SoA.Common.UI
             // Рамка рыжеет перед манёвром и в рывке, мигает рыжим перед последним рывком
             // и красным, когда леска на пределе
             bool flash = fight.OverheatFraction > 0f && MathF.Sin(time * (12f + 24f * fight.OverheatFraction)) > 0f;
-            Color frame = fight.Warning || fight.Dashing ? Color.Lerp(FrameColor, WarnColor, 0.6f) : FrameColor;
+            Color frame = fight.Warning || fight.Dashing || fight.Thrashing ? Color.Lerp(FrameColor, WarnColor, 0.6f) : FrameColor;
             if (fight.FinalRun && MathF.Sin(time * 20f) > 0f)
                 frame = WarnColor;
             if (flash)
@@ -243,7 +247,7 @@ namespace SoA.Common.UI
             }
 
             byte[][,] frames = FishShadows[ShadowSize(fight.Tier)];
-            byte[,] mask = frames[(int)(time * (fight.Dashing ? ShadowDashBeats : ShadowCalmBeats)) % frames.Length];
+            byte[,] mask = frames[(int)(time * (fight.Dashing || fight.Thrashing ? ShadowDashBeats : ShadowCalmBeats)) % frames.Length];
             int height = mask.GetLength(1) * ArtPixel;
             int bob = MathF.Sin(time * 3f) > 0f ? 0 : ArtPixel;
 
