@@ -27,7 +27,7 @@ namespace SoA.Content.Items.Weapons
     public class CrabPaladinConch : ModItem
     {
         // Звук рога. Пока файла нет — ванильная заглушка (см. BlowSound)
-        private const string BlowSoundPath = "SoA/Assets/Sounds/CrabPaladin/ConchBlow";
+        private const string BlowSoundPath = "SoA/Assets/Sounds/Weapons/ConchBlow";
 
         public override void SetStaticDefaults()
         {
@@ -66,14 +66,14 @@ namespace SoA.Content.Items.Weapons
             : SoundID.Item44 with { Pitch = -0.3f };
 
         // Боевая волна Поющей раковины — плотнее и тяжелее сигнального гудка
-        private const string RoarSoundPath = "SoA/Assets/Sounds/CrabPaladin/ConchRoar";
+        private const string RoarSoundPath = "SoA/Assets/Sounds/Weapons/ConchRoar";
         private static SoundStyle? _roarSound;
         public static SoundStyle RoarSound => _roarSound ??= new SoundStyle(RoarSoundPath) { PitchVariance = 0.08f, MaxInstances = 3 };
 
         // Рог (ElevenLabs, horn_el1 дубль A): полный — сильный заряд и «Боевой рог»,
         // слабый — тот же рог тише, короче, без низа и верха, для ступени 1
-        public static readonly SoundStyle HornFullSound = new("SoA/Assets/Sounds/CrabPaladin/HornFull") { PitchVariance = 0.05f, MaxInstances = 2 };
-        public static readonly SoundStyle HornWeakSound = new("SoA/Assets/Sounds/CrabPaladin/HornWeak") { PitchVariance = 0.06f, MaxInstances = 2 };
+        public static readonly SoundStyle HornFullSound = new("SoA/Assets/Sounds/Weapons/HornFull") { PitchVariance = 0.05f, MaxInstances = 2 };
+        public static readonly SoundStyle HornWeakSound = new("SoA/Assets/Sounds/Weapons/HornWeak") { PitchVariance = 0.06f, MaxInstances = 2 };
 
         // Раковина на курсоре (слот 58) считается оружием в руке, а ПКМ в мире её выбрасывает —
         // тот же клик не должен трубить в рог

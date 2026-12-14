@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Materials.MonsterDrops;
 using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
 using SoA.Content.Tiles.Shrines;

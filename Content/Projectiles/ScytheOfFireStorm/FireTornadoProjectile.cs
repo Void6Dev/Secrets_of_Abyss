@@ -470,7 +470,7 @@ namespace SoA.Content.Projectiles
             }
 
             Texture2D quadTex = SoAVfx.Quad;
-            Texture2D noiseTex = ModContent.Request<Texture2D>("SoA/Assets/Textures/WaveNoise").Value;
+            Texture2D noiseTex = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/WaveNoise").Value;
             Vector2 pos = VortexCenter - Main.screenPosition;
 
             // AlphaBlend (premultiplied): и огненная воронка, и паровой гейзер

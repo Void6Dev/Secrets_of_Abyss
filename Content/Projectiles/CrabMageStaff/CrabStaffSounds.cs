@@ -2,12 +2,12 @@ using Terraria.Audio;
 
 namespace SoA.Content.Projectiles
 {
-    // Звуки посоха краба-мага (Assets/Sounds/CrabStaff). Сгенерированы в ElevenLabs по промптам
+    // Звуки посоха краба-мага (Assets/Sounds/Weapons). Сгенерированы в ElevenLabs по промптам
     // пользователя, дубли выбраны на слух: ~/Programs/sfxgen/out/staff_el1/prompts.txt.
     // Файлы нормализованы, громкость в игре задаётся здесь — посох нарочно тише боя короля
     public static class CrabStaffSounds
     {
-        private const string Path = "SoA/Assets/Sounds/CrabStaff/";
+        private const string Path = "SoA/Assets/Sounds/Weapons/";
 
         // Замах перед залпом: вода втягивается в сферу
         public static readonly SoundStyle Windup = new(Path + "StaffWindup") { Volume = 0.3f, PitchVariance = 0.1f, MaxInstances = 2 };

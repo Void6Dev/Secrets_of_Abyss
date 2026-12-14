@@ -1,8 +1,8 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.AbyssArrow;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Materials.MonsterDrops;
+using SoA.Content.Projectiles;
 
 namespace SoA.Content.Items.Ammo
 {

@@ -8,7 +8,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Weapons;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Materials.Ores;
 using SoA.Content.Projectiles;
 
 namespace SoA.Content.Items.Weapons

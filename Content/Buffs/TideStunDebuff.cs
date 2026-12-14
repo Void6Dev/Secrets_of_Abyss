@@ -34,9 +34,18 @@ namespace SoA.Content.Buffs
         // и чужой стейт посреди атаки ломали бы их фазы
         public static bool BossLike(NPC npc) => npc.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.type] || npc.realLife >= 0;
 
-        public static void Apply(NPC npc)
+        // Сколько после конца оглушения цель нельзя оглушить снова: иначе тяжёлое оружие,
+        // чей цикл короче оглушения, держало бы врага в нём без конца
+        public const int ImmuneTicks = 120;
+
+        // Уже оглушённого не продлеваем, только что очнувшегося не трогаем.
+        // false — оглушения не было
+        public static bool Apply(NPC npc, int normalTicks = NormalTicks)
         {
-            npc.AddBuff(ModContent.BuffType<TideStunDebuff>(), BossLike(npc) ? BossTicks : NormalTicks);
+            if (npc.HasBuff<TideStunDebuff>() || npc.GetGlobalNPC<TideStunGlobalNPC>().StunImmune)
+                return false;
+            npc.AddBuff(ModContent.BuffType<TideStunDebuff>(), BossLike(npc) ? BossTicks : normalTicks);
+            return true;
         }
     }
 
@@ -51,6 +60,9 @@ namespace SoA.Content.Buffs
         // Моб сам играет позу оглушения (IStunReactive) — тогда его ИИ не замораживаем
         private bool _ownPose;
         private int _lastStunTime;
+        private uint _immuneUntil;
+
+        public bool StunImmune => Main.GameUpdateCount < _immuneUntil;
 
         private static bool Stunned(NPC npc) => npc.HasBuff<TideStunDebuff>();
 
@@ -63,6 +75,8 @@ namespace SoA.Content.Buffs
             int index = npc.FindBuffIndex(ModContent.BuffType<TideStunDebuff>());
             if (index < 0)
             {
+                if (_lastStunTime > 0)
+                    _immuneUntil = Main.GameUpdateCount + TideStunDebuff.ImmuneTicks;
                 _ownPose = false;
                 _lastStunTime = 0;
                 return true;

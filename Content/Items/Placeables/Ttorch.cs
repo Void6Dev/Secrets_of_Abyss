@@ -118,7 +118,7 @@ namespace SoA.Content.Items.Placeables
 
             Recipe altRecipe = CreateRecipe(9);
             altRecipe.AddIngredient(ItemID.Wood, 3);
-            altRecipe.AddIngredient<Materials.DarkLumen>(1);
+            altRecipe.AddIngredient<Materials.MonsterDrops.DarkLumen>(1);
             altRecipe.AddTile(TileID.WorkBenches);
             altRecipe.Register();
         }

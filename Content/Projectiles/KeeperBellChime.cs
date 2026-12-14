@@ -10,10 +10,13 @@ namespace SoA.Content.Projectiles
     // Звон колокольчика Смотрительницы маяка: невидимый круг расходится от колокольчика,
     // бьёт каждую тварь по одному разу и отталкивает от смотрительницы. Сквозь стены не проходит.
     // Видно его только по ванильной пыли на фронте и по звуку колокольчика.
-    // Пока колокольчик ей не отдан (LighthouseKeeper.HasBell), не используется
+    // Пока колокольчика в игре нет, снаряд не регистрируется: см. IsLoadingEnabled
     public class KeeperBellChime : ModProjectile
     {
         public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";
+
+        // Когда HasBell станет флагом мира, эту проверку убрать: загрузка мода идёт раньше любого мира
+        public override bool IsLoadingEnabled(Mod mod) => NPCs.Town.LighthouseKeeper.HasBell;
 
         private const float Reach = 7f * 16f;
         private const int Growth = 18;
