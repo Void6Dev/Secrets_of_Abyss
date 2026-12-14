@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.Enums;
 using Terraria.GameContent;
+using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
@@ -84,9 +85,13 @@ namespace SoA.Common.Weapons
         // Сила пульсирующего ободка и ровного свечения поверх спрайта, 0..1
         protected virtual float RimStrength => State == ClubState.Charging && FullCharge ? 1f : 0f;
         protected virtual float OverlayStrength => 0f;
+        // Яркость вспышки силуэта на ступени заряда: 1.6 — силуэт почти целиком белый
+        protected virtual float FlashStrength => 1.6f;
         protected virtual Color SmashDustColor => Color.LightGray;
         protected virtual TrailStyle? SwingTrailStyle => null;
         protected virtual float SwingTrailWidth => 18f;
+        // Серп воды за бойком вместо копий силуэта; null — обычные копии
+        protected virtual SweepStyle? SwingSweep => null;
 
         protected virtual SoundStyle ReadySound => SoundID.MaxMana with { Pitch = -0.3f, Volume = 0.8f };
         protected virtual SoundStyle SwingSound => SoundID.DD2_MonkStaffSwing with { Pitch = -0.3f };
@@ -104,6 +109,8 @@ namespace SoA.Common.Weapons
         protected virtual void OnSwingTick(Player owner, float progress) { }
         // Все клиенты и сервер; снаряды из удара порождать только у владельца
         protected virtual void OnSmash(Player owner, Vector2 face) { }
+        // Только у владельца, как и сам расчёт попадания
+        protected virtual void ModifyClubHit(NPC target, ref NPC.HitModifiers modifiers) { }
         protected virtual void OnClubHit(NPC target) { }
 
         #endregion
@@ -123,6 +130,7 @@ namespace SoA.Common.Weapons
         private bool _smashEffectsDone;
         private int _flashTimer;
         private int _strainTimer;
+        private int _hitstopTimer;
 
         private float _armRotation;   // для взгляда вправо; после WeaponPose — показанный
         private float _swingFrom;
@@ -191,6 +199,10 @@ namespace SoA.Common.Weapons
         // Пиксель спрайта → мировая точка в текущей позе
         protected Vector2 PixelToWorld(Vector2 pixel) => SpriteToWorld(PoseAt(_armRotation), pixel);
 
+        // Пауза удара при попадании: оружие на ticks тиков замирает в цели, и вес удара
+        // чувствуется рукой. Только у владельца — у остальных удар идёт без паузы, это лишь вид
+        protected void Hitstop(int ticks) => _hitstopTimer = Math.Max(_hitstopTimer, ticks);
+
         private float MirrorForDirection(float rightFacing) => HeldProjectiles.Mirror(rightFacing, Direction);
 
         private Vector2 OriginFor(Texture2D tex)
@@ -212,17 +224,25 @@ namespace SoA.Common.Weapons
             if (_flashTimer > 0)
                 _flashTimer--;
 
-            switch (State)
+            // Во время паузы удара цикл стоит, рука держит ту же позу
+            if (_hitstopTimer > 0)
             {
-                case ClubState.Charging:
-                    Charging(owner);
-                    break;
-                case ClubState.Swinging:
-                    Swinging(owner);
-                    break;
-                case ClubState.Smashed:
-                    Smashed(owner);
-                    break;
+                _hitstopTimer--;
+            }
+            else
+            {
+                switch (State)
+                {
+                    case ClubState.Charging:
+                        Charging(owner);
+                        break;
+                    case ClubState.Swinging:
+                        Swinging(owner);
+                        break;
+                    case ClubState.Smashed:
+                        Smashed(owner);
+                        break;
+                }
             }
 
             if (!Projectile.active)
@@ -409,6 +429,21 @@ namespace SoA.Common.Weapons
             OnSmash(owner, face);
         }
 
+        // Дуга удара: плечо, вокруг которого она идёт, дальняя точка оружия
+        // и угол, пройденный за последние ticks тиков
+        protected bool TryGetSwingArc(int ticks, out Vector2 shoulder, out Vector2 tip, out float span)
+        {
+            shoulder = tip = default;
+            span = 0f;
+            if (_trailCount < 2)
+                return false;
+            float arm = _armTrail[0];
+            shoulder = (PoseAt(arm).Grip + PoseAt(arm + MathHelper.Pi).Grip) * 0.5f;
+            tip = _tipTrail[0];
+            span = Math.Abs(arm - _armTrail[Math.Min(ticks, _trailCount - 1)]);
+            return span > 0.05f;
+        }
+
         private void PushTrail()
         {
             for (int i = Math.Min(_trailCount, TrailLength - 1); i > 0; i--)
@@ -423,7 +458,10 @@ namespace SoA.Common.Weapons
 
         #region Урон
 
-        public override bool? CanDamage() => State == ClubState.Swinging ? null : false;
+        // Тик касания земли тоже бьёт: в нём оружие ниже всего, и враг, стоящий прямо под бойком,
+        // иначе уходил бы от удара — до касания дуга проходит над ним
+        public override bool? CanDamage()
+            => State == ClubState.Swinging || (State == ClubState.Smashed && _lingerTimer <= 1) ? null : false;
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
         {
@@ -447,6 +485,7 @@ namespace SoA.Common.Weapons
             modifiers.SourceDamage *= MathHelper.Lerp(MinDamageMult, FullDamageMult, Charge);
             modifiers.Knockback *= MathHelper.Lerp(MinKnockbackMult, FullKnockbackMult, Charge);
             modifiers.HitDirectionOverride = Direction;
+            ModifyClubHit(target, ref modifiers);
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -510,7 +549,10 @@ namespace SoA.Common.Weapons
             if (trailFade > 0f)
             {
                 DrawSwingTrail(trailFade);
-                DrawAfterimages(glow, gfxOffset, trailFade);
+                if (SwingSweep is SweepStyle sweep)
+                    DrawSweep(sweep, gfxOffset, trailFade);
+                else
+                    DrawAfterimages(glow, gfxOffset, trailFade);
             }
 
             ClubPose pose = PoseAt(_armRotation);
@@ -529,7 +571,7 @@ namespace SoA.Common.Weapons
             if (_flashTimer > 0)
             {
                 float flash = SoAEasing.QuadIn(_flashTimer / (float)FlashTicks);
-                Color color = SoAVfx.Additive(Color.Lerp(ChargeColor, Color.White, flash)) * (flash * 1.6f);
+                Color color = SoAVfx.Additive(Color.Lerp(ChargeColor, Color.White, flash)) * (flash * FlashStrength);
                 Main.EntitySpriteDraw(glow, drawPos, null, color, pose.Rotation, origin, pose.Scale, pose.Effects, 0);
             }
             return false;
@@ -546,6 +588,46 @@ namespace SoA.Common.Weapons
                 Main.EntitySpriteDraw(glow, drawPos + offset, null, rim, pose.Rotation, origin,
                     pose.Scale, pose.Effects, 0);
             }
+        }
+
+        private const int SweepTicks = 7;
+        private const float MaxSweep = 2.3f;
+
+        // Серп ложится под оружие. Батч перезапускается ради шейдера и возвращается в режим прохода игрока
+        private void DrawSweep(in SweepStyle style, Vector2 gfxOffset, float fade)
+        {
+            if (!TryGetSwingArc(SweepTicks, out Vector2 shoulder, out Vector2 tip, out float span))
+                return;
+            shoulder += gfxOffset;
+            tip += gfxOffset;
+            Vector2 arm = tip - shoulder;
+            float radius = arm.Length() + style.Reach;
+            float tooth = style.ToothHeight * Charge;
+            float size = 4f * (float)Math.Ceiling((radius + tooth) / 2f) + 8f;
+
+            SoAVfx.BeginPixelImmediate(Main.spriteBatch);
+            MiscShaderData shader = GameShaders.Misc["SoA:ClubSweep"];
+            shader.UseOpacity(1f);
+            shader.UseColor(SoAImpactFx.BloodWaterLight(tip));
+            EffectParameterCollection parameters = shader.Shader.Parameters;
+            parameters["uSizePx"]?.SetValue(new Vector2(size));
+            parameters["uSeed"]?.SetValue(Projectile.identity * 3.7f % 50f);
+            parameters["uDir"]?.SetValue((float)Direction);
+            parameters["uA"]?.SetValue(new Vector4((float)Math.Atan2(arm.X * Direction, -arm.Y), Math.Min(span, MaxSweep), fade, tooth));
+            parameters["uB"]?.SetValue(new Vector4(radius, MathHelper.Lerp(style.Width * 0.4f, style.Width, Charge), style.ToothPitch, 0f));
+            parameters["uFoam"]?.SetValue(style.Foam.ToVector3());
+            parameters["uLight"]?.SetValue(style.Light.ToVector3());
+            parameters["uBody"]?.SetValue(style.Body.ToVector3());
+            parameters["uDark"]?.SetValue(style.Dark.ToVector3());
+            parameters["uDeep"]?.SetValue(style.Deep.ToVector3());
+            parameters["uTooth"]?.SetValue(style.Tooth.ToVector3());
+            parameters["uToothShade"]?.SetValue(style.ToothShade.ToVector3());
+            shader.Apply();
+            Texture2D quad = SoAVfx.Quad;
+            Vector2 corner = ((shoulder - new Vector2(size * 0.5f)) / 2f).Floor() * 2f;
+            Main.spriteBatch.Draw(quad, corner - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
+                new Vector2(size) / quad.Size(), SpriteEffects.None, 0f);
+            SoAVfx.EndPixelBatch(Main.spriteBatch, insidePlayer: true);
         }
 
         private void DrawSwingTrail(float fade)

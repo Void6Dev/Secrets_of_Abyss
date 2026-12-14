@@ -8,16 +8,18 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using SoA.Common.Graphics;
-using SoA.Content.Items.Materials;
 using SoA.Content.Biomes;
 using SoA.Content.Buffs;
+using SoA.Content.Items.Materials.MonsterDrops;
 
 namespace SoA.Content.NPCs.Enemies
 {
     // Угорь: кружит вокруг жертвы змейкой, заряжается и бьёт рывком, после разряда
-    // на мгновение беззащитен. Хитбокс только на голове — тело рисуется мешем по следу головы
-    internal class Eel : ModNPC, IStunReactive
+    // на мгновение беззащитен. Хитбокс только на голове — тело рисуется мешем по следу головы.
+    // Эффекты движения, заряда и разряда — Eel.Fx.cs
+    internal partial class Eel : ModNPC, IStunReactive
     {
         private enum EelState
         {
@@ -27,7 +29,19 @@ namespace SoA.Content.NPCs.Enemies
             Recover
         }
 
-        private const int FrameCount = 8;
+        // Лист 192x48 на кадр, пиксели 2x2 (арт 96x24, как вся Террария). Состояния — свои кадры:
+        // плавание (волна от головы к хвосту, хвост доигрывает взмах), замах (пасть раскрывается,
+        // плавники и жабры топорщатся — последний кадр держится), рывок (плавники прижаты,
+        // пасть открыта, хвост дрожит), разрядка (пасть обвисла, плавники опущены).
+        // Исходник — Docs/art_sources/Eel.aseprite (96x24, слои eel и glow, экспорт --scale 2), маска свечения — Eel_Glow.png
+        private const int FrameCount = 20;
+        private const int SwimFrames = 8;
+        private const int WindupFirst = 8;
+        private const int DashFirst = 12;
+        private const int RecoverFirst = 16;
+        private const int StateFrames = 4;
+        private const int DashFrameTicks = 3;
+        private const int RecoverFrameTicks = 9;
         private const int HitboxSize = 28;
 
         private const float SwimSpeed = 6.5f;
@@ -59,7 +73,7 @@ namespace SoA.Content.NPCs.Enemies
 
         private static readonly Color GlowColor = new(110, 215, 255);
         private static readonly string[] GoreNames = ["EelGoreHead", "EelGoreBody", "EelGoreTail"];
-        private static Texture2D glowMask;
+        private static Asset<Texture2D> glowTexture;
 
         // Состояние, таймер и сторона облёта в NPC.ai — ваниль сама синхронизирует их в мультиплеере
         private EelState State
@@ -89,6 +103,9 @@ namespace SoA.Content.NPCs.Enemies
                 Velocity = 1f
             };
             NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, value);
+
+            if (!Main.dedServ)
+                glowTexture = ModContent.Request<Texture2D>(Texture + "_Glow");
         }
 
         public override void SetDefaults()
@@ -111,10 +128,7 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void Unload()
         {
-            Texture2D mask = glowMask;
-            glowMask = null;
-            if (mask != null)
-                Main.QueueMainThreadAction(mask.Dispose);
+            glowTexture = null;
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -128,13 +142,28 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void FindFrame(int frameHeight)
         {
-            // Волна по телу бежит быстрее, когда угорь плывёт быстрее
-            NPC.frameCounter += 1.0 + NPC.velocity.Length() * 0.12;
-            if (NPC.frameCounter >= 8.0)
+            int frame;
+            switch (State)
             {
-                NPC.frameCounter = 0.0;
-                NPC.frame.Y = (NPC.frame.Y + frameHeight) % (frameHeight * FrameCount);
+                case EelState.Windup:
+                    // Пасть раскрывается за первые ~80% замаха, дальше держится раскрытой
+                    frame = WindupFirst + Math.Min(StateFrames - 1, (int)(WindupProgress * StateFrames * 1.25f));
+                    break;
+                case EelState.Dash:
+                    NPC.frameCounter = (NPC.frameCounter + 1.0) % (StateFrames * DashFrameTicks);
+                    frame = DashFirst + (int)(NPC.frameCounter / DashFrameTicks);
+                    break;
+                case EelState.Recover:
+                    NPC.frameCounter = (NPC.frameCounter + 1.0) % (StateFrames * RecoverFrameTicks);
+                    frame = RecoverFirst + (int)(NPC.frameCounter / RecoverFrameTicks);
+                    break;
+                default:
+                    // Волна по телу бежит быстрее, когда угорь плывёт быстрее: в разгоне хвост бьёт чаще
+                    NPC.frameCounter = (NPC.frameCounter + (1.0 + NPC.velocity.Length() * 0.12) / 8.0) % SwimFrames;
+                    frame = (int)NPC.frameCounter;
+                    break;
             }
+            NPC.frame.Y = frame * frameHeight;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -153,12 +182,21 @@ namespace SoA.Content.NPCs.Enemies
         public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
         {
             target.AddBuff(BuffID.Electrified, 150);
+            StartShockArc(target);
         }
 
         public override void HitEffect(NPC.HitInfo hit)
         {
-            if (NPC.life > 0 || Main.netMode == NetmodeID.Server)
+            if (Main.netMode == NetmodeID.Server)
                 return;
+
+            if (NPC.life > 0)
+            {
+                SpawnHurtFx(hit);
+                return;
+            }
+
+            SpawnDeathFx();
 
             // Куски — голова, середина и хвост там, где их видно на изогнутом теле
             for (int i = 0; i < GoreNames.Length; i++)
@@ -421,11 +459,15 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void PostAI()
         {
-            if (Main.dedServ || !spineReady)
+            if (Main.dedServ)
+                return;
+
+            UpdateFx();
+            if (!spineReady)
                 return;
 
             for (int i = 0; i < SpinePoints; i += LightEveryNthPoint)
-                Lighting.AddLight(spine[i], GlowColor.ToVector3() * (GlowIntensity(i / (float)(SpinePoints - 1)) * 0.6f));
+                Lighting.AddLight(spine[i], GlowColor.ToVector3() * (GlowIntensity(i / (float)(SpinePoints - 1)) * 0.75f));
         }
 
         // --- Тело ---
@@ -481,7 +523,7 @@ namespace SoA.Content.NPCs.Enemies
                 case EelState.Recover:
                     return 0.08f + 0.12f * Math.Max(0f, (float)Math.Sin(time * 40f + progress * 9f));
                 default:
-                    return 0.45f + 0.2f * (float)Math.Sin(time * 2.5f + progress * 8f);
+                    return 0.65f + 0.2f * (float)Math.Sin(time * 2.5f + progress * 8f);
             }
         }
 
@@ -494,6 +536,8 @@ namespace SoA.Content.NPCs.Enemies
             {
                 SpriteEffects effects = NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
                 spriteBatch.Draw(texture, NPC.Center - screenPos, NPC.frame, drawColor, 0f,
+                    NPC.frame.Size() / 2f, NPC.scale, effects, 0f);
+                spriteBatch.Draw(glowTexture.Value, NPC.Center - screenPos, NPC.frame, SoAVfx.Additive(Color.White * 0.6f), 0f,
                     NPC.frame.Size() / 2f, NPC.scale, effects, 0f);
                 return false;
             }
@@ -543,10 +587,13 @@ namespace SoA.Content.NPCs.Enemies
                 return NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(light));
             });
 
-            SpriteSpine.Draw(GetGlowMask(texture), NPC.frame, points, frameX, offsets, flip,
-                i => SoAVfx.Additive(GlowColor * MathHelper.Clamp(glow[i], 0f, 1f)));
+            // Маска хранит свои цвета: орган голубой, глаз красный — тонировать не нужно
+            SpriteSpine.Draw(glowTexture.Value, NPC.frame, points, frameX, offsets, flip,
+                i => SoAVfx.Additive(Color.White * MathHelper.Clamp(glow[i], 0f, 1f)));
 
             SoAVfx.EndPixelBatch(spriteBatch);
+
+            DrawArcs(spriteBatch);
 
             // Ореол у головы нарастает к концу замаха — последнее предупреждение перед рывком
             if (coil > 0f)
@@ -558,28 +605,6 @@ namespace SoA.Content.NPCs.Enemies
             }
 
             return false;
-        }
-
-        // Маска свечения собирается из самого спрайта: голубые пятна — светящиеся, остальное прозрачно.
-        // Отдельный файл маски не нужен, и она не разойдётся со спрайтом при перерисовке
-        private static Texture2D GetGlowMask(Texture2D source)
-        {
-            if (glowMask != null && !glowMask.IsDisposed)
-                return glowMask;
-
-            Color[] pixels = new Color[source.Width * source.Height];
-            source.GetData(pixels);
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color pixel = pixels[i];
-                bool glowing = pixel.A > 200 && pixel.G >= 150 && pixel.B >= 150 && pixel.G > pixel.R + 30;
-                if (!glowing)
-                    pixels[i] = Color.Transparent;
-            }
-
-            glowMask = new Texture2D(Main.graphics.GraphicsDevice, source.Width, source.Height);
-            glowMask.SetData(pixels);
-            return glowMask;
         }
     }
 }

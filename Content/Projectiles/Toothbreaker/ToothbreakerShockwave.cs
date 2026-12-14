@@ -6,13 +6,13 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
 using SoA.Content.Items.Weapons;
+using SoA.Content.NPCs.Bosses.KingCrab;
 
 namespace SoA.Content.Projectiles
 {
     // Удар полностью заряженной Зубодробилки об землю: короткий урон по приплюснутой
-    // области с оглушением, затем столб света, кольцо пены по грунту и волны в стороны.
+    // области с оглушением (оно же открывает добивание, см. ToothbreakerCrack), затем столб воды, кольцо пены по грунту и волны в стороны.
     // Отдельный снаряд, а не часть ToothbreakerClub: тот держится через heldProj и рисуется
     // внутри игрока без смены батча, а кольцу нужен шейдер и своя перспектива
     public class ToothbreakerShockwave : ModProjectile
@@ -24,8 +24,8 @@ namespace SoA.Content.Projectiles
         private const int DamageTicks = 3;
         private const int VisualTicks = 30;
 
-        private const float PillarHeight = 220f;
-        private const float PillarWidth = 34f;
+        private const float PillarHeight = 190f;
+        private const float PillarWidth = 84f;
         private const float GroundFlashWidth = 300f;
         private const float GroundFlashHeight = 60f;
         private const float RippleTravel = 150f;
@@ -34,6 +34,7 @@ namespace SoA.Content.Projectiles
 
         private static readonly Color TideGlow = new(120, 205, 255, 0);
         private static readonly Color CoreGlow = new(225, 245, 255, 0);
+        private static readonly Color WaterSpray = new(150, 210, 255);
 
         private ref float Age => ref Projectile.localAI[0];
         private float Progress => Age / VisualTicks;
@@ -76,7 +77,7 @@ namespace SoA.Content.Projectiles
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
             => modifiers.HitDirectionOverride = target.Center.X < Projectile.Center.X ? -1 : 1;
 
-        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => TideStunDebuff.Apply(target);
+        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => ToothbreakerCrack.Crack(target);
 
         // Звук удара и пыль уже дал сам молот (ClubProjectile); здесь — только приливная часть
         private void SpawnImpactFx()
@@ -92,36 +93,46 @@ namespace SoA.Content.Projectiles
             SoAParticles.AddLight(at, TideGlow, 3f, 24);
             SoAParticles.SpawnGlow(at, Vector2.Zero, CoreGlow, 40f, 180f, 14);
 
+            // Силуэт удара: пенная звезда над точкой касания, полукольцо и столб воды из грунта
+            Color foamCore = King_crab.FoamCore, foamRim = King_crab.FoamRim;
+            SoAImpactFx.Burst(at, 180f, foamCore, foamRim, 10, half: true);
+            SoAImpactFx.Arc(at, 210f, foamCore, foamRim, 12, half: true, delay: 1);
+            SoAImpactFx.Pillar(at, PillarWidth, PillarHeight, foamCore, foamRim, 40, lit: false);
+            SoAImpactFx.Dust(at, 380f, 34f, King_crab.DustTone(at), King_crab.DustShade(at), 60, delay: 1);
+            ToothbreakerClub.CrackGround(at, 3);
+
             // Искры столбом вверх
-            for (int i = 0; i < 14; i++)
+            for (int i = 0; i < 8; i++)
             {
-                Vector2 velocity = (-MathHelper.PiOver2 + Main.rand.NextFloat(-0.5f, 0.5f)).ToRotationVector2()
-                    * Main.rand.NextFloat(6f, 13f);
+                Vector2 velocity = (-MathHelper.PiOver2 + Main.rand.NextFloat(-0.35f, 0.35f)).ToRotationVector2()
+                    * Main.rand.NextFloat(7f, 13f);
                 SoAParticles.SpawnStreak(at, velocity, CoreGlow, 2.5f, 0.05f, 26);
             }
 
             // Брызги веером — падают обратно
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 26; i++)
             {
                 Vector2 velocity = (-MathHelper.PiOver2 + Main.rand.NextFloat(-1.3f, 1.3f)).ToRotationVector2()
-                    * Main.rand.NextFloat(4f, 9f);
-                SoAParticles.SpawnStreak(at, velocity, TideGlow, 2f, 0.3f, 32);
+                    * Main.rand.NextFloat(4f, 10f);
+                SoAParticles.SpawnDroplet(at + new Vector2(Main.rand.NextFloatDirection() * 20f, -4f), velocity,
+                    WaterSpray * Main.rand.NextFloat(0.7f, 1f), Main.rand.NextBool(4) ? 4f : 2f, Main.rand.Next(26, 44));
             }
 
-            for (int i = 0; i < 20; i++)
+            for (int i = 0; i < 12; i++)
             {
                 Dust d = Dust.NewDustPerfect(at, DustID.Water,
                     new Vector2(Main.rand.NextFloat(-1f, 1f), -Main.rand.NextFloat(0.4f, 1f)) * Main.rand.NextFloat(3f, 8f));
                 d.scale = Main.rand.NextFloat(1.1f, 1.7f);
             }
 
-            // Комья грунта
+            // Комья грунта и осколки клыков
             for (int i = 0; i < 8; i++)
             {
                 Vector2 velocity = (-MathHelper.PiOver2 + Main.rand.NextFloat(-1.1f, 1.1f)).ToRotationVector2()
                     * Main.rand.NextFloat(3f, 7f);
                 SoAParticles.SpawnDebris(at, velocity, SoAVfx.TideSand, Main.rand.NextFloat(3f, 5f));
             }
+            ToothbreakerClub.ToothChips(at - new Vector2(0f, 4f), 6);
         }
 
         public override bool PreDraw(ref Color lightColor)
@@ -134,13 +145,11 @@ namespace SoA.Content.Projectiles
             DrawGroundRing(at, easeOut, fade);
 
             // Дальше — цвет с A = 0 в обычном батче, то есть аддитив без смены режима.
-            // Столб света: мгновенно вырастает вверх, затем истончается
-            float height = PillarHeight * Math.Min(p * 4f, 1f);
-            float width = PillarWidth * (float)Math.Pow(fade, 1.5);
-            Vector2 pillarCenter = at - new Vector2(0f, height / 2f);
-            SoAVfx.DrawTintedQuad(Main.spriteBatch, pillarCenter, new Vector2(height, width), MathHelper.PiOver2, TideGlow * fade);
-            SoAVfx.DrawTintedQuad(Main.spriteBatch, pillarCenter, new Vector2(height * 0.9f, width * 0.4f),
-                MathHelper.PiOver2, CoreGlow * fade);
+            // Столб воды рисует SoAImpactFx; здесь — тонкий световой стержень в его сердцевине
+            float height = PillarHeight * 0.9f * Math.Min(p * 4f, 1f);
+            float width = 10f * (float)Math.Pow(fade, 1.5);
+            SoAVfx.DrawTintedQuad(Main.spriteBatch, at - new Vector2(0f, height / 2f), new Vector2(height, width),
+                MathHelper.PiOver2, CoreGlow * (fade * 0.8f));
 
             // Вспышка по грунту и две волны, бегущие в стороны
             SoAVfx.DrawTintedGlow(Main.spriteBatch, at,

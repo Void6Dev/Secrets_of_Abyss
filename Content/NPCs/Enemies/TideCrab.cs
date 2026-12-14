@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -20,7 +21,13 @@ namespace SoA.Content.NPCs.Enemies
     // после выпада шатается без защиты — это окно. Раз за жизнь, когда ранен, зарывается
     // в грунт, бежит под землёй (виден только след) и выскакивает у игрока за спиной.
     // Стойка держит только удары спереди — в поднятую клешню; со спины бьётся в полную.
-    // Спрайт — Docs/art_refs/tidecrab/make_tidecrab.py, вид сбоку, смотрит вправо
+    // Кто долбит клешню вплотную — получает контрщелчок: миг блика, короткий рывок вперёд.
+    // Игрок на уступе или в прыжке рядом (иногда и просто издали) — краб приседает
+    // и прыгает на него по дуге с упреждением; после приземления открыт.
+    // Спрайт рисуется руками в Aseprite: вид сбоку, смотрит вправо, клешня — толстый конус
+    // без запястья. Кадр 0 и клешни поз 5–8 — ручные; остальные кадры собраны из них
+    // (ноги кадра 0 двигаются парами как целые спрайты). Старый генератор v3 —
+    // Docs/art_refs/tidecrab/make_tidecrab.py. Наросты и глаза светятся (TideCrab_Glow)
     internal class TideCrab : ModNPC, IStunReactive
     {
         private enum CrabState
@@ -32,12 +39,16 @@ namespace SoA.Content.NPCs.Enemies
             Lunge,
             Recover,
             Burrow,
-            Emerge
+            Emerge,
+            Counter,
+            Crouch,
+            Leap
         }
 
         // Кадры листа: 0 стоит, 1–4 ход, 5 стойка, 6 замах, 7 выпад (клешня раскрыта),
-        // 8 щелчок, 9 оглушён
-        private const int FrameCount = 10;
+        // 8 щелчок, 9 оглушён, 10 присел перед прыжком, 11 в прыжке, 12 моргнул (стоя).
+        // Ход: 1 и 3 — пара ног ставится (панцирь на пиксель ниже), 2 и 4 — другая пара поднята
+        public const int FrameCount = 13;
         private const int FrameIdle = 0;
         private const int FrameWalkFirst = 1;
         private const int WalkFrames = 4;
@@ -46,6 +57,15 @@ namespace SoA.Content.NPCs.Enemies
         private const int FrameLungeOpen = 7;
         private const int FrameSnap = 8;
         private const int FrameDazed = 9;
+        private const int FrameCrouch = 10;
+        private const int FrameLeap = 11;
+        private const int FrameBlink = 12;
+        private const int BlinkPeriod = 200;
+        private const int BlinkTicks = 6;
+
+        // На сколько px клешня в кадре ниже, чем в кадре 0 (для того, что держится в клешне)
+        public static readonly int[] ClawDropPx = { 0, 2, 0, 2, 0, 0, 0, 0, 0, 2, 2, 0, 0 };
+
         // Кадр 68x44: тело с клешнёй в покое — левее центра, справа запас под выдвинутую
         // клешню. Хитбокс садится на краба, а не на пустоту перед ним
         private const float BodyCenterFrameX = 30f;
@@ -82,6 +102,30 @@ namespace SoA.Content.NPCs.Enemies
         private const int EmergeTicks = 24;
         private const int EmergeDamageBonus = 8;
 
+        // Контрщелчок из стойки
+        private const float CounterReach = 110f;      // дальше — бьют издалека, отвечать нечем
+        private const int CounterTellTicks = 6;
+        private const int CounterTicks = 18;
+        private const float CounterSpeed = 6.5f;
+        private const int CounterDamageBonus = 8;
+        private const int CounterCooldownTicks = 90;
+        private const int GuardAfterCounter = 30;
+
+        // Прыжок
+        private const float LedgeHeight = 40f;        // игрок выше настолько — «на уступе»
+        private const float LeapMinRange = 48f;
+        private const float LeapMaxRange = 300f;
+        private const int CrouchTicks = 18;
+        private const float LeapGravity = 0.3f;       // ванильная гравитация NPC
+        private const float LeapMaxSpeedX = 8.5f;
+        private const int LeapMaxTicks = 90;
+        private const int LeapDamageBonus = 12;
+        private const int LandOpenTicks = 30;
+        private const int LeapCooldownMin = 150;
+        private const int LeapCooldownMax = 240;
+
+        private static Asset<Texture2D> glowTexture;
+
         private static readonly Color GuardGlint = new(200, 220, 255);
 
         // NPC.ai синхронизирует ваниль
@@ -95,9 +139,31 @@ namespace SoA.Content.NPCs.Enemies
         private ref float Duration => ref NPC.ai[2];    // длительность стойки / брожения, решает сервер; < 0 — отрезок отдыха
         private ref float BurrowUsed => ref NPC.ai[3];
 
+        // Перезарядки решает только сервер — синхронизировать не нужно
+        private int counterCooldown;
+        private int leapCooldown = LeapCooldownMin;
+
         public override void SetStaticDefaults()
         {
             Main.npcFrameCount[Type] = FrameCount;
+            if (!Main.dedServ)
+                glowTexture = ModContent.Request<Texture2D>(Texture + "_Glow");
+        }
+
+        public override void Unload()
+        {
+            glowTexture = null;
+        }
+
+        // Маска свечения листа: наросты и глаза (общая с вором ключа)
+        public static void DrawGlow(SpriteBatch spriteBatch, NPC npc, Vector2 at, float rotation, Vector2 origin,
+            Vector2 scale, SpriteEffects flip, float strength = 1f)
+        {
+            if (glowTexture == null)
+                return;
+            float pulse = 0.7f + 0.15f * (float)Math.Sin(Main.GlobalTimeWrappedHourly * 2.4f + npc.whoAmI);
+            spriteBatch.Draw(glowTexture.Value, at, npc.frame, SoAVfx.Additive(Color.White * (pulse * strength)),
+                rotation, origin, scale, flip, 0f);
         }
 
         public override void SetDefaults()
@@ -156,12 +222,23 @@ namespace SoA.Content.NPCs.Enemies
             {
                 CrabState.Lunge => ContactDamage + LungeDamageBonus,
                 CrabState.Emerge => ContactDamage + EmergeDamageBonus,
+                CrabState.Counter => ContactDamage + CounterDamageBonus,
+                CrabState.Leap => ContactDamage + LeapDamageBonus,
                 CrabState.Burrow => 0,
                 _ => ContactDamage
             };
-            NPC.knockBackResist = State is CrabState.Guard or CrabState.Windup or CrabState.Lunge ? 0f : 0.5f;
+            NPC.knockBackResist = State is CrabState.Guard or CrabState.Windup or CrabState.Lunge
+                or CrabState.Counter or CrabState.Crouch or CrabState.Leap ? 0f : 0.5f;
 
             Timer++;
+            if (counterCooldown > 0)
+                counterCooldown--;
+            if (leapCooldown > 0)
+                leapCooldown--;
+
+            // Наросты чуть светят сами — краба видно в тёмном берегу
+            if (Main.netMode != NetmodeID.Server && State != CrabState.Burrow)
+                Lighting.AddLight(NPC.Center, 0.05f, 0.16f, 0.18f);
 
             // Ранен — один раз за жизнь уходит под землю
             if (Server && BurrowUsed == 0f && targetValid && NPC.life < NPC.lifeMax * BurrowLifeFraction
@@ -197,9 +274,18 @@ namespace SoA.Content.NPCs.Enemies
                 case CrabState.Emerge:
                     UpdateEmerge();
                     break;
+                case CrabState.Counter:
+                    UpdateCounter();
+                    break;
+                case CrabState.Crouch:
+                    UpdateCrouch(target, targetValid);
+                    break;
+                case CrabState.Leap:
+                    UpdateLeap();
+                    break;
             }
 
-            if (State is not (CrabState.Burrow or CrabState.Lunge))
+            if (State is not (CrabState.Burrow or CrabState.Lunge or CrabState.Leap or CrabState.Counter))
                 Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
 
             NPC.spriteDirection = NPC.direction;
@@ -262,6 +348,13 @@ namespace SoA.Content.NPCs.Enemies
             }
 
             float distance = Math.Abs(target.Center.X - NPC.Center.X);
+            if (Server && Grounded && WantsLeap(target, distance, fromGuard: false))
+            {
+                NPC.direction = target.Center.X > NPC.Center.X ? 1 : -1;
+                SetState(CrabState.Crouch);
+                return;
+            }
+
             if (Server && distance < GuardRange && Grounded)
             {
                 SetState(CrabState.Guard, Main.rand.Next(GuardMinTicks, GuardMaxTicks + 1));
@@ -290,6 +383,14 @@ namespace SoA.Content.NPCs.Enemies
 
             if (!Server || Timer < Duration)
                 return;
+
+            // Игрок запрыгнул повыше — стойка бесполезна, прыгает следом
+            if (targetValid && WantsLeap(target, Math.Abs(target.Center.X - NPC.Center.X), fromGuard: true))
+            {
+                NPC.direction = target.Center.X > NPC.Center.X ? 1 : -1;
+                SetState(CrabState.Crouch);
+                return;
+            }
 
             if (targetValid && Sees(target, GuardRange * 1.6f))
             {
@@ -404,6 +505,108 @@ namespace SoA.Content.NPCs.Enemies
                 SetState(CrabState.Recover);
         }
 
+        // Когда прыгать: игрок на уступе или в воздухе рядом; издалека — изредка, чтобы сократить дистанцию
+        private bool WantsLeap(Player target, float distanceX, bool fromGuard)
+        {
+            if (leapCooldown > 0 || distanceX > LeapMaxRange || !Sees(target, LeapMaxRange * 1.2f))
+                return false;
+            bool onLedge = target.Bottom.Y < NPC.Bottom.Y - LedgeHeight;
+            bool airborne = target.velocity.Y != 0f && distanceX > LeapMinRange && distanceX < LeapMaxRange * 0.6f;
+            if (onLedge || airborne)
+                return true;
+            return !fromGuard && distanceX > GuardRange * 1.5f && Main.rand.NextBool(90);
+        }
+
+        // Контрщелчок: миг блика с раскрытой клешнёй, потом короткий рывок вперёд
+        private void UpdateCounter()
+        {
+            if (Timer < CounterTellTicks)
+            {
+                NPC.velocity.X *= 0.6f;
+                if (Main.netMode != NetmodeID.Server && Timer == 1)
+                {
+                    SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.7f, Pitch = 1f }, NPC.Center);
+                    Vector2 claw = NPC.Center + new Vector2(NPC.direction * 26f, -6f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Dust spark = Dust.NewDustPerfect(claw, DustID.SilverCoin,
+                            new Vector2(NPC.direction * Main.rand.NextFloat(0.5f, 2f), Main.rand.NextFloat(-2f, 0f)), 0, default, 0.9f);
+                        spark.noGravity = true;
+                    }
+                }
+                return;
+            }
+
+            if (Timer == CounterTellTicks)
+            {
+                NPC.velocity = new Vector2(NPC.direction * CounterSpeed, -1.5f);
+                if (Main.netMode != NetmodeID.Server)
+                    SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.6f }, NPC.Center);
+            }
+            NPC.velocity.X *= 0.9f;
+
+            if (Server && (Timer >= CounterTicks || NPC.collideX))
+                SetState(CrabState.Guard, GuardAfterCounter);
+        }
+
+        // Присел: пыль из-под ног, потом прыжок по дуге в точку, где игрок будет
+        private void UpdateCrouch(Player target, bool targetValid)
+        {
+            NPC.velocity.X *= 0.7f;
+            if (targetValid)
+                NPC.direction = target.Center.X > NPC.Center.X ? 1 : -1;
+
+            if (Main.netMode != NetmodeID.Server && Timer % 6 == 1)
+                SpawnGroundDust(NPC.Bottom, 2, 1.2f);
+
+            if (!Server || Timer < CrouchTicks)
+                return;
+
+            leapCooldown = Main.rand.Next(LeapCooldownMin, LeapCooldownMax + 1);
+            if (!targetValid)
+            {
+                SetState(CrabState.Wander, 30f);
+                return;
+            }
+
+            // Время полёта растёт с расстоянием; цель — с упреждением на половину полёта
+            float dist = Vector2.Distance(target.Center, NPC.Center);
+            float t = MathHelper.Clamp(dist / 7f, 24f, 50f);
+            Vector2 goal = target.Bottom + target.velocity * (t * 0.5f);
+            Vector2 d = goal - NPC.Bottom;
+            float vx = MathHelper.Clamp(d.X / t, -LeapMaxSpeedX, LeapMaxSpeedX);
+            float vy = MathHelper.Clamp((d.Y - 0.5f * LeapGravity * t * t) / t, -13f, -4f);
+            NPC.velocity = new Vector2(vx, vy);
+            NPC.direction = vx >= 0f ? 1 : -1;
+            SetState(CrabState.Leap);
+        }
+
+        // Летит клешнёй вперёд; приземлился — облако песка и миг беззащитности
+        private void UpdateLeap()
+        {
+            if (Main.netMode != NetmodeID.Server && Timer == 1)
+            {
+                SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.2f }, NPC.Center);
+                SpawnGroundDust(NPC.Bottom, 6, 2.5f);
+            }
+
+            if (Timer > 4 && Grounded)
+            {
+                if (Main.netMode != NetmodeID.Server)
+                {
+                    SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.4f }, NPC.Bottom);
+                    SpawnGroundDust(NPC.Bottom, 14, 3.5f);
+                }
+                NPC.velocity.X *= 0.3f;
+                if (Server)
+                    SetState(CrabState.Recover, LandOpenTicks);
+                return;
+            }
+
+            if (Server && Timer > LeapMaxTicks)
+                SetState(CrabState.Recover, LandOpenTicks);
+        }
+
         // Есть ли куда ступить: под передним краем в пределах трёх тайлов вниз
         private bool GroundAhead()
         {
@@ -492,18 +695,31 @@ namespace SoA.Content.NPCs.Enemies
                 case CrabState.Emerge:
                     frame = Grounded ? FrameIdle : FrameLungeOpen;
                     break;
+                case CrabState.Counter:
+                    frame = Timer < CounterTellTicks ? FrameLungeOpen : FrameSnap;
+                    break;
+                case CrabState.Crouch:
+                    frame = FrameCrouch;
+                    break;
+                case CrabState.Leap:
+                    frame = FrameLeap;
+                    break;
                 case CrabState.Recover when speed < 0.6f:
                     frame = FrameDazed;
                     break;
                 default:
                     if (!Grounded || speed < 0.1f)
                     {
-                        frame = FrameIdle;
+                        frame = (Main.GameUpdateCount + NPC.whoAmI * 53) % BlinkPeriod < BlinkTicks ? FrameBlink : FrameIdle;
                         NPC.frameCounter = 0.0;
                         break;
                     }
                     NPC.frameCounter += 1.0 + speed * 0.6;
-                    frame = FrameWalkFirst + (int)(NPC.frameCounter / 6.0) % WalkFrames;
+                    int step = (int)(NPC.frameCounter / 6.0) % WalkFrames;
+                    // Пятится (развернулся к игроку, а скорость ещё старая) — шаги в обратном порядке
+                    if (NPC.velocity.X * NPC.spriteDirection < 0f)
+                        step = WalkFrames - 1 - step;
+                    frame = FrameWalkFirst + step;
                     break;
             }
             NPC.frame.Y = frame * frameHeight;
@@ -522,6 +738,7 @@ namespace SoA.Content.NPCs.Enemies
             {
                 spriteBatch.Draw(texture, NPC.Center - screenPos, NPC.frame, drawColor, 0f, NPC.frame.Size() / 2f,
                     NPC.scale, flip, 0f);
+                DrawGlow(spriteBatch, NPC, NPC.Center - screenPos, 0f, NPC.frame.Size() / 2f, new Vector2(NPC.scale), flip);
                 return false;
             }
 
@@ -545,6 +762,18 @@ namespace SoA.Content.NPCs.Enemies
                 case CrabState.Lunge:
                     rotation = NPC.velocity.X * 0.02f;
                     break;
+                case CrabState.Counter when Timer < CounterTellTicks:
+                    at += Main.rand.NextVector2Circular(1f, 0.5f);
+                    break;
+                case CrabState.Crouch:
+                    // сжимается и подрагивает всё сильнее
+                    scale = new Vector2(1f + 0.06f * Timer / CrouchTicks, 1f - 0.08f * Timer / CrouchTicks);
+                    at += Main.rand.NextVector2Circular(Timer / CrouchTicks, 0f);
+                    break;
+                case CrabState.Leap:
+                    // нос вверх на взлёте, вниз на спуске
+                    rotation = MathHelper.Clamp(NPC.velocity.Y * 0.035f, -0.35f, 0.35f) * NPC.spriteDirection;
+                    break;
                 case CrabState.Recover:
                     float daze = Duration > 0f ? Duration : RecoverTicks;
                     rotation = (float)Math.Sin(Timer * 0.5f) * 0.12f * Math.Max(0f, 1f - Timer / daze);
@@ -560,11 +789,13 @@ namespace SoA.Content.NPCs.Enemies
                 SoAVfx.BeginClippedAbove(spriteBatch, NPC.Bottom.Y + 2f);
                 spriteBatch.Draw(texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin, NPC.scale,
                     flip, 0f);
+                DrawGlow(spriteBatch, NPC, at + new Vector2(0f, sink), 0f, origin, new Vector2(NPC.scale), flip);
                 SoAVfx.EndClipped(spriteBatch);
                 return false;
             }
 
             spriteBatch.Draw(texture, at, NPC.frame, color, rotation, origin, scale * NPC.scale, flip, 0f);
+            DrawGlow(spriteBatch, NPC, at, rotation, origin, scale * NPC.scale, flip, NPC.Opacity);
 
             // В стойке панцирь отсвечивает — видно, что спереди бить сейчас бесполезно
             if (State == CrabState.Guard)
@@ -579,11 +810,25 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void HitEffect(NPC.HitInfo hit)
         {
+            bool blocked = BlocksFrom(hit.HitDirection);
+
+            // Долбят клешню вплотную — отвечает щелчком (решает сервер, у него тоже вызывается)
+            if (Server && blocked && NPC.life > 0 && counterCooldown <= 0)
+            {
+                Player target = Main.player[NPC.target];
+                if (target.active && !target.dead && Vector2.Distance(target.Center, NPC.Center) < CounterReach)
+                {
+                    counterCooldown = CounterCooldownTicks;
+                    NPC.direction = target.Center.X > NPC.Center.X ? 1 : -1;
+                    SetState(CrabState.Counter);
+                }
+            }
+
             if (Main.netMode == NetmodeID.Server)
                 return;
 
             // Удар в клешню — звон и искры, а не кровь
-            if (BlocksFrom(hit.HitDirection) && NPC.life > 0)
+            if (blocked && NPC.life > 0)
             {
                 SoundEngine.PlaySound(SoundID.Tink with { Pitch = 0.3f }, NPC.Center);
                 for (int i = 0; i < 5; i++)
