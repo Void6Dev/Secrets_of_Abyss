@@ -28,6 +28,14 @@ namespace SoA.Common.Graphics.Kelp
         public float Phase;
     }
 
+    // Лаймовый побег (Tidekelp_tile.HasLimeSprig): S — середина своего сегмента
+    internal struct KelpSprig
+    {
+        public float S;
+        public int Side;
+        public float Phase;
+    }
+
     // Облик одного стебля: узлы листьев, гроздья плодов, план глубины. Строится один раз
     // из координат стебля — у каждого растения свой рисунок, и он не меняется между кадрами.
     // Числа держать в согласии с Docs/art_refs/tidekelp/preview_forest.py: по нему подбирались
@@ -88,6 +96,7 @@ namespace SoA.Common.Graphics.Kelp
         public float PulseOffset;   // сдвиг волны света по стеблю
         public KelpLeaf[] Leaves;
         public KelpFruit[] Fruits;
+        public KelpSprig[] Sprigs = Array.Empty<KelpSprig>();
         public uint LastUsed;
 
         public static int PlanOf(int x)
@@ -102,7 +111,8 @@ namespace SoA.Common.Graphics.Kelp
             species = Math.Clamp(species, 0, Tidekelp_tile.SpeciesCount - 1);
             var rand = new UnifiedRandom(unchecked(x * 73856093 ^ baseY * 19349663));
             SpeciesStyle style = Styles[species];
-            if (plan < 0)
+            bool living = plan < 0;   // у дальнего леса на параллаксе тайлов нет, побегов тоже
+            if (living)
                 plan = PlanOf(x);
             bool hero = plan == PlanFront && species == Tidekelp_tile.SpeciesSpruce && Hash01(x, 29) < HeroChance;
             float length = height * 16f;
@@ -163,6 +173,18 @@ namespace SoA.Common.Graphics.Kelp
                 s += fruitSpacing * rand.NextFloat(0.6f, 1.4f);
             }
 
+            var sprigs = new System.Collections.Generic.List<KelpSprig>();
+            for (int k = 1; living && k < height; k++)
+            {
+                if (Tidekelp_tile.HasLimeSprig(x, baseY - k))
+                    sprigs.Add(new KelpSprig
+                    {
+                        S = k * 16f + 8f,
+                        Side = Hash01(x + k * 31, 53) < 0.5f ? -1 : 1,
+                        Phase = Hash01(x + k * 31, 59) * MathF.Tau,
+                    });
+            }
+
             return new KelpLayout
             {
                 Height = height,
@@ -178,6 +200,7 @@ namespace SoA.Common.Graphics.Kelp
                 PulseOffset = Hash01(x, 13) * 900f,
                 Leaves = leaves.ToArray(),
                 Fruits = fruits.ToArray(),
+                Sprigs = sprigs.ToArray(),
             };
         }
 

@@ -31,6 +31,10 @@ namespace SoA.Common.Graphics.Kelp
 
         public static readonly Rectangle Stalk = new(102, 36, 2, 6);
 
+        // Лаймовый побег: корень в левом нижнем углу, растёт вправо-вверх. Дорисован в атлас
+        // отдельно, make_kelp_atlas.py про него не знает — после перегенерации вернуть на место
+        public static readonly Rectangle LimeSprig = new(100, 45, 15, 15);
+
         public static readonly Rectangle[] Rocks = { new(105, 36, 14, 6), new(77, 36, 18, 7), new(1, 55, 12, 5) };
     }
 }

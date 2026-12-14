@@ -42,6 +42,7 @@ namespace SoA.Common.Graphics.Kelp
         private const float StemStep = 8f;          // шаг сэмплов стебля вдоль цепи, px
         private const float TaperLength = 40f;      // верхушка сужается на столько px
         private const int LeafSections = 6;
+        private const int FlatStride = 2;           // дальний лес: сечений у листьев и стебля вдвое меньше, силуэту хватает
         private const float LeafReach = 72f;         // самый длинный лист, px: отсев по отрезку стебля
         private const float FruitReach = 40f;
         private const int MaxQuadsPerCall = 16383;  // 4 вершины на квад — в 16-битные индексы
@@ -86,6 +87,7 @@ namespace SoA.Common.Graphics.Kelp
         private static BasicEffect _effect;
         private static BlendState _emissiveBlend;
         private static short[] _indices;
+        private static IndexBuffer _indexBuffer;
         private static bool _failed;
         private static bool _hasFrame;
 
@@ -95,19 +97,19 @@ namespace SoA.Common.Graphics.Kelp
         // на одном стебле не видно
         private const int BusyQuads = 12000;        // больше — перестройка раз в 2 кадра
         private const int HeavyQuads = 30000;       // больше — раз в 3
-        private const int BackdropInterval = 3;     // дальний лес качается совсем медленно
+        private const int BackdropInterval = 6;     // дальний лес качается совсем медленно: за 6 кадров меньше пикселя
 
         private sealed class StrandMesh
         {
-            public VertexPositionColorTexture[] Color = Array.Empty<VertexPositionColorTexture>();
+            public DynamicVertexBuffer Buffer;  // сначала квады цвета, за ними — свечения
             public int ColorQuads;
-            public VertexPositionColorTexture[] Glow = Array.Empty<VertexPositionColorTexture>();
             public int GlowQuads;
             public readonly List<Bloom> Blooms = new();
             public KelpLayout Layout;
             public uint BuiltFrame;
             public uint UsedFrame;
             public uint Stagger;
+            public float ViewTop;               // верх кадра при постройке: меш обрезан по нему
 
             public bool Due(int interval)
             {
@@ -192,7 +194,8 @@ namespace SoA.Common.Graphics.Kelp
         {
             RenderTarget2D target = _target, backTarget = _backTarget;
             BasicEffect effect = _effect;
-            if (target != null || backTarget != null || effect != null)
+            IndexBuffer indexBuffer = _indexBuffer;
+            if (target != null || backTarget != null || effect != null || indexBuffer != null)
             {
                 // Ресурсы видеокарты освобождаем в главном потоке
                 Main.QueueMainThreadAction(() =>
@@ -200,24 +203,27 @@ namespace SoA.Common.Graphics.Kelp
                     target?.Dispose();
                     backTarget?.Dispose();
                     effect?.Dispose();
+                    indexBuffer?.Dispose();
                 });
             }
             _target = null;
             _backTarget = null;
             _effect = null;
+            _indexBuffer = null;
             _atlas = null;
             _atlasGlow = null;
             _atlasHaze = null;
             _backdropStrands.Clear();
             _layouts.Clear();
-            _meshes.Clear();
+            ClearMeshes();
             _blooms.Clear();
             _visible.Clear();
         }
 
         public override void OnWorldUnload()
         {
-            _meshes.Clear();
+            _cellArea = Rectangle.Empty;
+            ClearMeshes();
             _layouts.Clear();
             _backdropStrands.Clear();
             _hasFrame = false;
@@ -389,17 +395,33 @@ namespace SoA.Common.Graphics.Kelp
             }
         }
 
+        // Буфер у каждого стебля свой и живёт на видеокарте: заливаются только перестроенные в этом
+        // кадре. В лесу до сотни тысяч квадов — лить их все каждый кадр дороже, чем рисовать
         private static void DrawMeshes(GraphicsDevice device, List<StrandMesh> meshes, Texture2D texture,
             BlendState blend, Vector2 shift, bool glow)
         {
             ApplyEffect(device, texture, blend, shift);
+            if (_indexBuffer == null || _indexBuffer.IsDisposed)
+            {
+                _indexBuffer = new IndexBuffer(device, IndexElementSize.SixteenBits, _indices.Length, BufferUsage.WriteOnly);
+                _indexBuffer.SetData(_indices);
+            }
+            device.Indices = _indexBuffer;
             foreach (StrandMesh mesh in meshes)
             {
-                if (glow)
-                    DrawVertices(device, mesh.Glow, mesh.GlowQuads);
-                else
-                    DrawVertices(device, mesh.Color, mesh.ColorQuads);
+                int quads = glow ? mesh.GlowQuads : mesh.ColorQuads;
+                if (quads == 0)
+                    continue;
+                int from = glow ? mesh.ColorQuads : 0;
+                device.SetVertexBuffer(mesh.Buffer);
+                for (int start = 0; start < quads; start += MaxQuadsPerCall)
+                {
+                    int count = Math.Min(MaxQuadsPerCall, quads - start);
+                    device.DrawIndexedPrimitives(PrimitiveType.TriangleList, (from + start) * 4, 0, count * 4, 0, count * 2);
+                }
             }
+            device.SetVertexBuffer(null);
+            device.Indices = null;
         }
 
         // Свечение прибавляется к цвету и не трогает прозрачность: светящиеся пиксели
@@ -564,21 +586,48 @@ namespace SoA.Common.Graphics.Kelp
         private static void EndMesh(StrandMesh mesh, KelpLayout layout)
         {
             _bloomSink = _blooms;
-            CopyQuads(_verts, _quads, ref mesh.Color);
-            mesh.ColorQuads = _quads;
-            CopyQuads(_glow, _glowQuads, ref mesh.Glow);
-            mesh.GlowQuads = _glowQuads;
+            Upload(mesh);
             mesh.Layout = layout;
             mesh.BuiltFrame = _frame;
             _rebuilt++;
         }
 
-        private static void CopyQuads(VertexPositionColorTexture[] from, int quads, ref VertexPositionColorTexture[] to)
+        private static void Upload(StrandMesh mesh)
         {
-            int count = quads * 4;
-            if (to.Length < count)
-                to = new VertexPositionColorTexture[Math.Max(count, to.Length * 2)];
-            Array.Copy(from, to, count);
+            mesh.ColorQuads = _quads;
+            mesh.GlowQuads = _glowQuads;
+            int vertices = (_quads + _glowQuads) * 4;
+            if (vertices == 0)
+                return;
+            // Свечение — в хвост тех же вершин: одна заливка на стебель
+            if (_verts.Length < vertices)
+                Array.Resize(ref _verts, Math.Max(vertices, _verts.Length * 2));
+            Array.Copy(_glow, 0, _verts, _quads * 4, _glowQuads * 4);
+            if (mesh.Buffer == null || mesh.Buffer.IsDisposed || mesh.Buffer.VertexCount < vertices)
+            {
+                // С запасом: видимый отрезок стебля дышит вместе с камерой
+                mesh.Buffer?.Dispose();
+                mesh.Buffer = new DynamicVertexBuffer(Main.graphics.GraphicsDevice, typeof(VertexPositionColorTexture),
+                    vertices + vertices / 4, BufferUsage.WriteOnly);
+            }
+            mesh.Buffer.SetData(_verts, 0, vertices, SetDataOptions.Discard);
+        }
+
+        // Буферы освобождаем в главном потоке: мир выгружается и из других
+        private static void ClearMeshes()
+        {
+            var buffers = new List<DynamicVertexBuffer>();
+            foreach (StrandMesh mesh in _meshes.Values)
+            {
+                if (mesh.Buffer != null)
+                    buffers.Add(mesh.Buffer);
+            }
+            _meshes.Clear();
+            _drawList.Clear();
+            foreach (List<StrandMesh> layer in _layerMeshes)
+                layer.Clear();
+            if (buffers.Count > 0)
+                Main.QueueMainThreadAction(() => buffers.ForEach(buffer => buffer.Dispose()));
         }
 
         private static int CompareByPlan(Strand a, Strand b)
@@ -623,7 +672,10 @@ namespace SoA.Common.Graphics.Kelp
                     _staleLayouts.Add(pair.Key);
             }
             foreach (long key in _staleLayouts)
-                _meshes.Remove(key);
+            {
+                if (_meshes.Remove(key, out StrandMesh mesh))
+                    mesh.Buffer?.Dispose();
+            }
         }
 
         private static void BuildStrand(Strand strand, KelpLayout layout, Rectangle view)
@@ -680,6 +732,12 @@ namespace SoA.Common.Graphics.Kelp
                     BuildFruit(strand, layout, fruit, stemHalfWidth, length, viewTop, viewBottom);
             }
 
+            foreach (KelpSprig sprig in layout.Sprigs)
+            {
+                if (sprig.S >= visibleFrom - FruitReach && sprig.S <= visibleTo + FruitReach)
+                    BuildSprig(strand, layout, sprig, stemHalfWidth);
+            }
+
             if (visibleFrom <= 0f)
                 BuildRocks(strand, layout);
         }
@@ -697,11 +755,12 @@ namespace SoA.Common.Graphics.Kelp
             float end = Math.Min(to, length);
 
             // Сэмплы на общей сетке шага от комля: косичка не плывёт, когда отрезок сдвигается
-            float a = MathF.Floor(from / StemStep) * StemStep;
+            float step = _flat ? StemStep * FlatStride : StemStep;
+            float a = MathF.Floor(from / step) * step;
             Sample(strand, layout, a, halfWidth, length, out Vector2 la, out Vector2 ra, out Color ca);
             while (a < end)
             {
-                float b = Math.Min(a + StemStep, length);
+                float b = Math.Min(a + step, length);
                 Sample(strand, layout, b, halfWidth, length, out Vector2 lb, out Vector2 rb, out Color cb);
 
                 // Режем квад на границах периода полосы: атлас не повторяется сам
@@ -808,7 +867,8 @@ namespace SoA.Common.Graphics.Kelp
 
             var normal = new Vector2(-tangent.Y, tangent.X);
             Vector2 point = position + normal * (side * stemHalfWidth * 0.6f);
-            float step = total / LeafSections;
+            int stride = _flat ? FlatStride : 1;
+            float step = total * stride / LeafSections;
 
             Color color = Shade(position, layout, (leaf.Back ? BackLeafShade : 1f) * Canopy(s, strand.Height * SegmentLength));
             float glowLevel = leaf.Back ? 0f : PlanLeafGlow[layout.Plan] * _glowScale;
@@ -817,7 +877,7 @@ namespace SoA.Common.Graphics.Kelp
 
             Vector2 prevOuter = default, prevInner = default;
             float prevV = 0f;
-            for (int i = 0; i <= LeafSections; i++)
+            for (int i = 0; i <= LeafSections; i += stride)
             {
                 float u = i / (float)LeafSections;
                 float angle = baseAngle + (upright - baseAngle) * 0.55f * LeafBend[i]
@@ -899,6 +959,31 @@ namespace SoA.Common.Graphics.Kelp
                 new Vector2(rect.Right, rect.Bottom), new Vector2(rect.Left, rect.Bottom), glow, glow, glow, glow);
 
             _bloomSink.Add(new Bloom(end + down * (height * 0.55f), rect.Width * Pixel * BloomScale, brightness));
+        }
+
+        // Лаймовый побег — находка для внимательного: свет и дымка как у своего стебля,
+        // выдают его только цвет и слабое тление
+        private static void BuildSprig(Strand strand, KelpLayout layout, KelpSprig sprig, float stemHalfWidth)
+        {
+            Curve(strand.Points, sprig.S, out Vector2 position, out Vector2 tangent);
+            var normal = new Vector2(-tangent.Y, tangent.X);
+            float sway = 0.12f * MathF.Sin(_time * 1.4f + sprig.Phase);
+            Vector2 up = tangent.RotatedBy(sway);
+            Vector2 across = normal.RotatedBy(sway) * sprig.Side;
+
+            Rectangle rect = KelpAtlas.LimeSprig;
+            float width = rect.Width * Pixel, height = rect.Height * Pixel;
+            Vector2 root = position + normal * (sprig.Side * (stemHalfWidth * 0.5f - 2f)) - up * 8f;
+            Vector2 a = ToTarget(root), b = ToTarget(root + across * width);
+            Vector2 c = ToTarget(root + across * width + up * height), d = ToTarget(root + up * height);
+            Vector2 ta = new(rect.Left, rect.Bottom), tb = new(rect.Right, rect.Bottom);
+            Vector2 tc = new(rect.Right, rect.Top), td = new(rect.Left, rect.Top);
+
+            Color body = Shade(position, layout, 1f);
+            AddQuad(ref _verts, ref _quads, a, b, c, d, ta, tb, tc, td, body, body, body, body);
+
+            Color glow = new(new Vector3((0.22f + 0.06f * MathF.Sin(_time * 1.8f + sprig.Phase)) * PlanFruitGlow[layout.Plan]));
+            AddQuad(ref _glow, ref _glowQuads, a, b, c, d, ta, tb, tc, td, glow, glow, glow, glow);
         }
 
         private static void BuildRocks(Strand strand, KelpLayout layout)

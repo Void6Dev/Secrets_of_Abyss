@@ -1,10 +1,12 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.Enums;
+using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
@@ -13,7 +15,10 @@ using SoA.Content.Items.Placeables;
 namespace SoA.Content.Tiles.Furniture
 {
     // Приливный костёр 3x2: считается костром (бафф регенерации), горит под водой.
-    // Лист 56x324: 8 кадров пламени по 36px + нижний ряд — потухший костёр.
+    // Лист 54x324: 8 кадров пламени по 36px + нижний ряд — потухший костёр.
+    // _Glow 54x288 — те же 8 кадров: огонь и кораллы, которые светятся сами.
+    // Цвета в _Glow уже умножены на альфу (tModLoader этого не делает), иначе ветви пересвечены.
+    // Исходник со слоями: Docs/art_sources/TideCampfire.aseprite
     // Потухшее состояние кодируется сдвигом базового TileFrameY на +36;
     // тушится и зажигается правым кликом или сигналом провода.
     public class Tcampfire_tile : ModTile
@@ -22,10 +27,15 @@ namespace SoA.Content.Tiles.Furniture
         private const int FrameHeight = 36;
         private static readonly Vector3 LightColor = new(0.25f, 0.8f, 1.1f);
 
+        private Asset<Texture2D> _glowTexture;
+
         private static bool IsLit(int i, int j) => Main.tile[i, j].TileFrameY < FrameHeight;
 
         public override void SetStaticDefaults()
         {
+            if (!Main.dedServ)
+                _glowTexture = ModContent.Request<Texture2D>(Texture + "_Glow");
+
             Main.tileLighted[Type] = true;
             Main.tileFrameImportant[Type] = true;
             Main.tileWaterDeath[Type] = false;
@@ -141,6 +151,20 @@ namespace SoA.Content.Tiles.Furniture
             d.noGravity = true;
             d.velocity = new Vector2(Main.rand.NextFloatDirection() * 0.4f, -Main.rand.NextFloat(0.8f, 1.8f));
             d.scale = Main.rand.NextFloat(0.9f, 1.5f);
+        }
+
+        public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
+        {
+            Tile tile = Main.tile[i, j];
+            if (!IsLit(i, j) || !TileDrawing.IsVisible(tile))
+                return;
+
+            // Без маски голубой свет костра ночью перекрашивал бы фиолетовые и розовые кораллы в синий
+            Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+            spriteBatch.Draw(_glowTexture.Value,
+                new Vector2(i * 16 - (int)Main.screenPosition.X, j * 16 - (int)Main.screenPosition.Y) + zero,
+                new Rectangle(tile.TileFrameX, tile.TileFrameY + Main.tileFrame[Type] * FrameHeight, 16, 16),
+                Color.White);
         }
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)

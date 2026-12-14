@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -43,6 +44,12 @@ namespace SoA.Content.Tiles.Nature
         public const int SpeciesFern = 1;     // папоротник: одна волнистая лента, светлее и тоньше
         public const int SpeciesBush = 2;     // куст у дна: тёмный жгут из трёх лент, крупные плоды
         public const int SpeciesCount = 3;
+
+        // Лаймовый побег — редкая светлая веточка на стебле; с неё падает Lime Kelp.
+        // Место задаёт хеш координат, а не рамка: побеги есть и в уже созданных мирах,
+        // а рисунок (KelpLayout), свет и дроп всегда согласны между собой
+        private const uint LimeSprigRarity = 450;  // 1 из N сегментов, но не больше одного на стебель
+        private static readonly Vector3 LimeSprigLight = new(0.07f, 0.12f, 0.03f);
 
         private const float GlowPulseSpeed = 0.02f;
         private const float GlowPulseDepth = 0.18f;
@@ -146,7 +153,8 @@ namespace SoA.Content.Tiles.Nature
         {
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
-            Main.tileCut[Type] = true;
+            // Оружие водоросли не срезает (tileCut нет): только кирка или постройка поверх
+            TileID.Sets.BreakableWhenPlacing[Type] = true;
             Main.tileNoFail[Type] = true;
             Main.tileLighted[Type] = true;
 
@@ -160,6 +168,45 @@ namespace SoA.Content.Tiles.Nature
             // а не подписью
             foreach (SpeciesTraits traits in Traits)
                 AddMapEntry(traits.MapColor, CreateMapEntryName());
+        }
+
+        // Комель не в счёт: у самого грунта побег закрыли бы камни и листья
+        public static bool HasLimeSprig(int x, int y)
+        {
+            if (!SprigHash(x, y))
+                return false;
+
+            // На стебле только один побег — самый нижний: он не сменится, если срезать макушку
+            int type = ModContent.TileType<Tidekelp_tile>();
+            int below = y + 1;
+            for (; below < Main.maxTilesY - 1; below++)
+            {
+                Tile tile = Main.tile[x, below];
+                if (!tile.HasTile || tile.TileType != type)
+                    break;
+                // Комель (под ним уже не водоросль) побегом не считается
+                Tile next = Main.tile[x, below + 1];
+                if (next.HasTile && next.TileType == type && SprigHash(x, below))
+                    return false;
+            }
+            return below > y + 1;
+        }
+
+        private static bool SprigHash(int x, int y)
+        {
+            uint h = unchecked((uint)x * 2654435761u ^ (uint)y * 2246822519u);
+            h ^= h >> 15;
+            h = unchecked(h * 3266489917u);
+            h ^= h >> 13;
+            return h % LimeSprigRarity == 0;
+        }
+
+        public override bool CanExplode(int i, int j) => false;
+
+        public override IEnumerable<Item> GetItemDrops(int i, int j)
+        {
+            if (HasLimeSprig(i, j))
+                yield return new Item(ItemID.LimeKelp);
         }
 
         public override ushort GetMapOption(int i, int j) => (ushort)SpeciesAt(Main.tile[i, j]);
@@ -180,12 +227,18 @@ namespace SoA.Content.Tiles.Nature
             r += glow.X * pulse;
             g += glow.Y * pulse;
             b += glow.Z * pulse;
+
+            if (HasLimeSprig(i, j))
+            {
+                r += LimeSprigLight.X * pulse;
+                g += LimeSprigLight.Y * pulse;
+                b += LimeSprigLight.Z * pulse;
+            }
         }
 
         // Верхние сегменты держатся на нижнем: срезал стебель — уплыла вся макушка
         public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem)
         {
-            noItem = true;
             if (fail || effectOnly || j <= 1)
                 return;
 

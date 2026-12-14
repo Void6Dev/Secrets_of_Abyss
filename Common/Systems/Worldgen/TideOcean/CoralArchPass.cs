@@ -201,7 +201,6 @@ namespace SoA.Common.Systems.TideOcean
         // с верхних уступов виден светлый овал, а в нём тёмная дуга арки
         private static void Decorate(int centerX, int floorY, int halfSpan, int height)
         {
-            int coralType = ModContent.TileType<ShadowCoral_tile>();
             int glowShellType = ModContent.TileType<GlowShell_tile>();
             ushort stoneType = (ushort)ModContent.TileType<Tidestone_tile>();
             ushort sandType = (ushort)ModContent.TileType<Tidesand_tile>();
@@ -232,7 +231,7 @@ namespace SoA.Common.Systems.TideOcean
                 if (roll < shellChance)
                     WorldGen.PlaceObject(x, groundY, glowShellType, true, WorldGen.genRand.Next(3));
                 else if (roll < shellChance + coralChance)
-                    WorldGen.PlaceObject(x, groundY, coralType, true, WorldGen.genRand.Next(3));
+                    ReefDecor.PlaceCoral(x, groundY);
 
                 dx += 2;   // не облепляем каждый столбец подряд
             }

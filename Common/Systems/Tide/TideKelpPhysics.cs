@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -167,10 +168,18 @@ namespace SoA.Common.Systems
             int right = Math.Min(left + Main.screenWidth / 16 + ScanPaddingTiles * 2, Main.maxTilesX - 2);
             int bottom = Math.Min(top + Main.screenHeight / 16 + ScanPaddingTiles * 2, Main.maxTilesY - 2);
 
+            // Обход идёт каждый тик и в лесу, и в пустыне, а водоросли есть только в Приливе.
+            // Колонка тайлов лежит в памяти подряд — вид ищем сразу по всей колонке
+            ReadOnlySpan<ushort> types = MemoryMarshal.Cast<TileTypeData, ushort>(Main.tile.GetData<TileTypeData>().AsSpan());
             for (int x = left; x <= right; x++)
             {
+                int column = x * Main.tile.Height;
                 for (int y = top; y <= bottom; y++)
                 {
+                    int ahead = types.Slice(column + y, bottom - y + 1).IndexOf((ushort)kelpType);
+                    if (ahead < 0)
+                        break;
+                    y += ahead;
                     if (!IsKelp(x, y, kelpType))
                         continue;
 

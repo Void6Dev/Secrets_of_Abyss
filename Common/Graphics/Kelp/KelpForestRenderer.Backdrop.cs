@@ -71,8 +71,22 @@ namespace SoA.Common.Graphics.Kelp
         private static float[] _cellCover = Array.Empty<float>();
         private static Vector3[] _cornerLight = Array.Empty<Vector3>();
         private static Vector3[] _tileLight = Array.Empty<Vector3>();
-        private static VertexPositionColorTexture[] _cells = new VertexPositionColorTexture[1 << 14];
+        private static VertexPositionColorTexture[] _cells = Array.Empty<VertexPositionColorTexture>();
         private static int _cellQuads;
+
+        // Клетки стоят в мире, и свет в них меняется плавно: пересчитываем раз в CellInterval тиков.
+        // Сетка прибита к шагу CellSnap тайлов, с запасом в него же, — движение камеры её не сбивает
+        private const int CellInterval = 4;
+        private const int CellSnap = 4;
+        private sealed class CellMesh
+        {
+            public VertexPositionColorTexture[] Vertices = new VertexPositionColorTexture[1 << 12];
+            public int Quads;
+        }
+        private static readonly CellMesh _waterCells = new(), _lightCells = new(), _eraseCells = new();
+        private static Rectangle _cellArea;
+        private static uint _cellTick;
+        private static bool _cellAny;
 
         private static BlendState _multiplyBlend;
         private static BlendState _eraseBlend;
@@ -102,10 +116,11 @@ namespace SoA.Common.Graphics.Kelp
             Erase,
         }
 
-        // Дешёвая проверка до обхода клеток: камера в биоме у II зоны
+        // Дешёвая проверка до обхода клеток: камера в биоме у II зоны. «Фон: выкл.» в настройках
+        // видео убирает дальний лес — на его месте обычные стены
         private static float BackdropAmount()
         {
-            if (!TideAtmosphere.IsActive || !TideOfShadowsWorldData.HasBounds)
+            if (!Main.BackgroundEnabled || !TideAtmosphere.IsActive || !TideOfShadowsWorldData.HasBounds)
                 return 0f;
             float depth = TideAtmosphere.DepthLevel;
             return depth > BackdropZone - 1.6f && depth < BackdropZone + 0.6f ? TideAtmosphere.Presence : 0f;
@@ -114,20 +129,15 @@ namespace SoA.Common.Graphics.Kelp
         // Цель уже выбрана и очищена. false — на экране нет ни одной клетки дальнего леса
         private static bool RenderBackdrop(GraphicsDevice device)
         {
-            int left = (int)MathF.Floor(_origin.X / 16f);
-            int top = (int)MathF.Floor(_origin.Y / 16f);
-            int columns = TargetWidth * Pixel / 16 + 2;
-            int rows = TargetHeight * Pixel / 16 + 2;
-            if (!MeasureCells(left, top, columns, rows))
-                return false;
-
             Texture2D white = TextureAssets.MagicPixel.Value;
             Vector3 tone = BackdropTone();
             Vector2 shift = -_origin / Pixel;
+            RefreshCells(tone, white);
+            if (!_cellAny)
+                return false;
 
             // 1. Толща воды на месте стен
-            BuildCells(left, top, columns, rows, CellPass.Water, tone * BackdropWaterShade, white);
-            DrawPass(device, white, _cells, _cellQuads, BlendState.AlphaBlend, shift);
+            DrawPass(device, white, _waterCells.Vertices, _waterCells.Quads, BlendState.AlphaBlend, shift);
 
             // 2. Силуэты двух слоёв: меши в пространстве слоя, слой сдвигается матрицей
             for (int index = 0; index < BackdropLayers.Length; index++)
@@ -138,17 +148,42 @@ namespace SoA.Common.Graphics.Kelp
             }
 
             // 3. Свет мира — как на стене
-            BuildCells(left, top, columns, rows, CellPass.Light, Vector3.One, white);
-            DrawPass(device, white, _cells, _cellQuads, MultiplyBlend, shift);
+            DrawPass(device, white, _lightCells.Vertices, _lightCells.Quads, MultiplyBlend, shift);
 
             // 4. Далёкие плоды тлеют сами, свет им не нужен
             for (int index = 0; index < BackdropLayers.Length; index++)
                 DrawMeshes(device, _layerMeshes[index], _atlasGlow.Value, EmissiveBlend, _layerShift[index], true);
 
             // 5. Где дальнего леса нет — стираем: там видна настоящая стена или блок
-            BuildCells(left, top, columns, rows, CellPass.Erase, Vector3.Zero, white);
-            DrawPass(device, white, _cells, _cellQuads, EraseBlend, shift);
+            DrawPass(device, white, _eraseCells.Vertices, _eraseCells.Quads, EraseBlend, shift);
             return true;
+        }
+
+        private static void RefreshCells(Vector3 tone, Texture2D white)
+        {
+            int left = (int)MathF.Floor(_origin.X / (16f * CellSnap)) * CellSnap;
+            int top = (int)MathF.Floor(_origin.Y / (16f * CellSnap)) * CellSnap;
+            var area = new Rectangle(left, top, TargetWidth * Pixel / 16 + 2 + CellSnap, TargetHeight * Pixel / 16 + 2 + CellSnap);
+            uint age = Main.GameUpdateCount - _cellTick;
+            if (area == _cellArea && age < CellInterval)
+                return;
+
+            _cellArea = area;
+            _cellTick = Main.GameUpdateCount;
+            _cellAny = MeasureCells(area.X, area.Y, area.Width, area.Height);
+            if (!_cellAny)
+                return;
+            BuildCells(_waterCells, area, CellPass.Water, tone * BackdropWaterShade, white);
+            BuildCells(_lightCells, area, CellPass.Light, Vector3.One, white);
+            BuildCells(_eraseCells, area, CellPass.Erase, Vector3.Zero, white);
+        }
+
+        private static void BuildCells(CellMesh into, Rectangle area, CellPass pass, Vector3 color, Texture2D white)
+        {
+            _cells = into.Vertices;
+            BuildCells(area.X, area.Y, area.Width, area.Height, pass, color, white);
+            into.Vertices = _cells;
+            into.Quads = _cellQuads;
         }
 
         private static readonly List<StrandMesh>[] _layerMeshes = { new(), new() };
@@ -166,9 +201,10 @@ namespace SoA.Common.Graphics.Kelp
             ushort stoneWall = (ushort)ModContent.WallType<Tidestone_wall>();
             ushort sandWall = (ushort)ModContent.WallType<Tidesand_wall>();
             bool any = false;
-            for (int y = 0; y < rows; y++)
+            // Колонками: так тайлы лежат в памяти
+            for (int x = 0; x < columns; x++)
             {
-                for (int x = 0; x < columns; x++)
+                for (int y = 0; y < rows; y++)
                 {
                     float cover = CellCover(left + x, top + y, stoneWall, sandWall);
                     _cellCover[y * columns + x] = cover;
@@ -182,9 +218,9 @@ namespace SoA.Common.Graphics.Kelp
             int stride = columns + 1;
             if (_tileLight.Length < stride * (rows + 1))
                 _tileLight = new Vector3[stride * (rows + 1)];
-            for (int y = 0; y <= rows; y++)
+            for (int x = 0; x <= columns; x++)
             {
-                for (int x = 0; x <= columns; x++)
+                for (int y = 0; y <= rows; y++)
                     _tileLight[y * stride + x] = Lighting.GetColor(left + x - 1, top + y - 1).ToVector3();
             }
 
@@ -328,8 +364,10 @@ namespace SoA.Common.Graphics.Kelp
 
                 long key = long.MinValue | ((long)index << 40) | (uint)slot;
                 StrandMesh mesh = MeshOf(key);
-                if (mesh.Layout == null || mesh.Due(BackdropInterval))
+                // Камера прыгнула по высоте (телепорт, падение) — меш обрезан не по тому кадру
+                if (mesh.Layout == null || mesh.Due(BackdropInterval) || Math.Abs(view.Top - mesh.ViewTop) > CullMarginPx / 2f)
                 {
+                    mesh.ViewTop = view.Top;
                     _flat = true;
                     _flatColor = tone * layer.Brightness;
                     _flatAlpha = 1f;
