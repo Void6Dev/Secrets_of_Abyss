@@ -1,12 +1,18 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.Events;
+using Terraria.GameContent.UI.Chat;
 using Terraria.GameInput;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 
@@ -64,12 +70,18 @@ namespace SoA.Common.Players
             if (Player.whoAmI != Main.myPlayer)
                 return;
             _deadTicks++;
+            if (!Config.SoAClientConfig.Instance.RespawnSkip)
+            {
+                CanSkip = false;
+                return;
+            }
             CanSkip = _deadTicks >= MinDeadTicks && Player.difficulty != PlayerDifficultyID.Hardcore
                 && Player.respawnTimer > 0 && !_pvpDeath && !ThreatNear(Player.Center);
             if (CanSkip && PlayerInput.Triggers.JustPressed.Jump
                 && !Main.drawingPlayerChat && !Main.editSign && !Main.editChest && !Main.blockInput && !Main.ingameOptionsWindow)
             {
                 Player.respawnTimer = 0;
+                Player.releaseJump = false;   // как SkipRespawnTime в 1.4.6: зажатый прыжок не подкидывает после возрождения
                 CanSkip = false;
             }
         }
@@ -99,40 +111,144 @@ namespace SoA.Common.Players
         }
     }
 
-    // Подсказка под таймером «Respawn in N»: та же раскладка, что у Main.DrawInterface_35_YouDied
+    // Экран смерти — порт Main.DrawInterface_35_YouDied из 1.4.6.1 (декомпиляция Terraria.exe) без
+    // наблюдения за союзниками, которого в 1.4.4 нет. Ванильный слой выключаем и рисуем весь экран сами:
+    // надпись «[Прыжок] — пропустить» встаёт между «Вы погибли» и таймером и раздвигает их.
+    // Анимация ванильная, по кадрам отрисовки: за 60 кадров надпись проявляется, а таймер под ней
+    // уезжает вниз на 20 px (с перелётом до ~24); за первые 30 кадров надпись сжимается с 1,25x до 1x.
+    // Заодно таймер центрируется по своему шрифту: в 1.4.4 он мерился MouseText и стоял чуть криво
     public class RespawnSkipUI : ModSystem
     {
+        private const float TimerScale = 0.7f;
+        // Иконки кнопок геймпада в надписи: 1.4.6 рисует их в 1,75 раза крупнее и на 6 px ниже
+        // (GlyphTagHandler.GlyphsScale/GlyphsOffset). Глиф tML этих полей не знает — рисуем сами
+        private const float GlyphScale = 1.75f;
+        private const float GlyphSize = 26f;
+        private static readonly Regex GlyphTag = new(@"\[g:(\d+)\]", RegexOptions.Compiled);
+
+        private static int _framesWithSkip;
+
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
         {
+            if (!Config.SoAClientConfig.Instance.RespawnSkip)
+                return;
             int at = layers.FindIndex(l => l.Name == "Vanilla: Death Text");
-            var layer = new LegacyGameInterfaceLayer("SoA: Respawn Skip", Draw, InterfaceScaleType.UI);
-            if (at >= 0)
-                layers.Insert(at + 1, layer);
-            else
-                layers.Add(layer);
+            if (at < 0)
+                return;
+            layers[at].Active = false;
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: Death Text", Draw, InterfaceScaleType.UI));
         }
 
         private static bool Draw()
         {
             Player player = Main.LocalPlayer;
-            if (!player.dead || !player.GetModPlayer<RespawnSkipPlayer>().CanSkip)
+            if (!player.dead)
                 return true;
 
-            float y = -60f + (player.lostCoins > 0 ? 50f + 24f : 50f) + 20f + 42f;
-            string text = $"Press {JumpKey()} to respawn";
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            Vector2 at = new(Main.screenWidth / 2f - font.MeasureString(text).X / 2f, Main.screenHeight / 2f + y);
-            Color color = player.GetDeathAlpha(Color.Transparent);
-            Terraria.Utils.DrawBorderString(Main.spriteBatch, text, at, color);
+            SpriteBatch sb = Main.spriteBatch;
+            DynamicSpriteFont deathFont = FontAssets.DeathText.Value;
+            Color alpha = player.GetDeathAlpha(Color.Transparent);
+            float y = -60f;
+
+            string slain = Lang.inter[38].Value;
+            sb.DrawString(deathFont, slain, new Vector2(Main.screenWidth / 2 - deathFont.MeasureString(slain).X / 2f,
+                Main.screenHeight / 2 + y), alpha, 0f, default, 1f, SpriteEffects.None, 0f);
+            if (player.lostCoins > 0)
+            {
+                y += 50f;
+                DynamicSpriteFont mouseFont = FontAssets.MouseText.Value;
+                string coins = Language.GetTextValue("Game.DroppedCoins", player.lostCoinString);
+                sb.DrawString(mouseFont, coins, new Vector2(Main.screenWidth / 2 - mouseFont.MeasureString(coins).X / 2f,
+                    Main.screenHeight / 2 + y), alpha, 0f, default, 1f, SpriteEffects.None, 0f);
+                y -= 26f;
+            }
+
+            if (player.GetModPlayer<RespawnSkipPlayer>().CanSkip)
+            {
+                _framesWithSkip++;
+                float shown = Terraria.Utils.Remap(_framesWithSkip, 0f, 60f, 0f, 1f);
+                float pop = Terraria.Utils.Remap(_framesWithSkip, 0f, 30f, 0.5f, 0f);
+                pop *= pop;
+                y += Terraria.Utils.Remap(shown, 0f, 1f, 70f, 20f) * shown;
+                DrawSkipHint(sb, deathFont, SkipText(), y, alpha * shown, (1f + pop) * TimerScale);
+            }
+            else
+                _framesWithSkip = 0;
+
+            if (player.respawnTimer > 1)
+            {
+                y += 70f;
+                string timer = Language.GetTextValue("Game.RespawnInSuffix", ((float)(int)(1f + player.respawnTimer / 60f)).ToString());
+                sb.DrawString(deathFont, timer, new Vector2(Main.screenWidth / 2 - deathFont.MeasureString(timer).X * TimerScale / 2f,
+                    Main.screenHeight / 2 + y), alpha, 0f, default, TimerScale, SpriteEffects.None, 0f);
+            }
             return true;
         }
 
-        private static string JumpKey()
+        // ChatManager.GetStringSize + DrawColorCodedString из 1.4.6 для одной строки: размер меряется
+        // при масштабе 1, по ширине центрируется с текущим масштабом, по высоте — с постоянным 0,7
+        private static void DrawSkipHint(SpriteBatch sb, DynamicSpriteFont font, string text, float y, Color color, float scale)
         {
-            if (PlayerInput.UsingGamepad)
-                return "Jump";
-            var keys = PlayerInput.CurrentProfile.InputModes[InputMode.Keyboard].KeyStatus[TriggerNames.Jump];
-            return keys.Count > 0 ? keys[0] : "Jump";
+            var parts = new List<(string Text, int Glyph)>();
+            int from = 0;
+            foreach (Match m in GlyphTag.Matches(text))
+            {
+                if (m.Index > from)
+                    parts.Add((text[from..m.Index], -1));
+                parts.Add((null, int.Parse(m.Groups[1].Value)));
+                from = m.Index + m.Length;
+            }
+            if (from < text.Length)
+                parts.Add((text[from..], -1));
+
+            Vector2 size = Vector2.Zero;
+            foreach (var (part, glyph) in parts)
+            {
+                Vector2 s = glyph >= 0 ? new Vector2(GlyphSize * GlyphScale) : font.MeasureString(part);
+                size.X += s.X;
+                size.Y = MathF.Max(size.Y, s.Y);
+            }
+
+            Vector2 pos = new(Main.screenWidth / 2 - size.X * 0.5f * scale, Main.screenHeight / 2 + y + size.Y * 0.5f * TimerScale);
+            Texture2D glyphs = TextureAssets.TextGlyph[0].Value;
+            foreach (var (part, glyph) in parts)
+            {
+                if (glyph >= 0)
+                {
+                    // Иконка 25 («LR») мигает между стрелками влево/вправо, как в GlyphSnippet
+                    int frame = glyph == 25 ? (Main.GlobalTimeWrappedHourly % 0.6f < 0.3f ? 17 : 18) : glyph;
+                    float glyphScale = scale * GlyphScale;
+                    sb.Draw(glyphs, pos + new Vector2(0f, 6f * scale), glyphs.Frame(25, 1, frame, 0), color, 0f,
+                        Vector2.Zero, glyphScale, SpriteEffects.None, 0f);
+                    pos.X += GlyphSize * glyphScale;
+                }
+                else
+                {
+                    sb.DrawString(font, part, pos, color, 0f, Vector2.Zero, new Vector2(scale), SpriteEffects.None, 0f);
+                    pos.X += font.MeasureString(part).X * scale;
+                }
+            }
         }
+
+        // Game.RespawnSkip 1.4.6 с подстановкой {InputTrigger_Jump}: на геймпаде — иконки кнопок,
+        // на клавиатуре — имена клавиш через «/» (Mouse1/Mouse2 — словами, как в PlayerInput.LocalizeKey)
+        private static string SkipText()
+        {
+            string keys;
+            if (PlayerInput.UsingGamepad)
+                keys = string.Join("/", PlayerInput.CurrentProfile.InputModes[InputMode.XBoxGamepad].KeyStatus[TriggerNames.Jump]
+                    .Select(k => GlyphTagHandler.GenerateTag(k)));
+            else
+                keys = string.Join("/", PlayerInput.CurrentProfile.InputModes[InputMode.Keyboard].KeyStatus[TriggerNames.Jump]
+                    .Select(LocalizeKey));
+            return Language.GetTextValue("Mods.SoA.Misc.RespawnSkip", keys);
+        }
+
+        private static string LocalizeKey(string key) => key switch
+        {
+            "Mouse1" when Language.Exists("Controls.LeftClick") => Language.GetTextValue("Controls.LeftClick"),
+            "Mouse2" when Language.Exists("Controls.RightClick") => Language.GetTextValue("Controls.RightClick"),
+            _ => key,
+        };
     }
 }

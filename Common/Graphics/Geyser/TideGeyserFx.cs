@@ -22,7 +22,7 @@ namespace SoA.Common.Graphics
     // целые пиксели листа и ограничено парой пикселей, поэтому форма струи
     // остаётся ровно той, что нарисована.
     //
-    // ЛИСТ СТРУИ: Assets/Textures/TideGeyser.png — 8 кадров 64x128, кадры сверху вниз,
+    // ЛИСТ СТРУИ: Assets/Textures/Vfx/TideGeyser.png — 8 кадров 64x128, кадры сверху вниз,
     // НИЗ кадра = устье (линия земли), струя растёт вверх, центр струи по центру кадра.
     // Кадры — полный цикл: 1 вспучивание, 2-3 подъём, 4 пик, 5-6 спад, 7-8 оседание.
     //
@@ -55,7 +55,7 @@ namespace SoA.Common.Graphics
         private static Asset<Texture2D> _sheet;
 
         public static Texture2D Sheet =>
-            (_sheet ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/TideGeyser",
+            (_sheet ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/TideGeyser",
                 AssetRequestMode.ImmediateLoad)).Value;
 
         public static int FrameOf(float progress)

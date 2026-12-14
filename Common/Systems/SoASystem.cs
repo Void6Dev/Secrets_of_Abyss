@@ -167,6 +167,14 @@ namespace SoA.Common.Systems
             GameShaders.Misc["SoA:ImpactSmear"] = new MiscShaderData(impact, "SmearPass");
             GameShaders.Misc["SoA:ImpactHorn"] = new MiscShaderData(impact, "HornPass");
 
+            // Красная вода: всплеск от удара сваи (SoAImpactFx.Crown)
+            Asset<Effect> bloodWater = Mod.Assets.Request<Effect>("Assets/Effects/BloodWater",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:BloodCrown"] = new MiscShaderData(bloodWater, "CrownPass");
+            // Серп замаха дубин (ClubProjectile.SwingSweep)
+            GameShaders.Misc["SoA:ClubSweep"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/ClubSweep", AssetRequestMode.ImmediateLoad), "SweepPass");
+
             // Финал боя с королём: волна «Последнего прилива», луч сквозь тучи над копьём, радуга
             Asset<Effect> finale = Mod.Assets.Request<Effect>("Assets/Effects/CrabFinale",
                 AssetRequestMode.ImmediateLoad);
@@ -202,6 +210,14 @@ namespace SoA.Common.Systems
             GameShaders.Misc["SoA:SpearForge"] = new MiscShaderData(tideSpear, "ForgePass");
             // Круг рун посоха краба-мага: у навершия и на грунте (CrabStaffFx.DrawSigil)
             GameShaders.Misc["SoA:StaffSigil"] = new MiscShaderData(tideSpear, "SigilPass");
+
+            // Брызгун: струя, удары о врага и о блок, кольцо давления у пасти (ArcherfishFx)
+            Asset<Effect> archerfish = Mod.Assets.Request<Effect>("Assets/Effects/Archerfish",
+                AssetRequestMode.ImmediateLoad);
+            GameShaders.Misc["SoA:ArcherJet"] = new MiscShaderData(archerfish, "JetPass");
+            GameShaders.Misc["SoA:ArcherSplat"] = new MiscShaderData(archerfish, "SplatPass");
+            GameShaders.Misc["SoA:ArcherWall"] = new MiscShaderData(archerfish, "WallPass");
+            GameShaders.Misc["SoA:ArcherRing"] = new MiscShaderData(archerfish, "RingPass");
         }
     }
 }

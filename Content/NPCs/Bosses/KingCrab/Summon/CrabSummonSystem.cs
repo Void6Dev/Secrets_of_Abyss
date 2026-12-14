@@ -10,7 +10,7 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using SoA.Common.Systems;
-using SoA.Content.Items.BossSummons;
+using SoA.Content.Items.Consumables;
 using SoA.Content.Tiles.Shrines;
 
 namespace SoA.Content.NPCs.Bosses.KingCrab
@@ -65,7 +65,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float CarryRangePx = 120f * 16f;   // кого уносит вместе с призвавшим
         private const float ReturnLeaveRangePx = 200f * 16f; // ушёл дальше с арены — решил остаться
         private const float ArrivalSpacingPx = 40f;      // игроков не ставит друг в друга
-        private const float FarAnnounceRangePx = 3000f;
 
         // ---------- МЕСТО ВЫХОДА ----------
         private const float PearlForwardPx = 170f;       // жемчужина лежит впереди игроков, в сторону короля
@@ -77,7 +76,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int ReturnSearchColumns = 4;
         private const float ReturnBossClearPx = 2000f;
 
-        private static readonly Color AwakenColor = new(140, 210, 255);
         private static readonly Color BossColor = new(175, 75, 255);
 
         // ---------- ОБЩЕЕ СОСТОЯНИЕ ----------
@@ -165,18 +163,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (!player.active || player.dead)
                 return;
 
-            // Повторный клик того же игрока молчит, чужой — узнаёт, почему алтарь занят
-            if (Busy)
-            {
-                if (who != _summoner)
-                    Tell(who, "AltarBusy");
+            // Занятый алтарь молчит: призыв и так идёт у всех на глазах
+            if (Busy || NPC.AnyNPCs(KingType))
                 return;
-            }
-            if (NPC.AnyNPCs(KingType))
-            {
-                Tell(who, "AltarBusy");
-                return;
-            }
 
             // Данные пришли от клиента: проверяем алтарь и то, что игрок действительно рядом
             Tile tile = Framing.GetTileSafely(altar.X, altar.Y);
@@ -189,7 +178,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (!PickArena(player, out ArenaReport site, out bool transfer))
             {
-                Tell(who, "AltarNoArena");
+                RefuseAltar(who, altar);
                 return;
             }
 
@@ -452,18 +441,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (index >= Main.maxNPCs || !Main.npc[index].active)
             {
                 if (Transfers && Origins.Count > 0)
-                    BeginReturn(FledWait, "");
+                    BeginReturn(FledWait);
                 else
                     GoIdle();
                 return;
             }
 
             AnnounceAwakened(index);
-            foreach (Player p in Main.ActivePlayers)
-            {
-                if (!Carried.Contains(p.whoAmI) && p.Distance(Main.npc[index].Center) > FarAnnounceRangePx)
-                    Tell(p.whoAmI, "KingRisesFar");
-            }
 
             if (Transfers)
                 SetPhase(SummonPhase.Fight, 1);
@@ -500,19 +484,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 GoIdle();
                 return;
             }
-            BeginReturn(_kingSlain ? VictoryWait : FledWait, _kingSlain ? "TideReturnSoon" : "");
+            BeginReturn(_kingSlain ? VictoryWait : FledWait);
         }
 
         #endregion
 
         #region Возврат
 
-        private static void BeginReturn(int wait, string captionKey)
-        {
-            SetPhase(SummonPhase.AwaitReturn, wait);
-            if (!string.IsNullOrEmpty(captionKey))
-                TellCarried(captionKey);
-        }
+        // Сколько ждать, игрок видит по течению у ног (CrabSummonFx.ReturnSwirl)
+        private static void BeginReturn(int wait) => SetPhase(SummonPhase.AwaitReturn, wait);
 
         private static void AwaitReturnTick()
         {
@@ -571,8 +551,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     continue;
                 }
                 Carried.Remove(who);
-                Origins.Remove(who);
-                Tell(who, "TideReturnLost");
+                Origins.Remove(who);   // пути назад нет: течение у ног просто стихнет
             }
 
             if (Carried.Count == 0)
@@ -690,20 +669,25 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 Carried.Add(reader.ReadByte());
         }
 
-        // Строка одному игроку, где бы ни шла игра
-        private static void Tell(int who, string key)
+        // Алтарь не нашёл, где выйти королю: отказ видит только тот, кто звал
+        private static void RefuseAltar(int who, Point16 altar)
         {
-            string fullKey = "Mods.SoA.Misc." + key;
             if (Main.netMode == NetmodeID.Server)
-                ChatHelper.SendChatMessageToClient(NetworkText.FromKey(fullKey), AwakenColor, who);
+            {
+                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                packet.Write((byte)SoAPacketType.CrabAltarRefused);
+                packet.Write(altar.X);
+                packet.Write(altar.Y);
+                packet.Send(who);
+            }
             else if (who == Main.myPlayer)
-                Main.NewText(Language.GetTextValue(fullKey), AwakenColor);
+                CrabRoyalAltar_tile.Refuse(altar, CrabRoyalAltar_tile.Refusal.NoArena);
         }
 
-        private static void TellCarried(string key)
+        internal static void ReceiveAltarRefused(BinaryReader reader)
         {
-            foreach (int who in Carried)
-                Tell(who, key);
+            var altar = new Point16(reader.ReadInt16(), reader.ReadInt16());
+            CrabRoyalAltar_tile.Refuse(altar, CrabRoyalAltar_tile.Refusal.NoArena);
         }
 
         #endregion

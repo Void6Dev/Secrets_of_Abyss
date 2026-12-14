@@ -669,8 +669,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _keyWatch--;
 
             // Ключ (у каждого игрока свой экземпляр), а за ним — мешок, если лежит рядом
-            int key = ModContent.ItemType<Items.Keys.GateKey>();
-            int bag = ModContent.ItemType<Items.BossBags.KingCrabBag>();
+            int key = ModContent.ItemType<Items.Consumables.Keys.GateKey>();
+            int bag = ModContent.ItemType<Items.Consumables.KingCrabBag>();
             float best = KeySearchRange * KeySearchRange;
             Item found = null;
             foreach (Item item in Main.ActiveItems)
@@ -845,8 +845,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             // Стена воды — между дальней грядой и морем задника: ваниль рисует дальний слой
             // (DrawFarTexture) и сразу зовёт небо до глубины 5, потом средний слой с морем.
-            // Иначе гряда ложилась поверх стены и резала её зубцами
-            bool swellPass = minDepth <= SwellDepth && maxDepth > SwellDepth;
+            // Иначе гряда ложилась поверх стены и резала её зубцами. Без задников («Фон: выкл.») моря,
+            // из-за которого она встаёт, нет — не рисуем; тучи, молнии и радуга — небо, они остаются
+            bool swellPass = Main.BackgroundEnabled && minDepth <= SwellDepth && maxDepth > SwellDepth;
             if (swellPass && KingCrabStorm.SwellHeight > 0.005f && KingCrabStorm.DrawingFromFrame)
             {
                 Matrix swellMatrix = Main.CurrentFrameFlags.Hacks.CurrentBackgroundMatrixForCreditsRoll;

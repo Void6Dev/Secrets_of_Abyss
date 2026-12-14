@@ -7,6 +7,9 @@ Features:
 - 5 new enemies and a critter
 - New fishes, crates, rod, lines and tackle
 - Fishing fight: reworked fishing system, to be a bit more fun and difficult
+- Quality of life (each can be switched off in the mod config):
+  - Skip the respawn timer with Jump when no danger is near (1.4.5 backport)
+  - One kill fully unlocks an enemy's Bestiary entry
 - Russian and English translations
 
 Planned:

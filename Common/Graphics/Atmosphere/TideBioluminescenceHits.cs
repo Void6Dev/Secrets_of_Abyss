@@ -10,6 +10,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float NormalFlash = 0.75f;
         private const float CritFlash = 1.2f;
         private const float DeathFlash = 1.6f;
+        private const float ScareRadius = 260f;
 
         public override void HitEffect(NPC npc, NPC.HitInfo hit)
         {
@@ -18,6 +19,8 @@ namespace SoA.Common.Graphics.Atmosphere
 
             float strength = npc.life <= 0 ? DeathFlash : hit.Crit ? CritFlash : NormalFlash;
             TideAmbience.Flash(npc.Center, strength);
+            // Удар рядом пугает стаи рыб
+            TideFishSchools.Scare(npc.Center, ScareRadius * strength);
         }
     }
 }

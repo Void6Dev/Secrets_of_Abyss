@@ -63,7 +63,7 @@ namespace SoA.Common.Graphics.Particles
             new(232, 28, 13), new(180, 32, 42), new(115, 23, 45),
         };
 
-        public enum Kind : byte { Debris, Smoke, Streak, Glow, Bubble, Flake, Ember, Molten, Clod, Grain, Puff, Droplet, Shard, Glint, TileCrack, TileChunk, Heave }
+        public enum Kind : byte { Debris, Smoke, Streak, Glow, Bubble, Flake, Ember, Molten, Clod, Grain, Puff, Droplet, Shard, Glint, TileCrack, TileChunk, Heave, BloodDrop }
 
         private struct Particle
         {
@@ -324,8 +324,10 @@ namespace SoA.Common.Graphics.Particles
             p.Life = p.MaxLife = life;
         }
 
-        // Капля воды: 2×2 с коротким следом, светится
-        public static void SpawnDroplet(Vector2 position, Vector2 velocity, Color color, float size = 2f, int life = 36)
+        // Капля воды: 2×2 с коротким следом, светится. Малая гравитация и сильное торможение
+        // дают водяную взвесь: капля зависает в воздухе и медленно оседает
+        public static void SpawnDroplet(Vector2 position, Vector2 velocity, Color color, float size = 2f, int life = 36,
+            float gravity = 0.28f, float drag = 0.99f)
         {
             if (!TryAllocate(out int index))
                 return;
@@ -336,9 +338,19 @@ namespace SoA.Common.Graphics.Particles
             p.Size = new Vector2(size);
             p.Color = color;
             p.Opacity = 1f;
-            p.Gravity = 0.28f;
-            p.Drag = 0.99f;
+            p.Gravity = gravity;
+            p.Drag = drag;
             p.Life = p.MaxLife = life;
+        }
+
+        // Капля красной воды: та же капля, но непрозрачная и в свете мира — со свечением она днём белела
+        public static void SpawnBloodDrop(Vector2 position, Vector2 velocity, Color color, float size = 2f, int life = 36,
+            float gravity = 0.28f, float drag = 0.99f)
+        {
+            int before = _count;
+            SpawnDroplet(position, velocity, color, size, life, gravity, drag);
+            if (_count > before)
+                _particles[_count - 1].Kind = Kind.BloodDrop;
         }
 
         // Осколок панциря: кувыркается и сверкает гранями
@@ -523,7 +535,7 @@ namespace SoA.Common.Graphics.Particles
                 {
                     SpillHeave(ref p);
                 }
-                else if (p.Kind is Kind.Grain or Kind.Droplet)
+                else if (p.Kind is Kind.Grain or Kind.Droplet or Kind.BloodDrop)
                 {
                     MoveGrain(ref p);
                 }
@@ -779,6 +791,8 @@ namespace SoA.Common.Graphics.Particles
                     DrawTileChunk(sb, ref p);
                 else if (p.Kind == Kind.Heave)
                     DrawHeave(sb, ref p);
+                else if (p.Kind == Kind.BloodDrop)
+                    DrawDroplet(sb, ref p);
             }
             sb.End();
 
@@ -936,6 +950,8 @@ namespace SoA.Common.Graphics.Particles
             Texture2D quad = SoAVfx.Quad;
             Vector2 screen = Main.screenPosition.Floor();
             Color color = p.Color * (p.Opacity * fade);
+            if (p.Kind == Kind.BloodDrop)
+                color = new Color(p.Color.ToVector3() * SoAImpactFx.BloodWaterLight(p.Position)) * (p.Opacity * fade);
             sb.Draw(quad, Snap(p.Position) - screen, null, color, 0f, Vector2.Zero, p.Size / quad.Width, SpriteEffects.None, 0f);
             sb.Draw(quad, Snap(p.Position - p.Velocity * 0.9f) - screen, null, color * 0.5f, 0f, Vector2.Zero, 2f / quad.Width, SpriteEffects.None, 0f);
         }

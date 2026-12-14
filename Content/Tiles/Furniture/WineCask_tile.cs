@@ -160,7 +160,7 @@ namespace SoA.Content.Tiles.Furniture
         private static void Bubble(int x, int age)
         {
             if (age < 10)
-                level[x] = (byte)Math.Max(level[x] + 1, 3);
+                level[x] = (byte)Math.Clamp(level[x] + 1, 3, 5); // искра или второй пузырёк уже могли дать 5
             else if (age < 14)
                 level[x] = 5;
             else if (age < 20)

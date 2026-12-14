@@ -30,7 +30,7 @@ namespace SoA.Common.Graphics
         // там, где вспышка задумана (аура SoA:CrabAura крутит именно её, луч Sharded Spear)
         // и как запасной вариант, пока нет текстур из Docs/SpriteSpecs.md, раздел «VFX».
         public static Texture2D Blob =>
-            (_blob ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/BeamDistortion", AssetRequestMode.ImmediateLoad)).Value;
+            (_blob ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/BeamDistortion", AssetRequestMode.ImmediateLoad)).Value;
 
         // Мягкое круглое пятно — свечения, капли, ореолы (DrawTintedGlow)
         public static Texture2D SoftGlow =>
@@ -208,7 +208,7 @@ namespace SoA.Common.Graphics
         }
 
         public static Texture2D Noise =>
-            (_noise ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/WaveNoise", AssetRequestMode.ImmediateLoad)).Value;
+            (_noise ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/WaveNoise", AssetRequestMode.ImmediateLoad)).Value;
 
         // Настоящий аддитив для премультиплицированного цвета: источник * 1 + приёмник * 1.
         // Ванильный BlendState.Additive умножает источник на ЕГО ЖЕ альфу (SourceAlpha), поэтому

@@ -166,6 +166,13 @@ namespace SoA.Common.Players
             EyeTrailCount = Math.Min(EyeTrailCount + 1, EyeTrailTicks);
         }
 
+        // Герой утонул с Тёплым осколком: застрявшее смыло, иначе ком от смертельного удара добил бы после всплытия
+        public void WashAway()
+        {
+            _chunks.Clear();
+            Lump = 0f;
+        }
+
         // Сколько уходит в этот тик; сами куски тают здесь, а здоровье снимает lifeRegen
         private float TickDrain()
         {

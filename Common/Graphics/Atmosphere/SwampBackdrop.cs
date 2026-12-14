@@ -131,7 +131,7 @@ namespace SoA.Common.Graphics.Atmosphere
                     _ground[i] = ModContent.Request<Texture2D>(path + "_Ground");
             }
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/SwampBackdrop");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Swamp/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
             _undergrowth = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Swamp/SwampUndergrowth");
             On_Main.DoDraw_WallsAndBlacks += DrawBeforeWalls;
         }
@@ -147,7 +147,8 @@ namespace SoA.Common.Graphics.Atmosphere
 
         private static void DrawBeforeWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
-            if (SwampAtmosphere.IsActive && JungleLakeWorldData.Exists && SoAClientConfig.Instance.SwampBackdrop && Ready())
+            // «Фон: выкл.» в настройках видео прячет и наш лес, как ванильные задники
+            if (Main.BackgroundEnabled && SwampAtmosphere.IsActive && JungleLakeWorldData.Exists && SoAClientConfig.Instance.SwampBackdrop && Ready())
                 DrawLayers(Main.spriteBatch);
             // Толща озера закрывает задник: сквозь мутную воду видно то, что в ней, а не лес
             SwampWater.DrawLakeMurk(Main.spriteBatch);
@@ -207,6 +208,17 @@ namespace SoA.Common.Graphics.Atmosphere
             // Слои в воде стоят на настоящем уровне озера (он бывает на тайл ниже WaterTopY)
             float lakeY = SwampWaterSurface.LevelPx > 0f ? SwampWaterSurface.LevelPx : waterY + 16f;
 
+            // Вода ближнего слоя непрозрачна до низа кадра: всё, что позади неё, режем по её кромке —
+            // туман и дальние слои ложились под неё полными экранами впустую
+            Rectangle behindWater = clip;
+            if (presence >= 1f && Main.LocalPlayer.gravDir > 0f)
+            {
+                float level = LayerBottom(Layers[^1], half, camera, waterY, lakeY) - WaterRiseArtPx * ArtPx;
+                int edge = (int)MathF.Ceiling(Vector2.Transform(new Vector2(0f, level), Main.Transform).Y) + 2;
+                behindWater.Height = Math.Clamp(edge - clip.Y, 0, clip.Height);
+                device.ScissorRectangle = behindWater;
+            }
+
             for (int i = 0; i < Layers.Length; i++)
             {
                 LayerInfo layer = Layers[i];
@@ -248,6 +260,8 @@ namespace SoA.Common.Graphics.Atmosphere
                     continue;
 
                 // Ниже слоя до низа кадра: под слоем не просвечивает небо
+                if (i == Layers.Length - 1)
+                    device.ScissorRectangle = clip;
                 if (layer.InWater)
                     DrawWater(sb, p, waterPass, device, texture, layer, bottom, startX, camera, opacity);
                 else

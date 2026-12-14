@@ -110,6 +110,116 @@ Mods: {
 				Tooltip: Used to build a Tidecaller Rod
 			}
 
+			CopperAnglerTag: {
+				DisplayName: Copper Angler Tag
+				Tooltip:
+					'''
+					The Angler gave it for 5 clean catches in a row
+					+{0} fishing power
+					Line is {1}% tougher when fighting a fish
+					Only one tag can be worn
+					'''
+			}
+
+			IronAnglerTag: {
+				DisplayName: Iron Angler Tag
+				Tooltip:
+					'''
+					The Angler gave it for 10 clean catches in a row
+					+{0} fishing power
+					Line is {1}% tougher and pulling {2}% more forgiving when fighting a fish
+					Only one tag can be worn
+					'''
+			}
+
+			GoldAnglerTag: {
+				DisplayName: Gold Angler Tag
+				Tooltip:
+					'''
+					The Angler gave it for 20 clean catches in a row
+					+{0} fishing power
+					Line is {1}% tougher and pulling {2}% more forgiving when fighting a fish
+					Reels in {3}% faster
+					Only one tag can be worn
+					'''
+			}
+
+			PilotFish: {
+				DisplayName: Pilot Fish
+				Tooltip: Hangs around the old piers, close behind bigger fish
+			}
+
+			Potbelly: {
+				DisplayName: Potbelly
+				Tooltip: Its swollen swim bladder doesn't mind the depth
+			}
+
+			GripPotion: {
+				DisplayName: Grip Potion
+				Tooltip: Your line heats up slower and fish moves are easier to read
+			}
+
+			DeepBreathPotion: {
+				DisplayName: Deep Breath Potion
+				Tooltip: The depths of the Tide eat your air more slowly
+			}
+
+			QuiverTip: {
+				DisplayName: Quiver Tip
+				Tooltip: Fish moves show earlier and pulling is {1}% more forgiving when fighting a fish
+			}
+
+			TarredMitt: {
+				DisplayName: Tarred Mitt
+				Tooltip:
+					'''
+					Line is {0}% tougher and reels in {2}% faster when fighting a fish
+					'Good for grabbing a hot line'
+					'''
+			}
+
+			DeftMitt: {
+				DisplayName: Deft Mitt
+				Tooltip:
+					'''
+					+{3} fishing power
+					Line is {0}% tougher, pulling {1}% more forgiving and reeling {2}% faster when fighting a fish
+					Cannot be worn with its parts
+					'''
+			}
+
+			LiveWire: {
+				DisplayName: Live Wire
+				Tooltip:
+					'''
+					{0} summon tag damage
+					{$CommonItemTooltip.Whips}
+					Their hits on struck enemies sometimes arc to a nearby foe
+					'''
+			}
+
+			Archerfish: {
+				DisplayName: Archerfish
+				Tooltip:
+					'''
+					Spits a jet of water that goes through enemies and armor
+					Knocks enemies out of the air: they fall and take extra damage when they hit the ground
+					Needs no ammo
+					'Shoots bugs off branches. You're a bigger bug'
+					'''
+			}
+
+			PelagiumRod: {
+				DisplayName: Pelagium Rod
+				Tooltip:
+					'''
+					The line never breaks and holds fighting fish better
+					{0}% chance not to consume bait
+					+{1} fishing power in the Tide of Shadows
+					'It went all the way down with the Ancients'
+					'''
+			}
+
 			TideCrate: {
 				DisplayName: Tide Crate
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
@@ -213,8 +323,6 @@ Mods: {
 					Whip range +30% and a snow aura
 					Double tap {0} to toggle the aura
 					'''
-				AuraOn: Snow aura on
-				AuraOff: Snow aura off
 				DisplayName: Flinx Hood
 				Tooltip: Increases summon damage by 5%
 			}
@@ -269,7 +377,9 @@ Mods: {
 				Tooltip:
 					'''
 					Hold to charge, release to slam
+					A half charge knocks fangs out of the hammer
 					A full charge shakes the ground and stuns enemies
+					Quick hits on stunned enemies always crit and knock out their teeth
 					'''
 			}
 
@@ -286,6 +396,11 @@ Mods: {
 			GateKey: {
 				DisplayName: Gate Key
 				Tooltip: Fits the lock of the first seal
+			}
+
+			CaptainsKey: {
+				DisplayName: Captain's Cabin Key
+				Tooltip: Opens the hatch to the captain's cabin of the sunken ship
 			}
 
 			KingCrabRelic: {
@@ -382,7 +497,7 @@ Mods: {
 				Tooltip:
 					'''
 					Press %KEY% with a direction (or double tap left/right) to dash on a jet of water
-					%KEY% alone rises, like Shellfish Crown
+					%KEY% alone dashes the way you face; double tap Up to rise, like Shellfish Crown
 					Invulnerable while dashing
 					2.5x safe fall height
 					'''
@@ -411,9 +526,94 @@ Mods: {
 				DisplayName: Royal Tide Altar
 				Tooltip: Right click with a Royal Bait to summon the King Crab
 			}
+
+			HarpoonHook: {
+				DisplayName: Harpoon Hook
+				Tooltip:
+					'''
+					Harpoons enemies too: light ones are reeled in to you,
+					you ram into heavy ones and bounce off
+					Grabs blocks like a regular hook
+					'''
+			}
+
+			EvilEye: {
+				DisplayName: Evil Eye
+				Tooltip:
+					'''
+					Hold to shine: the light burns enemies
+					Keep one in the light for too long, and the eye's owner notices
+					'It knows how to look. Now it looks for you'
+					'''
+			}
+
+			WarmShard: {
+				DisplayName: Warm Shard
+				Tooltip:
+					'''
+					A killing blow drowns you instead: nothing can hurt you for 6 seconds
+					Kill an enemy or wound a boss to surface
+					Run out of time and you sink
+					Takes 3 minutes to warm up again
+					'''
+			}
+
+			BloodBell: {
+				DisplayName: Blood Bell
+				Tooltip:
+					'''
+					Summons The Blood moon
+					"The blood on it looks immaculate" 
+					'''
+			}
+
+			MooringPost: {
+				DisplayName: Deadweight
+				Tooltip:
+					'''
+					Chargable
+					A full charge sends blood waves
+					Right-click to place the Deadweight on the ground: a wave that reaches it spreads both ways
+					Right-click again to recover it
+					"Listen carefully, and you may hear a faint chime"
+					'''
+			}
+
+			LobMortar: {
+				DisplayName: Lobbing Mortar
+				Tooltip:
+					'''
+					Lobs shells toward the cursor
+					Direct hits deal extra damage
+					Uses Lime Shells as ammo
+					"Yes, it's quite straightforward"
+					'''
+			}
+
+			LimeShell: {
+				DisplayName: Lime Shell
+				Tooltip: Explosive ammo for a Mortar
+			}
+
+			PortalStone: {
+				DisplayName: Waystone
+				Tooltip:
+					'''
+					Works as an endless Wormhole Potion
+					Works from your inventory, Piggy Bank, Safe, Defender's Forge or Void Vault
+					Open the map and click a teammate to teleport to them
+					'''
+			}
 		}
 
 		Projectiles: {
+			LiveWireProjectile.DisplayName: Live Wire
+			LiveWireSpark.DisplayName: Spark
+			LiveWireSurge.DisplayName: Surge
+			ArcherfishJet.DisplayName: Water Jet
+			EvilEyeHoldout.DisplayName: Eye Light
+			EvilEyeBite.DisplayName: Deep Beast
+			PelagiumBobber.DisplayName: Pelagium Bobber
 			ConchSoundWave.DisplayName: Sound Wave
 			KeeperBellChime.DisplayName: Bell Chime
 			AquasawProjectile.DisplayName: Aquasaw Projectile
@@ -422,8 +622,6 @@ Mods: {
 			InfernoGroundFire.DisplayName: Burning Ground
 			InfernoEmber.DisplayName: Ember
 			InfernoComet.DisplayName: Fire Comet
-			ShardedSpearBeam.DisplayName: Sharded Spear Beam
-			ShardedSpearProjectile.DisplayName: Sharded Spear Projectile
 			ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
 			ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
 			KingCrabShockwave.DisplayName: Crushing Wave
@@ -444,12 +642,10 @@ Mods: {
 			RoyalSpearDashTrail.DisplayName: Royal Regalia
 			LavaClawBurst.DisplayName: Lava Claw Burst
 			LavaClawSlash.DisplayName: Lava Claw Slash
-			ToothbreakerSlam.DisplayName: Toothbreaker Slam
 			ToothbreakerShockwave.DisplayName: Toothbreaker Shockwave
 			ToothbreakerClub.DisplayName: Toothbreaker Club
 			FireCrescentProjectile.DisplayName: Fire Crescent Projectile
 			ScytheOfFireStormClub.DisplayName: Scythe Of Fire Storm Club
-			FirestormBurst.DisplayName: Firestorm Burst
 			InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: King Crab Sand Claw
 			KingCrabSandBall.DisplayName: Sand Ball
@@ -463,44 +659,96 @@ Mods: {
 			CrabStaffGeyser.DisplayName: Water Column
 			CrabPaladinMinion.DisplayName: Crab Paladin
 			CrabStaffHoldout.DisplayName: Crab Staff Holdout
+			BarnaclePlug.DisplayName: Lime Plug
+			HarpoonerHarpoon.DisplayName: Harpooner Harpoon
+			ElderNet.DisplayName: Dragnet
+			ElderWave.DisplayName: Red Wave
+			ElderSmash.DisplayName: Mooring Post
+			MooringPostClub.DisplayName: Mooring Post
+			MooringPostWave.DisplayName: Mooring Post Wave
+			MooringPostPlanted.DisplayName: Planted Mooring Post
+			VillagerNet.DisplayName: Fishing Net
+			HarpoonHookProjectile.DisplayName: Harpoon Hook
+			LimeShellProjectile.DisplayName: Lime Shell
+			LobMortarHoldout.DisplayName: Lob Mortar Holdout
+			ToothbreakerFang.DisplayName: Toothbreaker Fang
+			ArcherfishHoldout.DisplayName: Archerfish Holdout
 		}
 
-		DeathMessages.Choked: "{0} choked on a bone"
+		DeathMessages: {
+			Choked: "{0} got boned"
+			Drowned: "{0} took the scenic route to the seabed"
+		}
 
 		Buffs: {
+			DrownedHeartDebuff: {
+				DisplayName: One More Chance
+				Description: Kill something. Earn your way back to the surface
+			}
+
+			ColdShardDebuff: {
+				DisplayName: Cold Shard
+				Description: Still too cold to keep you afloat
+			}
+
+			NettedDebuff: {
+				DisplayName: Netted
+				Description: Tangled in a soaking wet net. No jumping, barely walking
+			}
+
 			LumpInThroat: {
 				DisplayName: Lump in the Throat
-				Description: "{0} damage stuck in your throat, +{1}% damage"
+				Description: "{0} damage lodged in your throat, +{1}% damage"
 			}
 
 			BloodLossDebuff: {
 				DisplayName: Blood Loss
-				Description: Leeches drank {0} of your max life. It comes back slowly once they are gone
+				Description: Leeches drank {0} of your max life. It'll slowly return once they're gone
 			}
 
 			LavaExplosionDebuff: {
 				DisplayName: Marked
-				Description: 1..2.. Oh wait.. BOOMMM
+				Description: One... two... wait, what was three again? BOOM!
 			}
 
 			HellFireDebuff: {
 				DisplayName: Hellfire
-				Description: Burning intensely and slowed by 25% (bosses are not slowed)
+				Description: Burning alive and slowed by 25% (bosses are not affected by slow)
 			}
 
 			CrushingPressureDebuff: {
 				DisplayName: Crushing Pressure
-				Description: The deep presses on you (pressure {0}): air runs out faster, defense and speed suffer. Out of the water it crushes harder every second
+				Description: The crushing depths (pressure {0}) drain your air faster and weaken your defense and speed. Leave the water, and the pressure grows deadlier by the second
+			}
+
+			KnockedDownDebuff: {
+				DisplayName: Knocked Down
+				Description: Falling
 			}
 
 			TideStunDebuff: {
-				DisplayName: Tide Stun Debuff
-				Description: Mods.SoA.Buffs.TideStunDebuff.Description
+				DisplayName: Stunned
+				Description: Dazzled for a few seconds
 			}
 
 			CrabPaladinBuff: {
 				DisplayName: Crab Paladin
-				Description: The crab paladin fights for you
+				Description: Your very own armored crustacean. Try not to waste its loyalty
+			}
+
+			GripBuff: {
+				DisplayName: Grip
+				Description: Your line is {0}% tougher, and reeling in fish is {1}% easier
+			}
+
+			DeepBreathBuff: {
+				DisplayName: Deep Breath
+				Description: Depth pressure consumes {0}% less air
+			}
+
+			LiveWireTag: {
+				DisplayName: Live Wire
+				Description: Summons hit harder and their hits sometimes arc to a nearby foe
 			}
 
 			HornWinded: {
@@ -524,8 +772,12 @@ Mods: {
 			Sealstone_tile.MapEntry: Sealstone
 			LighthouseLamp_tile.MapEntry: Lighthouse Lamp
 			LighthouseChain_tile.MapEntry: Lighthouse Chain
+			BloodBell_tile.MapEntry: Blood Bell
 			CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
 			ShadowCoral_tile.MapEntry: Shadow Coral
+			PipeCoral_tile.MapEntry: Pipe Coral
+			FanCoral_tile.MapEntry: Sea Fan
+			BrainCoral_tile.MapEntry: Brain Coral
 			GlowShell_tile.MapEntry: Glowing Shell
 			Tidekelp_tile.MapEntry: Tidekelp
 			TideCrate_tile.MapEntry: Crate
@@ -537,6 +789,7 @@ Mods: {
 		}
 
 		Misc: {
+			CaptainsKeyDrop: Carried by the Thieving Crab while the captain's cabin is locked
 			AnyWings: Any Wings
 
 			BalloonWings: {
@@ -544,39 +797,15 @@ Mods: {
 				Unbound: No wings bound
 			}
 
-			AltarBusy: The altar is already answering a call.
-			AltarNoArena: The King has nowhere to rise. He needs a long stretch of dry ground under open sky near the shore.
-			AltarAwakens: Something vast stirs beneath the tide...
-			AltarTremorLand: The ground shudders...
-			AltarTremorCarry: The hull groans. This wreck cannot hold what wakes.
-			AltarCarried: The current seizes you!
-			KingRisesFar: The King Crab has risen on the shore of the Tide of Shadows!
-			TideReturnSoon: The King has fallen. Gather your spoils: the tide will come back for you.
-			TideReturnCountdown: The tide returns in {0}... (walk away to stay ashore)
-			TideReturnCarried: The tide takes you back...
-			TideReturnLost: The way back has been swept away. You remain ashore.
-			AltarNeedsBait: The altar hungers for a royal offering...
-			AltarNeedsTide: The altar is silent. The King answers only by the water of the Tide of Shadows.
-			KingCrabRageWarning: The tide churns — the King Crab will not let you leave his waters!
-			KingCrabGripHint: Break free!
 			KingCrabTitle: King Crab
 			KingCrabSubtitle: Lord of the Tide of Shadows
 			KingCrabLastTideTitle: The Last Tide
 			KingCrabLastTideSubtitle: The sea answers its king
 			KingCrabFallenTitle: The King Has Fallen
 			KingCrabFallenSubtitle: The sea grows calm
-			SealLocked1: The seal holds. The crown of the King Crab still rules this water.
-			SealLocked2: The seal holds. Nothing burns beyond the world yet.
-			SealLocked3: The seal holds. The jungle still keeps its bulb closed.
-			SealLocked4: The seal holds. The moon has not yet fallen.
-			SealOpened: The seal is spent. The way down is open.
-			SealBroken1: The first seal cracks — the tide gives up its deep.
-			SealBroken2: The second seal cracks — the trench draws breath.
-			SealBroken3: The third seal cracks — the pinch of the trench yields.
-			SealBroken4: The last seal cracks — the Heart of the Abyss lies open.
-			SealCracked: Somewhere in the deep, a crack runs across a seal. Come close, and it will shatter.
 			PressureDeath: "{0} was crushed by the weight of the deep"
-			ShrineEmpty: The shrine has nothing more for you.
+			DeepBeastDeath: Something saw {0}
+			RespawnSkip: "{0} to skip"
 		}
 
 		NPCs: {
@@ -588,10 +817,17 @@ Mods: {
 				Bestiary: A lightning-quick hunter of the shadowed tide. It coils in the dark water, waiting for a spark of movement.
 			}
 
+			KeyThiefCrab: {
+				DisplayName: Thieving Crab
+				Bestiary: Dragged a key out of the sunken ship and won't give it up. Runs at the first sight of you and buries itself in the sand.
+			}
+
 			TideCrab: {
 				DisplayName: Tide Crab
 				Bestiary: A small scavenger of the shadowed tide. Its shell has darkened to match the dunes it calls home.
 			}
+
+			TideBeast.DisplayName: Deep Beast
 
 			ShadowJelly: {
 				DisplayName: Shadow Jelly
@@ -608,9 +844,31 @@ Mods: {
 				Bestiary: The leeches took the shallows. Whatever grew fat on the leeches took everything else, and it has not stopped growing.
 			}
 
+			DrownedHauler: {
+				DisplayName: Drowned Hauler
+				Bestiary: On a red night the village hauls its nets again. The rope is wound twice around the wrist, and the other end goes to whoever it finds on the shore.
+			}
+
+			DrownedElder: {
+				DisplayName: Drowned Elder
+				Bestiary: He gave the order to haul, and they still obey it. The post he drags held the longest pier in the village until that night.
+			}
+
+			MooringLine.DisplayName: Mooring Line
+
 			DrownedVillager: {
 				DisplayName: Drowned Villager
-				Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home.
+				Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home. When rain comes, they wander much farther.
+			}
+
+			BarnacleCannoneer: {
+				DisplayName: Barnacle Cannoneer
+				Bestiary: Barnacles on the wrecks of the old port. The murk made them mean: they spit lime at anything that swims close, and the whole colony takes turns.
+			}
+
+			DrownedHarpooner: {
+				DisplayName: Drowned Harpooner
+				Bestiary: He went down in a brass helmet to look for the lost expedition and never came back up. The air in his tank ran out long ago, but the harpoon gun is still loaded.
 			}
 
 			PlanktonWisp: {
@@ -663,6 +921,7 @@ Mods: {
 						Grandma: Grandmother
 						Lighthouse: The lighthouse
 						Seal: The seal
+						Beast: The beast
 						Weather: Weather
 					}
 
@@ -688,6 +947,12 @@ Mods: {
 					}
 
 					Seal.1: There's something under the *seal*. I don't know what, and I don't want to. Take care of yourself.
+
+					Beast: {
+						1: A light in the deep? It's *looking*. Get behind a solid wall and don't move.
+						2: Fishermen used to throw powder at it when it opened its *mouth*. It swallows whatever flies at it. One of them got lucky.
+						3: You have its *eye*. When you shine it, the beast sees too. Don't point it at me.
+					}
 				}
 
 				Weather: {
@@ -734,6 +999,11 @@ Mods: {
 		}
 
 		BossChecklist: {
+			DrownedElder: {
+				SpawnInfo: Be at the drowned village's lake after midnight on a night when the moon opens its eye. The first such night comes before the Eye of Cthulhu.
+				Despawn: The Drowned Elder wades back into the lake...
+			}
+
 			KingCrab: {
 				SpawnInfo: Use Royal Bait on the Royal Tide Altar in the sunken galleon.
 				Despawn: The King Crab sinks back beneath the tide...
@@ -773,6 +1043,7 @@ Mods: {
 					Interface: Interface
 					Atmosphere: Atmosphere
 					Fishing: Fishing
+					QualityOfLife: Quality of life
 					Experimental: Experimental
 				}
 
@@ -796,6 +1067,11 @@ Mods: {
 					Tooltip: Slow, viscous ripples, duckweed and gas bubbles on the lake by the jungle stilt village.
 				}
 
+				AmbientLife: {
+					Label: Living world
+					Tooltip: Schools of fish in the Tide of Shadows, fish jumping over the sea and the swamp lake, and rare moments: the thing that hunts in the port, a drowned bell, the swamp falling silent.
+				}
+
 				FishingFights: {
 					Label: Fish fight back
 					Tooltip: A "!" pops up over your head when a fish bites. After the hook it has to be reeled in (15-20 seconds): hold the use button and keep the cursor on the arrow circling around the bobber - on the arrow you pull at full strength, closer to the bobber softer. The fish turns (the arrow drifts to the faded target, follow it; clever fish feint first), dashes (the arrow is outlined orange - ease off, the line heats up) and swims toward the shore (a "||" sign - let go, or you tear the hook out). Pulling off the arrow heats the line fast; a red-hot line snaps. Near the end the fish makes a last run. A clean fight can bring more than one item. Off: catches come in instantly, as in vanilla.
@@ -804,6 +1080,16 @@ Mods: {
 				ChargedCasts: {
 					Label: Charged casts
 					Tooltip: Hold the use button to wind up a cast: the bobber spins at the rod tip and a power meter swings over your head. Let go to cast - the meter sets the distance, and hitting the golden zone boosts fishing power for that cast (x1.15, the bright middle x1.3), on top of potions and bait. Off: the rod casts on click, as in vanilla.
+				}
+
+				RespawnSkip: {
+					Label: Skip respawn with Jump
+					Tooltip: After 1.5 seconds of the respawn timer, press Jump to come back right away. Works only when nothing dangerous is near: no boss within 250 tiles, no invasion, pillars or Martian Probe close by, no Frost or Pumpkin Moon or Old One's Army, and the death was not from PvP. Backport of Terraria 1.4.5. Off: wait out the timer as usual.
+				}
+
+				BestiaryOneKill: {
+					Label: Bestiary: one kill is enough
+					Tooltip: A single kill fully unlocks an enemy's Bestiary entry: stats, drops and drop chances. Off: the vanilla thresholds (up to 50 kills for common enemies). The world kill counter is not changed, so switching it off brings the old state back.
 				}
 
 				ExperimentalWaterPhysics: {
@@ -837,6 +1123,7 @@ Mods: {
 		StructureTool: {
 			Toolbar: {
 				StatusCells: "{0} cells"
+				StatusZone: Sight zones
 
 				Select: {
 					Title: Area selection
@@ -871,6 +1158,19 @@ Mods: {
 					RightClick: RMB – clear
 				}
 
+				Zone: {
+					Title: Sight zone
+					Description:
+						'''
+						Marks cells where everything the
+						character can't see directly is dark.
+						The zone is saved into the structure
+						and placed along with it.
+						'''
+					LeftClick: LMB – add to zone
+					RightClick: RMB – erase from zone
+				}
+
 				Place: {
 					Title: Place structure
 					Description:
@@ -888,8 +1188,8 @@ Mods: {
 					Title: Undo
 					Description:
 						'''
-						Reverts the last selection change
-						or structure placement.
+						Reverts the last selection change,
+						zone change or structure placement.
 						Hotkey: {0}
 						'''
 					LeftClick: LMB – undo
@@ -987,6 +1287,8 @@ Mods: {
 				Conflicts: Replaces {0} tiles
 				SingleplayerOnly: Placing works in singleplayer only
 				PlaceHint: LMB place · MMB mirror · RMB leave
+				ZoneAdd: Add to sight zone
+				ZoneErase: Erase from sight zone
 			}
 
 			Chat: {
@@ -999,6 +1301,8 @@ Mods: {
 				NothingToUndo: Nothing to undo.
 				UndoneSelection: Selection change undone.
 				UndonePlacement: Placement undone.
+				UndoneZone: Sight zone change undone.
+				ZoneSingleplayerOnly: Sight zones can only be marked in singleplayer.
 				Placed: Placed {0}. It is now the selection — edit and save again.
 				PlaceSingleplayerOnly: Structures can only be placed in singleplayer.
 				Deleted: Structure {0} deleted, file moved to {1}
@@ -1010,13 +1314,13 @@ Mods: {
 			}
 		}
 
-		Fishing: {
-			LineSnapped: Line snapped!
-			FishUnhooked: It tore free
-			CastGood: Good cast
-			CastPerfect: Perfect cast!
-			FishEscaped: It got away
+		AnglerTags: {
+			Praise0: "{0} in a row and not one got away? Hmph. Fine, take this copper tag. Don't let it go to your head."
+			Praise1: "{0} in a row! Okay, okay, you're not totally useless. Here's an iron tag."
+			Praise2: "{0} in a row?! Are you talking to the fish or something? Take the gold tag. It was mine, but whatever. I didn't even like it. Much."
 		}
+
+		Fishing.StreakTooltip: Clean catches in a row: {0} (best: {1})
 
 		DevMenu: {
 			Title: SoA — to do

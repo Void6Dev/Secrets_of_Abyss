@@ -40,6 +40,21 @@ namespace SoA.Common.Utils
             return tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Water;
         }
 
+        // Точка под поверхностью любой жидкости — с учётом уровня в тайле: у поверхности тайл
+        // заполнен частично, и верхняя его часть — воздух. Для косметики на границе воды
+        // (верёвка, наполовину ушедшая под воду, пузыри, капли)
+        public static bool IsUnderLiquidSurface(Vector2 worldPosition)
+        {
+            Point tilePos = worldPosition.ToTileCoordinates();
+            if (!WorldGen.InWorld(tilePos.X, tilePos.Y, 2))
+                return false;
+            Tile tile = Main.tile[tilePos.X, tilePos.Y];
+            if (tile.LiquidAmount == 0)
+                return false;
+            float surface = tilePos.Y * 16f + 16f - tile.LiquidAmount / 16f;
+            return worldPosition.Y >= surface;
+        }
+
         // Ближайший враг, по которому можно стрелять; null если никого в радиусе.
         // requireLineOfSight отсеивает цели за стенами — иначе самонаведение тащит снаряд в грунт.
         // excludeWhoAmI — цель, которую пропустить (например, от которой рикошетим)

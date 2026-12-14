@@ -12,10 +12,10 @@ using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Systems;
 using SoA.Common.Utils;
-using SoA.Content.Items.BossBags;
-using SoA.Content.Items.Keys;
 using SoA.Common.Systems.Loot;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Consumables;
+using SoA.Content.Items.Consumables.Keys;
+using SoA.Content.Items.Materials.MonsterDrops;
 using SoA.Content.Items.Weapons;
 using SoA.Content.Projectiles;
 
@@ -398,7 +398,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             LeadingConditionRule classicOnly = new(new Conditions.NotExpert());
             classicOnly.OnSuccess(ItemDropRule.OneFromOptionsNotScalingWithLuck(1, WeaponDrops()));
             classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<RoyalClaw>(), 1, RoyalClawDropMin, RoyalClawDropMax));
-            classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Vanity.KingCrabMask>(), MaskDropChance));
+            classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Armor.KingCrabMask>(), MaskDropChance));
             classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Placeables.KingCrabTrophy>(), TrophyDropChance));
             npcLoot.Add(classicOnly);
         }

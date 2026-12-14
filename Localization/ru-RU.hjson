@@ -94,13 +94,13 @@ Mods: {
 			}
 
 			TidecallerRod: {
-				// DisplayName: Tidecaller Rod
-				/* Tooltip:
+				DisplayName: Удочка прилива
+				Tooltip:
 					'''
-					The line never breaks and holds fighting fish better
-					{0}% chance not to consume bait
-					+{1} fishing power in the Tide of Shadows
-					''' */
+					Леска не рвётся и лучше держит рыбу в схватке
+					{0}% шанс не потратить наживку
+					+{1} к силе ловли в Приливе Теней
+					'''
 			}
 
 			TidewovenLine: {
@@ -116,6 +116,116 @@ Mods: {
 			FangHook: {
 				// DisplayName: Fang Hook
 				// Tooltip: Used to build a Tidecaller Rod
+			}
+
+			CopperAnglerTag: {
+				DisplayName: Медная бирка
+				Tooltip:
+					'''
+					Рыбак дал за 5 чистых выловов подряд
+					+{0} к силе ловли
+					В схватке леска на {1}% прочнее
+					Носится только одна бирка
+					'''
+			}
+
+			IronAnglerTag: {
+				DisplayName: Железная бирка
+				Tooltip:
+					'''
+					Рыбак дал за 10 чистых выловов подряд
+					+{0} к силе ловли
+					В схватке леска на {1}% прочнее, а тяга на {2}% чутче
+					Носится только одна бирка
+					'''
+			}
+
+			GoldAnglerTag: {
+				DisplayName: Золотая бирка
+				Tooltip:
+					'''
+					Рыбак дал за 20 чистых выловов подряд
+					+{0} к силе ловли
+					В схватке леска на {1}% прочнее, а тяга на {2}% чутче
+					Подмотка на {3}% быстрее
+					Носится только одна бирка
+					'''
+			}
+
+			PilotFish: {
+				DisplayName: Лоцман
+				Tooltip: Держится у старых свай, следом за рыбой покрупнее
+			}
+
+			Potbelly: {
+				DisplayName: Пузанок
+				Tooltip: Раздутому пузырю глубина нипочём
+			}
+
+			GripPotion: {
+				DisplayName: Зелье хватки
+				Tooltip: Леска греется медленнее, а манёвры рыбы видно раньше
+			}
+
+			DeepBreathPotion: {
+				DisplayName: Зелье глубокого вдоха
+				Tooltip: Глубина Прилива тратит воздух медленнее
+			}
+
+			QuiverTip: {
+				DisplayName: Сторожок
+				Tooltip: В схватке манёвры рыбы видно раньше, а тяга на {1}% чутче
+			}
+
+			TarredMitt: {
+				DisplayName: Смоляная рукавица
+				Tooltip:
+					'''
+					В схватке леска на {0}% прочнее, подмотка на {2}% быстрее
+					«В ней можно хвататься за горячую леску»
+					'''
+			}
+
+			DeftMitt: {
+				DisplayName: Чуткая рукавица
+				Tooltip:
+					'''
+					+{3} к силе ловли
+					В схватке леска на {0}% прочнее, тяга на {1}% чутче, подмотка на {2}% быстрее
+					Не носится вместе со своими частями
+					'''
+			}
+
+			LiveWire: {
+				DisplayName: Живой провод
+				Tooltip:
+					'''
+					Дополнительно {0} единиц урона для призванных существ
+					{$CommonItemTooltip.Whips}
+					Их удары по меченому иногда бьют разрядом в соседнего врага
+					'''
+			}
+
+			Archerfish: {
+				DisplayName: Брызгун
+				Tooltip:
+					'''
+					Плюёт струёй воды, которая проходит сквозь врагов и броню
+					Сбивает врагов в воздухе: они падают и получают доп. урон от удара о землю
+					Не требует патронов
+					«Сбивает жуков с веток. Ты просто жук покрупнее»
+					'''
+			}
+
+			PelagiumRod: {
+				DisplayName: Пелагиевая удочка
+				Tooltip:
+					'''
+					Леска не рвётся и лучше держит рыбу в схватке
+					{0}% шанс не потратить наживку
+					+{1} к силе ловли в Приливе Теней
+					«Она дошла с Древними до самого дна»
+					'''
 			}
 
 			TideCrate: {
@@ -222,8 +332,6 @@ Mods: {
 					Окутывает снежной аурой
 					Дважды нажмите {0}, чтобы включить или выключить ауру
 					'''
-				AuraOn: Снежная аура включена
-				AuraOff: Снежная аура выключена
 				// DisplayName: Flinx Hood
 				// Tooltip: Increases summon damage by 5%
 			}
@@ -278,7 +386,9 @@ Mods: {
 				Tooltip:
 					'''
 					Зажмите, чтобы замахнуться, отпустите — чтобы ударить
+					Половина замаха выбивает из молота клыки
 					Полный замах сотрясает землю и оглушает врагов
+					Быстрые удары по оглушённым врагам всегда критические и выбивают им зубы
 					'''
 			}
 
@@ -295,6 +405,11 @@ Mods: {
 			GateKey: {
 				DisplayName: Ключ Врат
 				Tooltip: Подходит к замку первой печати
+			}
+
+			CaptainsKey: {
+				DisplayName: Ключ от каюты капитана
+				Tooltip: Открывает люк в каюту капитана затонувшего корабля
 			}
 
 			KingCrabRelic: {
@@ -395,7 +510,7 @@ Mods: {
 				Tooltip:
 					'''
 					Нажмите %KEY% и направление (или дважды «влево»/«вправо»), чтобы рвануться на струе воды
-					%KEY% без направления — подъём, как у Крабьей короны
+					%KEY% без направления — рывок туда, куда смотрите; дважды «вверх» — подъём, как у Крабьей короны
 					Неуязвимость на рывке
 					Безопасная высота падения ×2.5
 					'''
@@ -424,9 +539,93 @@ Mods: {
 				// DisplayName: Royal Tide Altar
 				// Tooltip: Right click with a Royal Bait to summon the King Crab
 			}
+
+			HarpoonHook: {
+				DisplayName: Гарпун-хук
+				Tooltip:
+					'''
+					Гарпунит и врагов: лёгких подтаскивает к вам,
+					в тяжёлых вы врезаетесь тараном и отскакиваете
+					За блоки цепляется как обычный крюк
+					'''
+			}
+
+			EvilEye: {
+				DisplayName: Дурной глаз
+				Tooltip:
+					'''
+					Зажми, чтобы светить: свет обжигает врагов
+					Кого держишь в свету слишком долго, того замечает хозяин глаза
+					'Искать умеет. Теперь ищет для тебя'
+					'''
+			}
+
+			WarmShard: {
+				DisplayName: Тёплый осколок
+				Tooltip:
+					'''
+					Смертельный удар не убивает, а топит: 6 секунд тебя нельзя ранить
+					Убей врага или рань босса, чтобы всплыть
+					Не успеешь — уйдёшь на дно
+					После этого остывает 3 минуты
+					'''
+			}
+
+			BloodBell: {
+				DisplayName: Кровавый колокол
+				Tooltip:
+					'''
+					Кровь с него не высыхает
+					ПКМ ночью — позвать кровавую луну
+					'''
+			}
+
+			MooringPost: {
+				DisplayName: Причальная свая
+				Tooltip:
+					'''
+					Зажми, чтобы зарядить, отпусти, чтобы ударить
+					Половина заряда гонит волну вперёд
+					Полный заряд — волны в обе стороны
+					ПКМ вбивает сваю в землю: волна, дойдя до неё, расходится в обе стороны
+					ПКМ ещё раз выдёргивает её вместе со столбом воды
+					'''
+			}
+
+			LobMortar: {
+				DisplayName: Навесная мортира
+				Tooltip:
+					'''
+					Бьёт навесом: ядро летит вверх и к курсору, падает и взрывается
+					Прямое попадание наносит дополнительный урон
+					Стреляет известковыми ядрами
+					'''
+			}
+
+			LimeShell: {
+				DisplayName: Известковое ядро
+				Tooltip: Снаряд для Навесной мортиры. Взрывается при попадании
+			}
+
+			PortalStone: {
+				DisplayName: Портальный камень
+				Tooltip:
+					'''
+					Работает как бесконечное Зелье червоточины
+					Действует из инвентаря, свиньи-копилки, сейфа, Кузницы защитника и Бездонного мешка
+					Откройте карту и нажмите на союзника, чтобы переместиться к нему
+					'''
+			}
 		}
 
 		Projectiles: {
+			LiveWireProjectile.DisplayName: Живой провод
+			LiveWireSpark.DisplayName: Разряд
+			LiveWireSurge.DisplayName: Всплеск
+			ArcherfishJet.DisplayName: Струя
+			EvilEyeHoldout.DisplayName: Свет глаза
+			EvilEyeBite.DisplayName: Водяной зверь
+			PelagiumBobber.DisplayName: Пелагиевый поплавок
 			ConchSoundWave.DisplayName: Звуковая волна
 			KeeperBellChime.DisplayName: Звон колокольчика
 			// AquasawProjectile.DisplayName: Aquasaw Projectile
@@ -435,8 +634,6 @@ Mods: {
 			// InfernoGroundFire.DisplayName: Burning Ground
 			// InfernoEmber.DisplayName: Ember
 			// InfernoComet.DisplayName: Fire Comet
-			// ShardedSpearBeam.DisplayName: Sharded Spear Beam
-			// ShardedSpearProjectile.DisplayName: Sharded Spear Projectile
 			// ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
 			// ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
 			KingCrabShockwave.DisplayName: Сокрушающая волна
@@ -457,12 +654,10 @@ Mods: {
 			RoyalSpearDashTrail.DisplayName: Королевская Регалия
 			// LavaClawBurst.DisplayName: Lava Claw Burst
 			// LavaClawSlash.DisplayName: Lava Claw Slash
-			// ToothbreakerSlam.DisplayName: Toothbreaker Slam
 			// ToothbreakerShockwave.DisplayName: Toothbreaker Shockwave
 			// ToothbreakerClub.DisplayName: Toothbreaker Club
 			// FireCrescentProjectile.DisplayName: Fire Crescent Projectile
 			// ScytheOfFireStormClub.DisplayName: Scythe Of Fire Storm Club
-			// FirestormBurst.DisplayName: Firestorm Burst
 			// InfernoShurikenHeld.DisplayName: Inferno Shuriken Held
 			KingCrabSandClaw.DisplayName: Клешня из песка
 			KingCrabSandBall.DisplayName: Песчаный шар
@@ -476,11 +671,43 @@ Mods: {
 			CrabStaffGeyser.DisplayName: Столб воды
 			CrabPaladinMinion.DisplayName: Краб-паладин
 			// CrabStaffHoldout.DisplayName: Crab Staff Holdout
+			BarnaclePlug.DisplayName: Известковая пробка
+			// HarpoonerHarpoon.DisplayName: Harpooner Harpoon
+			ElderNet.DisplayName: Невод
+			ElderWave.DisplayName: Красная волна
+			ElderSmash.DisplayName: Причальная свая
+			MooringPostClub.DisplayName: Причальная свая
+			MooringPostWave.DisplayName: Волна от сваи
+			MooringPostPlanted.DisplayName: Вбитая причальная свая
+			VillagerNet.DisplayName: Рыбацкая сеть
+			HarpoonHookProjectile.DisplayName: Гарпун-хук
+			LimeShellProjectile.DisplayName: Известковое ядро
+			// LobMortarHoldout.DisplayName: Lob Mortar Holdout
+			// ToothbreakerFang.DisplayName: Toothbreaker Fang
+			// ArcherfishHoldout.DisplayName: Archerfish Holdout
 		}
 
-		DeathMessages.Choked: "{0} подавился костью"
+		DeathMessages: {
+			Choked: "{0} подавился костью"
+			Drowned: "{0} не всплыл"
+		}
 
 		Buffs: {
+			DrownedHeartDebuff: {
+				DisplayName: Не утонул
+				Description: Убей кого-нибудь, чтобы всплыть
+			}
+
+			ColdShardDebuff: {
+				DisplayName: Остывший осколок
+				Description: Осколок ещё холодный и не удержит тебя
+			}
+
+			NettedDebuff: {
+				DisplayName: В сетях
+				Description: Мокрая сеть: еле идёшь и не можешь прыгнуть
+			}
+
 			LumpInThroat: {
 				DisplayName: Ком в горле
 				Description: В горле застряло {0} урона, урон +{1}%
@@ -493,12 +720,12 @@ Mods: {
 
 			LavaExplosionDebuff: {
 				// DisplayName: Marked
-				// Description: 1..2.. Oh wait.. BOOMMM
+				// Description: One... two... wait, what was three again? BOOM!
 			}
 
 			HellFireDebuff: {
 				// DisplayName: Hellfire
-				// Description: Burning intensely and slowed by 25% (bosses are not slowed)
+				// Description: Burning alive and slowed by 25% (bosses are not affected by slow)
 			}
 
 			CrushingPressureDebuff: {
@@ -506,14 +733,34 @@ Mods: {
 				Description: Глубина давит на тебя (давление {0}): воздух уходит быстрее, падают защита и скорость. Вне воды давит сильнее с каждой секундой
 			}
 
+			KnockedDownDebuff: {
+				DisplayName: Сбит
+				Description: Падает
+			}
+
 			TideStunDebuff: {
-				// DisplayName: Tide Stun Debuff
-				// Description: Mods.SoA.Buffs.TideStunDebuff.Description
+				// DisplayName: Stunned
+				// Description: Dazzled for a few seconds
 			}
 
 			CrabPaladinBuff: {
 				DisplayName: Краб-паладин
 				Description: Краб-паладин сражается за вас
+			}
+
+			GripBuff: {
+				DisplayName: Хватка
+				Description: В схватке леска на {0}% прочнее, а тяга на {1}% чутче
+			}
+
+			DeepBreathBuff: {
+				DisplayName: Глубокий вдох
+				Description: Давление глубины тратит на {0}% меньше воздуха
+			}
+
+			LiveWireTag: {
+				DisplayName: Живой провод
+				Description: Призванные существа бьют сильнее, а их удары иногда дают разряд в соседнего врага
 			}
 
 			HornWinded: {
@@ -537,8 +784,12 @@ Mods: {
 			Sealstone_tile.MapEntry: Печатный камень
 			LighthouseLamp_tile.MapEntry: Лампа маяка
 			LighthouseChain_tile.MapEntry: Маячная цепь
+			BloodBell_tile.MapEntry: Кровавый колокол
 			// CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
-			// ShadowCoral_tile.MapEntry: Shadow Coral
+			ShadowCoral_tile.MapEntry: Теневой коралл
+			PipeCoral_tile.MapEntry: Трубчатый коралл
+			FanCoral_tile.MapEntry: Морской веер
+			BrainCoral_tile.MapEntry: Мозговой коралл
 			// GlowShell_tile.MapEntry: Glowing Shell
 			// Tidekelp_tile.MapEntry: Tidekelp
 			// TideCrate_tile.MapEntry: Crate
@@ -550,6 +801,7 @@ Mods: {
 		}
 
 		Misc: {
+			CaptainsKeyDrop: Его таскает краб-воришка, пока каюта капитана заперта
 			AnyWings: Любые крылья
 
 			BalloonWings: {
@@ -557,39 +809,15 @@ Mods: {
 				Unbound: Крылья не привязаны
 			}
 
-			AltarBusy: Алтарь уже отвечает на зов.
-			AltarNoArena: Королю негде подняться. Ему нужна длинная полоса сухой земли под открытым небом у берега.
-			AltarAwakens: Под толщей прилива шевельнулось что-то огромное...
-			AltarTremorLand: Земля содрогается...
-			AltarTremorCarry: Корпус стонет. Эти обломки не удержат то, что просыпается.
-			AltarCarried: Течение подхватывает тебя!
-			KingRisesFar: Король-краб поднялся на берегу Прилива Теней!
-			TideReturnSoon: Король пал. Собирай добычу — прилив вернётся за тобой.
-			TideReturnCountdown: Прилив вернётся через {0}... (отойди подальше, чтобы остаться на берегу)
-			TideReturnCarried: Прилив уносит тебя обратно...
-			TideReturnLost: Обратная дорога смыта. Ты остаёшься на берегу.
-			AltarNeedsBait: Алтарь жаждет королевского подношения...
-			AltarNeedsTide: Алтарь молчит. Король откликается только у воды в Приливе Теней.
-			KingCrabRageWarning: Прилив вскипает — Король-краб не выпустит тебя из своих вод!
-			KingCrabGripHint: Вырвись!
 			KingCrabTitle: Король-краб
 			KingCrabSubtitle: Владыка Прилива Теней
 			KingCrabLastTideTitle: Последний прилив
 			KingCrabLastTideSubtitle: Море отвечает своему королю
 			KingCrabFallenTitle: Король пал
 			KingCrabFallenSubtitle: Море затихло
-			// SealLocked1: The seal holds. The crown of the King Crab still rules this water.
-			// SealLocked2: The seal holds. Nothing burns beyond the world yet.
-			// SealLocked3: The seal holds. The jungle still keeps its bulb closed.
-			// SealLocked4: The seal holds. The moon has not yet fallen.
-			// SealOpened: The seal is spent. The way down is open.
-			// SealBroken1: The first seal cracks — the tide gives up its deep.
-			// SealBroken2: The second seal cracks — the trench draws breath.
-			// SealBroken3: The third seal cracks — the pinch of the trench yields.
-			// SealBroken4: The last seal cracks — the Heart of the Abyss lies open.
-			SealCracked: Где-то в глубине по печати пошла трещина. Подойди — и она расколется.
 			// PressureDeath: "{0} was crushed by the weight of the deep"
-			ShrineEmpty: Святилище тебе больше ничего не даст.
+			DeepBeastDeath: Что-то увидело игрока {0}
+			RespawnSkip: "{0} — пропустить"
 		}
 
 		NPCs: {
@@ -601,10 +829,17 @@ Mods: {
 				// Bestiary: A lightning-quick hunter of the shadowed tide. It coils in the dark water, waiting for a spark of movement.
 			}
 
+			KeyThiefCrab: {
+				DisplayName: Краб-воришка
+				Bestiary: Утащил ключ с затонувшего корабля и не отдаёт. Удирает, едва заметит, и зарывается в песок.
+			}
+
 			TideCrab: {
 				// DisplayName: Tide Crab
 				// Bestiary: A small scavenger of the shadowed tide. Its shell has darkened to match the dunes it calls home.
 			}
+
+			TideBeast.DisplayName: Водяной зверь
 
 			ShadowJelly: {
 				// DisplayName: Shadow Jelly
@@ -621,9 +856,31 @@ Mods: {
 				// Bestiary: The leeches took the shallows. Whatever grew fat on the leeches took everything else, and it has not stopped growing.
 			}
 
+			DrownedHauler: {
+				DisplayName: Утонувший тягун
+				Bestiary: В красную ночь деревня снова тянет сети. Верёвка дважды обмотана вокруг запястья, а другой конец достаётся тому, кто окажется на берегу.
+			}
+
+			DrownedElder: {
+				DisplayName: Утонувший староста
+				Bestiary: Когда-то он велел тянуть, и его до сих пор слушаются. На свае, которую он волочит, до той ночи держался самый длинный причал деревни.
+			}
+
+			MooringLine.DisplayName: Швартов
+
 			DrownedVillager: {
 				// DisplayName: Drowned Villager
-				// Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home.
+				// Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home. When rain comes, they wander much farther.
+			}
+
+			BarnacleCannoneer: {
+				DisplayName: Балянус-пушкарь
+				Bestiary: Морские жёлуди на обломках старого порта. Муть сделала их злыми: плюются известью во всё, что подплывает, и всей колонией — по очереди.
+			}
+
+			DrownedHarpooner: {
+				DisplayName: Утонувший гарпунщик
+				Bestiary: Спустился в латунном шлеме искать пропавшую экспедицию и не поднялся. Воздух в баллоне давно кончился, а ружьё всё ещё заряжено.
 			}
 
 			PlanktonWisp: {
@@ -676,6 +933,7 @@ Mods: {
 						Grandma: Бабушка
 						Lighthouse: Маяк
 						Seal: Печать
+						Beast: Зверь в воде
 						Weather: Погода
 					}
 
@@ -701,6 +959,12 @@ Mods: {
 					}
 
 					Seal.1: Под *печатью* что-то есть. Не знаю что и знать не хочу. Береги себя.
+
+					Beast: {
+						1: Свет в глубине? Это оно *ищет*. Встань за целую стену и не шевелись.
+						2: Рыбаки бросали ему порох, когда оно разевало *пасть*. Оно глотает всё, что летит навстречу. Одному из них повезло.
+						3: У тебя его *глаз*. Когда светишь им, оно тоже видит. Мне не показывай.
+					}
 				}
 
 				Weather: {
@@ -747,6 +1011,11 @@ Mods: {
 		}
 
 		BossChecklist: {
+			DrownedElder: {
+				SpawnInfo: Будь у озера утонувшей деревни после полуночи, когда луна открыла глаз. Первая такая ночь приходит раньше Глаза Ктулху.
+				Despawn: Утонувший староста уходит обратно в озеро...
+			}
+
 			KingCrab: {
 				SpawnInfo: Используй Королевскую наживку на Алтаре Прилива в затонувшем галеоне.
 				Despawn: Король-краб уходит обратно под прилив...
@@ -786,6 +1055,7 @@ Mods: {
 					Interface: Интерфейс
 					Atmosphere: Атмосфера
 					Fishing: Рыбалка
+					QualityOfLife: Удобство
 					Experimental: Экспериментальное
 				}
 
@@ -809,6 +1079,11 @@ Mods: {
 					Tooltip: Медленная вязкая рябь, ряска и пузыри газа на озере у деревни на сваях в джунглях.
 				}
 
+				AmbientLife: {
+					Label: Живой мир
+					Tooltip: Стаи рыб в Приливе Теней, рыба, выпрыгивающая над морем и болотным озером, и редкие моменты: тот, кто охотится в порту, колокол утонувшего порта, внезапное затишье в болоте.
+				}
+
 				FishingFights: {
 					Label: Рыба сопротивляется
 					Tooltip: Когда рыба клюёт, над головой загорается «!». После подсечки её нужно вытащить (15-20 секунд): зажмите кнопку использования и держите курсор на стрелке, что ходит по дуге вокруг поплавка — на стрелке тяга полная, ближе к поплавку слабее. Рыба поворачивает (стрелка плывёт к бледной цели — ведите курсор следом; хитрая рыба сначала обманывает), делает рывок (стрелка в рыжей обводке — ослабьте тягу, леска греется) и бросается к берегу (значок «||» — отпустите, иначе вырвете крючок). Тяга мимо стрелки быстро раскаляет леску, раскалённая докрасна лопается. Под конец рыба делает последний рывок. Чистая схватка может принести больше одной вещи. Выключено — улов сразу в руках, как в ванилле.
@@ -817,6 +1092,16 @@ Mods: {
 				ChargedCasts: {
 					Label: Заброс с замахом
 					Tooltip: Зажмите кнопку использования, чтобы замахнуться: поплавок раскручивается у кончика удочки, над головой качается шкала силы. Отпустите — заброс: шкала задаёт дальность, а попадание в золотую зону поднимает силу ловли на этот заброс (x1.15, светлая середина x1.3) поверх зелий и наживки. Выключено — удочка бросает сразу по клику, как в ванилле.
+				}
+
+				RespawnSkip: {
+					Label: Возрождение прыжком
+					Tooltip: Через 1,5 секунды после смерти нажмите прыжок, чтобы возродиться сразу. Работает, только если рядом нет опасности: ни одного босса ближе 250 блоков, вторжения, столбов или марсианского зонда поблизости, не идут Морозная и Тыквенная луна и Армия Старца, а смерть не от другого игрока. Бэкпорт из Terraria 1.4.5. Выключено — ждите таймер, как в ванилле.
+				}
+
+				BestiaryOneKill: {
+					Label: Бестиарий: хватит одного убийства
+					Tooltip: Одно убийство полностью открывает запись врага в бестиарии: характеристики, добычу и шансы выпадения. Выключено — ванильные пороги (до 50 убийств для обычных врагов). Счётчик убийств мира не меняется, так что после выключения всё вернётся как было.
 				}
 
 				ExperimentalWaterPhysics: {
@@ -850,6 +1135,7 @@ Mods: {
 		StructureTool: {
 			Toolbar: {
 				StatusCells: "{0} кл."
+				StatusZone: Зоны зрения
 
 				Select: {
 					Title: Выделение зоны
@@ -885,6 +1171,19 @@ Mods: {
 					RightClick: ПКМ – отмена
 				}
 
+				Zone: {
+					Title: Зона зрения
+					Description:
+						'''
+						Размечает клетки, где темно всё,
+						чего персонаж не видит по прямой.
+						Зона сохраняется в постройку
+						и ставится вместе с ней.
+						'''
+					LeftClick: ЛКМ – добавить в зону
+					RightClick: ПКМ – стереть из зоны
+				}
+
 				Place: {
 					Title: Разместить структуру
 					Description:
@@ -903,7 +1202,7 @@ Mods: {
 					Description:
 						'''
 						Откатывает последнее изменение
-						выделения или размещение.
+						выделения, зоны или размещение.
 						Клавиша: {0}
 						'''
 					LeftClick: ЛКМ – отменить
@@ -1001,6 +1300,8 @@ Mods: {
 				Conflicts: Заменит тайлов: {0}
 				SingleplayerOnly: Размещение — только в одиночной игре
 				PlaceHint: ЛКМ поставить · СКМ отразить · ПКМ выйти
+				ZoneAdd: Добавить в зону зрения
+				ZoneErase: Стереть из зоны зрения
 			}
 
 			Chat: {
@@ -1013,6 +1314,8 @@ Mods: {
 				NothingToUndo: Отменять нечего.
 				UndoneSelection: Изменение выделения отменено.
 				UndonePlacement: Размещение отменено.
+				UndoneZone: Изменение зоны зрения отменено.
+				ZoneSingleplayerOnly: Размечать зоны зрения можно только в одиночной игре.
 				Placed: Поставлено: {0}. Теперь это выделение — можно править и пересохранить.
 				PlaceSingleplayerOnly: Ставить постройки можно только в одиночной игре.
 				Deleted: Постройка {0} удалена, файл перенесён в {1}
@@ -1024,13 +1327,13 @@ Mods: {
 			}
 		}
 
-		Fishing: {
-			LineSnapped: Леска лопнула!
-			FishUnhooked: Рыба сорвалась с крючка
-			CastGood: Хороший заброс
-			CastPerfect: Идеальный заброс!
-			FishEscaped: Рыба ушла
+		AnglerTags: {
+			Praise0: "{0} подряд, и ни одна не сорвалась? Хм. Ладно, держи медную бирку. Только не зазнавайся."
+			Praise1: "{0} подряд! Ладно-ладно, руки у тебя растут откуда надо. Вот железная бирка."
+			Praise2: "{0} подряд?! Ты что, с рыбой договариваешься? Забирай золотую бирку. Она была моя, но мне не жалко. Почти."
 		}
+
+		Fishing.StreakTooltip: Чистых выловов подряд: {0} (лучшая серия: {1})
 
 		DevMenu: {
 			Title: SoA — что нужно сделать

@@ -8,7 +8,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Keys;
+using SoA.Content.Items.Consumables.Keys;
 
 namespace SoA.Content.NPCs.Bosses.KingCrab
 {

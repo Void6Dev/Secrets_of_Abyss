@@ -6,6 +6,8 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Graphics.Atmosphere;
+using SoA.Common.Graphics;
+using Terraria.Audio;
 using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
 using SoA.Content.Tiles.Shrines;
@@ -150,7 +152,7 @@ namespace SoA.Common.Systems
                     continue;
 
                 _crackAnnouncedMask |= bit;
-                Broadcast("Mods.SoA.Misc.SealCracked");
+                AnnounceCrack(step);
             }
         }
 
@@ -208,6 +210,9 @@ namespace SoA.Common.Systems
                 case SoAPacketType.SealRitual when Main.netMode == NetmodeID.MultiplayerClient:
                     TideSealCinematic.Start(step);
                     break;
+                case SoAPacketType.SealCracked when Main.netMode == NetmodeID.MultiplayerClient:
+                    FarCrack();
+                    break;
             }
         }
 
@@ -246,7 +251,6 @@ namespace SoA.Common.Systems
             OpenSeal(step);
             _openedMask |= 1 << (step - 1);
             RaiseShrine(step);
-            Broadcast("Mods.SoA.Misc.SealBroken" + step);
 
             // Маска печатей едет в данных мира — без этого клиенты увидят снятую мембрану,
             // но замок у них останется «готовым»
@@ -324,15 +328,28 @@ namespace SoA.Common.Systems
             }
         }
 
-        private static void Broadcast(string key)
+        // Босс ступени пал — где-то в глубине трескается печать. Без строки в чате: у всех
+        // в мире глухой треск из-под земли и короткая дрожь. Сама трещина видна на замке
+        private static void AnnounceCrack(int step)
         {
-            LocalizedText text = Language.GetText(key);
-            var color = new Color(150, 200, 255);
-
             if (Main.netMode == NetmodeID.Server)
-                Terraria.Chat.ChatHelper.BroadcastChatMessage(text.ToNetworkText(), color);
+            {
+                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                packet.Write((byte)SoAPacketType.SealCracked);
+                packet.Write((byte)step);
+                packet.Send();
+            }
             else
-                Main.NewText(text.Value, color);
+                FarCrack();
+        }
+
+        private static void FarCrack()
+        {
+            if (Main.dedServ)
+                return;
+            SoundEngine.PlaySound(SoundID.Shatter with { Pitch = -0.9f, Volume = 0.45f });
+            SoundEngine.PlaySound(SoundID.Roar with { Pitch = -1f, Volume = 0.35f });
+            ScreenShake.Punch(Main.LocalPlayer.Center, Vector2.UnitY, 3f, 6f, 40, 4000f, "SoASealFarCrack");
         }
     }
 }

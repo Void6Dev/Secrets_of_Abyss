@@ -68,6 +68,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float PlanktonScatter = 0.12f;    // отталкивание планктона от пловца
         private const float DriftReturnRate = 0.02f;    // возврат к своему дрейфу после толчка
         private const float CurrentDrift = 0.6f;        // доля скорости течения, с которой его несёт
+        private const float SchoolDisturbStrength = 0.35f;  // стая рыб раздвигает планктон слабее пловца
 
         // След: сколько искр за тик на 1 px/тик скорости пловца при полном свечении
         private const int MaxWakes = 360;
@@ -124,6 +125,7 @@ namespace SoA.Common.Graphics.Atmosphere
             public Vector2 Velocity;
             public float Radius;
             public float Strength;
+            public bool NoWake;         // стая рыб: след сыплют сами рыбы
         }
 
         private static readonly Mote[] _motes = new Mote[MaxMotes];
@@ -257,7 +259,7 @@ namespace SoA.Common.Graphics.Atmosphere
             {
                 if (_kindCounts[(int)MoteKind.Wake] >= MaxWakes)
                     return;
-                if (!IsOpenWater(d.Center))
+                if (d.NoWake || !IsOpenWater(d.Center))
                     continue;
 
                 float glow = BioGlowAt(d.Center);
@@ -339,6 +341,48 @@ namespace SoA.Common.Graphics.Atmosphere
                     Strength = MathHelper.Clamp((speed - DisturbMinSpeed) / (DisturbFullSpeed - DisturbMinSpeed), 0.15f, 1f),
                 });
             }
+
+            // Стая рыб тоже раздвигает планктон и снег, только мягко. След искр
+            // она сыплет сама, из-под каждой рыбы (TideFishSchools.Sparkle)
+            Span<(Vector2 Center, Vector2 Velocity, float Radius)> schools = stackalloc (Vector2, Vector2, float)[8];
+            int count = TideFishSchools.CopySchools(schools);
+            for (int i = 0; i < count && _disturbers.Count < MaxDisturbers; i++)
+            {
+                if (!area.Contains(schools[i].Center.ToPoint()))
+                    continue;
+                _disturbers.Add(new Disturber
+                {
+                    Center = schools[i].Center,
+                    Velocity = schools[i].Velocity,
+                    Radius = schools[i].Radius + 24f,
+                    Strength = SchoolDisturbStrength,
+                    NoWake = true,
+                });
+            }
+
+            // Чудовище в толще толкает воду: взвесь сносит вслед за ним, планктон разгорается
+            Span<(Vector2 Center, Vector2 Velocity, float Radius, float Strength)> beast = stackalloc (Vector2, Vector2, float, float)[6];
+            count = DeepBeast.CopyWake(beast);
+            for (int i = 0; i < count && _disturbers.Count < MaxDisturbers; i++)
+            {
+                _disturbers.Add(new Disturber
+                {
+                    Center = beast[i].Center,
+                    Velocity = beast[i].Velocity,
+                    Radius = beast[i].Radius,
+                    Strength = beast[i].Strength,
+                    NoWake = true,
+                });
+            }
+        }
+
+        // Искра следа от мелкой живности (рыбы стай): та же, что за пловцами
+        public static void Sparkle(Vector2 position, Vector2 velocity, float intensity)
+        {
+            if (_kindCounts[(int)MoteKind.Wake] >= MaxWakes || !IsOpenWater(position))
+                return;
+            SpawnWake(position, velocity, intensity);
+            _kindCounts[(int)MoteKind.Wake]++;
         }
 
         private static void UpdateMotes(Rectangle view)

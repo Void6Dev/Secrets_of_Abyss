@@ -16,9 +16,10 @@ namespace SoA.Common.Players
     //   • Подъём: пока держишь клавишу (по умолчанию Alt) или «вверх» после двойного нажатия, струя
     //     поднимает — до ~15 блоков за раз. Отпустил раньше — подъём кончился там же.
     //   • Апгрейд: клавиша + направление (WASD, диагонали тоже) — рывок на те же ~15 блоков в эту сторону.
-    //     Клавиша без направления — тот же подъём. Двойное «влево/вправо» — ванильный рывок щита.
+    //     Клавиша без направления — рывок туда, куда смотрит персонаж (2026-11-30, пользователь);
+    //     подъём остаётся на двойном «вверх». Двойное «влево/вправо» — рывок струёй в ту сторону.
     //   • На струе и чуть после — неуязвимость; падение считается от конца струи.
-    //   • Откат после струи 1/3 с, как у Щита Ктулху; подъём и рывки вверх — 2/3 с.
+    //   • Откат после струи 1/3 с, как у Щита Ктулху; подъём и рывки вверх — 1 с.
     //   • Безопасная высота падения ×2.5 (25 → 63 блока).
     // 2026-11-22: рывок 240 px, две штуки в воздухе. 2026-11-29 (пользователь): подъём по удержанию
     // вместо рывка, падение ×2.5, апгрейд со щитом Ктулху.
@@ -33,10 +34,10 @@ namespace SoA.Common.Players
         private const int MinLiftTicks = 4;       // короткое нажатие всё равно подбрасывает
         public const int IFrameTail = 9;          // неуязвимость ещё столько тиков после струи
         // Откат считается от конца струи, как dashDelay у Щита Ктулху (20 тиков после рывка).
-        // Подъём и рывки с составляющей вверх — вдвое дольше (2026-11-29, пользователь:
-        // вместо «одна струя до приземления»)
+        // Подъём и рывки с составляющей вверх — втрое дольше (2026-11-29, пользователь:
+        // вместо «одна струя до приземления»; 2026-11-30 — ещё дольше, было 40)
         private const int CooldownTicks = 20;
-        private const int UpCooldownTicks = 40;
+        private const int UpCooldownTicks = 60;
         private const int DoubleTapWindow = 15;   // как у ванильных рывков
         private const float CarrySpeed = 4f;      // после подъёма ещё несёт вверх, как после прыжка
         private const float DashCarry = 6f;       // после рывка апгрейда
@@ -157,7 +158,8 @@ namespace SoA.Common.Players
             && !Player.mount.Active && !Player.CCed && !Player.frozen && !Player.webbed && !Player.stoned
             && Player.grapCount == 0 && !Player.pulley;
 
-        // Направление со стрелок/WASD; без апгрейда или без направления — подъём
+        // Без апгрейда или двойным «вверх» — подъём. С апгрейдом — рывок по стрелкам/WASD,
+        // без направления — туда, куда смотрит персонаж
         private void StartJet(bool grounded)
         {
             Vector2 dir = Vector2.Zero;
@@ -167,6 +169,8 @@ namespace SoA.Common.Players
                 dir.Y = (Player.controlDown ? 1f : 0f) - (Player.controlUp ? 1f : 0f);
                 if (grounded && dir.Y > 0f)
                     dir.Y = 0f; // вниз в землю рваться некуда
+                if (dir == Vector2.Zero)
+                    dir.X = Player.direction;
             }
 
             _jet = dir == Vector2.Zero ? Jet.Lift : Jet.Dash;
@@ -219,11 +223,44 @@ namespace SoA.Common.Players
                     return;
                 }
                 _lastPos = Player.position;
-                Player.velocity = NoGroundY(_dir * DashSpeed(_jetTick));
+                Vector2 v = NoGroundY(_dir * DashSpeed(_jetTick));
+                if (MathF.Abs(_dir.Y) < 0.1f)
+                    v = StepOverLedges(v);
+                Player.velocity = v;
                 Player.fallStart = (int)(Player.position.Y / 16f);
             }
             _jetTick++;
             _iframes = Math.Max(_iframes, IFrameTail);
+        }
+
+        // Горизонтальный рывок через ступеньки, полублоки и склоны — как таран Щита Ктулху.
+        // Ванильный шаг на ступеньку (Collision.StepUp) смотрит в тайл, куда персонаж попадёт за тик,
+        // и только на медленном пути (скорость ≤ 16): быстрее 16 px/тик ваниль делит движение на шаги,
+        // но шагает вверх лишь при падении (velocity.Y ≥ gravity). Рывок начинается с ~31 px/тик и
+        // держит velocity.Y почти нулём — ступенька ближе одного тика пути пропускалась, персонаж
+        // упирался в неё и рывок гас. Поэтому путь тика делим сами на шаги ≤ 16 px: на каждом — ступенька,
+        // столкновение и склоны, как у ванили. Последний шаг оставляем ванили в velocity
+        private Vector2 StepOverLedges(Vector2 v)
+        {
+            int steps = (int)MathF.Ceiling(MathF.Abs(v.X) / 16f);
+            if (steps < 1 || Player.gravDir != 1f)
+                return v;
+            Vector2 step = v / steps;
+            for (int k = 0; k < steps; k++)
+            {
+                Collision.StepUp(ref Player.position, ref step, Player.width, Player.height,
+                    ref Player.stepSpeed, ref Player.gfxOffY, 1, Player.controlUp);
+                if (k == steps - 1)
+                    break;
+                Vector2 moved = Collision.TileCollision(Player.position, step, Player.width, Player.height);
+                Player.position += moved;
+                Player.velocity = moved;
+                Player.SlopingCollision(false, false);
+                if (MathF.Abs(Player.velocity.X) < 0.01f)
+                    return NoGroundY(Vector2.Zero); // стена выше ступеньки
+                step = new Vector2(step.X, AirZero);
+            }
+            return step;
         }
 
         private bool HitCeiling() => _jetTick > 2 && Collision.SolidCollision(Player.position - new Vector2(0f, 4f), Player.width, 4);

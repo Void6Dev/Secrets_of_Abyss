@@ -298,23 +298,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 total += widths[i] + gap;
             }
 
-            // Подложка: подсказка висит над пёстрой клешнёй и листвой — без неё текст тонет
-            string title = Language.GetTextValue("Mods.SoA.Misc.KingCrabGripHint");
-            float titleScale = 1.05f + 0.15f * pop;
-            Vector2 titleSize = ChatManager.GetStringSize(font, title, new Vector2(titleScale));
-            float plateW = Math.Max(total, titleSize.X) + 34f;
-            Rectangle plate = new((int)(anchor.X - plateW / 2f), (int)anchor.Y - 6, (int)plateW, 92);
+            // Подложка: подсказка висит над пёстрой клешнёй и листвой — без неё клавиши тонут.
+            // Без заголовка: пульсирующая клавиша и шкала рывков говорят сами за себя
+            float plateW = total + 34f;
+            Rectangle plate = new((int)(anchor.X - plateW / 2f), (int)anchor.Y - 6, (int)plateW, 66);
             Fill(sb, plate, new Color(10, 8, 18) * (0.58f * alpha));
-            Frame(sb, plate, ChipBorder * (0.35f * alpha), 2);
-
-            Color titleColor = Color.Lerp(new Color(255, 236, 200), Color.White, pop) * alpha;
-            ChatManager.DrawColorCodedStringWithShadow(sb, font, title,
-                anchor - new Vector2(titleSize.X / 2f, 0f), titleColor, 0f, Vector2.Zero, new Vector2(titleScale));
+            Frame(sb, plate, ChipBorder * ((0.35f + 0.4f * pop) * alpha), 2);
 
             // Ряд клавиш: подсвеченная пульсирует и приподнята, остальные приглушены
             float pulse = 0.5f + 0.5f * (float)Math.Sin(Main.GlobalTimeWrappedHourly * 14f);
             float x = anchor.X - total / 2f;
-            float y = anchor.Y + titleSize.Y + 2f;
+            float y = anchor.Y + 4f;
             for (int i = 0; i < keys.Length; i++)
             {
                 KingCrabGripPlayer.Key key = keys[i];

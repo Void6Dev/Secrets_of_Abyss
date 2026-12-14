@@ -128,7 +128,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             DrawGripGlow(spriteBatch);
             DrawCrownGroundLight(spriteBatch);
             DrawLastTideBeacon(spriteBatch);
-            DrawRageWarning(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
 
             // Купол «Последнего прилива» — свой батч: шейдер пузыря не должен задеть соседей

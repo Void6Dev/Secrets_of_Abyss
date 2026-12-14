@@ -13,8 +13,10 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
+using SoA.Common.Systems;
 using SoA.Content.Biomes;
-using SoA.Content.Items.BossSummons;
+using SoA.Content.Items.Consumables;
 using SoA.Content.Items.Placeables;
 using SoA.Content.NPCs.Bosses.KingCrab;
 
@@ -48,6 +50,16 @@ namespace SoA.Content.Tiles.Shrines
         private static readonly Vector3 PearlLight = new(0.35f, 0.4f, 0.55f);
 
         private const float AwakenLightGain = 2.2f;
+
+        // Зов алтаря: пока король не побеждён, чаша медленно «дышит» светом — намёк, что с алтарём
+        // надо что-то сделать. С приманкой в сумке зов сильнее. После победы — едва заметно
+        private const float CallPeriodTicks = 200f;
+        private const float CallLight = 1.6f;          // добавка к свету в пик вдоха
+        private const float CallGlowSize = 190f;       // px, мягкое пятно над чашей
+        private const float CallWithBait = 1.6f;
+        private const float CallAfterVictory = 0.3f;
+        private static readonly Color CallGlow = new(90, 200, 230);
+        private const float DeadLight = 0.35f;         // свет чаши вне прилива или без воды
         private const float PearlFadeInStep = 1f / 45f;
         private const float PearlFadeOutStep = 1f / 60f;
         // Король появляется не сразу (сперва алтарь отзывается и земля дрожит),
@@ -102,35 +114,104 @@ namespace SoA.Content.Tiles.Shrines
         public override bool RightClick(int i, int j)
         {
             Player player = Main.LocalPlayer;
+            Point16 topLeft = TopLeft(i, j);
+
+            // Занятый алтарь молчит: призыв и так идёт у всех на глазах
             int bossType = ModContent.NPCType<King_crab>();
             if (NPC.AnyNPCs(bossType) || CrabSummonSystem.Busy)
-            {
-                // Тот, кто уже участвует в призыве, повторным кликом чат не засоряет
-                if (!CrabSummonSystem.Carried.Contains(player.whoAmI))
-                    Main.NewText(Language.GetTextValue("Mods.SoA.Misc.AltarBusy"), 140, 210, 255);
                 return true;
-            }
-
-            int baitType = ModContent.ItemType<CrabRoyalBait>();
-            if (!player.HasItem(baitType))
-            {
-                Main.NewText(Language.GetTextValue("Mods.SoA.Misc.AltarNeedsBait"), 140, 210, 255);
-                return true;
-            }
 
             // Король выходит только к воде в Приливе Теней: хватит нескольких блоков воды у алтаря.
             // Бой построен вокруг воды (ярость гонит в неё, «Последний прилив» идёт с моря),
-            // а у воды король и появляется — выпрыгивает из неё (King_crab.Cinematics.cs)
-            if (!WaterNearAltar(i, j) || !player.InModBiome<TideOfShadowsBiome>())
+            // а у воды король и появляется — выпрыгивает из неё (King_crab.Cinematics.cs).
+            // Вне прилива чаша и так тёмная (Alive), а тычок в неё — сухой стук
+            if (!Alive(topLeft))
             {
-                Main.NewText(Language.GetTextValue("Mods.SoA.Misc.AltarNeedsTide"), 140, 210, 255);
+                Refuse(topLeft, Refusal.Dead);
+                return true;
+            }
+
+            if (!player.HasItem(ModContent.ItemType<CrabRoyalBait>()))
+            {
+                Refuse(topLeft, Refusal.NoBait);
                 return true;
             }
 
             // Приманка не расходуется: все призывалки мода многоразовые. Дальше — сервер:
             // он проверит площадку, отзовётся алтарь и решит, где выйдет король (CrabSummonSystem)
-            CrabSummonSystem.RequestSummon(player, TopLeft(i, j));
+            CrabSummonSystem.RequestSummon(player, topLeft);
             return true;
+        }
+
+        public enum Refusal
+        {
+            Dead,     // не в приливе или нет воды рядом: чаша сухая
+            NoBait,   // нечего положить в чашу
+            NoArena,  // королю негде выйти: алтарь вспыхнул и погас
+        }
+
+        private const int RefuseCooldown = 20;
+        private static uint _lastRefuse;
+
+        // Осечка алтаря вместо строки в чате. Только у того, кто тыкал
+        internal static void Refuse(Point16 topLeft, Refusal reason)
+        {
+            if (Main.dedServ || Main.GameUpdateCount - _lastRefuse < RefuseCooldown)
+                return;
+            _lastRefuse = Main.GameUpdateCount;
+            Vector2 bowl = BowlWorld(topLeft);
+
+            switch (reason)
+            {
+                case Refusal.Dead:
+                    // Сухая чаша: глухой стук и горстка песка
+                    SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.7f, Volume = 0.8f }, bowl);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        Dust d = Dust.NewDustPerfect(bowl + new Vector2(Main.rand.NextFloatDirection() * 10f, 0f), DustID.Sand,
+                            new Vector2(Main.rand.NextFloatDirection() * 1.2f, -Main.rand.NextFloat(0.5f, 1.8f)));
+                        d.scale = Main.rand.NextFloat(0.7f, 1f);
+                    }
+                    break;
+
+                case Refusal.NoBait:
+                    // Чаша булькает впустую, над ней — то, чего она ждёт
+                    SoundEngine.PlaySound(SoundID.Item85 with { Pitch = -0.5f, Volume = 0.6f }, bowl);
+                    for (int k = 0; k < 5; k++)
+                        SoAParticles.SpawnBubble(bowl + new Vector2(Main.rand.NextFloatDirection() * 8f, 2f),
+                            new Vector2(Main.rand.NextFloatDirection() * 0.3f, -Main.rand.NextFloat(0.6f, 1.4f)),
+                            Main.rand.NextFloat(3f, 6f), new Color(170, 225, 255), Main.rand.Next(16, 30));
+                    WorldIconPing.ShowItem(bowl - new Vector2(0f, 30f), ModContent.ItemType<CrabRoyalBait>(), glow: CallGlow);
+                    break;
+
+                case Refusal.NoArena:
+                    // Отозвалась и погасла: искры падают обратно в чашу
+                    SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -1f, Volume = 0.5f }, bowl);
+                    SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.6f, Volume = 0.5f }, bowl);
+                    for (int k = 0; k < 18; k++)
+                    {
+                        Dust d = Dust.NewDustPerfect(bowl - new Vector2(Main.rand.NextFloatDirection() * 16f, 40f), DustID.TreasureSparkle,
+                            new Vector2(Main.rand.NextFloatDirection() * 0.4f, Main.rand.NextFloat(1f, 2.5f)));
+                        d.noGravity = true;
+                        d.scale = Main.rand.NextFloat(0.8f, 1.2f);
+                    }
+                    break;
+            }
+        }
+
+        // Живой алтарь — в Приливе Теней и у воды. Вода считается раз в секунду на алтарь
+        private static readonly Dictionary<Point16, (uint At, bool Water)> WaterCache = new();
+
+        internal static bool Alive(Point16 topLeft)
+        {
+            if (Main.dedServ || !Main.LocalPlayer.InModBiome<TideOfShadowsBiome>())
+                return false;
+            if (!WaterCache.TryGetValue(topLeft, out var cached) || Main.GameUpdateCount - cached.At > 60)
+            {
+                cached = (Main.GameUpdateCount, WaterNearAltar(topLeft.X + TileWidth / 2, topLeft.Y + TileHeight - 1));
+                WaterCache[topLeft] = cached;
+            }
+            return cached.Water;
         }
 
         // Вода у алтаря: AltarWaterTiles полных блоков воды в радиусе AltarWaterRange тайлов
@@ -210,27 +291,58 @@ namespace SoA.Content.Tiles.Shrines
             if (tile.TileFrameX != BowlFrameX || tile.TileFrameY != BowlFrameY)
                 return;
 
-            float pulse = 0.85f + 0.15f * (float)Math.Sin(Main.GameUpdateCount * 0.045f + i);
             Point16 topLeft = new(i - BowlColumn, j - BowlRow);
+            bool busyHere = CrabSummonSystem.Busy && CrabSummonSystem.Altar == topLeft;
+            // Вне прилива или без воды чаша почти гаснет: видно, что здесь алтарь мёртв
+            float pulse = (0.85f + 0.15f * (float)Math.Sin(Main.GameUpdateCount * 0.045f + i))
+                * (busyHere || Alive(topLeft) ? 1f : DeadLight);
             float pearl = Pearls.TryGetValue(topLeft, out PearlState state) ? state.Progress : 0f;
             // Пока идёт пробуждение, этот алтарь разгорается
-            float awake = CrabSummonSystem.Busy && CrabSummonSystem.Altar == topLeft
-                ? AwakenLightGain * CrabSummonSystem.PhaseProgress : 0f;
-            r = LightColor.X * (pulse + awake) + PearlLight.X * pearl;
-            g = LightColor.Y * (pulse + awake) + PearlLight.Y * pearl;
-            b = LightColor.Z * (pulse + awake) + PearlLight.Z * pearl;
+            float awake = busyHere ? AwakenLightGain * CrabSummonSystem.PhaseProgress : 0f;
+            float call = CallLight * CallStrength(topLeft) * CallBreath(i);
+            r = LightColor.X * (pulse + awake + call) + PearlLight.X * pearl;
+            g = LightColor.Y * (pulse + awake + call) + PearlLight.Y * pearl;
+            b = LightColor.Z * (pulse + awake + call) + PearlLight.Z * pearl;
         }
 
         public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData)
         {
             Tile tile = Main.tile[i, j];
-            if (tile.TileFrameX != BowlFrameX || tile.TileFrameY != BowlFrameY || !Main.rand.NextBool(18))
+            if (tile.TileFrameX != BowlFrameX || tile.TileFrameY != BowlFrameY)
                 return;
 
-            Dust d = Dust.NewDustDirect(new Vector2(i * 16, j * 16 - 4), 16, 8, DustID.TreasureSparkle);
+            // На вдохе зова искр больше, и они поднимаются выше; мёртвая чаша едва искрит
+            Point16 topLeft = new(i - BowlColumn, j - BowlRow);
+            float call = CallStrength(topLeft) * CallBreath(i);
+            bool alive = Alive(topLeft) || CrabSummonSystem.Busy && CrabSummonSystem.Altar == topLeft;
+            if (!Main.rand.NextBool(!alive ? 70 : call > 0.5f ? 6 : 18))
+                return;
+
+            Dust d = Dust.NewDustDirect(new Vector2(i * 16 - 4, j * 16 - 4), 24, 8, DustID.TreasureSparkle);
             d.noGravity = true;
-            d.velocity = new Vector2(0f, -Main.rand.NextFloat(0.2f, 0.7f));
+            d.velocity = new Vector2(0f, -Main.rand.NextFloat(0.2f, 0.7f) * (1f + call));
             d.scale = Main.rand.NextFloat(0.7f, 1.1f);
+        }
+
+        // 0 — алтарь молчит (идёт призыв, король на поле, игрок не в приливе или рядом нет воды)
+        private static float CallStrength(Point16 topLeft)
+        {
+            if (CrabSummonSystem.Busy || NPC.AnyNPCs(ModContent.NPCType<King_crab>()) || !Alive(topLeft))
+                return 0f;
+            float strength = DownedBossSystem.downedKingCrab ? CallAfterVictory : 1f;
+            if (!Main.dedServ && Main.LocalPlayer.HasItem(ModContent.ItemType<CrabRoyalBait>()))
+                strength *= CallWithBait;
+            return strength;
+        }
+
+        // Медленный вдох 0..1: быстро разгорается, долго гаснет
+        private static float CallBreath(int seed)
+        {
+            float phase = (Main.GameUpdateCount + seed * 37) % CallPeriodTicks / CallPeriodTicks;
+            float rise = MathHelper.Clamp(phase / 0.3f, 0f, 1f);
+            float fall = MathHelper.Clamp((1f - phase) / 0.7f, 0f, 1f);
+            float breath = phase < 0.3f ? rise : fall;
+            return breath * breath * (3f - 2f * breath);
         }
 
         #region Pearl
@@ -313,7 +425,7 @@ namespace SoA.Content.Tiles.Shrines
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
         {
             Tile tile = Main.tile[i, j];
-            if (tile.TileFrameX == 0 && tile.TileFrameY == 0 && Pearls.ContainsKey(new Point16(i, j)))
+            if (tile.TileFrameX == 0 && tile.TileFrameY == 0)
                 Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomNonSolid);
             return true;
         }
@@ -321,6 +433,7 @@ namespace SoA.Content.Tiles.Shrines
         // Нижний кадр листа проступает поверх верхнего, в середине перехода — вспышка
         public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch)
         {
+            CallSpots.Add(new Point16(i, j));
             if (!Pearls.TryGetValue(new Point16(i, j), out PearlState pearl) || pearl.Progress <= 0f)
                 return;
 
@@ -346,5 +459,38 @@ namespace SoA.Content.Tiles.Shrines
         }
 
         #endregion
+
+        // Алтари на экране в этом кадре. Ореол рисуется после воды (хук ниже): в затопленном трюме
+        // передняя вода ложится поверх тайлов и гасит свечение, а свет под водой как раз должен её пробивать
+        private static readonly List<Point16> CallSpots = new();
+
+        public override void Load() => On_Main.DrawInfernoRings += DrawCallsOverWater;
+
+        private static void DrawCallsOverWater(On_Main.orig_DrawInfernoRings orig, Main self)
+        {
+            orig(self);
+            foreach (Point16 spot in CallSpots)
+                DrawCall(spot.X, spot.Y, Main.spriteBatch);
+            CallSpots.Clear();
+        }
+
+        // Зов: мягкое пятно над чашей и яркое ядро, оба «дышат». Цвет с A = 0 — складывается с фоном
+        private static void DrawCall(int i, int j, SpriteBatch spriteBatch)
+        {
+            float call = CallStrength(new Point16(i, j));
+            if (call <= 0f)
+                return;
+            float breath = CallBreath(i + BowlColumn);
+            float strength = MathHelper.Clamp(call * (0.15f + 0.85f * breath), 0f, 1.3f);
+            Texture2D glow = SoAVfx.SoftGlow;
+            Vector2 bowl = BowlWorld(new Point16(i, j)) - Main.screenPosition;
+            float size = CallGlowSize * (0.8f + 0.25f * breath);
+            spriteBatch.Draw(glow, bowl, null, SoAVfx.Additive(CallGlow) * (0.45f * strength), 0f, glow.Size() / 2f,
+                size / glow.Width, SpriteEffects.None, 0f);
+            spriteBatch.Draw(glow, bowl, null, SoAVfx.Additive(CallGlow) * (0.5f * strength), 0f, glow.Size() / 2f,
+                size * 0.4f / glow.Width, SpriteEffects.None, 0f);
+            spriteBatch.Draw(glow, bowl, null, SoAVfx.Additive(Color.Lerp(CallGlow, Color.White, 0.6f)) * (0.8f * strength), 0f,
+                glow.Size() / 2f, 30f / glow.Width, SpriteEffects.None, 0f);
+        }
     }
 }

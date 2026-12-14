@@ -158,7 +158,7 @@ namespace SoA.Common.UI
         {
             if (Main.dedServ)
                 return;
-            _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/Keeper/DialogSheet");
+            _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/KeeperDialogSheet");
             _tick = new SoundStyle("SoA/Assets/Sounds/Keeper/Tick", 1, 3)
             {
                 Volume = 0.32f,

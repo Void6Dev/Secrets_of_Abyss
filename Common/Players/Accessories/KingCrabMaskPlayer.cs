@@ -5,7 +5,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Vanity;
+using SoA.Content.Items.Armor;
 using SoA.Content.Items.Weapons;
 using SoA.Content.NPCs.Bosses.KingCrab;
 

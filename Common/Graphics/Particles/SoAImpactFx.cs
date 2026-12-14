@@ -17,7 +17,7 @@ namespace SoA.Common.Graphics.Particles
     // Чистая косметика на клиенте: живёт сама, владельца не помнит.
     public class SoAImpactFx : ModSystem
     {
-        public enum Kind : byte { Burst, Dust, Arc, Pillar, Smear, Horn }
+        public enum Kind : byte { Burst, Dust, Arc, Pillar, Smear, Horn, Crown }
 
         private struct Fx
         {
@@ -36,6 +36,7 @@ namespace SoA.Common.Graphics.Particles
             public Vector2 Velocity;
             public bool Reverse;      // играть от конца к началу: кольцо стягивается к точке
             public Vector2 Axis;      // Horn: ось звука в мире (y вниз)
+            public bool Clear;        // Crown: чистая вода
             public float Spread;      // Horn: полуугол конуса, рад
         }
 
@@ -162,6 +163,29 @@ namespace SoA.Common.Graphics.Particles
             f.Life = f.MaxLife = life;
         }
 
+        // Всплеск красной воды (BloodWater.fx): столб раскалывается на два гребня, они расходятся и оседают.
+        // lean -1..1 — в какую сторону гребень выше, 0 — оба равны. onGround — искать грунт под точкой;
+        // false — точка уже на поверхности (волна бежит и по воде)
+        // clear — чистая вода вместо красной
+        public static void Crown(Vector2 at, float width, float height, float lean, int life = 28, bool onGround = true, bool clear = false)
+        {
+            ref Fx f = ref Allocate(out bool ok);
+            if (!ok)
+                return;
+            f.Kind = Kind.Crown;
+            f.Position = onGround ? SnapToSurface(at) : at;
+            f.Size = new Vector2(width, height);
+            f.Main = f.Second = Color.White;
+            f.Dir = lean;
+            f.Clear = clear;
+            f.Half = true;
+            f.Life = f.MaxLife = life;
+        }
+
+        // Вода крови светлее мира, как и спрайт волны: ночью она должна читаться
+        public static Vector3 BloodWaterLight(Vector2 world)
+            => Vector3.Lerp(Lighting.GetColor(world.ToTileCoordinates()).ToVector3(), Vector3.One, 0.45f);
+
         // Вал и столб стоят на грунте, а не там, где была нижняя кромка хитбокса: на присяде,
         // в провале и в воздухе она висела на середине туши. Ищем верх твёрдого тайла под точкой
         // (начиная чуть выше — точка могла уйти в грунт); нет грунта рядом — оставляем как есть
@@ -215,7 +239,51 @@ namespace SoA.Common.Graphics.Particles
         private static readonly string[] ShaderKeys =
         {
             "SoA:ImpactBurst", "SoA:ImpactDust", "SoA:ImpactArc", "SoA:ImpactPillar", "SoA:ImpactSmear", "SoA:ImpactHorn",
+            "SoA:BloodCrown",
         };
+
+        // Всплеск рисуется полосами по тайлу, каждая стоит на своей поверхности: у ступеньки и у кромки
+        // воды он не висит в воздухе плоским дном. Где в пределах CrownStepTiles опоры нет, воды нет
+        private const int CrownStepTiles = 3;
+
+        private static void DrawCrown(SpriteBatch sb, MiscShaderData shader, Texture2D quad, Vector2 topLeft, Vector2 size)
+        {
+            float bottom = topLeft.Y + size.Y;
+            float right = topLeft.X + size.X;
+            for (float x = topLeft.X; x < right;)
+            {
+                int tileX = (int)MathF.Floor(x / 16f);
+                float next = Math.Min((tileX + 1) * 16f, right);
+                if (TryGetStep(tileX, bottom, out float surface))
+                {
+                    shader.Shader.Parameters["uSpan"]?.SetValue(new Vector2(x - topLeft.X, next - topLeft.X) / size.X);
+                    shader.Apply();
+                    sb.Draw(quad, Snap(new Vector2(x, surface - size.Y)) - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
+                        new Vector2(next - x, size.Y) / quad.Size(), SpriteEffects.None, 0f);
+                }
+                x = next;
+            }
+        }
+
+        // Ближайшая к bottom поверхность столбца: верх блока, платформы или воды
+        private static bool TryGetStep(int x, float bottom, out float surface)
+        {
+            int row = (int)MathF.Round(bottom / 16f);
+            for (int step = 0; step <= CrownStepTiles * 2; step++)
+            {
+                // 0, +1, -1, +2, -2…: ровное место важнее соседней ступеньки
+                int y = row + (step % 2 == 1 ? (step + 1) / 2 : -step / 2);
+                if (!WorldGen.InWorld(x, y, 2) || IsGround(x, y - 1) || Main.tile[x, y - 1].LiquidAmount > 0)
+                    continue;
+                bool ground = IsGround(x, y);
+                if (!ground && Main.tile[x, y].LiquidAmount == 0)
+                    continue;
+                surface = ground ? y * 16f : y * 16f + 16f - Main.tile[x, y].LiquidAmount / 16f;
+                return true;
+            }
+            surface = 0f;
+            return false;
+        }
 
         // behindNpcs — слой под NPC (почти всё), иначе — мелкие вспышки поверх частиц
         internal static void Draw(SpriteBatch sb, bool behindNpcs)
@@ -250,6 +318,14 @@ namespace SoA.Common.Graphics.Particles
                     light = Vector3.Clamp(world * 1.1f + new Vector3(0.22f), Vector3.Zero, Vector3.One);
                 }
 
+                if (f.Kind == Kind.Crown)
+                {
+                    light = BloodWaterLight(f.Position - new Vector2(0f, 12f));
+                    // Чистую воду тёплый свет осколка красил бы в зелень: берём от него только яркость
+                    if (f.Clear)
+                        light = new Vector3(Math.Max(light.X, Math.Max(light.Y, light.Z)));
+                }
+
                 MiscShaderData shader = GameShaders.Misc[ShaderKeys[(int)f.Kind]];
                 // Крупная звезда удара — вспышка на пол-экрана: слушается ползунка силы вспышек
                 float opacity = f.Kind == Kind.Burst && f.Size.X >= 280f ? 0.4f + 0.6f * Config.SoAClientConfig.FlashScale : 1f;
@@ -267,6 +343,12 @@ namespace SoA.Common.Graphics.Particles
                 {
                     parameters["uAxis"]?.SetValue(new Vector2(f.Axis.X, -f.Axis.Y)); // в шейдере y вверх
                     parameters["uSpread"]?.SetValue(f.Spread);
+                }
+                if (f.Kind == Kind.Crown)
+                {
+                    parameters["uClear"]?.SetValue(f.Clear ? 1f : 0f);
+                    DrawCrown(sb, shader, quad, topLeft, f.Size);
+                    continue;
                 }
                 shader.Apply();
                 sb.Draw(quad, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,

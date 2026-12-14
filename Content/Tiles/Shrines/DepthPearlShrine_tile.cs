@@ -14,8 +14,8 @@ using Terraria.ObjectData;
 using SoA.Common.Graphics;
 using SoA.Common.Players;
 using SoA.Common.Systems;
-using SoA.Content.Items.Consumables;
 using SoA.Content.Biomes;
+using SoA.Content.Items.Consumables;
 
 namespace SoA.Content.Tiles.Shrines
 {
@@ -98,11 +98,9 @@ namespace SoA.Content.Tiles.Shrines
                 return false;
 
             var pressure = player.GetModPlayer<TidePressurePlayer>();
+            // Жемчужина над пустым пьедесталом не рисуется (SpecialDraw) — этого и достаточно
             if (pressure.HasTakenShrine(step))
-            {
-                Main.NewText(Language.GetTextValue("Mods.SoA.Misc.ShrineEmpty"), 150, 200, 255);
-                return true;
-            }
+                return false;
 
             pressure.MarkShrineTaken(step);
             player.QuickSpawnItem(new EntitySource_TileInteraction(player, i, j), ModContent.ItemType<DepthPearl>());

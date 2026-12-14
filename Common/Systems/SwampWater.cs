@@ -9,6 +9,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems.JungleLake;
+using SoA.Content.NPCs.Bosses;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Water;
 
@@ -161,6 +162,8 @@ namespace SoA.Common.Systems
         {
             Natives.Add(ModContent.NPCType<MireLeech>());
             Natives.Add(ModContent.NPCType<DrownedVillager>());
+            Natives.Add(ModContent.NPCType<DrownedHauler>());
+            Natives.Add(ModContent.NPCType<DrownedElder>());
             Natives.Add(ModContent.NPCType<SwampPiranha>());    // густоту считает сама, в своём AI
         }
 

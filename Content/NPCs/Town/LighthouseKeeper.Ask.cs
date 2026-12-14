@@ -42,6 +42,8 @@ namespace SoA.Content.NPCs.Town
 
         private static bool Crab => DownedBossSystem.downedKingCrab;
 
+        private static DeepBeastPlayer Beast => Main.LocalPlayer.GetModPlayer<DeepBeastPlayer>();
+
         public static readonly Topic[] Topics =
         {
             new("Who", () => true, () => 2),
@@ -49,6 +51,7 @@ namespace SoA.Content.NPCs.Town
             new("Grandma", () => true, () => 2),
             new("Lighthouse", () => true, () => Crab ? 2 : 1),
             new("Seal", () => Crab, () => 1),
+            new("Beast", () => Beast.Meetings > 0 || Beast.TookEye, () => Beast.TookEye ? 3 : DeepBeastPlayer.EyeLoose ? 2 : 1),
             new(WeatherTopic, () => true, () => 0),
         };
 

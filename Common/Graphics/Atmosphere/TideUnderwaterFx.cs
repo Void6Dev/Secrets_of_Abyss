@@ -22,6 +22,8 @@ namespace SoA.Common.Graphics.Atmosphere
         private static readonly Color MoonlightRayColor = new(130, 160, 230);
         private const float NightShallowLight = 0.22f;
         private const float DawnShallowLight = 0.45f;   // у кромки дня солнце низко
+        private const float DreadDim = 0.75f;           // настолько тускнеют лучи, пока рядом чудовище
+        private const float DreadVignette = 0.10f, DangerVignette = 0.08f;  // и сжимаются края кадра; остальное — DeepBeastScreenFx
 
         private static TideUnderwaterShaderData _shaderData;
 
@@ -78,9 +80,9 @@ namespace SoA.Common.Graphics.Atmosphere
 
             EffectParameterCollection parameters = shader.Shader.Parameters;
             parameters["uSubmerge"]?.SetValue(TideAtmosphere.Submersion);
-            parameters["uVignette"]?.SetValue(profile.Vignette);
+            parameters["uVignette"]?.SetValue(Math.Min(profile.Vignette + DreadVignette * DeepBeast.Dread + DangerVignette * DeepBeast.Danger, 0.85f));
             parameters["uWarp"]?.SetValue(profile.Warp);
-            parameters["uShallowLight"]?.SetValue(MathHelper.Lerp(NightShallowLight, 1f, daylight));
+            parameters["uShallowLight"]?.SetValue(MathHelper.Lerp(NightShallowLight, 1f, daylight) * (1f - DreadDim * DeepBeast.Dread));
             parameters["uWaterTopY"]?.SetValue(TideOfShadowsWorldData.WaterTopY * 16f);
         }
 
@@ -114,10 +116,15 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float RaySlant = 0.3f;
         private const float SunlightSideSpread = 0.12f;   // доля света от соседей: мягкий край тени
 
+        private const int MaskInterval = 3;
+
+        private Point _maskOrigin;
+        private uint _maskTick;
         private Texture2D _waterMask;
         private Color[] _maskPixels = Array.Empty<Color>();
         private float[] _sunlight = Array.Empty<float>();
         private float[] _sunlightNext = Array.Empty<float>();
+        private bool[] _solid = Array.Empty<bool>();    // ряды маски и запас SunlightLookAboveTiles над ними
 
         public TideUnderwaterShaderData(Asset<Effect> shader, string passName) : base(shader, passName)
         {
@@ -132,7 +139,14 @@ namespace SoA.Common.Graphics.Atmosphere
             Point maskOrigin = new((int)(worldTopLeft.X / 16f) - MaskMarginTiles, (int)(worldTopLeft.Y / 16f) - MaskMarginTiles);
             int maskWidth = (int)(worldViewSize.X / 16f) + MaskMarginTiles * 2 + 1;
             int maskHeight = (int)(worldViewSize.Y / 16f) + MaskMarginTiles * 2 + 1;
-            FillWaterMask(maskOrigin, maskWidth, maskHeight);
+            // Камера в том же тайле — маска та же: воду и блоки перечитываем раз в MaskInterval тиков
+            if (_waterMask == null || _waterMask.IsDisposed || _waterMask.Width != maskWidth || _waterMask.Height != maskHeight
+                || maskOrigin != _maskOrigin || Main.GameUpdateCount - _maskTick >= MaskInterval)
+            {
+                FillWaterMask(maskOrigin, maskWidth, maskHeight);
+                _maskOrigin = maskOrigin;
+                _maskTick = Main.GameUpdateCount;
+            }
 
             EffectParameterCollection parameters = Shader.Parameters;
             parameters["uWorldTopLeft"]?.SetValue(worldTopLeft);
@@ -167,36 +181,46 @@ namespace SoA.Common.Graphics.Atmosphere
                 _sunlightNext = new float[width];
             }
 
-            Array.Fill(_sunlight, 1f);
-            for (int tileY = origin.Y - SunlightLookAboveTiles; tileY < origin.Y; tileY++)
-                PropagateSunlight(origin.X, tileY, width);
-
-            for (int y = 0; y < height; y++)
+            // Тайлы читаем один раз и колонками — так они лежат в памяти; свет потом идёт рядами
+            int rows = height + SunlightLookAboveTiles;
+            if (_solid.Length < width * rows)
+                _solid = new bool[width * rows];
+            for (int x = 0; x < width; x++)
             {
-                int tileY = origin.Y + y;
-                PropagateSunlight(origin.X, tileY, width);
-
-                for (int x = 0; x < width; x++)
+                int tileX = origin.X + x;
+                Tile above = Framing.GetTileSafely(tileX, origin.Y - SunlightLookAboveTiles - 1);
+                for (int row = 0; row < rows; row++)
                 {
-                    int tileX = origin.X + x;
+                    int y = row - SunlightLookAboveTiles;
+                    int tileY = origin.Y + y;
                     Tile tile = Framing.GetTileSafely(tileX, tileY);
-                    byte water = 0;
-                    byte seabed = 0;
-
-                    if (IsFullBlock(tile))
+                    bool solid = IsSolid(tile);
+                    _solid[row * width + x] = solid;
+                    if (y >= 0)
                     {
-                        Tile above = Framing.GetTileSafely(tileX, tileY - 1);
-                        if (!IsSolid(above) && WaterAmount(above) > 0)
+                        byte water = 0;
+                        byte seabed = 0;
+                        if (!solid)
+                            water = WaterAmount(tile);
+                        else if (!IsFullBlock(tile))
+                            water = SlopeWater.WaterBehind(tile, tileX, tileY);
+                        else if (!IsSolid(above) && WaterAmount(above) > 0)
                             seabed = 255;
+                        _maskPixels[y * width + x] = new Color(water, seabed, (byte)0, (byte)255);
                     }
-                    else
-                    {
-                        water = WaterAmount(tile);
-                    }
-
-                    byte sunlight = (byte)(_sunlight[x] * 255f);
-                    _maskPixels[y * width + x] = new Color(water, seabed, sunlight, (byte)255);
+                    above = tile;
                 }
+            }
+
+            Array.Fill(_sunlight, 1f);
+            for (int row = 0; row < rows; row++)
+            {
+                PropagateSunlight(_solid.AsSpan(row * width, width));
+                int y = row - SunlightLookAboveTiles;
+                if (y < 0)
+                    continue;
+                for (int x = 0; x < width; x++)
+                    _maskPixels[y * width + x].B = (byte)(_sunlight[x] * 255f);
             }
 
             _waterMask.SetData(_maskPixels);
@@ -205,27 +229,22 @@ namespace SoA.Common.Graphics.Atmosphere
         // Ряд света из предыдущего: каждый тайл берёт свет с той точки выше, откуда к нему
         // приходит наклонный луч, и чуть-чуть от соседей — за краем крыши тень мягкая.
         // Сплошной блок свет обрезает
-        private void PropagateSunlight(int originX, int tileY, int width)
+        private void PropagateSunlight(ReadOnlySpan<bool> solid)
         {
-            for (int x = 0; x < width; x++)
+            int last = solid.Length - 1;
+            for (int x = 0; x <= last; x++)
             {
-                float source = SampleSunlight(x + RaySlant, width);
-                float sides = (SampleSunlight(x - 1, width) + SampleSunlight(x + 1, width)) * 0.5f;
-                float light = MathHelper.Lerp(source, sides, SunlightSideSpread);
-
-                if (IsSolid(Framing.GetTileSafely(originX + x, tileY)))
-                    light = 0f;
-                _sunlightNext[x] = light;
+                if (solid[x])
+                {
+                    _sunlightNext[x] = 0f;
+                    continue;
+                }
+                float here = _sunlight[x], before = _sunlight[Math.Max(x - 1, 0)], after = _sunlight[Math.Min(x + 1, last)];
+                float source = here + (after - here) * RaySlant;
+                float sides = (before + after) * 0.5f;
+                _sunlightNext[x] = source + (sides - source) * SunlightSideSpread;
             }
             (_sunlight, _sunlightNext) = (_sunlightNext, _sunlight);
-        }
-
-        private float SampleSunlight(float x, int width)
-        {
-            float clamped = Math.Clamp(x, 0f, width - 1);
-            int left = (int)clamped;
-            int right = Math.Min(left + 1, width - 1);
-            return MathHelper.Lerp(_sunlight[left], _sunlight[right], clamped - left);
         }
 
         private static bool IsSolid(Tile tile)

@@ -3,15 +3,12 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using ReLogic.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
-using Terraria.UI.Chat;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Content.Tiles.Shrines;
@@ -40,9 +37,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float LetterboxEase = 0.08f;
 
         // ---------- ПОДПИСИ ----------
-        private const int CaptionFadeTicks = 18;
-        private const float CaptionY = 0.74f;
-        private static readonly Color CaptionColor = new(186, 226, 255);
+        // Последние секунды ожидания возврата у ног закручивается течение — то же, что унесло сюда
+        private const int ReturnWarnTicks = 6 * 60;
 
         private const int BeachPearlLifeTicks = 1800;
 
@@ -53,10 +49,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static float _letterbox;
         private static float _letterboxRequest;
 
-        private static string _caption;
-        private static int _captionTick;
-        private static int _captionLife;
-        private static int _countdownShown = -1;
 
         private static Vector2 _beachPearl;
         private static int _beachPearlAge;
@@ -76,8 +68,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _seen = SummonPhase.Idle;
             _wipeTrail = _wipeLead = 0f;
             _letterbox = _letterboxRequest = 0f;
-            _caption = null;
-            _countdownShown = -1;
             _beachPearl = Vector2.Zero;
         }
 
@@ -109,8 +99,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             _letterbox = MathHelper.Lerp(_letterbox, _letterboxRequest, LetterboxEase);
             _letterboxRequest = 0f;
-            if (_captionLife > 0 && ++_captionTick >= _captionLife)
-                _captionLife = 0;
             if (_beachPearl != Vector2.Zero && ++_beachPearlAge > BeachPearlLifeTicks)
                 _beachPearl = Vector2.Zero;
         }
@@ -125,8 +113,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     OnAwaken();
                     break;
                 case SummonPhase.Tremor:
-                    if (Participant && !CrabSummonSystem.IsShort)
-                        ShowCaption(CrabSummonSystem.Transfers ? "AltarTremorCarry" : "AltarTremorLand", 90);
                     Rumble(CrabSummonSystem.Altar.ToWorldCoordinates(), 2f, 18);
                     SoundEngine.PlaySound(CrabSounds.UndergroundGrind with { Volume = 0.7f, Pitch = -0.7f }, AltarBowl);
                     break;
@@ -140,17 +126,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case SummonPhase.Arrive:
                     OnArrive();
                     break;
-                case SummonPhase.AwaitReturn:
-                    _countdownShown = -1;
-                    break;
                 case SummonPhase.ReturnCarry:
                     OnReturnCarry();
                     break;
                 case SummonPhase.ReturnArrive:
                     OnArrive(returning: true);
-                    break;
-                case SummonPhase.Idle:
-                    _captionLife = 0;
                     break;
             }
         }
@@ -163,8 +143,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 Rumble(AltarBowl, 1.2f, 16);
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.8f, Volume = 0.8f }, AltarBowl);
                 SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = -0.6f, Volume = 0.65f }, AltarBowl);
-                if (Participant)
-                    ShowCaption("AltarAwakens", CrabSummonSystem.IsShort ? 50 : 100);
             }
         }
 
@@ -173,7 +151,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _wipeDir = -KingCrabStorm.SeaDirection(Main.LocalPlayer.Center.X); // волна идёт от моря
             if (Participant)
             {
-                ShowCaption("AltarCarried", 70);
                 SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.9f, Pitch = -0.1f });
                 SoundEngine.PlaySound(SoundID.Splash with { Volume = 1f, Pitch = -0.5f });
             }
@@ -212,7 +189,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _wipeDir = KingCrabStorm.SeaDirection(Main.LocalPlayer.Center.X); // на обратном пути — от берега к морю
             if (Participant)
             {
-                ShowCaption("TideReturnCarried", 70);
                 SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.8f, Pitch = 0.1f });
             }
             foreach (int who in CrabSummonSystem.Carried)
@@ -244,7 +220,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     CarrySwirl(t);
                     break;
                 case SummonPhase.AwaitReturn:
-                    ReturnCountdown();
+                    ReturnSwirl();
                     break;
             }
         }
@@ -313,15 +289,38 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        private static void ReturnCountdown()
+        // Вместо отсчёта в строке: у ног тех, кого заберут обратно, течение кружит всё быстрее
+        // и уже, а шум воды нарастает. Ушёл с арены — выпал из Carried, и течение у него стихло
+        private static void ReturnSwirl()
         {
-            if (!Participant)
+            int left = CrabSummonSystem.PhaseTicksLeft;
+            if (left > ReturnWarnTicks)
                 return;
-            int seconds = (int)Math.Ceiling(CrabSummonSystem.PhaseTicksLeft / 60f);
-            if (seconds == _countdownShown || seconds <= 0)
+            float t = 1f - left / (float)ReturnWarnTicks;
+
+            if (Participant && left % 60 == 0)
+                SoundEngine.PlaySound(SoundID.Splash with { Volume = 0.15f + 0.45f * t, Pitch = -0.6f + 0.5f * t },
+                    Main.LocalPlayer.Bottom);
+
+            if (Main.GameUpdateCount % (t < 0.4f ? 3 : t < 0.75f ? 2 : 1) != 0)
                 return;
-            _countdownShown = seconds;
-            ShowCaption(Language.GetText("Mods.SoA.Misc.TideReturnCountdown").Format(seconds), 70, literal: true);
+            int streams = 1 + (int)(t * 3f);
+            foreach (int who in CrabSummonSystem.Carried)
+            {
+                Player p = Main.player[who];
+                if (!p.active || p.dead || !InScene(p.Center))
+                    continue;
+                for (int i = 0; i < streams; i++)
+                {
+                    float angle = Main.GameUpdateCount * (0.1f + 0.18f * t) + i * MathHelper.TwoPi / streams;
+                    Vector2 dir = angle.ToRotationVector2();
+                    float radius = MathHelper.Lerp(64f, 22f, t);
+                    // Плоский эллипс у ног: вода крутится по земле, а не вокруг головы
+                    Vector2 at = p.Bottom - new Vector2(0f, 6f + 10f * t) + new Vector2(dir.X * radius, dir.Y * radius * 0.3f);
+                    Vector2 tangent = new Vector2(-dir.Y, dir.X * 0.3f) * (1.2f + 2f * t);
+                    SoAParticles.SpawnDroplet(at, tangent + new Vector2(0f, -0.4f - 1.4f * t), new Color(200, 235, 255));
+                }
+            }
         }
 
         private static void SpawnWaterBurst(Vector2 bottom, int count, float power)
@@ -393,12 +392,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     () => { DrawLetterbox(Main.spriteBatch); return true; }, InterfaceScaleType.None));
             }
 
-            int index = layers.FindIndex(layer => layer.Name == "Vanilla: Inventory");
-            if (index < 0)
-                index = 0;
-            if (_captionLife > 0)
-                layers.Insert(index, new LegacyGameInterfaceLayer("SoA: Crab Caption",
-                    () => { DrawCaption(Main.spriteBatch); return true; }, InterfaceScaleType.UI));
         }
 
         private static void DrawWipe(SpriteBatch sb)
@@ -450,30 +443,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             sb.Draw(pixel, new Rectangle(0, 0, Main.screenWidth, height), new Rectangle(0, 0, 1, 1), black);
             sb.Draw(pixel, new Rectangle(0, Main.screenHeight - height, Main.screenWidth, height), new Rectangle(0, 0, 1, 1), black);
         }
-
-        internal static void ShowCaption(string key, int ticks, bool literal = false)
-        {
-            if (Main.dedServ)
-                return;
-            _caption = literal ? key : Language.GetTextValue("Mods.SoA.Misc." + key);
-            _captionTick = 0;
-            _captionLife = Math.Max(ticks, CaptionFadeTicks * 2);
-        }
-
-        private static void DrawCaption(SpriteBatch sb)
-        {
-            if (string.IsNullOrEmpty(_caption))
-                return;
-            float fadeIn = MathHelper.Clamp(_captionTick / (float)CaptionFadeTicks, 0f, 1f);
-            float fadeOut = MathHelper.Clamp((_captionLife - _captionTick) / (float)CaptionFadeTicks, 0f, 1f);
-            float alpha = Math.Min(fadeIn, fadeOut);
-
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            Vector2 size = font.MeasureString(_caption);
-            var at = new Vector2(Main.screenWidth / 2f, Main.screenHeight * CaptionY);
-            ChatManager.DrawColorCodedStringWithShadow(sb, font, _caption, at, CaptionColor * alpha, 0f, size / 2f, new Vector2(1.15f));
-        }
-
         #endregion
 
         #region Жемчужина на песке

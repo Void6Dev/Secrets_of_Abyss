@@ -14,7 +14,7 @@ using SoA.Common.Graphics;
 using SoA.Common.Systems;
 using SoA.Content.Biomes;
 using SoA.Content.Buffs;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Materials.MonsterDrops;
 using SoA.Content.Projectiles;
 
 namespace SoA.Content.NPCs.Enemies

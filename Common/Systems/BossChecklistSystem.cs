@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Content.Items.BossSummons;
+using SoA.Content.Items.Armor;
+using SoA.Content.Items.Consumables;
 using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Vanity;
+using SoA.Content.NPCs.Bosses;
 using SoA.Content.NPCs.Bosses.KingCrab;
 
 namespace SoA.Common.Systems
@@ -13,6 +14,7 @@ namespace SoA.Common.Systems
     public class BossChecklistSystem : ModSystem
     {
         private const float KingCrabProgression = 4.5f;
+        private const float DrownedElderProgression = 1.8f;   // первая кровавая луна, до Глаза Ктулху
 
         public override void PostSetupContent()
         {
@@ -33,6 +35,15 @@ namespace SoA.Common.Systems
                     },
                     ["spawnInfo"] = Language.GetText("Mods.SoA.BossChecklist.KingCrab.SpawnInfo"),
                     ["despawnMessage"] = Language.GetText("Mods.SoA.BossChecklist.KingCrab.Despawn"),
+                });
+
+            checklist.Call("LogMiniBoss", Mod, "DrownedElder", DrownedElderProgression,
+                () => DownedBossSystem.downedDrownedElder,
+                ModContent.NPCType<DrownedElder>(),
+                new Dictionary<string, object>
+                {
+                    ["spawnInfo"] = Language.GetText("Mods.SoA.BossChecklist.DrownedElder.SpawnInfo"),
+                    ["despawnMessage"] = Language.GetText("Mods.SoA.BossChecklist.DrownedElder.Despawn"),
                 });
         }
     }

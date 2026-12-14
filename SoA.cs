@@ -5,6 +5,7 @@ using SoA.Common.Systems;
 using SoA.Content.NPCs.Bosses.KingCrab;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Projectiles;
+using SoA.Content.Projectiles.Harpooner;
 using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
 
@@ -16,6 +17,7 @@ namespace SoA
         FlinxAura,
         SealActivate,   // клиент -> сервер: игрок активировал готовую печать
         SealRitual,     // сервер -> клиенты: начался ритуал, играть сцену
+        SealCracked,    // сервер -> клиенты: босс ступени пал, далёкий треск печати
         DepthPearls,
         LighthouseState,   // клиент -> сервер: игрок повернул луч цепью или щёлкнул лампу
         CrabSummonRequest, // клиент -> сервер: игрок ткнул в королевский алтарь
@@ -25,6 +27,12 @@ namespace SoA
         LeechShake,        // клиент -> сервер: игрок рывком стряхнул с себя пиявок
         CrabGripCatch,     // клиент -> сервер: пинцер короля схватил этого игрока
         CrabGripEscape,    // клиент -> сервер: игрок вырвался из пинцера
+        HarpoonHook,       // клиент -> сервер: гарпун гарпунщика зацепил этого игрока
+        HarpoonBreak,      // клиент -> сервер: игрок рывком вырвался с гарпуна
+        BarnaclePry,       // клиент -> сервер: игрок поддел раскрытого балянуса вплотную
+        CabinUnlock,       // клиент -> сервер: игрок отпер ключом люк каюты капитана
+        CrabAltarRefused,  // сервер -> клиент: алтарь не нашёл королю места, показать осечку
+        DrownedPhase,      // клиент -> сервер -> клиенты: игрок с Тёплым осколком утонул, всплыл или ушёл на дно
     }
 
     public class SoA : Mod
@@ -39,6 +47,7 @@ namespace SoA
                     break;
                 case SoAPacketType.SealActivate:
                 case SoAPacketType.SealRitual:
+                case SoAPacketType.SealCracked:
                     TideSealSystem.HandlePacket(type, reader, whoAmI);
                     break;
                 case SoAPacketType.DepthPearls:
@@ -52,6 +61,9 @@ namespace SoA
                     break;
                 case SoAPacketType.CrabSummonState:
                     CrabSummonSystem.ReceiveState(reader);
+                    break;
+                case SoAPacketType.CrabAltarRefused:
+                    CrabSummonSystem.ReceiveAltarRefused(reader);
                     break;
                 case SoAPacketType.CrabAttackLanded:
                     King_crab.ReportAttackLanded(reader.ReadByte());
@@ -67,6 +79,19 @@ namespace SoA
                     break;
                 case SoAPacketType.CrabGripEscape:
                     King_crab.ReceiveGripEscape(reader.ReadByte(), whoAmI);
+                    break;
+                case SoAPacketType.HarpoonHook:
+                case SoAPacketType.HarpoonBreak:
+                    HarpoonerHarpoon.ReceivePacket(type, reader, whoAmI);
+                    break;
+                case SoAPacketType.BarnaclePry:
+                    BarnacleCannoneer.ReceivePry(reader);
+                    break;
+                case SoAPacketType.CabinUnlock:
+                    SunkenShipSystem.ReceiveUnlock(whoAmI);
+                    break;
+                case SoAPacketType.DrownedPhase:
+                    WarmShardPlayer.ReceivePhase(reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

@@ -17,7 +17,7 @@ namespace SoA.Common.Players
     // Шкала приливного удара под ногами игрока: копится с урона копья, на полной шкале
     // следующий бросок ПКМ становится приливным рывком.
     //
-    // РАМКА — Assets/Textures/RoyalTideBar.png: две клешни Короля-краба держат стеклянную
+    // РАМКА — Assets/Textures/UI/RoyalTideBar.png: две клешни Короля-краба держат стеклянную
     // трубку, над ней жемчужина. Пиксель-арт блоками 2×2, рисуется в масштабе 1 (DrawScale).
     // Пробовали 0.5 (арт-пиксель = пиксель мира) — слишком мелко.
     // Жёлоб трубки — пиксели цвета ChannelA/ChannelB: код сам находит их в рамке и льёт
@@ -66,7 +66,7 @@ namespace SoA.Common.Players
         private static readonly uint[] _lastTick = new uint[Main.maxPlayers + 1];
 
         private static Texture2D FrameTexture =>
-            (_frame ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/RoyalTideBar",
+            (_frame ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/RoyalTideBar",
                 AssetRequestMode.ImmediateLoad)).Value;
 
         public override void Unload()

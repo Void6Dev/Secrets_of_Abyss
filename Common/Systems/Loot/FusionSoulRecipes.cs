@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Materials.MonsterDrops;
 
 namespace SoA.Common.Systems.Loot
 {

@@ -65,6 +65,11 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool SwampWaterSurface { get; set; }
 
+        // Живность и редкие моменты: стаи рыб и прыгуны (TideFishSchools), чудовище в толще (DeepBeast),
+        // колокол, затишье в болоте и прочее (AmbientMoments)
+        [DefaultValue(true)]
+        public bool AmbientLife { get; set; }
+
         // Вываживание (FishingFight). Выключено — подсечка сразу отдаёт улов, как в ванилле.
         // Схватку ведёт клиент владельца поплавка, поэтому настройка клиентская
         [Header("Fishing")]
@@ -75,6 +80,17 @@ namespace SoA.Common.Config
         // сразу по клику, как в ванилле. Ввод локальный, поэтому настройка клиентская
         [DefaultValue(true)]
         public bool ChargedCasts { get; set; }
+
+        // Пропуск таймера возрождения прыжком, когда рядом нет угрозы (RespawnSkipPlayer,
+        // бэкпорт 1.4.5.7). Возрождение решает клиент, поэтому настройка клиентская
+        [Header("QualityOfLife")]
+        [DefaultValue(true)]
+        public bool RespawnSkip { get; set; }
+
+        // Запись бестиария обычного врага открывается целиком после первого убийства (BestiaryQuickUnlock).
+        // Меняет только то, что показывает свой бестиарий: счётчик убийств мира не трогаем
+        [DefaultValue(true)]
+        public bool BestiaryOneKill { get; set; }
 
         // Инерция, плавучесть и течения в воде Прилива (TideWaterFeelPlayer, TideCurrents).
         // Меняет только движение своего персонажа: позицию игра и так шлёт от владельца

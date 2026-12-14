@@ -114,7 +114,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             };
             // Смерть: давится ключом — в пасти его холодный свет
             if (KeyThroat() > 0f)
-                goal = Items.Keys.GateKey.GlowColor;
+                goal = Items.Consumables.Keys.GateKey.GlowColor;
             _throatGlow = Color.Lerp(_throatGlow, goal, KeyThroat() > 0f ? 0.4f : 0.12f);
         }
 

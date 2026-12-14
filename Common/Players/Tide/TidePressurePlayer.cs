@@ -32,6 +32,7 @@ namespace SoA.Common.Players
         public const int MaxPearls = 4;
         private const float PearlRelief = 0.75f;        // сколько уровня снимает одна жемчужина
         private const float MinPressureShare = 0.25f;   // эта доля давления остаётся всегда
+        private const float MaxBreathRelief = 0.75f;    // зелья не дают дышать на глубине как на мели
 
         private const float DefenseLossPerPressure = 4f;
         private const float MoveSpeedLossPerPressure = 0.08f;
@@ -52,6 +53,10 @@ namespace SoA.Common.Players
         // Съеденные жемчужины глубины. Сохраняются и синхронизируются
         public int Pearls;
 
+        // Доля лишнего расхода воздуха, которую гасят зелья (DeepBreathBuff). Собирается каждый тик.
+        // Защиту и скорость давление отнимает по-прежнему
+        public float BreathRelief;
+
         // Святилища, из которых игрок уже взял жемчужину: ступень N — бит (N-1).
         // Нужно только самому игроку, по сети не ходит
         private int _shrinesTaken;
@@ -66,6 +71,8 @@ namespace SoA.Common.Players
         public bool HasTakenShrine(int step) => (_shrinesTaken & (1 << (step - 1))) != 0;
 
         public void MarkShrineTaken(int step) => _shrinesTaken |= 1 << (step - 1);
+
+        public override void ResetEffects() => BreathRelief = 0f;
 
         public override void PostUpdateEquips()
         {
@@ -107,7 +114,7 @@ namespace SoA.Common.Players
             if (Player.breathCD <= 0)
                 return;
 
-            _breathDebt += Pressure;
+            _breathDebt += Pressure * (1f - Math.Min(BreathRelief, MaxBreathRelief));
             while (_breathDebt >= 1f)
             {
                 Player.breathCD++;

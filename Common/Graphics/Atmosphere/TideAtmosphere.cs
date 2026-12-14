@@ -1,6 +1,9 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Utils;
 using SoA.Content.Biomes;
@@ -114,7 +117,63 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (MusicLevel < 1f && !Main.gameMenu && _tideMusicSlot > 0 && _tideMusicSlot < Main.musicFade.Length)
                 Main.musicFade[_tideMusicSlot] = Math.Min(Main.musicFade[_tideMusicSlot], MusicLevel);
-            orig(self);
+
+            // Охотится чудовище — смолкает любая музыка, какая бы ни играла
+            float hush = 1f - DeepBeast.Hush, calm = 1f - DeepBeast.Dread;
+            if (hush < 1f && !Main.gameMenu)
+            {
+                for (int i = 0; i < Main.musicFade.Length; i++)
+                    Main.musicFade[i] = Math.Min(Main.musicFade[i], IsWeatherTrack(i) ? calm : hush);
+            }
+
+            // Ветер и дождь у ванили — тоже треки, но на громкости окружения: на нуле она их честно останавливает
+            float ambient = Main.ambientVolume;
+            if (!Main.gameMenu)
+                Main.ambientVolume = calm < 0.02f ? 0f : ambient * calm;
+            try
+            {
+                orig(self);
+            }
+            finally
+            {
+                Main.ambientVolume = ambient;
+            }
+            SilenceMusic(Main.gameMenu ? 1f : hush, calm);
+        }
+
+        // Громкость 0 у ванили — ещё не тишина: её кривая (ReMapVolumeToMatchXact) кончается на −37 дБ, и в
+        // полной тишине охоты трек слышно. Свои треки дожимаем до настоящего нуля напрямую, ванильные
+        // (они идут через XACT) на нуле останавливаем, а задержка повтора не даёт им начаться заново.
+        // Общую громкость движка (AudioEngine.GetCategory) не трогать: она копится, и после охоты вся
+        // ванильная музыка играла вчетверо громче, с хрипом
+        private const float SilentLevel = 0.02f;
+        private const int WindTrack = 45;
+
+        private static bool IsWeatherTrack(int i) => i is MusicID.RainSoundEffect or WindTrack;
+
+        private static void SilenceMusic(float level, float weather)
+        {
+            if (level >= 1f || Main.audioSystem is not LegacyAudioSystem audio)
+                return;
+
+            bool silent = level < SilentLevel;
+            if (silent)
+                audio.MusicReplayDelay = Math.Max(audio.MusicReplayDelay, 2);
+            for (int i = 1; i < Math.Min(audio.AudioTracks.Length, Main.musicFade.Length); i++)
+            {
+                IAudioTrack track = audio.AudioTracks[i];
+                if (track is not { IsPlaying: true })
+                    continue;
+                if (track is ASoundEffectBasedAudioTrack)
+                {
+                    float volume = Main.musicFade[i] * Main.musicVolume;
+                    if (!MusicID.Sets.SkipsVolumeRemap[i])
+                        volume = MathF.Pow(10f, (31f * volume - 36.94f) / 20f);
+                    track.SetVariable("VolumeDirect", volume * level);
+                }
+                else if (silent && !(IsWeatherTrack(i) && weather >= SilentLevel))
+                    track.Stop(AudioStopOptions.Immediate);
+            }
         }
 
         public override void OnWorldUnload()
@@ -133,7 +192,8 @@ namespace SoA.Common.Graphics.Atmosphere
                 return;
 
             Player player = Main.LocalPlayer;
-            bool inBiome = player.active && !player.dead && player.InModBiome<TideOfShadowsBiome>();
+            // Погибшего в пасти вода не отпускает, пока чудовище не уплывёт: кадр не светлеет у него на глазах
+            bool inBiome = player.active && (!player.dead || DeepBeast.Active) && player.InModBiome<TideOfShadowsBiome>();
             Vector2 head = player.Center - new Vector2(0f, HeadOffsetPx * player.gravDir);
             bool submerged = inBiome && SoACombat.IsInWater(head);
 

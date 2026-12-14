@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials;
+using SoA.Content.Items.Materials.Ores;
 
 namespace SoA.Common.Systems.Loot
 {

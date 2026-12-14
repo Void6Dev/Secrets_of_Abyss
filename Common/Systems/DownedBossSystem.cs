@@ -8,6 +8,7 @@ namespace SoA.Common.Systems
     public class DownedBossSystem : ModSystem
     {
         public static bool downedKingCrab;
+        public static bool downedDrownedElder;
         // Полное появление короля уже показано в этом мире: дальше — короткая версия,
         // даже если победы ещё не было (иначе каждая попытка начиналась с 10 с сцены)
         public static bool seenKingCrabIntro;
@@ -15,6 +16,7 @@ namespace SoA.Common.Systems
         public override void ClearWorld()
         {
             downedKingCrab = false;
+            downedDrownedElder = false;
             seenKingCrabIntro = false;
         }
 
@@ -22,6 +24,8 @@ namespace SoA.Common.Systems
         {
             if (downedKingCrab)
                 tag["downedKingCrab"] = true;
+            if (downedDrownedElder)
+                tag["downedDrownedElder"] = true;
             if (seenKingCrabIntro)
                 tag["seenKingCrabIntro"] = true;
         }
@@ -29,6 +33,7 @@ namespace SoA.Common.Systems
         public override void LoadWorldData(TagCompound tag)
         {
             downedKingCrab = tag.ContainsKey("downedKingCrab");
+            downedDrownedElder = tag.ContainsKey("downedDrownedElder");
             seenKingCrabIntro = tag.ContainsKey("seenKingCrabIntro");
         }
 
@@ -36,12 +41,14 @@ namespace SoA.Common.Systems
         {
             writer.Write(downedKingCrab);
             writer.Write(seenKingCrabIntro);
+            writer.Write(downedDrownedElder);
         }
 
         public override void NetReceive(BinaryReader reader)
         {
             downedKingCrab = reader.ReadBoolean();
             seenKingCrabIntro = reader.ReadBoolean();
+            downedDrownedElder = reader.ReadBoolean();
         }
     }
 }

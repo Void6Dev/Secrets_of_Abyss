@@ -14,6 +14,9 @@ using Terraria.ObjectData;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems;
+using SoA.Content.Biomes;
+using SoA.Content.NPCs.Bosses.KingCrab;
+using Terraria.Audio;
 
 namespace SoA.Content.Tiles.Shrines
 {
@@ -149,10 +152,34 @@ namespace SoA.Content.Tiles.Shrines
                 return true;
             }
 
-            string key = TideSealSystem.IsOpened(step) ? "SealOpened" : "SealLocked" + step;
-            Main.NewText(Language.GetTextValue("Mods.SoA.Misc." + key), 150, 200, 255);
+            if (!TideSealSystem.IsOpened(step))
+                Refuse(step);
             return true;
         }
+
+        private const int RefuseCooldown = 20;
+        private static uint _lastRefuse;
+
+        // Печать держится: глухой удар в стекло, и над замком всплывает тот, кто её держит
+        private static void Refuse(int step)
+        {
+            if (Main.dedServ || Main.GameUpdateCount - _lastRefuse < RefuseCooldown
+                || !TideSealSystem.TryGetSite(step, out TideSealSite site))
+                return;
+            _lastRefuse = Main.GameUpdateCount;
+            SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.8f, Volume = 0.6f }, site.LockCenter);
+            SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.6f, Volume = 0.6f }, site.LockCenter);
+            WorldIconPing.ShowBossHead(site.LockCenter - new Vector2(0f, SymbolHeight + 30f), StepBoss(step), glow: SymbolLit);
+        }
+
+        // Чей это замок: значок с карты у босса ступени
+        private static int StepBoss(int step) => step switch
+        {
+            1 => ModContent.NPCType<King_crab>(),
+            2 => NPCID.WallofFlesh,
+            3 => NPCID.Plantera,
+            _ => NPCID.MoonLordHead,
+        };
 
         // Символы и трещина живые — рисуются каждый кадр в SpecialDraw, а не в кэше тайлов.
         // Точка одна на замок: его левый верхний тайл

@@ -4,9 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Content.Biomes;
+using SoA.Content.Water;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
@@ -20,10 +22,13 @@ namespace SoA.Common.Graphics.Atmosphere
     // подножия — дымка цвета неба (вдали гуще); она же прячет переходы в рисунке моря.
     // Позади каждого тайла с водой — толща (DrawMurk): от цвета моря у поверхности океана (WaterTopY)
     // к темноте в глубине. Сквозь воду видна она, а не острова и даль; где воды нет — задник.
+    // В I зоне в толще стоит свой, подводный задник — Затопленный порт (SunkenPortBackdrop).
     // Ближние скалы (Docs/art_sources/Ocean/OceanRocks.aseprite) в игру не идут — закрывали собой море.
     // Исходники — Docs/art_sources/Ocean/*.aseprite, PNG собирает Docs/art_refs/ocean/build_ocean_layers.sh.
     // Ванильный стиль фона биома (TideOfShadowsBackgroundStyle) своих текстур не рисует — только
-    // гасит чужие, небо остаётся ванильным. Цвет — как у ванильных задников, по времени суток
+    // гасит чужие, небо остаётся ванильным. Цвет — как у ванильных задников, по времени суток.
+    // «Фон: выкл.» в настройках видео (Main.BackgroundEnabled) убирает море, гряды и корабль, как
+    // ванильные горы. Толща остаётся: это вода мира, а не даль, и в ней плывёт DeepBeast
     public class OceanBackdrop : ModSystem
     {
         private readonly struct LayerInfo
@@ -120,11 +125,33 @@ namespace SoA.Common.Graphics.Atmosphere
             _presence = target > _presence ? Math.Min(_presence + PresenceStep, target) : Math.Max(_presence - PresenceStep, target);
         }
 
+        internal static bool Visible => _presence > 0.001f && TideOfShadowsWorldData.OceanSide != 0 && Ready();
+
         private static void DrawBeforeWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
-            if (_presence > 0.001f && TideOfShadowsWorldData.OceanSide != 0 && Ready())
+            if (Visible)
                 DrawBackdrop(Main.spriteBatch);
             orig(self);
+            OpenWaterBlack.Draw(Main.spriteBatch);
+            if (_presence > 0.001f && SunkenPortBackdrop.Ready)
+                DrawDarkPort(Main.spriteBatch);
+        }
+
+        private static void DrawDarkPort(SpriteBatch sb)
+        {
+            GraphicsDevice device = Main.graphics.GraphicsDevice;
+            if (!SwampBackdrop.TryClipAboveCaves(device, out Rectangle clip))
+                return;
+            Rectangle previousScissor = device.ScissorRectangle;
+            sb.End();
+            device.ScissorRectangle = clip;
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, ClipRasterizer, null, Main.Transform);
+            SunkenPortBackdrop.DrawDark(sb);
+            sb.End();
+            device.ScissorRectangle = previousScissor;
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
         }
 
         private static bool Ready()
@@ -158,6 +185,26 @@ namespace SoA.Common.Graphics.Atmosphere
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, ClipRasterizer, null, Main.Transform);
 
+            MeasureMurk();
+            if (Main.BackgroundEnabled)
+                DrawScenery(sb, half, camera, seaY, color);
+
+            DrawMurk(sb, seaY);
+            // Затопленный порт в толще I зоны: в тех же клетках с водой
+            if (SunkenPortBackdrop.Ready)
+                SunkenPortBackdrop.Draw(sb);
+            sb.End();
+            // Чудовище проходит в толще (редкий момент): поверх неё, под стенами и блоками
+            DeepBeast.Draw(sb, ClipRasterizer);
+
+            device.ScissorRectangle = previousScissor;
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
+        }
+
+        // Сам задник: море до горизонта, гряды, корабль, дымка
+        private static void DrawScenery(SpriteBatch sb, Vector2 half, Vector2 camera, float seaY, Color color)
+        {
             DrawSea(sb, half, camera, seaY, color);
 
             Color mist = new(MistTint * Main.ColorOfTheSkies.ToVector3() * _presence) { A = (byte)(255 * _presence) };
@@ -176,13 +223,82 @@ namespace SoA.Common.Graphics.Atmosphere
                 DrawLayerTiles(sb, texture, layer.Closeness, bottom, camera, color, time, i * 1.7f);
                 DrawMist(sb, bottom, layer.MistAlpha, layer.MistUpPx, layer.MistDownPx, mist);
             }
+        }
 
-            DrawMurk(sb, seaY);
+        // Вода кадра, по клетке на тайл, колонками — так тайлы лежат в памяти. С рамкой в тайл: у края
+        // кадра спрашивают соседей. Заодно по рядам — где толща не закроет задник: там, где она
+        // закрывает весь ряд, море под ней рисовать незачем
+        private static byte[] _murkWater = Array.Empty<byte>();
+        private static bool[] _murkSolid = Array.Empty<bool>();
+        private static int[] _openFrom = Array.Empty<int>();    // первый и последний тайл ряда без полной воды
+        private static int[] _openTo = Array.Empty<int>();
+        private static int _murkLeft, _murkRight, _murkTop, _murkBottom, _murkStride;
 
-            sb.End();
-            device.ScissorRectangle = previousScissor;
-            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
+        private static int MurkIndex(int x, int y) => (x - _murkLeft + 1) * _murkStride + y - _murkTop + 1;
+
+        private static void MeasureMurk()
+        {
+            int margin = (int)(ScreenMargin / 16f) + 1;
+            _murkLeft = Math.Max((int)(Main.screenPosition.X / 16f) - margin, 0);
+            _murkRight = Math.Min((int)((Main.screenPosition.X + Main.screenWidth) / 16f) + margin, Main.maxTilesX - 1);
+            _murkTop = Math.Max((int)(Main.screenPosition.Y / 16f) - margin, 0);
+            _murkBottom = Math.Min((int)((Main.screenPosition.Y + Main.screenHeight) / 16f) + margin, Main.maxTilesY - 1);
+            _murkStride = _murkBottom - _murkTop + 3;
+            int count = (_murkRight - _murkLeft + 3) * _murkStride;
+            if (_murkWater.Length < count)
+            {
+                _murkWater = new byte[count];
+                _murkSolid = new bool[count];
+            }
+            if (_openFrom.Length < _murkStride)
+            {
+                _openFrom = new int[_murkStride];
+                _openTo = new int[_murkStride];
+            }
+            Array.Fill(_openFrom, int.MaxValue);
+            Array.Fill(_openTo, -1);
+
+            for (int x = _murkLeft - 1; x <= _murkRight + 1; x++)
+            {
+                int index = MurkIndex(x, _murkTop - 1);
+                for (int y = _murkTop - 1; y <= _murkBottom + 1; y++, index++)
+                {
+                    bool inWorld = x >= 0 && y >= 0 && x < Main.maxTilesX && y < Main.maxTilesY;
+                    byte amount = inWorld ? (byte)MurkWater(x, y) : (byte)0;
+                    _murkWater[index] = amount;
+                    _murkSolid[index] = amount == 0 && inWorld && IsFullSolid(Main.tile[x, y]);
+                    if (amount == 255 || x < _murkLeft || x > _murkRight)
+                        continue;
+                    int row = y - _murkTop + 1;
+                    _openFrom[row] = Math.Min(_openFrom[row], x);
+                    _openTo[row] = x;
+                }
+            }
+        }
+
+        // Виден ли задник в строке экрана y высотой SeaStripPx и на каком отрезке. Толща непрозрачна,
+        // только когда биом проявился целиком. Запас — пиксель по высоте и тайл по бокам
+        private static bool TryGetOpenSpan(float y, out float from, out float to)
+        {
+            from = -ScreenMargin;
+            to = Main.screenWidth + ScreenMargin;
+            if (_presence < 1f)
+                return true;
+            int first = (int)MathF.Floor((y - 1f + Main.screenPosition.Y) / 16f);
+            int last = (int)MathF.Floor((y + SeaStripPx + 1f + Main.screenPosition.Y) / 16f);
+            if (first < _murkTop || last > _murkBottom)
+                return true;
+            int openFrom = int.MaxValue, openTo = -1;
+            for (int row = first; row <= last; row++)
+            {
+                openFrom = Math.Min(openFrom, _openFrom[row - _murkTop + 1]);
+                openTo = Math.Max(openTo, _openTo[row - _murkTop + 1]);
+            }
+            if (openTo < 0)
+                return false;
+            from = Math.Max(from, (openFrom - 1) * 16f - Main.screenPosition.X);
+            to = Math.Min(to, (openTo + 2) * 16f - Main.screenPosition.X);
+            return from < to;
         }
 
         // Толща воды: позади каждого тайла с водой, вровень с её уровнем в тайле. Цвет — по глубине
@@ -192,21 +308,17 @@ namespace SoA.Common.Graphics.Atmosphere
             Texture2D pixel = TextureAssets.MagicPixel.Value;
             Vector3 sky = Main.ColorOfTheSkies.ToVector3() * _presence;
             byte alpha = (byte)(255 * _presence);
-            int margin = (int)(ScreenMargin / 16f) + 1;
-            int left = Math.Max((int)(Main.screenPosition.X / 16f) - margin, 0);
-            int right = Math.Min((int)((Main.screenPosition.X + Main.screenWidth) / 16f) + margin, Main.maxTilesX - 1);
-            int top = Math.Max((int)(Main.screenPosition.Y / 16f) - margin, 0);
-            int bottom = Math.Min((int)((Main.screenPosition.Y + Main.screenHeight) / 16f) + margin, Main.maxTilesY - 1);
+            int left = _murkLeft, right = _murkRight, top = _murkTop, bottom = _murkBottom;
+            bool beast = DeepBeast.WantsWindows, port = SunkenPortBackdrop.Ready;
 
             for (int y = top; y <= bottom; y++)
             {
-                float t = Math.Clamp((y * 16f - seaY) / MurkDepthPx, 0f, 1f);
-                var c = new Color(Vector3.Lerp(MurkTop, MurkDeep, t) * sky) { A = alpha };
+                var c = new Color(MurkAt(y * 16f, seaY) * sky) { A = alpha };
                 float screenY = y * 16f - Main.screenPosition.Y;
                 int runStart = -1;
                 for (int x = left; x <= right + 1; x++)
                 {
-                    int amount = x <= right ? WaterAmount(Main.tile[x, y]) : 0;
+                    int amount = x <= right ? _murkWater[MurkIndex(x, y)] : 0;
                     if (amount == 255)
                     {
                         if (runStart < 0)
@@ -216,6 +328,10 @@ namespace SoA.Common.Graphics.Atmosphere
                     if (runStart >= 0)
                     {
                         sb.Draw(pixel, new Rectangle((int)(runStart * 16f - Main.screenPosition.X), (int)screenY, (x - runStart) * 16, 16), c);
+                        if (beast)
+                            DeepBeast.AddWindow(new Rectangle(runStart * 16, y * 16, (x - runStart) * 16, 16), c);
+                        if (port)
+                            SunkenPortBackdrop.Add(runStart, y, x - runStart, 16, _presence);
                         runStart = -1;
                     }
                     // Неполный тайл: вода стоит в нижней его части
@@ -223,13 +339,86 @@ namespace SoA.Common.Graphics.Atmosphere
                     {
                         int h = Math.Max(1, amount * 16 / 255);
                         sb.Draw(pixel, new Rectangle((int)(x * 16f - Main.screenPosition.X), (int)screenY + 16 - h, 16, h), c);
+                        if (beast)
+                            DeepBeast.AddWindow(new Rectangle(x * 16, y * 16 + 16 - h / 2 * 2, 16, h / 2 * 2), c);
+                        if (port)
+                            SunkenPortBackdrop.Add(x, y, 1, h, _presence);
+                    }
+                    else if (x <= right && _murkSolid[MurkIndex(x, y)] && BordersWater(x, y))
+                    {
+                        sb.Draw(pixel, new Rectangle((int)(x * 16f - Main.screenPosition.X), (int)screenY, 16, 16), RimColor(c, x, y, out Vector3 waterLight, out float waterAlpha));
+                        if (port)
+                            SunkenPortBackdrop.AddRim(x, y, waterLight, waterAlpha, _presence);
                     }
                 }
             }
         }
 
+        private static Vector3 MurkAt(float worldY, float seaY)
+            => Vector3.Lerp(MurkTop, MurkDeep, Math.Clamp((worldY - seaY) / MurkDepthPx, 0f, 1f));
+
+        // Цвет толщи на этой высоте при нынешнем небе — для того, кто в ней плывёт (DeepBeast)
+        internal static Vector3 MurkColor(float worldY)
+            => MurkAt(worldY, TideOfShadowsWorldData.WaterTopY * 16f) * Main.ColorOfTheSkies.ToVector3();
+
+        // У спрайта блока по краю прозрачная кромка в арт-пиксель (и дырки между зубцами контура).
+        // Воды в клетке блока нет — сквозь кромку светил задник, и на свету контур каждого блока
+        // под водой горел пунктиром. За блоком у воды рисуем то, что видно в соседней воде:
+        // толщу под водой, нарисованной поверх с ванильной непрозрачностью при здешнем свете
+        private static Color RimColor(Color murk, int x, int y, out Vector3 waterLight, out float waterAlpha)
+        {
+            Vector4 water = WaterTexel();
+            float opacity = LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water];
+            Vector3 light = Lighting.GetColor(x, y).ToVector3();
+            waterLight = new Vector3(water.X, water.Y, water.Z) * light * opacity;
+            waterAlpha = water.W * opacity;
+            return new Color(waterLight + murk.ToVector3() * (1f - waterAlpha)) { A = murk.A };
+        }
+
+        // Средний тексель толщи воды Прилива (кадр без кромки), с домноженной альфой
+        private static Vector4? _waterTexel;
+        private static Vector4 WaterTexel()
+        {
+            if (_waterTexel.HasValue)
+                return _waterTexel.Value;
+
+            Texture2D texture = ModContent.Request<Texture2D>(ModContent.GetInstance<TideWaterStyle>().Texture, AssetRequestMode.ImmediateLoad).Value;
+            var frame = new Rectangle(16, 64, 16, 16);
+            var data = new Color[frame.Width * frame.Height];
+            texture.GetData(0, frame, data, 0, data.Length);
+            Vector4 sum = Vector4.Zero;
+            foreach (Color texel in data)
+                sum += texel.ToVector4();
+            _waterTexel = sum / data.Length;
+            return _waterTexel.Value;
+        }
+
+        private static bool IsFullSolid(Tile tile)
+            => tile.HasTile && !tile.IsActuated && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType]
+            && tile.Slope == SlopeType.Solid && !tile.IsHalfBlock;
+
+        private static bool BordersWater(int x, int y)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if ((dx != 0 || dy != 0) && _murkWater[MurkIndex(x + dx, y + dy)] > 0)
+                        return true;
+            return false;
+        }
+
         private static int WaterAmount(Tile tile)
             => tile.LiquidType == LiquidID.Water ? tile.LiquidAmount : 0;
+
+        // У скоса и половинки своей воды нет, но игра рисует воду в их пустой части —
+        // толща за ними нужна та же, иначе сквозь эту воду светит задник
+        private static int MurkWater(int x, int y)
+        {
+            Tile tile = Main.tile[x, y];
+            if (tile.HasTile && !tile.IsActuated && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType]
+                && (tile.Slope != SlopeType.Solid || tile.IsHalfBlock))
+                return SlopeWater.WaterBehind(tile, x, y);
+            return WaterAmount(tile);
+        }
 
         // Гряда плитками на всю ширину кадра, под каждой плиткой — её отражение. Каждая вторая
         // плитка зеркальная: края слоя одной высоты, шва нет, а рисунок повторяется вдвое реже.
@@ -299,6 +488,8 @@ namespace SoA.Common.Graphics.Atmosphere
 
             for (float y = Math.Max(yFar, -ScreenMargin); y < screenBottom; y += SeaStripPx)
             {
+                if (!TryGetOpenSpan(y, out float from, out float to))
+                    continue;
                 float depth = y - yFar;
                 float light = MathHelper.Lerp(SeaFarLight, 1f, Math.Min(depth / SeaGradientPx, 1f));
                 Color tint = new(color.ToVector3() * light) { A = color.A };
@@ -307,24 +498,27 @@ namespace SoA.Common.Graphics.Atmosphere
                 float coarse = MathHelper.Clamp((depth - (nearDepth - SeaCoarseBlendPx)) / (2f * SeaCoarseBlendPx), 0f, 1f);
 
                 if (coarse < 1f)
-                    DrawSeaStrip(sb, water, y, (int)depth, 1f, scroll, tint);
+                    DrawSeaStrip(sb, water, y, (int)depth, 1f, scroll, tint, from, to);
                 // Крупная вода у подножия рифов берёт ту же строку картинки, что и мелкая, —
                 // в переходе они не расходятся рисунком
                 if (coarse > 0f)
-                    DrawSeaStrip(sb, water, y, (int)((depth + nearDepth) / 2f), 2f, scroll, tint * coarse);
+                    DrawSeaStrip(sb, water, y, (int)((depth + nearDepth) / 2f), 2f, scroll, tint * coarse, from, to);
             }
         }
 
-        // Одна строка моря: строка картинки row в масштабе px, плитками на всю ширину кадра
-        private static void DrawSeaStrip(SpriteBatch sb, Texture2D water, float y, int row, float px, float scroll, Color tint)
+        // Одна строка моря: строка картинки row в масштабе px, плитками от from до to
+        private static void DrawSeaStrip(SpriteBatch sb, Texture2D water, float y, int row, float px, float scroll, Color tint,
+            float from, float to)
         {
             int rows = Math.Max(1, (int)(SeaStripPx / px));
             var source = new Rectangle(0, Math.Min(row, water.Height - rows), water.Width, rows);
             float width = water.Width * px;
             float x = MathF.Floor(-PositiveMod(scroll, width) / px) * px;
-            while (x > -ScreenMargin)
+            while (x > from)
                 x -= width;
-            for (; x < Main.screenWidth + ScreenMargin; x += width)
+            while (x + width <= from)
+                x += width;
+            for (; x < to; x += width)
                 sb.Draw(water, new Vector2(x, y), source, tint, 0f, Vector2.Zero, px, SpriteEffects.None, 0f);
         }
 

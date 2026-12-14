@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using Terraria;
 
 namespace SoA.Common.Weapons
@@ -16,6 +17,16 @@ namespace SoA.Common.Weapons
             owner.ChangeDir(direction);
             owner.heldProj = projectile.whoAmI;
             owner.itemTime = owner.itemAnimation = 2;
+        }
+
+        // Точка спрайта в мире. Спрайт нарисован стволом вправо и стоит точкой gripPixel в grip,
+        // ствол по axis. При взгляде влево он отражён по вертикали (спина остаётся сверху),
+        // поэтому смещение поперёк оси меняет знак
+        public static Vector2 PointOnSprite(Vector2 grip, Vector2 axis, Vector2 gripPixel, Vector2 pixel, int direction)
+        {
+            Vector2 local = pixel - gripPixel;
+            local.Y *= direction;
+            return grip + local.RotatedBy(axis.ToRotation());
         }
     }
 }

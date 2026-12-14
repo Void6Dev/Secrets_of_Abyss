@@ -1,12 +1,13 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.Chat;
+using Terraria.GameContent;
+using Terraria.UI;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
@@ -168,10 +169,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             _territoryWarnTimer++;
 
+            // Нарушитель видит стрелку к воде и тающую полосу (DrawRageWarning)
             if (!_territoryWarned)
             {
                 _territoryWarned = true;
-                AnnounceRageWarning();
                 NPC.netUpdate = true;
             }
 
@@ -198,17 +199,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // уже на месте; строка — страховка на случай нового стейта, забывшего о них
             NPC.noTileCollide = false;
             EnterState(CrabState.OceanRage, RageIgniteTicks, RageSubIgnite);
-        }
-
-        private static void AnnounceRageWarning()
-        {
-            LocalizedText text = Language.GetText("Mods.SoA.Misc.KingCrabRageWarning");
-            Color color = new Color(255, 80, 60);
-
-            if (Main.netMode == NetmodeID.Server)
-                ChatHelper.BroadcastChatMessage(NetworkText.FromKey(text.Key), color);
-            else
-                Main.NewText(text.Value, color);
         }
 
         #endregion
@@ -705,8 +695,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         // ---------- ПРЕДУПРЕЖДЕНИЕ НА ЭКРАНЕ ----------
-        // Отсчёт до ярости раньше был только строкой в чате, хотя счётчик ради этого и шлётся
-        // клиентам. Теперь у нарушителя над головой — стрелка к воде и тающая полоса-таймер,
+        // Отсчёт до ярости: у нарушителя над головой — стрелка к воде и тающая полоса-таймер,
         // и тикает нарастающий звон. Без затемнения экрана: бой идёт на светлом кадре
         private static readonly Color RageWarnColor = new(255, 90, 60);
 
@@ -722,31 +711,93 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoundEngine.PlaySound(SoundID.Tink with { Pitch = MathHelper.Lerp(-0.6f, 0.6f, t), Volume = 0.6f });
         }
 
-        // Рисовать внутри BeginAdditive/EndAdditive
-        private void DrawRageWarning(SpriteBatch sb)
+        // Стрелка к воде и полоса-таймер. Раньше были мягким аддитивом в слое мира и терялись
+        // на светлом песке и небе. Теперь — чёткие пиксели (клетка 2 px) с тёмной обводкой,
+        // в слое интерфейса поверх мира (RageWarningLayer), видно на любом фоне
+        private const int WarnCell = 2;
+        private const int ArrowLength = 22;      // клеток: древко + наконечник
+        private const int ArrowHead = 8;         // длина наконечника
+        private const int ArrowHalfHeight = 7;   // полувысота наконечника
+        private const int ArrowShaftHalf = 2;    // полутолщина древка
+        private const int TimerCells = 30;
+        private static readonly Color RageWarnHot = new(255, 236, 170);
+        private static readonly Color RageWarnOutline = new(28, 6, 6);
+
+        internal void DrawRageWarning(SpriteBatch sb)
         {
             if (!LocalRageWarning)
                 return;
             Player me = Main.LocalPlayer;
             float t = MathHelper.Clamp(_territoryWarnTimer / (float)RageWarnTicks, 0f, 1f);
-            float pulse = 0.7f + 0.3f * (float)Math.Sin(Main.GameUpdateCount * (0.2f + 0.4f * t));
-            Color c = RageWarnColor * pulse;
-            c.A = 0;
+            float pulse = 0.5f + 0.5f * (float)Math.Sin(Main.GameUpdateCount * (0.15f + 0.35f * t));
+            Color fill = Color.Lerp(RageWarnColor, RageWarnHot, pulse * (0.35f + 0.65f * t));
+            float appear = MathHelper.Clamp(_territoryWarnTimer / 12f, 0f, 1f);
 
-            // Стрелка к воде
+            // Стрелка сбоку от игрока, «толкается» в сторону воды
             int dir = OceanDirection(me);
-            Vector2 tip = me.Center + new Vector2(dir * 78f, -40f);
-            Vector2 tail = tip - new Vector2(dir * 40f, 0f);
-            SoAVfx.DrawTintedQuad(sb, (tip + tail) / 2f, new Vector2(40f, 8f), 0f, c);
-            SoAVfx.DrawTintedQuad(sb, tip + new Vector2(-dir * 9f, -7f), new Vector2(22f, 8f), dir * MathHelper.PiOver4, c);
-            SoAVfx.DrawTintedQuad(sb, tip + new Vector2(-dir * 9f, 7f), new Vector2(22f, 8f), -dir * MathHelper.PiOver4, c);
+            float nudge = MathF.Max(0f, (float)Math.Sin(Main.GameUpdateCount * 0.18f)) * 6f;
+            Vector2 anchor = me.Center + new Vector2(dir * (40f + nudge), -44f) - Main.screenPosition;
+            anchor = (anchor / WarnCell).Floor() * WarnCell;
+
+            Texture2D px = TextureAssets.MagicPixel.Value;
+            // Сначала обводка (каждая клетка, раздутая на клетку во все стороны), потом заливка
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color c = (pass == 0 ? RageWarnOutline : fill) * appear;
+                int grow = pass == 0 ? 1 : 0;
+                for (int x = 0; x < ArrowLength; x++)
+                {
+                    int half = ArrowHalf(x);
+                    if (half < 0)
+                        continue;
+                    // x считается от хвоста; для стрелки влево отражаем
+                    int cx = dir > 0 ? x : -x;
+                    var cell = new Rectangle((int)anchor.X + (cx - grow) * WarnCell, (int)anchor.Y + (-half - grow) * WarnCell,
+                        (1 + 2 * grow) * WarnCell, (2 * half + 1 + 2 * grow) * WarnCell);
+                    sb.Draw(px, cell, new Rectangle(0, 0, 1, 1), c);
+                }
+            }
 
             // Полоса-таймер над головой: тает к вспышке ярости
-            float width = 80f * (1f - t);
-            if (width > 1f)
-                SoAVfx.DrawTintedQuad(sb, me.Top - new Vector2(0f, 22f), new Vector2(width, 6f), 0f, c);
+            int cells = (int)Math.Ceiling(TimerCells * (1f - t));
+            Vector2 bar = ((me.Top - new Vector2(0f, 20f) - Main.screenPosition) / WarnCell).Floor() * WarnCell;
+            int left = (int)bar.X - TimerCells * WarnCell / 2;
+            sb.Draw(px, new Rectangle(left - WarnCell, (int)bar.Y - WarnCell, (TimerCells + 2) * WarnCell, 4 * WarnCell),
+                new Rectangle(0, 0, 1, 1), RageWarnOutline * (0.85f * appear));
+            if (cells > 0)
+                sb.Draw(px, new Rectangle(left, (int)bar.Y, cells * WarnCell, 2 * WarnCell), new Rectangle(0, 0, 1, 1), fill * appear);
+        }
+
+        // Полувысота столбца стрелки в клетках (x от хвоста); -1 — пусто
+        private static int ArrowHalf(int x)
+        {
+            int headStart = ArrowLength - ArrowHead;
+            if (x < headStart)
+                return ArrowShaftHalf;
+            return Math.Max(0, ArrowHalfHeight * (ArrowLength - 1 - x) / (ArrowHead - 1));
         }
 
         #endregion
+    }
+
+    // Предупреждение о ярости — поверх мира, под интерфейсом
+    public class RageWarningLayer : ModSystem
+    {
+        public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
+        {
+            int at = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
+            if (at < 0)
+                return;
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: King Crab Rage Warning", () =>
+            {
+                int type = ModContent.NPCType<King_crab>();
+                foreach (NPC npc in Main.ActiveNPCs)
+                {
+                    if (npc.type == type && npc.ModNPC is King_crab king)
+                        king.DrawRageWarning(Main.spriteBatch);
+                }
+                return true;
+            }, InterfaceScaleType.Game));
+        }
     }
 }

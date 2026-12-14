@@ -225,7 +225,7 @@ namespace SoA.Common.Graphics.Atmosphere
         }
 
         // Зеркало озера в этой точке, с живой волной: px мира. Нет открытой воды — false
-        private static bool WaterSurfaceAt(float worldX, out float surface)
+        internal static bool WaterSurfaceAt(float worldX, out float surface)
         {
             surface = 0f;
             int x = (int)(worldX / 16f);

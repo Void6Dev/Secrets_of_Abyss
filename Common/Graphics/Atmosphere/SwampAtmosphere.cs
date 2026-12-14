@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -500,6 +502,14 @@ namespace SoA.Common.Graphics.Atmosphere
         private static float[] _transmit = Array.Empty<float>();
         private static float[] _sunRow = Array.Empty<float>();
         private static float[] _sunNext = Array.Empty<float>();
+        private static Point _maskOrigin;
+        private static uint _maskTick;
+
+        // Туман, высоту и тень даёт рельеф — он не меняется от кадра к кадру: маску пересчитываем раз
+        // в MaskInterval тиков или когда камера ушла на MaskSnap тайлов. Свет (FillLight) — каждый кадр
+        private const int MaskInterval = 8;
+        private const int MaskSnap = 4;
+        private static readonly List<Point> _foliage = new();
         private static Asset<Texture2D> _noise;
 
         public SwampHazeShaderData(Asset<Effect> shader, string passName) : base(shader, passName)
@@ -524,9 +534,10 @@ namespace SoA.Common.Graphics.Atmosphere
             Vector2 worldViewSize = screenPixels / Main.GameViewMatrix.Zoom;
             Vector2 worldTopLeft = Main.screenPosition + (screenPixels - worldViewSize) / 2f;
 
-            Point origin = new((int)(worldTopLeft.X / 16f) - MarginTiles, (int)(worldTopLeft.Y / 16f) - MarginTiles);
-            int width = (int)(worldViewSize.X / 16f) + MarginTiles * 2 + 1;
-            int height = (int)(worldViewSize.Y / 16f) + MarginTiles * 2 + 1;
+            Point origin = new(((int)(worldTopLeft.X / 16f) - MarginTiles) / MaskSnap * MaskSnap,
+                ((int)(worldTopLeft.Y / 16f) - MarginTiles) / MaskSnap * MaskSnap);
+            int width = (int)(worldViewSize.X / 16f) + MarginTiles * 2 + 1 + MaskSnap;
+            int height = (int)(worldViewSize.Y / 16f) + MarginTiles * 2 + 1 + MaskSnap;
             FillMask(origin, width, height);
 
             EffectParameterCollection parameters = Shader.Parameters;
@@ -536,7 +547,7 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uMaskSizeTiles"]?.SetValue(new Vector2(width, height));
             base.Apply();
 
-            _noise ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Swamp/SwampNoise", AssetRequestMode.ImmediateLoad);
+            _noise ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise", AssetRequestMode.ImmediateLoad);
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             device.Textures[MaskSampler] = _mask;
             device.SamplerStates[MaskSampler] = SamplerState.LinearClamp;
@@ -564,6 +575,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void FillMask(Point origin, int width, int height)
         {
             int count = width * height;
+            bool stale = origin != _maskOrigin || Main.GameUpdateCount - _maskTick >= MaskInterval;
             if (_mask == null || _mask.IsDisposed || _mask.Width != width || _mask.Height != height)
             {
                 _mask?.Dispose();
@@ -577,7 +589,15 @@ namespace SoA.Common.Graphics.Atmosphere
                 _height = new float[count];
                 _scratch = new float[count];
                 _sun = new float[count];
+                stale = true;
             }
+            if (!stale)
+            {
+                FillLight(origin, width, height);
+                return;
+            }
+            _maskOrigin = origin;
+            _maskTick = Main.GameUpdateCount;
 
             FillSun(origin, width, height);
 
@@ -618,12 +638,13 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (!SwampWaterSurface.Active)
                 return;
-            for (int y = 0; y < height; y++)
+            // Тайлы мира лежат в памяти колонками: обход поперёк колонок в разы медленнее
+            for (int x = 0; x < width; x++)
             {
-                int tileY = origin.Y + y;
-                for (int x = 0; x < width; x++)
+                int tileX = origin.X + x;
+                for (int y = 0; y < height; y++)
                 {
-                    int tileX = origin.X + x;
+                    int tileY = origin.Y + y;
                     if (!WorldGen.InWorld(tileX, tileY, 1))
                     {
                         _lightPixels[y * width + x] = Color.Transparent;
@@ -676,16 +697,20 @@ namespace SoA.Common.Graphics.Atmosphere
                 _sunNext = new float[sweep];
             }
 
-            for (int r = 0; r < rows; r++)
+            // Колонками — так тайлы лежат в памяти. Стволы запоминаем: листву кладём вторым проходом
+            _foliage.Clear();
+            for (int c = 0; c < sweep; c++)
             {
-                for (int c = 0; c < sweep; c++)
-                    _transmit[r * sweep + c] = Transmit(left + c, top + r);
+                for (int r = 0; r < rows; r++)
+                {
+                    float transmit = Transmit(left + c, top + r);
+                    _transmit[r * sweep + c] = transmit;
+                    if (transmit == TrunkTransmit)
+                        _foliage.Add(new Point(left + c, top + r));
+                }
             }
-            for (int r = 0; r < rows; r++)
-            {
-                for (int c = 0; c < sweep; c++)
-                    StampFoliage(left + c, top + r, left, top, sweep, rows);
-            }
+            foreach (Point trunk in _foliage)
+                StampFoliage(trunk.X, trunk.Y, left, top, sweep, rows);
 
             Array.Fill(_sunRow, 1f, 0, sweep);
             int maskLeft = origin.X - left;
@@ -776,32 +801,62 @@ namespace SoA.Common.Graphics.Atmosphere
         private static float Fade(float under, float depth)
             => under <= 0f ? 1f : 1f - MathHelper.SmoothStep(0f, 1f, Math.Min(under / depth, 1f));
 
-        // Раздельное размытие ящиком: по горизонтали, затем по вертикали
+        // Раздельное размытие ящиком: по горизонтали, затем по вертикали. У края в среднее идёт
+        // меньше клеток. Середина ряда и все колонки считаются векторами
         private static void Blur(float[] values, int width, int height)
         {
+            const float share = 1f / (BlurRadius * 2 + 1);
             for (int y = 0; y < height; y++)
             {
-                int row = y * width;
+                ReadOnlySpan<float> row = values.AsSpan(y * width, width);
+                Span<float> target = _scratch.AsSpan(y * width, width);
                 for (int x = 0; x < width; x++)
                 {
+                    if (x == BlurRadius && width > BlurRadius * 2)
+                    {
+                        int count = width - BlurRadius * 2;
+                        Span<float> middle = target.Slice(BlurRadius, count);
+                        middle.Clear();
+                        for (int k = 0; k <= BlurRadius * 2; k++)
+                            AddRow(middle, row.Slice(k, count));
+                        Scale(middle, share);
+                        x += count;
+                    }
                     float sum = 0f;
                     int n = 0;
                     for (int k = Math.Max(0, x - BlurRadius); k <= Math.Min(width - 1, x + BlurRadius); k++, n++)
-                        sum += values[row + k];
-                    _scratch[row + x] = sum / n;
+                        sum += row[k];
+                    target[x] = sum / n;
                 }
             }
-            for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
             {
-                for (int y = 0; y < height; y++)
-                {
-                    float sum = 0f;
-                    int n = 0;
-                    for (int k = Math.Max(0, y - BlurRadius); k <= Math.Min(height - 1, y + BlurRadius); k++, n++)
-                        sum += _scratch[k * width + x];
-                    values[y * width + x] = sum / n;
-                }
+                Span<float> target = values.AsSpan(y * width, width);
+                target.Clear();
+                int n = 0;
+                for (int k = Math.Max(0, y - BlurRadius); k <= Math.Min(height - 1, y + BlurRadius); k++, n++)
+                    AddRow(target, _scratch.AsSpan(k * width, width));
+                Scale(target, 1f / n);
             }
+        }
+
+        private static void AddRow(Span<float> sums, ReadOnlySpan<float> row)
+        {
+            Span<System.Numerics.Vector<float>> wide = MemoryMarshal.Cast<float, System.Numerics.Vector<float>>(sums);
+            ReadOnlySpan<System.Numerics.Vector<float>> wideRow = MemoryMarshal.Cast<float, System.Numerics.Vector<float>>(row);
+            for (int i = 0; i < wide.Length; i++)
+                wide[i] += wideRow[i];
+            for (int x = wide.Length * System.Numerics.Vector<float>.Count; x < sums.Length; x++)
+                sums[x] += row[x];
+        }
+
+        private static void Scale(Span<float> sums, float share)
+        {
+            Span<System.Numerics.Vector<float>> wide = MemoryMarshal.Cast<float, System.Numerics.Vector<float>>(sums);
+            for (int i = 0; i < wide.Length; i++)
+                wide[i] *= share;
+            for (int x = wide.Length * System.Numerics.Vector<float>.Count; x < sums.Length; x++)
+                sums[x] *= share;
         }
     }
 }

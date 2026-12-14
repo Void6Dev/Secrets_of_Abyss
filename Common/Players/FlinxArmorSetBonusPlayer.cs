@@ -2,8 +2,8 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Graphics.Particles;
@@ -44,9 +44,27 @@ namespace SoA.Common.Players
                 return;
 
             AuraEnabled = !AuraEnabled;
-            if (Player.whoAmI == Main.myPlayer)
-                Main.NewText(Language.GetTextValue(AuraEnabled ? "Mods.SoA.Items.FlinxHood.AuraOn" : "Mods.SoA.Items.FlinxHood.AuraOff"),
-                    SnowColor);
+            ToggleBurst(AuraEnabled);
+        }
+
+        // Включение — снег разлетается кольцом и звенит лёд; выключение — снежинки
+        // опадают к ногам с мягким хрустом. Ауру видно и так, всплеск лишь отмечает щелчок
+        private void ToggleBurst(bool on)
+        {
+            if (Main.dedServ)
+                return;
+            SoundEngine.PlaySound(on ? SoundID.Item30 with { Pitch = 0.3f, Volume = 0.7f }
+                                     : SoundID.Item27 with { Pitch = -0.4f, Volume = 0.5f }, Player.Center);
+            for (int k = 0; k < 18; k++)
+            {
+                Vector2 dir = (MathHelper.TwoPi * k / 18f).ToRotationVector2();
+                if (on)
+                    SoAParticles.SpawnFlake(Player.Center + dir * 10f, dir * Main.rand.NextFloat(2.5f, 4f),
+                        Main.rand.NextFloat(2.5f, 4.5f), SnowColor, Main.rand.Next(40, 70));
+                else
+                    SoAParticles.SpawnFlake(Player.Center + dir * 34f, new Vector2(-dir.X * 0.6f, Main.rand.NextFloat(0.6f, 1.6f)),
+                        Main.rand.NextFloat(2f, 3.5f), SnowColor, Main.rand.Next(40, 70));
+            }
         }
 
         #region Сохранение и сеть

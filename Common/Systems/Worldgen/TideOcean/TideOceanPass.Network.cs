@@ -571,7 +571,6 @@ namespace SoA.Common.Systems.TideOcean
         // спуска и в тёмных зонах, где ориентироваться больше не по чему
         private void DecorateSeabed()
         {
-            int coralType = ModContent.TileType<ShadowCoral_tile>();
             int glowShellType = ModContent.TileType<GlowShell_tile>();
             ushort tidesandType = (ushort)ModContent.TileType<Tidesand_tile>();
             ushort tidestoneType = (ushort)ModContent.TileType<Tidestone_tile>();
@@ -607,7 +606,7 @@ namespace SoA.Common.Systems.TideOcean
 
                     float roll = WorldGen.genRand.NextFloat();
                     if (roll < coralChance)
-                        WorldGen.PlaceObject(x, y - 1, coralType, true, WorldGen.genRand.Next(3));
+                        ReefDecor.PlaceCoral(x, y - 1);
                     else if (roll < coralChance + shellChance)
                         WorldGen.PlaceObject(x, y - 1, glowShellType, true, WorldGen.genRand.Next(3));
 
