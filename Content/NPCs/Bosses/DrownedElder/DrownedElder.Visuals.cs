@@ -1,0 +1,487 @@
+using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.ModLoader;
+using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
+using SoA.Common.Graphics.Screen;
+using SoA.Common.Utils;
+using SoA.Content.NPCs.Bosses.KingCrab;
+using SoA.Content.NPCs.Enemies;
+
+namespace SoA.Content.NPCs.Bosses
+{
+    // Рисунок старосты. Лист — тело без передней руки, лицом вправо; рука и свая — отдельные текстуры:
+    // рука поворачивается вокруг плеча, свая — вокруг хвата в кисти. Углы в градусах для взгляда вправо,
+    // без заворота через 360: от «волочит» к «занёс» свая идёт за спиной и над головой, а не сквозь землю.
+    // Пока кидает невод, свая воткнута рядом (_plant). Всё в пикселях арта (×2 в мире).
+    // Исходники — Docs/art_sources/DrownedElder*.aseprite
+    public partial class DrownedElder
+    {
+        private const int FrameCount = 12;
+        private const int FrameWalkFirst = 1;
+        private const int WalkFrames = 6;
+        private const int FrameAir = 7;
+        private const int FrameWindup = 8;
+        private const int FrameSlam = 9;
+        private const int FrameKneel = 10;
+        private const int FrameCall = 11;
+        private const float WalkPixelsPerFrame = 11f;
+
+        private const float BodyX = 35f;      // ось тела и подошвы в кадре
+        private const float FootY = 68f;
+        private const float ArmLength = 16.5f;
+        private static readonly Vector2 ArmOrigin = new(7f, 9f);
+        private static readonly Vector2 PostGrip = new(9f, 7f);
+        private static readonly Vector2 PlantPoint = new(8f, 59f);    // хват воткнутой сваи: за спиной, чтобы её было видно
+        private static readonly Vector2 EyePoint = new(54f, 29f);
+        private static readonly Vector2 ShardPoint = new(40f, 39f);   // осколок в груди
+
+        // Плечо в каждом кадре
+        private static readonly Vector2[] Shoulders =
+        [
+            new(31, 35), new(31, 36), new(31, 35), new(31, 35), new(31, 36), new(31, 35), new(31, 35),
+            new(33, 35), new(27, 37), new(37, 39), new(37, 43), new(27, 36)
+        ];
+
+        // Позы: рука, свая
+        private static readonly Vector2 PoseDrag = new(112f, 160f);
+        private static readonly Vector2 PoseRaised = new(242f, 212f);
+        private static readonly Vector2 PoseDown = new(398f, 385f);
+        private static readonly Vector2 PoseCast = new(285f, 270f);
+        private static readonly Vector2 PoseReel = new(374f, 270f);
+        private static readonly Vector2 PoseCall = new(290f, 270f);
+        private static readonly Vector2 PoseKneel = new(435f, 369f);
+
+        private const int TrailLength = 6;
+        private static readonly Color TrailColor = new(255, 96, 74);
+        private static readonly Vector3 EyeLight = new(0.5f, 0.08f, 0.06f);
+        private static readonly Vector3 ShardLight = new(0.42f, 0.26f, 0.1f);
+        private static readonly Color MudDust = new(96, 74, 62);
+        private static readonly Color MudShade = new(52, 38, 44);
+
+        private static readonly SoundStyle Bell = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.8f, MaxInstances = 2 };
+
+        private static Asset<Texture2D> _glow, _arm, _post, _net;
+
+        private Vector2 _pose = PoseDrag;      // X — рука, Y — свая
+        private float _plant;
+        private float _flash;                  // вспышка глаз и оголовка перед ударом
+        private float _walked;
+        private readonly float[] _trail = new float[TrailLength];
+        private readonly Vector2[] _trailGrip = new Vector2[TrailLength];
+
+        public override void Load()
+        {
+            _glow = ModContent.Request<Texture2D>(Texture + "_Glow");
+            _arm = ModContent.Request<Texture2D>(Texture + "_Arm");
+            _post = ModContent.Request<Texture2D>(Texture + "_Post");
+            _net = ModContent.Request<Texture2D>("SoA/Content/Projectiles/DrownedElder/ElderNet");
+        }
+
+        public override void Unload() => _glow = _arm = _post = _net = null;
+
+        private int CurrentFrame => Math.Clamp(NPC.frame.Y / Math.Max(1, NPC.frame.Height), 0, FrameCount - 1);
+
+        // Точка арта кадра в мире
+        private Vector2 ArtPoint(Vector2 art)
+            => new(NPC.Center.X + (art.X - BodyX) * 2f * NPC.direction, NPC.Bottom.Y + NPC.gfxOffY + (art.Y - FootY) * 2f);
+
+        // Кисть, из которой идёт сеть. Без позы: нужна и серверу
+        public Vector2 LineHand => ArtPoint(State == EState.Cast ? new Vector2(35f, 20f) : new Vector2(48f, 40f));
+
+        // Куда цепляется швартов тягуна: пояс, живот, горб
+        internal Vector2 LinePoint(int holder) => ArtPoint((holder % 3) switch
+        {
+            0 => new Vector2(28f, 48f),
+            1 => new Vector2(42f, 44f),
+            _ => new Vector2(30f, 34f)
+        });
+
+        // ---------- поза ----------
+
+        private void UpdatePose()
+        {
+            Lighting.AddLight(ArtPoint(EyePoint), EyeLight * (1f + _flash * 2f) * NPC.Opacity);
+            Lighting.AddLight(ArtPoint(ShardPoint), ShardLight * NPC.Opacity);
+            _flash *= 0.9f;
+
+            Vector2 goal = PoseDrag;
+            float rate = 0.12f;
+            bool planted = false;
+            float t = Timer;
+            switch (State)
+            {
+                case EState.Rise:
+                    goal = PoseRaised;
+                    break;
+                case EState.Leap:
+                case EState.Dive:
+                    goal = PoseRaised + new Vector2(8f, 10f);
+                    if (State == EState.Leap && t > LeapCrouch + LeapTicks - 8
+                        || State == EState.Dive && t > DiveHopTicks + DiveTicks + RiseHopTicks - 8)
+                    {
+                        goal = PoseDown;
+                        rate = 0.4f;
+                    }
+                    break;
+                case EState.Slam:
+                    SlamPose(t - WindupTicks, ref goal, ref rate);
+                    break;
+                case EState.Moored:
+                    float beat = MooredBeat - (MooredWaveEvery - 1 - SlamSwing);
+                    goal = PoseDown;
+                    if (Timer >= MooredWaveEvery - SlamWindup && beat > -SlamWindup)
+                        SlamPose(beat, ref goal, ref rate);
+                    break;
+                case EState.Cast:
+                    goal = t < CastWindup ? PoseCast + new Vector2((float)Math.Sin(t * 0.35f) * 12f, 0f) : PoseReel;
+                    rate = t < CastWindup ? 0.15f : 0.35f;
+                    planted = true;
+                    break;
+                case EState.Reel:
+                    goal = PoseReel + new Vector2(t % 14f < 7f ? 0f : 14f, 0f);
+                    rate = 0.25f;
+                    planted = true;
+                    break;
+                case EState.Call:
+                    goal = PoseCall + new Vector2(Timer % TollEvery > TollEvery - 10 ? -22f : 0f, 0f);
+                    rate = Timer % TollEvery < 4 ? 0.7f : 0.2f;
+                    break;
+                case EState.Roar:
+                    goal = PoseRaised;
+                    break;
+                case EState.Stagger:
+                    goal = PoseKneel;
+                    rate = 0.2f;
+                    break;
+            }
+            _pose = Vector2.Lerp(_pose, goal, rate);
+            _plant = MathHelper.Lerp(_plant, planted ? 1f : 0f, 0.22f);
+
+            for (int i = TrailLength - 1; i > 0; i--)
+            {
+                _trail[i] = _trail[i - 1];
+                _trailGrip[i] = _trailGrip[i - 1];
+            }
+            _trail[0] = _pose.Y;
+            _trailGrip[0] = GripPoint();
+
+            StateDust();
+        }
+
+        // since — тиков от конца замаха (меньше нуля — ещё замах)
+        private void SlamPose(float since, ref Vector2 goal, ref float rate)
+        {
+            if (since <= 0f)
+            {
+                goal = PoseRaised;
+                if (since > -8f)
+                    goal -= new Vector2(10f, 14f);   // последний отвод перед ударом
+                rate = 0.16f;
+                return;
+            }
+            goal = PoseDown;
+            rate = 1f;
+            if (since < SlamSwing)
+                goal = Vector2.Lerp(PoseRaised - new Vector2(10f, 14f), PoseDown, SoAEasing.CubicIn(since / SlamSwing));
+            else
+                goal.Y -= 10f * Math.Max(0f, 1f - (since - SlamSwing) / 8f);   // отскок от земли
+        }
+
+        private Vector2 HandArt()
+        {
+            float arm = MathHelper.ToRadians(_pose.X);
+            return Shoulders[CurrentFrame] + arm.ToRotationVector2() * ArmLength;
+        }
+
+        private Vector2 GripPoint() => Vector2.Lerp(ArtPoint(HandArt()), ArtPoint(PlantPoint), _plant);
+
+        // Угол арта в мировой
+        private float WorldAngle(float degrees)
+        {
+            float a = MathHelper.ToRadians(degrees);
+            return NPC.direction == 1 ? a : MathHelper.Pi - a;
+        }
+
+        private Vector2 PostHead() => GripPoint() + WorldAngle(_pose.Y).ToRotationVector2() * 92f;
+
+        public override void FindFrame(int frameHeight)
+        {
+            if (NPC.IsABestiaryIconDummy)
+            {
+                NPC.frameCounter += 0.12;
+                NPC.frame.Y = frameHeight * (FrameWalkFirst + (int)NPC.frameCounter % WalkFrames);
+                return;
+            }
+
+            int frame = State switch
+            {
+                EState.Rise => FrameAir,
+                EState.Leap => Timer <= LeapCrouch ? FrameWindup : FrameAir,
+                EState.Dive => FrameAir,
+                EState.Slam => Timer <= WindupTicks + 2 ? FrameWindup : FrameSlam,
+                EState.Cast => Timer < CastWindup ? FrameWindup : FrameSlam,
+                EState.Reel => FrameWindup,
+                EState.Call => FrameCall,
+                EState.Roar => Timer < 14 ? FrameWindup : FrameCall,
+                EState.Moored => MooredBeat > MooredWaveEvery - SlamWindup - SlamSwing && MooredBeat < MooredWaveEvery - 5 ? FrameWindup : FrameSlam,
+                EState.Stagger => FrameKneel,
+                EState.Leave when Param > 0f => FrameAir,
+                _ => WalkFrame()
+            };
+            NPC.frame.Y = frame * frameHeight;
+        }
+
+        private int WalkFrame()
+        {
+            if (NPC.velocity.Y != 0f && !NPC.collideY)
+                return FrameAir;
+            float speed = Math.Abs(NPC.velocity.X);
+            if (speed < 0.2f)
+                return 0;
+            float before = _walked;
+            _walked = (_walked + speed / WalkPixelsPerFrame) % WalkFrames;
+            int frame = (int)_walked;
+            if (frame != (int)before && frame % 3 == 0 && Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(SoundID.DeerclopsStep with { Volume = 0.5f, Pitch = -0.1f }, NPC.Bottom);
+            return FrameWalkFirst + frame;
+        }
+
+        // ---------- эффекты ----------
+
+        private void StateDust()
+        {
+            // Свая скребёт по земле
+            if (State == EState.Stalk && Grounded && Math.Abs(NPC.velocity.X) > 0.6f && Main.rand.NextBool(3))
+            {
+                Vector2 head = PostHead();
+                Dust scrape = Dust.NewDustPerfect(new Vector2(head.X, NPC.Bottom.Y - 2f), DustID.Mud,
+                    new Vector2(-NPC.direction * Main.rand.NextFloat(0.3f, 1.4f), -Main.rand.NextFloat(0.4f, 1.6f)));
+                scrape.scale = Main.rand.NextFloat(0.8f, 1.2f);
+            }
+
+            // С горба всё время течёт, на колене — льёт
+            if (!Submerged && Main.rand.NextBool(State == EState.Stagger ? 1 : 6))
+            {
+                Vector2 from = ArtPoint(new Vector2(Main.rand.NextFloat(15f, 38f), Main.rand.NextFloat(18f, 40f)));
+                Dust drip = Dust.NewDustPerfect(from, DustID.Water_BloodMoon, new Vector2(0f, Main.rand.NextFloat(0.5f, 2f)));
+                drip.scale = Main.rand.NextFloat(0.8f, 1.3f);
+            }
+        }
+
+        // Замах замер: глаза и железо вспыхивают — сейчас ударит
+        private void LockEffects()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            _flash = 1f;
+            SoAParticles.SpawnGlint(PostHead(), new Color(255, 190, 160), 34f, 12);
+            SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.6f, Volume = 0.5f }, NPC.Center);
+        }
+
+        private void SwingEffects()
+        {
+            if (Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(SoundID.DD2_OgreAttack with { Pitch = -0.3f, Volume = 0.8f }, NPC.Center);
+        }
+
+        private void ImpactEffects(Vector2 at)
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.25f }, at);
+            ScreenShake.Punch(at, Vector2.UnitY, 7f, 8f, 18, 1100f, "SoAElderSlam");
+            // Тот же всплеск, что у сваи в руках игрока (MooringPostClub), только крупнее
+            SoAImpactFx.Crown(at, 280f, 120f, 0f, 32, onGround: false);
+            for (int i = 0; i < 36; i++)
+            {
+                float side = Main.rand.NextFloat(-1f, 1f);
+                SoAParticles.SpawnBloodDrop(at + new Vector2(side * 30f, -4f), new Vector2(side * 6f, -Main.rand.NextFloat(2f, 9.5f)),
+                    Main.rand.NextBool(3) ? DrownedHauler.BloodFoam : DrownedHauler.BloodWater, Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(32, 52));
+            }
+            SoAParticles.AddLight(at - new Vector2(0f, 20f), new Color(255, 90, 70), 1f, 16);
+        }
+
+        private void JumpEffects()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            SoundEngine.PlaySound(SoundID.DD2_OgreAttack with { Pitch = -0.6f }, NPC.Center);
+            SoAImpactFx.Dust(NPC.Bottom, 130f, 32f, MudDust, MudShade, 36);
+        }
+
+        private void TollEffects(Vector2 at, float strength)
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            SoundEngine.PlaySound(Bell with { Pitch = -0.2f, Volume = 0.9f * strength }, at);
+            SoundEngine.PlaySound(SoundID.DD2_OgreGroundPound with { Pitch = -0.4f, Volume = 0.7f * strength }, at);
+            ScreenShake.Punch(at, Vector2.UnitY, 4f * strength, 6f, 14, 1400f, "SoAElderToll");
+            SoAImpactFx.Arc(at, 260f * strength, DrownedHauler.BloodFoam, DrownedHauler.BloodWater, 26, half: true);
+        }
+
+        private void RoarEffects()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            _flash = 1f;
+            SoundEngine.PlaySound(SoundID.DD2_OgreRoar with { Pitch = -0.55f }, NPC.Center);
+            RoarShockwaveFx.Trigger(NPC, 40f, 0.7f, 1, 4f);
+        }
+
+        private void StaggerEffects()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            SoundEngine.PlaySound(SoundID.DD2_OgreHurt with { Pitch = -0.5f }, NPC.Center);
+            ScreenShake.Punch(NPC.Center, Vector2.UnitY, 5f, 6f, 16, 1100f, "SoAElderKneel");
+            SoAImpactFx.Dust(NPC.Bottom, 160f, 36f, MudDust, MudShade, 40);
+            DrownedHauler.Breach(ArtPoint(new Vector2(28f, 26f)), 1.4f);
+        }
+
+        private void CastWindupEffects()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            if (Timer % 16 == 4)
+                SoundEngine.PlaySound(SoundID.Item7 with { Pitch = -0.6f + Timer * 0.008f, Volume = 0.7f }, NPC.Center);
+            if (Main.rand.NextBool(2))
+            {
+                Vector2 around = Main.rand.NextVector2CircularEdge(40f, 14f);
+                Dust.NewDustPerfect(NetPoint() + around, DustID.Water_BloodMoon, new Vector2(around.Y, -around.X) * 0.06f);
+            }
+        }
+
+        private Vector2 NetPoint() => ArtPoint(HandArt()) - new Vector2(0f, 12f);
+
+        public override void HitEffect(NPC.HitInfo hit)
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+
+            // Держат швартовы — удар уходит в них: сухая искра вместо крови
+            if (Anchored && NPC.life > 0)
+            {
+                for (int i = 0; i < 3; i++)
+                    Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Rope, hit.HitDirection, -1f);
+                return;
+            }
+
+            bool dead = NPC.life <= 0;
+            for (int i = 0; i < (dead ? 50 : 6); i++)
+                Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Water_BloodMoon, hit.HitDirection * 2f, -2f, 0, default, 1.4f);
+            if (!dead)
+                return;
+
+            DrownedHauler.Breach(NPC.Bottom, 3f);
+            ScreenShake.Punch(NPC.Center, Vector2.UnitY, 8f, 6f, 26, 1400f, "SoAElderDeath");
+            Piece("DrownedElderHat", new Vector2(53f, 20f), new Vector2(1.5f, -6f));
+            Piece("DrownedElderHump", new Vector2(28f, 26f), new Vector2(-2f, -4f));
+            Piece("DrownedElderPostHead", new Vector2(52f, 48f), new Vector2(4f, -5f));
+            Piece("DrownedElderPostButt", new Vector2(26f, 52f), new Vector2(-3f, -3f));
+        }
+
+        private void Piece(string name, Vector2 art, Vector2 velocity)
+        {
+            velocity.X *= NPC.direction;
+            Gore.NewGore(NPC.GetSource_Death(), ArtPoint(art), velocity, Mod.Find<ModGore>(name).Type);
+        }
+
+        // ---------- рисунок ----------
+
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            if (!NPC.IsABestiaryIconDummy)
+                DrawLandingZone(spriteBatch);
+            if (Submerged && !NPC.IsABestiaryIconDummy)
+                return false;
+
+            // Середина тела бывает в блоках (прыжок сквозь мостки) — свет берём у головы
+            Color light = NPC.IsABestiaryIconDummy ? Color.White
+                : Lighting.GetColor(ArtPoint(new Vector2(36f, 28f)).ToTileCoordinates());
+            light = NPC.GetNPCColorTintedByBuffs(light) * NPC.Opacity;
+
+            if (_plant > 0.5f)
+                DrawPost(spriteBatch, screenPos, GripPoint(), _pose.Y, light);
+
+            Texture2D body = TextureAssets.Npc[Type].Value;
+            SpriteEffects flip = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+            Vector2 origin = new(NPC.direction == 1 ? BodyX * 2f : body.Width - BodyX * 2f, FootY * 2f);
+            Vector2 feet = ArtPoint(new Vector2(BodyX, FootY)) - screenPos;
+            spriteBatch.Draw(body, feet, NPC.frame, light, 0f, origin, NPC.scale, flip, 0f);
+            spriteBatch.Draw(_glow.Value, feet, NPC.frame, Color.White * NPC.Opacity, 0f, origin, NPC.scale, flip, 0f);
+
+            if (_plant <= 0.5f)
+            {
+                DrawTrail(spriteBatch, screenPos);
+                DrawPost(spriteBatch, screenPos, GripPoint(), _pose.Y, light);
+            }
+            DrawPart(spriteBatch, _arm.Value, ArtPoint(Shoulders[CurrentFrame]) - screenPos, WorldAngle(_pose.X), ArmOrigin * 2f, light);
+
+            if (State == EState.Cast && Timer < CastWindup && Timer > 8)
+                DrawNet(spriteBatch, screenPos, light);
+            return false;
+        }
+
+        // Часть вокруг своей точки; смотрит назад — отражена, чтобы свет на ней остался сверху
+        private void DrawPart(SpriteBatch sb, Texture2D tex, Vector2 at, float angle, Vector2 origin, Color color)
+        {
+            bool back = Math.Cos(angle) < 0f;
+            if (back)
+                origin.Y = tex.Height - origin.Y;
+            sb.Draw(tex, at, null, color, angle, origin, NPC.scale, back ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
+        }
+
+        private void DrawPost(SpriteBatch sb, Vector2 screenPos, Vector2 grip, float degrees, Color color)
+            => DrawPart(sb, _post.Value, grip - screenPos, WorldAngle(degrees), PostGrip * 2f, color);
+
+        // Смаз сваи, пока она летит вниз
+        private void DrawTrail(SpriteBatch sb, Vector2 screenPos)
+        {
+            for (int i = TrailLength - 1; i > 0; i--)
+            {
+                if (Math.Abs(_trail[i] - _trail[i - 1]) < 9f)
+                    continue;
+                Color c = SoAVfx.Additive(TrailColor) * (0.42f * (1f - i / (float)TrailLength));
+                DrawPost(sb, screenPos, _trailGrip[i], _trail[i], c);
+            }
+        }
+
+        // Невод раскручивается над головой: растёт из комка
+        private void DrawNet(SpriteBatch sb, Vector2 screenPos, Color light)
+        {
+            float grow = MathHelper.Clamp(Timer / CastWindup, 0f, 1f);
+            Texture2D tex = _net.Value;
+            int frameH = tex.Height / 3;
+            int frame = grow < 0.35f ? 0 : 1 + (int)(Timer / 4f) % 2;
+            float spin = (float)Math.Cos(Timer * 0.45f);
+            Vector2 scale = frame == 0 ? Vector2.One : new Vector2(MathHelper.Lerp(0.4f, 0.95f, grow) * (0.75f + 0.25f * Math.Abs(spin)), 0.34f);
+            sb.Draw(tex, NetPoint() - screenPos, new Rectangle(0, frame * frameH, tex.Width, frameH), light, 0f,
+                new Vector2(tex.Width / 2f, frameH / 2f), scale, spin < 0f ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+        }
+
+        private void DrawLandingZone(SpriteBatch sb)
+        {
+            if (State == EState.Leap && Timer >= LeapAim)
+                SoAVfx.DrawDangerZone(sb, _hop.To, LandZone, (Timer - LeapAim) / (LeapCrouch - LeapAim + LeapTicks));
+            else if (State == EState.Dive && Timer > DiveHopTicks + DiveTicks - DiveWarnTicks)
+                SoAVfx.DrawDangerZone(sb, _hop.To, LandZone,
+                    (Timer - DiveHopTicks - DiveTicks + DiveWarnTicks) / (DiveWarnTicks + RiseHopTicks));
+        }
+
+        public override void BossHeadSpriteEffects(ref SpriteEffects spriteEffects)
+            => spriteEffects = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+
+        public override void BossHeadSlot(ref int index)
+        {
+            if (Submerged)
+                index = -1;   // под водой метка на карте выдала бы место выхода
+        }
+    }
+}
