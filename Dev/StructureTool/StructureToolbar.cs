@@ -4,11 +4,12 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
+using SoA.Common.Systems;
 using SoA.Common.Utils;
 
 namespace SoA.Common.UI
 {
-    // Вертикальный тулбар инструмента: три режима выделения и размещение из библиотеки,
+    // Вертикальный тулбар инструмента: три режима выделения, кисть зон зрения и размещение из библиотеки,
     // под чертой — отмена и сохранение, ниже — плашка статуса (размер выделения или
     // размещаемая постройка). Тултип по наведению. Иконки берутся из icons/*.png,
     // пока файла нет — рисуются примитивами в DrawIcon.
@@ -22,11 +23,12 @@ namespace SoA.Common.UI
         private const int StatusGap = 8;
         private const int StatusHeight = 38;
 
-        private const int PlaceButtonIndex = 3;
-        private const int UndoButtonIndex = 4;
-        private const int SaveButtonIndex = 5;
+        private const int ZoneButtonIndex = 3;   // = SelectionMode.Zone
+        private const int PlaceButtonIndex = 4;
+        private const int UndoButtonIndex = 5;
+        private const int SaveButtonIndex = 6;
         private const int FirstActionIndex = UndoButtonIndex;  // черта отделяет действия от режимов
-        private const int ButtonCount = 6;
+        private const int ButtonCount = 7;
 
         private const int TooltipWidth = 310;
         private const int TooltipPadding = 12;
@@ -36,6 +38,7 @@ namespace SoA.Common.UI
 
         public static readonly Color PlaceColor = new(240, 200, 90);
         public static readonly Color LimitColor = new(255, 60, 60);
+        public static readonly Color ZoneColor = new(170, 120, 255);
 
         // Ключ локализации и файл иконки совпадают; есть ли у кнопки строка про ПКМ
         private static readonly (string Key, bool HasRightClick)[] Tools =
@@ -43,6 +46,7 @@ namespace SoA.Common.UI
             ("Select", true),
             ("Add", true),
             ("Erase", true),
+            ("Zone", true),
             ("Place", true),
             ("Undo", false),
             ("Save", false)
@@ -54,6 +58,7 @@ namespace SoA.Common.UI
         {
             SelectionMode.Add => new Color(80, 220, 120),
             SelectionMode.Erase => new Color(255, 90, 90),
+            SelectionMode.Zone => ZoneColor,
             _ => new Color(90, 180, 255)
         };
 
@@ -211,6 +216,13 @@ namespace SoA.Common.UI
                 bottom = StructurePlacement.Name;
                 topColor = PlaceColor;
             }
+            else if (StructureSelection.Mode == SelectionMode.Zone)
+            {
+                // Кисть зон: сколько клеток в зонах во всём мире
+                top = ToolText.Get("Toolbar.StatusZone");
+                bottom = ToolText.Get("Toolbar.StatusCells", SightZoneSystem.Count);
+                topColor = ZoneColor;
+            }
             else if (StructureSelection.Count > 0)
             {
                 Rectangle area = StructureSelection.Bounds;
@@ -256,6 +268,9 @@ namespace SoA.Common.UI
                     SoAHudDraw.DashedFrame(spriteBatch, box, color);
                     SoAHudDraw.Cross(spriteBatch, box.Center.ToVector2(), 12, 3f, new Color(232, 76, 76));
                     break;
+                case ZoneButtonIndex:
+                    DrawEyeIcon(spriteBatch, box, color);
+                    break;
                 case PlaceButtonIndex:
                     SoAHudDraw.Stamp(spriteBatch, box, color);
                     break;
@@ -266,6 +281,22 @@ namespace SoA.Common.UI
                     SoAHudDraw.Wand(spriteBatch, box, color, new Color(120, 220, 150));
                     break;
             }
+        }
+
+        // Заглушка иконки кисти зон: глаз в пунктирной рамке
+        private static void DrawEyeIcon(SpriteBatch spriteBatch, Rectangle box, Color color)
+        {
+            SoAHudDraw.DashedFrame(spriteBatch, box, color);
+            Vector2 center = box.Center.ToVector2();
+            const float HalfWidth = 9f;
+            const float Lid = 5f;
+            var left = new Vector2(center.X - HalfWidth, center.Y);
+            var right = new Vector2(center.X + HalfWidth, center.Y);
+            SoAHudDraw.Line(spriteBatch, left, new Vector2(center.X, center.Y - Lid), 2f, color);
+            SoAHudDraw.Line(spriteBatch, new Vector2(center.X, center.Y - Lid), right, 2f, color);
+            SoAHudDraw.Line(spriteBatch, left, new Vector2(center.X, center.Y + Lid), 2f, color);
+            SoAHudDraw.Line(spriteBatch, new Vector2(center.X, center.Y + Lid), right, 2f, color);
+            SoAHudDraw.Circle(spriteBatch, center, 3, ZoneColor);
         }
 
         private static void DrawTooltip(SpriteBatch spriteBatch, int index)

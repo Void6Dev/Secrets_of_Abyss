@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using SoA.Common.Systems;
 
 namespace SoA.Common.Utils
 {
@@ -17,6 +18,16 @@ namespace SoA.Common.Utils
             public string SourceName;
             public StructureData World;
             public Point WorldOrigin;
+            // Мазок кисти зон: какие клетки прямоугольника были в зоне до него
+            public HashSet<Point> ZoneBefore;
+            public Rectangle ZoneArea;
+        }
+
+        public enum UndoKind
+        {
+            Selection,
+            Placement,
+            Zone
         }
 
         private static readonly LinkedList<Entry> _entries = new();
@@ -37,10 +48,20 @@ namespace SoA.Common.Utils
                 WorldOrigin = area.Location
             });
 
-        // false — отменять нечего; restoredWorld — откатили размещение, а не только выделение
-        public static bool Undo(out bool restoredWorld)
+        // Вызывать до мазка кисти зон
+        public static void RecordZones(Rectangle area)
+            => Push(new Entry
+            {
+                Cells = StructureSelection.SnapshotCells(),
+                SourceName = StructureSelection.SourceName,
+                ZoneBefore = SightZoneSystem.Snapshot(area),
+                ZoneArea = area
+            });
+
+        // false — отменять нечего; kind — что именно откатили
+        public static bool Undo(out UndoKind kind)
         {
-            restoredWorld = false;
+            kind = UndoKind.Selection;
             if (_entries.Count == 0)
                 return false;
 
@@ -49,8 +70,14 @@ namespace SoA.Common.Utils
 
             if (entry.World != null)
             {
+                // Снимок мира несёт и бит зоны — зоны под постройкой вернутся вместе с ним
                 StructureIO.Place(entry.World, entry.WorldOrigin.X, entry.WorldOrigin.Y);
-                restoredWorld = true;
+                kind = UndoKind.Placement;
+            }
+            else if (entry.ZoneBefore != null)
+            {
+                SightZoneSystem.Restore(entry.ZoneArea, entry.ZoneBefore);
+                kind = UndoKind.Zone;
             }
 
             StructureSelection.RestoreCells(entry.Cells, entry.SourceName);

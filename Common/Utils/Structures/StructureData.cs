@@ -27,6 +27,10 @@ namespace SoA.Common.Utils
         public const byte StateBlueWire = 8;
         public const byte StateGreenWire = 16;
         public const byte StateYellowWire = 32;
+        // Клетка в зоне зрения (SightZoneSystem): внутри видно только то, что на линии взгляда
+        public const byte StateSightZone = 64;
+        public const byte WireStates = StateActuator | StateActuated | StateRedWire | StateBlueWire
+            | StateGreenWire | StateYellowWire;
 
         // frameX | frameY << 16; null — файл без кадров стен (старый экспорт или скрипт)
         public int[] WallFrames;
@@ -41,6 +45,7 @@ namespace SoA.Common.Utils
         public int MissingTypes;
         public bool HasChests;
         public bool HasWires;
+        public bool HasSightZone;
 
         public StructureData(int width, int height)
         {

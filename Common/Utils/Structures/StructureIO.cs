@@ -7,6 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
+using SoA.Common.Systems;
 
 namespace SoA.Common.Utils
 {
@@ -18,6 +19,8 @@ namespace SoA.Common.Utils
     // v4: кадры стен ("wf") и флаг "framed" — только для превью, размещение их не требует.
     // v5: состояния клеток ("st"): провода, актуатор и «выключен актуатором». Без него
     // выключенный (проходимый) блок после размещения снова становился сплошным.
+    // В тех же состояниях бит зоны зрения (StateSightZone): формат не меняется, старые
+    // файлы просто без зон. Зона ставится в мир вместе с постройкой и затирает прежнюю.
     // Ограничения: содержимое сундуков не сохраняется; сущности модовых
     // блоков (лампа маяка) создаются заново при размещении.
     public static class StructureIO
@@ -97,7 +100,9 @@ namespace SoA.Common.Utils
                     data.Paint[idx] = PackPaint(tile);
                     // Выключенность без блока бессмысленна — у пустой клетки её не пишем
                     data.States[idx] = PackState(tile, data.TileTypes[idx] != StructureData.NoType);
-                    data.HasWires |= data.States[idx] != 0;
+                    if (SightZoneSystem.Contains(x, y))
+                        data.States[idx] |= StructureData.StateSightZone;
+                    NoteStates(data, data.States[idx]);
                 }
             }
 
@@ -246,7 +251,7 @@ namespace SoA.Common.Utils
                 if (states != null && states.Length == count)
                 {
                     data.States[i] = states[i];
-                    data.HasWires |= states[i] != 0;
+                    NoteStates(data, states[i]);
                 }
 
                 if (data.TileTypes[i] != StructureData.NoType)
@@ -328,6 +333,7 @@ namespace SoA.Common.Utils
                     UnpackPaint(tile, data.Paint[idx]);
                     // После ResetToType: тот сбрасывает тайл, в том числе выключенность
                     UnpackState(tile, data.States[idx]);
+                    SightZoneSystem.Set(x, y, (data.States[idx] & StructureData.StateSightZone) != 0);
                 }
             }
 
@@ -391,6 +397,12 @@ namespace SoA.Common.Utils
                 | (tile.GreenWire ? StructureData.StateGreenWire : 0)
                 | (tile.YellowWire ? StructureData.StateYellowWire : 0);
             return (byte)state;
+        }
+
+        private static void NoteStates(StructureData data, byte state)
+        {
+            data.HasWires |= (state & StructureData.WireStates) != 0;
+            data.HasSightZone |= (state & StructureData.StateSightZone) != 0;
         }
 
         private static void UnpackState(Tile tile, byte state)

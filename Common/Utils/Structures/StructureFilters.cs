@@ -1,6 +1,8 @@
 using System;
 using Terraria;
 using Terraria.ID;
+using Terraria.ModLoader;
+using SoA.Content.Tiles.Nature;
 
 namespace SoA.Common.Utils
 {
@@ -40,9 +42,10 @@ namespace SoA.Common.Utils
         private static bool IsVine(int tileType) => TileID.Sets.IsVine[tileType];
 
         // Трава — это и сами блоки травы, и всё срезаемое, кроме лиан и паутины:
-        // у тех свои галочки
+        // у тех свои галочки. Флора Прилива оружием не срезается, но тоже сюда
         private static bool IsGrassOrPlant(int tileType)
             => TileID.Sets.Conversion.Grass[tileType]
+            || ModContent.GetModTile(tileType) is CoralTile or Tidekelp_tile
             || (Main.tileCut[tileType] && !IsVine(tileType) && tileType != TileID.Cobweb);
     }
 }

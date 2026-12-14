@@ -7,7 +7,7 @@ using SoA.Dev;
 
 namespace SoA.Content.NPCs.Bosses.KingCrab
 {
-    // ЛАБОРАТОРИЯ РИГА, сторона короля (окно — Dev/RigLab/RigLab.cs). Только dev-сборка:
+    // ЛАБОРАТОРИЯ РИГА, сторона короля (окно — Dev/Crab/RigLab.cs). Только dev-сборка:
     // здесь реализации хуков из King_crab.DevHooks.cs.
     public partial class King_crab
     {

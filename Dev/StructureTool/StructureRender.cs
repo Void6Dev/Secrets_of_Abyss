@@ -13,7 +13,8 @@ namespace SoA.Common.UI
     // Картинка постройки в RenderTarget: настоящие спрайты стен и тайлов рисуются
     // один раз при смене данных, дальше её только масштабируют — в окнах превью
     // и призраком в мире. 1 пиксель цели = 1 пиксель мира, пока влезает в 4096.
-    // Ограничения: без освещения, анимаций, склонов и покраски; жидкости — цветной блок.
+    // Ограничения: без освещения, анимаций, склонов и покраски; жидкости — цветной блок,
+    // зоны зрения — фиолетовая плёнка.
     public sealed class StructureRender
     {
         private const int TileSize = 16;
@@ -95,6 +96,8 @@ namespace SoA.Common.UI
             DrawCells(spriteBatch, DrawWall);
             DrawCells(spriteBatch, DrawLiquid);
             DrawCells(spriteBatch, DrawTile);
+            if (Data.HasSightZone)
+                DrawCells(spriteBatch, DrawSightZone);
 
             spriteBatch.End();
             return true;
@@ -162,6 +165,15 @@ namespace SoA.Common.UI
             bool actuated = (Data.States[idx] & StructureData.StateActuated) != 0;
             spriteBatch.Draw(texture, position + new Vector2(0f, TileSize - height), source,
                 actuated ? ActuatedTint : Color.White);
+        }
+
+        // Зона зрения — фиолетовая плёнка поверх: видно, где внутри будет темнота
+        private void DrawSightZone(SpriteBatch spriteBatch, int idx, Vector2 position)
+        {
+            if ((Data.States[idx] & StructureData.StateSightZone) == 0)
+                return;
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value,
+                new Rectangle((int)position.X, (int)position.Y, TileSize, TileSize), StructureToolbar.ZoneColor * 0.3f);
         }
 
         // Жидкость — цветной блок по высоте заполнения, спрайты воды тут не нужны

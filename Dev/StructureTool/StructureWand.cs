@@ -10,9 +10,9 @@ namespace SoA.Content.Items.DevTools
 {
     // Жезл построек (v4). Выделение: зажатая ЛКМ протягивает прямоугольный мазок, режим
     // (заменить / добавить / вырезать) складывает из мазков постройку любой формы,
-    // ПКМ сбрасывает выделение. Размещение: постройка из библиотеки идёт призраком за
-    // курсором, ЛКМ ставит, СКМ отражает, ПКМ выходит. Режимы, библиотека, отмена
-    // и сохранение — в тулбаре слева.
+    // ПКМ сбрасывает выделение. Кисть зон зрения: ЛКМ добавляет мазком, ПКМ стирает.
+    // Размещение: постройка из библиотеки идёт призраком за курсором, ЛКМ ставит,
+    // СКМ отражает, ПКМ выходит. Режимы, библиотека, отмена и сохранение — в тулбаре слева.
     // Предмет намеренно неиспользуемый (useStyle None): вся мышь читается вручную,
     // иначе ванильный свинг мешал бы протяжке.
     public class StructureWand : ModItem
@@ -40,6 +40,7 @@ namespace SoA.Content.Items.DevTools
         // нажатие тянет мазок: клик по карте, инвентарю или окну другого мода,
         // уведённый потом в мир, выделения не создаёт
         private static bool _leftOwnedByWorld;
+        private static bool _rightOwnedByWorld;   // то же для ПКМ — им стирает кисть зон
 
         public override void HoldItem(Player player)
         {
@@ -55,6 +56,7 @@ namespace SoA.Content.Items.DevTools
                 _wasRight = Main.mouseRight;
                 _wasMiddle = Main.mouseMiddle;
                 _leftOwnedByWorld = false;
+                _rightOwnedByWorld = false;
             }
 
             var press = new MousePress(
@@ -69,6 +71,7 @@ namespace SoA.Content.Items.DevTools
             {
                 StructureSelection.CancelDrag();
                 _leftOwnedByWorld = false;
+                _rightOwnedByWorld = false;
                 return;
             }
 
@@ -76,6 +79,7 @@ namespace SoA.Content.Items.DevTools
             {
                 StructureSelection.CancelDrag();
                 _leftOwnedByWorld = false;
+                _rightOwnedByWorld = false;
                 StructureToolUi.Undo();
                 return;
             }
@@ -83,10 +87,17 @@ namespace SoA.Content.Items.DevTools
             // Нажатие над интерфейсом целиком принадлежит ему
             if (MouseOverInterface(player))
                 press = default;
-            else if (press.Left)
-                _leftOwnedByWorld = true;
+            else
+            {
+                if (press.Left)
+                    _leftOwnedByWorld = true;
+                if (press.Right)
+                    _rightOwnedByWorld = true;
+            }
             if (!Main.mouseLeft)
                 _leftOwnedByWorld = false;
+            if (!Main.mouseRight)
+                _rightOwnedByWorld = false;
 
             Point tile = Main.MouseWorld.ToTileCoordinates();
 
@@ -101,6 +112,12 @@ namespace SoA.Content.Items.DevTools
             {
                 StructureSelection.CycleMode();
                 SoundEngine.PlaySound(SoundID.MenuTick);
+            }
+
+            if (StructureSelection.Mode == SelectionMode.Zone)
+            {
+                HandleZoneBrush(tile);
+                return;
             }
 
             // Начатую протяжку интерфейс не перехватывает — курсор может заехать на него
@@ -122,6 +139,38 @@ namespace SoA.Content.Items.DevTools
                 StructureSelection.Clear();
                 Main.NewText(ToolText.Get("Chat.SelectionCleared"), Color.Orange);
                 SoundEngine.PlaySound(SoundID.MenuClose);
+            }
+        }
+
+        // Кисть зон: ЛКМ тянет мазок, добавляющий клетки в зону, ПКМ — стирающий.
+        // Мазок держится той кнопкой, которой начат; вторая кнопка его не сбивает
+        private static void HandleZoneBrush(Point tile)
+        {
+            bool left = Main.mouseLeft && _leftOwnedByWorld;
+            bool right = Main.mouseRight && _rightOwnedByWorld;
+
+            if (StructureSelection.Dragging)
+            {
+                if (StructureSelection.DragErase ? right : left)
+                {
+                    StructureSelection.UpdateDrag(tile);
+                    return;
+                }
+
+                // Зоны живут в мире, а синхронизировать правку нечем — как и размещение
+                if (Main.netMode != NetmodeID.SinglePlayer)
+                {
+                    StructureSelection.CancelDrag();
+                    Main.NewText(ToolText.Get("Chat.ZoneSingleplayerOnly"), Color.Orange);
+                    return;
+                }
+
+                StructureSelection.CommitDrag();
+                SoundEngine.PlaySound(SoundID.MenuTick);
+            }
+            else if (left || right)
+            {
+                StructureSelection.BeginDrag(tile, erase: !left);
             }
         }
 

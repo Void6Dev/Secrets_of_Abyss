@@ -127,9 +127,14 @@ namespace SoA.Common.UI
             }
 
             // Откат размещения меняет мир — в сетевой игре размещения и не было
-            StructureHistory.Undo(out bool restoredWorld);
-            Main.NewText(ToolText.Get(restoredWorld ? "Chat.UndonePlacement" : "Chat.UndoneSelection"),
-                Color.LightBlue);
+            StructureHistory.Undo(out StructureHistory.UndoKind kind);
+            string key = kind switch
+            {
+                StructureHistory.UndoKind.Placement => "Chat.UndonePlacement",
+                StructureHistory.UndoKind.Zone => "Chat.UndoneZone",
+                _ => "Chat.UndoneSelection"
+            };
+            Main.NewText(ToolText.Get(key), Color.LightBlue);
             SoundEngine.PlaySound(SoundID.MenuTick);
         }
 

@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using SoA.Common.Utils;
+using SoA.Content.Items.DevTools;
 
 namespace SoA.Common.UI
 {
@@ -58,7 +59,10 @@ namespace SoA.Common.UI
         {
             Rectangle drag = StructureSelection.DragArea(out bool clamped);
             lines.Add((ToolText.Get("Hud.DragSize", drag.Width, drag.Height),
-                StructureToolbar.ModeColor(StructureSelection.Mode)));
+                StructureWandRenderer.DragColor()));
+            if (StructureSelection.Mode == SelectionMode.Zone)
+                lines.Add((ToolText.Get(StructureSelection.DragErase ? "Hud.ZoneErase" : "Hud.ZoneAdd"),
+                    SoAHudDraw.DimText));
             if (clamped)
                 lines.Add((ToolText.Get("Hud.Clamped", StructureIO.MaxWidth, StructureIO.MaxHeight),
                     StructureToolbar.LimitColor));

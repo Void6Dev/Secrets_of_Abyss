@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ObjectData;
+using SoA.Common.Systems;
 
 namespace SoA.Common.Utils
 {
@@ -11,7 +12,10 @@ namespace SoA.Common.Utils
     {
         Replace,
         Add,
-        Erase
+        Erase,
+        // Кисть зон зрения: мазок ЛКМ добавляет клетки в зону, ПКМ — убирает.
+        // Меняет не выделение, а SightZoneSystem
+        Zone
     }
 
     // Клиентская маска выделения для StructureWand: набор произвольных клеток,
@@ -29,6 +33,9 @@ namespace SoA.Common.Utils
         public static SelectionMode Mode { get; private set; } = SelectionMode.Replace;
         public static StructureFilter Filters { get; private set; } = StructureFilter.None;
         public static bool Dragging { get; private set; }
+
+        // Мазок кисти зон стирает (протянут ПКМ), а не добавляет
+        public static bool DragErase { get; private set; }
 
         // Имя постройки, из которой получено выделение (после размещения из библиотеки) —
         // окно сохранения предлагает его, чтобы правка ложилась в тот же файл
@@ -59,7 +66,9 @@ namespace SoA.Common.Utils
 
         public static bool Contains(int x, int y) => _cells.Contains(new Point(x, y));
 
-        public static void CycleMode() => Mode = (SelectionMode)(((int)Mode + 1) % 3);
+        // Колесико перебирает только режимы выделения; из кисти зон — в обычное выделение
+        public static void CycleMode()
+            => Mode = Mode == SelectionMode.Zone ? SelectionMode.Replace : (SelectionMode)(((int)Mode + 1) % 3);
 
         public static void SetMode(SelectionMode mode) => Mode = mode;
 
@@ -109,10 +118,11 @@ namespace SoA.Common.Utils
 
         // --- Протяжка мышью ---
 
-        public static void BeginDrag(Point tile)
+        public static void BeginDrag(Point tile, bool erase = false)
         {
             _dragAnchor = tile;
             _dragCursor = tile;
+            DragErase = erase;
             Dragging = true;
         }
 
@@ -136,6 +146,14 @@ namespace SoA.Common.Utils
 
             Dragging = false;
             Rectangle area = RectFromDrag(_dragAnchor, _dragCursor, out _);
+
+            if (Mode == SelectionMode.Zone)
+            {
+                StructureHistory.RecordZones(area);
+                SightZoneSystem.SetArea(area, !DragErase);
+                return;
+            }
+
             StructureHistory.RecordSelection();
 
             if (Mode == SelectionMode.Replace)

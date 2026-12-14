@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -5,6 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems;
 using SoA.Common.UI;
 using SoA.Common.Utils;
 
@@ -14,7 +16,8 @@ namespace SoA.Content.Items.DevTools
     // внешним границам и прямоугольник текущего мазка. Геометрия контура кэшируется
     // и пересобирается только при изменении маски (StructureSelection.Version).
     // В режиме размещения поверх рисуется призрак постройки и красные клетки,
-    // где она заменит чужие тайлы.
+    // где она заменит чужие тайлы. Зоны зрения видны всё время, пока жезл в руке:
+    // ярко в режиме кисти, бледно в остальных.
     public class StructureWandRenderer : ModSystem
     {
         private const int TileSize = 16;
@@ -66,7 +69,9 @@ namespace SoA.Content.Items.DevTools
         {
             if (Main.LocalPlayer?.HeldItem?.ModItem is not StructureWand)
                 return;
-            if (StructureSelection.Count == 0 && !StructureSelection.Dragging && !StructurePlacement.Active)
+            bool zoneMode = StructureSelection.Mode == SelectionMode.Zone && !StructurePlacement.Active;
+            if (StructureSelection.Count == 0 && !StructureSelection.Dragging && !StructurePlacement.Active
+                && SightZoneSystem.Count == 0 && !zoneMode)
                 return;
 
             if (_geometryVersion != StructureSelection.Version)
@@ -76,6 +81,9 @@ namespace SoA.Content.Items.DevTools
             SpriteBatch sb = Main.spriteBatch;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 null, null, null, Main.GameViewMatrix.TransformationMatrix);
+
+            if (SightZoneSystem.Count > 0)
+                DrawSightZones(sb, pixel, zoneMode);
 
             Color maskColor = StructureSelection.OverLimit ? StructureToolbar.LimitColor : MaskColor;
 
@@ -150,12 +158,65 @@ namespace SoA.Content.Items.DevTools
                 return;
 
             Rectangle drag = StructureSelection.DragArea(out bool clamped);
-            Color color = clamped ? StructureToolbar.LimitColor : StructureToolbar.ModeColor(StructureSelection.Mode);
+            Color color = clamped ? StructureToolbar.LimitColor : DragColor();
             var area = new Rectangle(drag.X * TileSize, drag.Y * TileSize,
                 drag.Width * TileSize, drag.Height * TileSize);
 
             sb.Draw(pixel, Offset(area), color * 0.12f);
             DrawOutline(sb, pixel, area, color, BorderThickness);
+        }
+
+        // Мазок кисти зон, протянутый ПКМ, стирает — и рисуется цветом удаления
+        internal static Color DragColor()
+            => StructureSelection.Mode == SelectionMode.Zone && StructureSelection.DragErase
+                ? StructureToolbar.ModeColor(SelectionMode.Erase)
+                : StructureToolbar.ModeColor(StructureSelection.Mode);
+
+        // Зоны считаются прямо по экрану: их клетки в мире, кэшировать нечего,
+        // а клеток на экране всего ~10 тысяч. Заливка пробегами, контур — где сосед не в зоне
+        private static void DrawSightZones(SpriteBatch sb, Texture2D pixel, bool bright)
+        {
+            Color fill = StructureToolbar.ZoneColor * (bright ? 0.22f : 0.08f);
+            Color edge = StructureToolbar.ZoneColor * (bright ? 0.9f : 0.4f);
+
+            int left = Math.Max(1, (int)(Main.screenPosition.X / TileSize) - 1);
+            int top = Math.Max(1, (int)(Main.screenPosition.Y / TileSize) - 1);
+            int right = Math.Min(Main.maxTilesX - 1, left + Main.screenWidth / TileSize + 3);
+            int bottom = Math.Min(Main.maxTilesY - 1, top + Main.screenHeight / TileSize + 3);
+
+            for (int y = top; y < bottom; y++)
+            {
+                int runStart = -1;
+                for (int x = left; x <= right; x++)
+                {
+                    bool inZone = x < right && SightZoneSystem.Contains(x, y);
+                    if (inZone)
+                    {
+                        if (runStart < 0)
+                            runStart = x;
+                        DrawZoneEdges(sb, pixel, x, y, edge);
+                    }
+                    else if (runStart >= 0)
+                    {
+                        var run = new Rectangle(runStart * TileSize, y * TileSize, (x - runStart) * TileSize, TileSize);
+                        sb.Draw(pixel, Offset(run), fill);
+                        runStart = -1;
+                    }
+                }
+            }
+        }
+
+        private static void DrawZoneEdges(SpriteBatch sb, Texture2D pixel, int x, int y, Color color)
+        {
+            int px = x * TileSize, py = y * TileSize;
+            if (!SightZoneSystem.Contains(x - 1, y))
+                sb.Draw(pixel, Offset(new Rectangle(px, py, BorderThickness, TileSize)), color);
+            if (!SightZoneSystem.Contains(x + 1, y))
+                sb.Draw(pixel, Offset(new Rectangle(px + TileSize - BorderThickness, py, BorderThickness, TileSize)), color);
+            if (!SightZoneSystem.Contains(x, y - 1))
+                sb.Draw(pixel, Offset(new Rectangle(px, py, TileSize, BorderThickness)), color);
+            if (!SightZoneSystem.Contains(x, y + 1))
+                sb.Draw(pixel, Offset(new Rectangle(px, py + TileSize - BorderThickness, TileSize, BorderThickness)), color);
         }
 
         private static void DrawOutline(SpriteBatch sb, Texture2D pixel, Rectangle area, Color color, int thickness)
