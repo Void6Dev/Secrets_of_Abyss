@@ -19,13 +19,24 @@ def w7(v):
     return bytes(out)
 
 
+# Свои флаги fxc шейдер просит строкой «// fxc: /Op» в начале файла (первые 30 строк).
+# /Op — без пре-шейдеров: FNA считает их неверно (PocketSpace.fx читал маску не той клеткой)
+def extra_flags(fx):
+    with open(fx, encoding='utf-8-sig') as f:
+        for _, line in zip(range(30), f):
+            line = line.strip()
+            if line.startswith('// fxc:'):
+                return line[len('// fxc:'):].split()
+    return []
+
+
 def build(fx):
     fx = os.path.abspath(fx)
     folder, name = os.path.dirname(fx), os.path.splitext(os.path.basename(fx))[0]
     fxc = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fxc.exe')
     env = dict(os.environ, WINEPREFIX=os.path.expanduser(os.environ['SOA_FX_PREFIX']),
                WINEDEBUG='-all', WINEDLLOVERRIDES='d3dcompiler_47=n')
-    result = subprocess.run([WINE, fxc, '/nologo', '/T', 'fx_2_0', '/Fo', name + '.fxo', name + '.fx'],
+    result = subprocess.run([WINE, fxc, '/nologo', '/T', 'fx_2_0', *extra_flags(fx), '/Fo', name + '.fxo', name + '.fx'],
                             cwd=folder, env=env, capture_output=True, text=True)
     print(result.stdout + result.stderr, end='')
     if result.returncode != 0:

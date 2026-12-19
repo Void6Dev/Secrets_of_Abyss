@@ -1,0 +1,125 @@
+using System.IO;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using SoA.Content.NPCs.Bosses;
+
+namespace SoA.Common.Systems.Telescope
+{
+    // Призыв Пустотного скитальца. Созвездие-путник всю ясную ночь идёт по небу и в полночь стоит на самом
+    // верху. С начала хардмода он там останавливается, и если в это время поймать его в телескоп, он
+    // замечает смотрящего и сходит с неба.
+    // Поймал — решает клиент, можно ли — сервер; от него всем уходит начало сцены (TelescopeView её играет
+    // у тех, кто сейчас смотрит), а через SpawnTick тиков он же ставит босса рядом с телескопом.
+    public class TelescopeSummon : ModSystem
+    {
+        internal const double Midnight = 16200.0;
+        internal const double WaitsUntil = Midnight + 1200.0;      // стоит 20 игровых минут
+        private const double NetSlack = 240.0;                     // часы клиента и сервера чуть расходятся
+
+        internal const int SpawnTick = 338;                        // тиков от начала сцены, см. TelescopeView.Scene.cs
+        private const float SpawnAside = 260f, SpawnAbove = 70f;   // появляясь, он опускается и встаёт вровень с игроком
+
+        private static int _spawnIn;
+        private static Vector2 _where;
+        private static bool _gone;                                 // этой ночью уже сошёл: до рассвета на небе его нет
+
+        internal static bool Running => _spawnIn > 0;
+
+        private static bool ClearNight => !Main.dayTime && !Main.bloodMoon && !Main.raining;
+
+        // Его звёзды на небе; погоду телескоп показывает сам
+        internal static bool InSky => !Main.dayTime && !Main.bloodMoon && !_gone;
+
+        // Останавливается ли он сегодня в полночь
+        internal static bool Waits => Main.hardMode && InSky && !Main.snowMoon && !Main.pumpkinMoon;
+
+        internal static bool CanCall(double slack = 0.0)
+            => Waits && ClearNight && !Running && !Main.IsFastForwardingTime()
+                && Main.time >= Midnight - slack && Main.time < WaitsUntil + slack
+                && !NPC.AnyNPCs(ModContent.NPCType<VoidWanderer>());
+
+        public override void ClearWorld()
+        {
+            _spawnIn = 0;
+            _gone = false;
+        }
+
+        // Для dev-команды: ясная ночь хардмода, без пяти секунд полночь
+        internal static void ForceNight(double time)
+        {
+            _gone = false;
+            Main.hardMode = true;
+            Main.dayTime = Main.bloodMoon = Main.snowMoon = Main.pumpkinMoon = false;
+            Main.time = time;
+            Main.StopRain();
+            Main.cloudAlpha = 0f;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
+        }
+
+        // ---------- ход ----------
+
+        // Зовёт клиент, поймавший его в стекло
+        internal static void Call()
+        {
+            Player player = Main.LocalPlayer;
+            if (Main.netMode == NetmodeID.SinglePlayer)
+            {
+                Begin(player);
+                return;
+            }
+            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            packet.Write((byte)SoAPacketType.WandererCall);
+            packet.Send();
+        }
+
+        internal static void ReceiveCall(int whoAmI)
+        {
+            if (Main.netMode == NetmodeID.Server)
+            {
+                if (CanCall(NetSlack))
+                    Begin(Main.player[whoAmI]);
+                return;
+            }
+            _gone = true;
+            TelescopeView.PlayScene();
+        }
+
+        private static void Begin(Player player)
+        {
+            _spawnIn = SpawnTick;
+            _gone = true;
+            _where = player.Center + new Vector2(player.direction * SpawnAside, -SpawnAbove);
+            if (Main.netMode == NetmodeID.Server)
+            {
+                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                packet.Write((byte)SoAPacketType.WandererCall);
+                packet.Send();
+            }
+            else
+                TelescopeView.PlayScene();
+        }
+
+        public override void PostUpdateEverything()
+        {
+            if (Main.dayTime)
+                _gone = false;
+            if (_spawnIn <= 0 || --_spawnIn > 0)
+                return;
+            int type = ModContent.NPCType<VoidWanderer>();
+            if (!NPC.AnyNPCs(type))
+                NPC.NewNPC(new EntitySource_WorldEvent("SoA: Telescope"), (int)_where.X, (int)_where.Y, type);
+        }
+    }
+
+    // Пока он сходит с неба, музыки нет
+    public class TelescopeHush : ModSceneEffect
+    {
+        public override int Music => 0;
+        public override SceneEffectPriority Priority => SceneEffectPriority.BossHigh;
+        public override bool IsSceneEffectActive(Player player) => TelescopeView.SceneHush;
+    }
+}

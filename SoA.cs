@@ -1,7 +1,10 @@
 using System.IO;
+using SoA.Common.Systems.PocketRoom;
+using SoA.Common.Systems.Telescope;
 using Terraria.ModLoader;
 using SoA.Common.Players;
 using SoA.Common.Systems;
+using SoA.Content.NPCs.Bosses;
 using SoA.Content.NPCs.Bosses.KingCrab;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Projectiles;
@@ -33,6 +36,12 @@ namespace SoA
         CabinUnlock,       // клиент -> сервер: игрок отпер ключом люк каюты капитана
         CrabAltarRefused,  // сервер -> клиент: алтарь не нашёл королю места, показать осечку
         DrownedPhase,      // клиент -> сервер -> клиенты: игрок с Тёплым осколком утонул, всплыл или ушёл на дно
+        PocketOpen,        // клиент -> сервер: развернуть комнату Карманной пустоты (снимок комнаты из сумки)
+        PocketClose,       // клиент -> сервер: свернуть комнату обратно в сумку
+        PocketResult,      // сервер -> клиент: комната развёрнута / свёрнута (со снимком) / место не годится
+        WandererCall,      // клиент -> сервер: поймал Скитальца в телескоп в полночь; сервер -> клиенты: он сходит с неба
+        WandererFed,       // клиент -> сервер: мешок Скитальца проглотил снаряды этого игрока
+        WandererFreed,     // клиент -> сервер: игрок распустил узлы и вырвался из петли Скитальца
     }
 
     public class SoA : Mod
@@ -92,6 +101,20 @@ namespace SoA
                     break;
                 case SoAPacketType.DrownedPhase:
                     WarmShardPlayer.ReceivePhase(reader, whoAmI);
+                    break;
+                case SoAPacketType.PocketOpen:
+                case SoAPacketType.PocketClose:
+                case SoAPacketType.PocketResult:
+                    PocketRoomSystem.HandlePacket(type, reader, whoAmI);
+                    break;
+                case SoAPacketType.WandererCall:
+                    TelescopeSummon.ReceiveCall(whoAmI);
+                    break;
+                case SoAPacketType.WandererFed:
+                    VoidWanderer.ReceiveFed(reader);
+                    break;
+                case SoAPacketType.WandererFreed:
+                    VoidWanderer.ReceiveFreed(reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

@@ -5,7 +5,10 @@ $ErrorActionPreference = 'Stop'
 $dir = Split-Path (Resolve-Path $Fx).Path -Parent; $name = [IO.Path]::GetFileNameWithoutExtension($Fx)
 $Fx = (Resolve-Path $Fx).Path
 $fxc = Join-Path $PSScriptRoot 'fxc.exe'
-& $fxc /nologo /T fx_2_0 /Fo "$dir\$name.fxo" $Fx
+# Свои флаги fxc шейдер просит строкой «// fxc: /Op» в первых 30 строках (см. build_fx.py)
+$flags = @(Get-Content $Fx -TotalCount 30 | Where-Object { $_.Trim().StartsWith('// fxc:') } | Select-Object -First 1 |
+    ForEach-Object { $_.Trim().Substring(7).Split(' ', [StringSplitOptions]::RemoveEmptyEntries) })
+& $fxc /nologo /T fx_2_0 @flags /Fo "$dir\$name.fxo" $Fx
 if ($LASTEXITCODE -ne 0) { throw "fxc failed" }
 $code = [IO.File]::ReadAllBytes("$dir\$name.fxo")
 $reader = [Text.Encoding]::ASCII.GetBytes('Microsoft.Xna.Framework.Content.EffectReader, Microsoft.Xna.Framework.Graphics, Version=4.0.0.0, Culture=neutral, PublicKeyToken=842cf8be1de50553')

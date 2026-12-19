@@ -150,15 +150,22 @@ namespace SoA.Common.Graphics.Atmosphere
             return new Vector2((int)(way * (area.totalWidth + width * 2f) - width), (int)y) + area.SceneLocalScreenPositionOffset;
         }
 
-        private static void Draw(SpriteBatch sb, float alpha)
+        // Глаз висит вместо луны — и в телескопе тоже
+        internal static bool Watches => !Main.dayTime && _show > 0.5f;
+
+        internal static void DrawInTelescope(SpriteBatch sb, Vector2 at, float scale, float alpha) => Draw(sb, at, scale, alpha);
+
+        private static void Draw(SpriteBatch sb, float alpha) => Draw(sb, _at, 1f, alpha);
+
+        private static void Draw(SpriteBatch sb, Vector2 place, float scale, float alpha)
         {
             if (alpha <= 0f || !_ball.IsLoaded || !_iris.IsLoaded || !_lids.IsLoaded || !_halo.IsLoaded)
                 return;
             // Чётные координаты: арт-пиксель — 2 экранных
-            Vector2 at = Snap(_at);
+            Vector2 at = Snap(place);
             Color color = Color.White * alpha;
             float pulse = 0.55f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 1.7f) + 0.25f * _open;
-            sb.Draw(_halo.Value, at, null, color * pulse, 0f, _halo.Size() / 2f, 1f, SpriteEffects.None, 0f);
+            sb.Draw(_halo.Value, at, null, color * pulse, 0f, _halo.Size() / 2f, scale, SpriteEffects.None, 0f);
 
             float blink = _blink > 0 ? Math.Abs(_blink / (float)BlinkTicks * 2f - 1f) : 1f;
             int lid = (int)MathF.Round(MathHelper.Clamp(_open * 1.04f, 0f, 1f) * blink * (LidFrames - 1));
@@ -166,10 +173,10 @@ namespace SoA.Common.Graphics.Atmosphere
             int size = lids.Height / LidFrames;
             if (lid > 0)
             {
-                sb.Draw(_ball.Value, at, null, color, 0f, _ball.Size() / 2f, 1f, SpriteEffects.None, 0f);
-                sb.Draw(_iris.Value, at + Snap(_look), null, color, 0f, _iris.Size() / 2f, 1f, SpriteEffects.None, 0f);
+                sb.Draw(_ball.Value, at, null, color, 0f, _ball.Size() / 2f, scale, SpriteEffects.None, 0f);
+                sb.Draw(_iris.Value, at + Snap(_look) * scale, null, color, 0f, _iris.Size() / 2f, scale, SpriteEffects.None, 0f);
             }
-            sb.Draw(lids, at, new Rectangle(0, size * lid, lids.Width, size), color, 0f, new Vector2(size / 2f), 1f, SpriteEffects.None, 0f);
+            sb.Draw(lids, at, new Rectangle(0, size * lid, lids.Width, size), color, 0f, new Vector2(size / 2f), scale, SpriteEffects.None, 0f);
         }
 
         private static Vector2 Snap(Vector2 v) => new(MathF.Round(v.X / 2f) * 2f, MathF.Round(v.Y / 2f) * 2f);

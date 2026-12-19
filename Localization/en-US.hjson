@@ -567,6 +567,26 @@ Mods: {
 					'''
 			}
 
+
+			Telescope: {
+				DisplayName: Telescope
+				Tooltip:
+					'''
+					Right-click to look at the sky
+					Someone has scratched a star over the twelve on its eyepiece
+					'''
+			}
+
+			PocketVoid: {
+				DisplayName: Pocket Void
+				Tooltip:
+					'''
+					Hold to unfold a 12 by 8 room around you
+					Hold again, from anywhere, to fold it back: the place returns as it was
+					Everything in the room goes with it, residents too
+					'''
+				Unfolded: The room is unfolded
+			}
 			MooringPost: {
 				DisplayName: Deadweight
 				Tooltip:
@@ -612,6 +632,7 @@ Mods: {
 			LiveWireSurge.DisplayName: Surge
 			ArcherfishJet.DisplayName: Water Jet
 			EvilEyeHoldout.DisplayName: Eye Light
+			PocketVoidHoldout.DisplayName: Pocket Void
 			EvilEyeBite.DisplayName: Deep Beast
 			PelagiumBobber.DisplayName: Pelagium Bobber
 			ConchSoundWave.DisplayName: Sound Wave
@@ -662,6 +683,13 @@ Mods: {
 			BarnaclePlug.DisplayName: Lime Plug
 			HarpoonerHarpoon.DisplayName: Harpooner Harpoon
 			ElderNet.DisplayName: Dragnet
+			SpatShot.DisplayName: Spat-out Star
+			WandererPatch.DisplayName: Sack Patch
+			StolenSun.DisplayName: Stolen Sun
+			MoonShard.DisplayName: Moon Shard
+			StolenCannonball.DisplayName: Stolen Cannonball
+			TossedLuggage.DisplayName: Tumbling Luggage
+			StarMote.DisplayName: Comet Dust
 			ElderWave.DisplayName: Red Wave
 			ElderSmash.DisplayName: Mooring Post
 			MooringPostClub.DisplayName: Mooring Post
@@ -773,6 +801,7 @@ Mods: {
 			LighthouseLamp_tile.MapEntry: Lighthouse Lamp
 			LighthouseChain_tile.MapEntry: Lighthouse Chain
 			BloodBell_tile.MapEntry: Blood Bell
+			Telescope_tile.MapEntry: Telescope
 			CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
 			ShadowCoral_tile.MapEntry: Shadow Coral
 			PipeCoral_tile.MapEntry: Pipe Coral
@@ -849,6 +878,8 @@ Mods: {
 				Bestiary: On a red night the village hauls its nets again. The rope is wound twice around the wrist, and the other end goes to whoever it finds on the shore.
 			}
 
+			ConstellationStar.DisplayName: Constellation Star
+			VoidWanderer.DisplayName: Void Wanderer
 			DrownedElder: {
 				DisplayName: Drowned Elder
 				Bestiary: He gave the order to haul, and they still obey it. The post he drags held the longest pier in the village until that night.

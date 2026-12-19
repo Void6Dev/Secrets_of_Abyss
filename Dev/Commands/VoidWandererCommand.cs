@@ -1,0 +1,81 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ID;
+using Terraria.ModLoader;
+using SoA.Common.Systems.PocketRoom;
+using SoA.Common.Systems.Telescope;
+using SoA.Content.Items.Placeables;
+using SoA.Content.NPCs.Bosses;
+
+namespace SoA.Common.Commands
+{
+    // /soavoid — призвать Пустотного скитальца; /soavoid 2 — сразу мешок (вторая фаза), /soavoid 3 —
+    // выпустить из мешка: и то и другое — через порог здоровья, как в бою. /soavoid <атака> — следующей
+    // будет она (sack, stars, patches, comet, cord — дорога; three, flip, burn, cannons — внутри мешка,
+    // сначала сам туда затащит; pole, ladder — под конец), burn — украденное солнце; chime, ballast, slam, beasts, crumble,
+    // rays — лестница, где на всех остановках эта атака, farewell — сразу прощание. /soavoid sun — солнце
+    // сейчас же пролетит за стенами ближайшей развёрнутой Карманной пустоты. /soavoid sky — телескоп в
+    // руки и ясная ночь хардмода без пяти секунд полночь (мир станет хардмодным!)
+    public class VoidWandererCommand : ModCommand
+    {
+        public override CommandType Type => CommandType.World;
+        public override string Command => "soavoid";
+        public override string Usage => "/soavoid [2|3|sun|sky|dash|sack|stars|patches|comet|cord|three|flip|burn|cannons|pole|ladder|chime|ballast|slam|beasts|crumble|rays|farewell]";
+        public override string Description => "Summon the Void Wanderer; '2' jumps to the cloak phase, '3' ends it; an attack name makes it the next attack ('burn' is the stolen sun; 'chime', 'ballast', 'slam', 'beasts', 'crumble' and 'rays' are the final ascent with only that attack, 'farewell' is its ending); 'sun' sends the sun past the nearest Pocket Void room; 'sky' gives a telescope and sets a clear hardmode night just before midnight";
+
+        public override void Action(CommandCaller caller, string input, string[] args)
+        {
+            Player player = caller.Player;
+            if (args.Length > 0 && args[0] == "sun")
+            {
+                PocketRoomSystem.Room nearest = null;
+                float best = float.MaxValue;
+                foreach (PocketRoomSystem.Room room in PocketRoomSystem.Rooms)
+                {
+                    float d = Vector2.Distance(room.Area.Center.ToWorldCoordinates(), player.Center);
+                    if (d < best)
+                    {
+                        best = d;
+                        nearest = room;
+                    }
+                }
+                if (nearest == null || Main.dedServ)
+                {
+                    caller.Reply("No Pocket Void room is unfolded here.");
+                    return;
+                }
+                PocketSpace.LaunchSun(nearest.Area);
+                return;
+            }
+
+            if (args.Length > 0 && args[0] == "sky")
+            {
+                TelescopeSummon.ForceNight(TelescopeSummon.Midnight - 300.0);
+                player.QuickSpawnItem(new EntitySource_DebugCommand("soavoid"), ModContent.ItemType<Telescope>());
+                return;
+            }
+
+            int type = ModContent.NPCType<VoidWanderer>();
+            int index = NPC.FindFirstNPC(type);
+            if (index < 0)
+                // появляясь, он опускается на 88 px и встаёт вровень с игроком
+                index = NPC.NewNPC(new EntitySource_DebugCommand("soavoid"), (int)player.Center.X - player.direction * 260, (int)player.Center.Y - 70, type);
+            else if (args.Length == 0)
+                caller.Reply("The Void Wanderer is already here.");
+            if (args.Length == 0 || index >= Main.maxNPCs)
+                return;
+
+            NPC boss = Main.npc[index];
+            if (args[0] is not ("2" or "3"))
+            {
+                if (boss.ModNPC is not VoidWanderer wanderer || !wanderer.Order(args[0]))
+                    caller.Reply("No such attack here: " + args[0] + ". " + Usage);
+                return;
+            }
+            float share = args[0] switch { "2" => 0.6f, "3" => 0.25f, _ => 1f };
+            boss.life = System.Math.Min(boss.life, (int)(boss.lifeMax * share));
+            boss.netUpdate = true;
+        }
+    }
+}

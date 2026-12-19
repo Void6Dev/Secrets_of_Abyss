@@ -580,6 +580,26 @@ Mods: {
 					'''
 			}
 
+
+			Telescope: {
+				DisplayName: Телескоп
+				Tooltip:
+					'''
+					ПКМ — посмотреть на небо
+					На ободе окуляра, над цифрой двенадцать, кто-то выцарапал звезду
+					'''
+			}
+
+			PocketVoid: {
+				DisplayName: Карманная пустота
+				Tooltip:
+					'''
+					Зажмите, чтобы развернуть вокруг себя комнату 12 на 8
+					Зажмите снова, хоть с другого конца мира, — комната свернётся, а место станет прежним
+					Всё, что в комнате, уходит вместе с ней, жители тоже
+					'''
+				Unfolded: Комната развёрнута
+			}
 			MooringPost: {
 				DisplayName: Причальная свая
 				Tooltip:
@@ -624,6 +644,7 @@ Mods: {
 			LiveWireSurge.DisplayName: Всплеск
 			ArcherfishJet.DisplayName: Струя
 			EvilEyeHoldout.DisplayName: Свет глаза
+			PocketVoidHoldout.DisplayName: Карманная пустота
 			EvilEyeBite.DisplayName: Водяной зверь
 			PelagiumBobber.DisplayName: Пелагиевый поплавок
 			ConchSoundWave.DisplayName: Звуковая волна
@@ -674,6 +695,13 @@ Mods: {
 			BarnaclePlug.DisplayName: Известковая пробка
 			// HarpoonerHarpoon.DisplayName: Harpooner Harpoon
 			ElderNet.DisplayName: Невод
+			SpatShot.DisplayName: Выплюнутая звезда
+			WandererPatch.DisplayName: Заплатка с мешка
+			StolenSun.DisplayName: Украденное солнце
+			MoonShard.DisplayName: Осколок луны
+			StolenCannonball.DisplayName: Краденое ядро
+			TossedLuggage.DisplayName: Добро из мешка
+			StarMote.DisplayName: Пыль кометы
 			ElderWave.DisplayName: Красная волна
 			ElderSmash.DisplayName: Причальная свая
 			MooringPostClub.DisplayName: Причальная свая
@@ -785,6 +813,7 @@ Mods: {
 			LighthouseLamp_tile.MapEntry: Лампа маяка
 			LighthouseChain_tile.MapEntry: Маячная цепь
 			BloodBell_tile.MapEntry: Кровавый колокол
+			Telescope_tile.MapEntry: Телескоп
 			// CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
 			ShadowCoral_tile.MapEntry: Теневой коралл
 			PipeCoral_tile.MapEntry: Трубчатый коралл
@@ -861,6 +890,8 @@ Mods: {
 				Bestiary: В красную ночь деревня снова тянет сети. Верёвка дважды обмотана вокруг запястья, а другой конец достаётся тому, кто окажется на берегу.
 			}
 
+			ConstellationStar.DisplayName: Звезда созвездия
+			VoidWanderer.DisplayName: Пустотный скиталец
 			DrownedElder: {
 				DisplayName: Утонувший староста
 				Bestiary: Когда-то он велел тянуть, и его до сих пор слушаются. На свае, которую он волочит, до той ночи держался самый длинный причал деревни.

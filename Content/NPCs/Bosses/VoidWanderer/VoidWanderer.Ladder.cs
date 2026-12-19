@@ -1,0 +1,380 @@
+using System;
+using System.IO;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace SoA.Content.NPCs.Bosses
+{
+    // Вознесение, последнее: с неба разматывается винтовая лестница из света, под игроком раскрывается звёздный
+    // круг — и всё вместе поднимается домой, к вратам. Скиталец идёт по ступеням вокруг, игрок — с ним, не за ним:
+    //   круг — пол, который едет вверх; упал с него — поток поднимет обратно, урона за это нет;
+    //   летают все и сколько угодно; скиталец всё время рядом, и достать его можно чем угодно.
+    // Первые LaunchTicks — взлёт: круг рвётся с места и за полторы секунды уходит выше деревьев, дальше идёт ровно.
+    // Между остановками — LadderWalk тиков шага, на каждой остановке — атака (.LadderStops.cs). Первый круг
+    // показывает все шесть, дальше они же, но злее (Late).
+    // Высоту даёт его здоровье: чем меньше осталось, тем ближе врата. Таймера нет — уйти, пока с ним дерутся, он
+    // не может. Но и проскочить дорогу нельзя: врата вливают в него свет (здоровье — не меньше AscendLife), а кто
+    // бьёт быстрее, чем идёт первый круг, у того удары вязнут (ModifyIncomingHit). Обычное оружие этого не замечает.
+    // Здоровье кончилось — не падает, а прощается (.Farewell.cs): уходит он всегда красиво, смерть в любой момент
+    // боя ведёт сюда же (DiesNow).
+    // Рисунок и звук — .LadderVisuals.cs, атаки — .LadderStopsVisuals.cs, небо, врата и круг — AscensionSky.
+    public partial class VoidWanderer
+    {
+        private const int LadderCall = 60, LadderUnroll = 70, LadderStart = 160;      // зовёт врата, лестница падает, поехали
+        private const int LadderWalk = 90, LadderKinds = 6;
+        private const float AscendLife = 0.2f;          // с этой доли здоровья — сразу сюда
+
+        // Всё ниже — относительно середины круга (SceneAt), px
+        internal const float DiscHalf = 560f, DiscDeep = 58f;
+        private const float StairRadius = 400f, StairTilt = 22f;
+        private const float StairFeet = -190f;          // ступень под ним выше круга на столько: он и его лестница — над кругом, а не в нём
+        private const float StepRise = 26f, StepTicks = 22.5f;      // LadderWalk — ровно четыре ступени
+        private const int StepsPerTurn = 24;
+        private const float GateHeight = 660f, GateLow = 330f;
+        private const float FeetBelow = 104f;           // от середины хитбокса до подошв
+
+        private const float RiseMin = 0.6f, RiseMax = 4.6f, RiseRush = 15f;
+        private const int LaunchFrom = LadderStart - 20, LaunchTicks = 104;
+        private const float LaunchHigh = 1050f;         // деревья остаются далеко внизу, px
+        private const float SkyRoom = 1900f;            // столько мира должно остаться над кругом наверху
+        private const float SideRoom = DiscHalf + 70f, TopRoom = 780f;
+
+        // Удары, которые обгоняют дорогу: сколько от них остаётся и какую долю здоровья снимет самый сильный
+        private const float PaceLead = 0.12f, PaceGrip = 0.1f, PaceHit = 0.06f, PaceHitLeast = 0.0015f;
+
+        private LadderStop _rehearse;   // команда разработчика: на всех остановках — эта атака
+        private bool _hurry;            // она же: сразу прощание
+        private float _rise;            // сколько уже поднялись, px
+        private float _riseSpeed;
+        private float _riseTop;         // где были врата
+        private int _startLife = 1;
+        private int _farewell;          // тики прощания; 0 — ещё дерётся
+        private int _home;              // тики на земле, когда круг вернулся
+
+        private void SendAscent(BinaryWriter writer)
+        {
+            writer.Write(_rise);
+            writer.Write(_riseSpeed);
+            writer.Write(_riseTop);
+            writer.Write(_startLife);
+            writer.Write((short)_farewell);
+            writer.Write((short)_home);
+            writer.Write((byte)_rehearse);
+            foreach (float at in _slamAt)
+                writer.Write(at);
+            SendBeasts(writer);
+        }
+
+        private void ReceiveAscent(BinaryReader reader)
+        {
+            _rise = reader.ReadSingle();
+            _riseSpeed = reader.ReadSingle();
+            _riseTop = reader.ReadSingle();
+            _startLife = reader.ReadInt32();
+            _farewell = reader.ReadInt16();
+            _home = reader.ReadInt16();
+            _rehearse = (LadderStop)reader.ReadByte();
+            for (int i = 0; i < _slamAt.Length; i++)
+                _slamAt[i] = reader.ReadSingle();
+            ReceiveBeasts(reader);
+        }
+
+        // --- Где что ---
+
+        internal Vector2 SceneAt => new(_anchor.X, _anchor.Y - _rise);
+        internal bool OnAscent => State == EState.Ladder && _farewell == 0;
+        internal float SceneSpeed => State == EState.Ladder ? _riseSpeed : 0f;
+        private float RiseTotal => MathHelper.Clamp(_anchor.Y - SkyRoom, 500f, 5200f);
+        private int StairWay => _seed % 2 == 0 ? 1 : -1;
+
+        // Врата спускаются к нему на прощание; когда круг поехал домой, они остаются в небе
+        private Vector2 GateAt => SceneAt - new Vector2(0f, MathHelper.Lerp(GateHeight, GateLow, Ease(Ramp(_farewell, FarewellRush, FarewellGate))) + (_riseTop - _rise) * 0.22f * Ramp(_farewell, FarewellDown - 1, FarewellDown));
+
+        internal bool OnLadder(Player player)
+            => State == EState.Ladder && MathF.Abs(player.Center.X - _anchor.X) < 1500f && MathF.Abs(player.Center.Y - SceneAt.Y) < 1700f;
+
+        // Что он делает сейчас: kind — атака (None — идёт), since — её тики, n — которая по счёту остановка;
+        // возвращает, сколько тиков прошагал
+        private float Climbed(out LadderStop kind, out float since, out int n)
+        {
+            float t = Timer - LadderStart, walked = 0f;
+            kind = LadderStop.None;
+            since = 0f;
+            n = 0;
+            if (_farewell > 0)
+                t = MathF.Min(t, Timer - _farewell - LadderStart);      // дальше счёт стоит: атаки оборвались
+            if (t <= 0f)
+                return 0f;
+            for (; ; n++)
+            {
+                if (t < LadderWalk)
+                    return walked + t;
+                t -= LadderWalk;
+                walked += LadderWalk;
+                LadderStop here = StopKind(n);
+                int ticks = StopTicks(here, n);
+                if (t < ticks)
+                {
+                    if (_farewell == 0)
+                    {
+                        kind = here;
+                        since = t;
+                    }
+                    return walked;
+                }
+                t -= ticks;
+            }
+        }
+
+        // На какой он ступени, с долями. На остановке — всегда целая
+        private float StairStep => Climbed(out _, out _, out _) / StepTicks;
+
+        private float StairTurn(float step) => StairWay * step * MathHelper.TwoPi / StepsPerTurn + HashOf(_seed, 400) * MathHelper.TwoPi;
+
+        // Точка ступени: ahead — на сколько ступеней впереди него. Вдаль лестница сходится к вратам
+        private Vector2 StairPoint(float step, float ahead, out float scale, out float depth)
+        {
+            float far = MathF.Max(0f, ahead) * StepRise, room = GateHeight + StairFeet;
+            scale = 1f / (1f + far / room);
+            float turn = StairTurn(step);
+            depth = MathF.Sin(turn);
+            float up = ahead >= 0f ? room * (1f - scale) : ahead * StepRise * 0.7f;
+            return SceneAt + new Vector2(MathF.Cos(turn) * StairRadius * scale, StairFeet - up + depth * StairTilt * scale);
+        }
+
+        // Кругом стоят, значит и место для него нужно рядом с игроком: столб неба, где меньше всего блоков
+        private void FindLadder(Player target)
+        {
+            float floor = target.Bottom.Y, best = float.MaxValue, x = target.Center.X;
+            for (int step = 0; step <= 16; step++)
+            {
+                float at = target.Center.X + (step % 2 == 0 ? 1 : -1) * (step + 1) / 2 * 32f;
+                float cost = MathF.Abs(at - target.Center.X) / 160f;
+                for (float y = floor - 32f; y > SkyRoom; y -= 32f)
+                    for (float dx = -240f; dx <= 240f; dx += 80f)
+                        cost += WorldGen.SolidTile((int)((at + dx) / 16f), (int)(y / 16f)) ? 1f : 0f;
+                if (cost < best)
+                {
+                    best = cost;
+                    x = at;
+                }
+            }
+            _anchor = new Vector2(MathF.Round(x / 2f) * 2f, MathF.Round(floor / 2f) * 2f);
+            _rise = _riseSpeed = _riseTop = 0f;
+            _startLife = _hurry ? 1 : Math.Max(NPC.life, (int)(NPC.lifeMax * AscendLife));
+            _hurry = false;
+            _farewell = _home = 0;
+            Array.Clear(_slamAt);
+            Array.Clear(_aim);
+            _blows.Clear();
+            _landedStop = -1;
+        }
+
+        private int LadderAct
+        {
+            get
+            {
+                if (_farewell > 0)
+                    return FarewellAct;
+                if (Timer < 22f)
+                    return -1;
+                if (Timer < LadderStart - 14)
+                    return Timer < LadderCall ? PlantFirst : PlantFirst + 1;
+                float walked = Climbed(out LadderStop kind, out float since, out int n);
+                return kind == LadderStop.None
+                    ? (int)(walked / StepTicks * 4f) % WalkFrames       // нога встаёт на каждую ступень
+                    : StopAct(kind, since, n);
+            }
+        }
+
+        private void Ladder(Player target)
+        {
+            float walked = Climbed(out LadderStop kind, out float since, out int n);
+            Rise();
+
+            if (Timer < LadderStart)
+            {
+                // врата вливают в него свет: полоска здоровья наполняется вместе с лестницей
+                if (NPC.life < _startLife)
+                    NPC.dontTakeDamage = true;
+                NPC.life = Math.Max(NPC.life, (int)(_startLife * Ease(Ramp(Timer, LadderCall, LadderStart - 16))));
+            }
+            if (Timer < LadderCall || kind != LadderStop.None)
+                FaceTarget(target);
+            else if (_farewell == 0)
+                NPC.direction = -MathF.Sin(StairTurn(walked / StepTicks)) * StairWay < 0f ? -1 : 1;
+
+            // Здоровья почти нет, но прощается он только на лестнице и на сильной доле: её назначает .Turn.cs
+            if (_farewell > 0)
+                _farewell++;
+            else if (Server && Timer >= LadderStart)
+            {
+                if (TurnDue)
+                {
+                    NPC.life = 1;
+                    _farewell = 1;
+                    ForgetTurn();
+                    NPC.netUpdate = true;
+                }
+                else if (_turnIn == 0 && NPC.life <= Math.Max(1, (int)(_startLife * LastNear)))
+                    PlanTurn();
+            }
+            if (_farewell > 0 || NPC.life <= 1)
+                NPC.dontTakeDamage = true;
+
+            Vector2 stair = StairPoint(StairStep, 0f, out _, out _) - new Vector2(0f, FeetBelow);
+            if (_farewell > 0)
+            {
+                if (SayFarewell(target, stair))
+                    return;
+            }
+            else if (kind == LadderStop.Slam)
+                SlamMove(target, n, since, stair);
+            else if (Timer < LadderStart)
+            {
+                FlyTo(stair, 0.09f, 15f);
+                NPC.velocity.Y -= _riseSpeed;       // круг рвётся вверх вместе с ним
+            }
+            else
+                FlyTo(stair, 1f, 26f);
+
+            if (kind == LadderStop.Ballast)
+                BallastMove(target, n, since);
+            else if (kind == LadderStop.Beasts)
+                BeastsMove(target, n, since);
+            if (Server && Timer % 40f == 0f)
+                NPC.netUpdate = true;
+            LadderBurns(kind, n, since);
+            BlowsTick();
+        }
+
+        private void FlyTo(Vector2 spot, float share, float fastest)
+        {
+            NPC.velocity = (spot - NPC.Center) * share;
+            if (NPC.velocity.Length() > fastest)
+                NPC.velocity = Vector2.Normalize(NPC.velocity) * fastest;
+        }
+
+        private float Launch => MathF.Min(LaunchHigh, RiseTotal * 0.7f);      // в маленьком мире до неба близко: деревья обязаны уйти из кадра и там
+
+        // Путь по небу, 0..1: взлёт — первая четверть, остальное — дорога после него. От высоты мира не зависит
+        private const float LaunchShare = 0.24f, RoadLong = 3300f;
+        private float SkyWay => LaunchShare * Ramp(_rise, 0f, Launch) + (1f - LaunchShare) * Ramp(_rise, Launch, RiseTotal * 0.84f);
+
+        // Скорость взлёта: рвётся с места, к концу стихает. Площадь под кривой — ровно Launch
+        private float LaunchSpeed
+        {
+            get
+            {
+                const float up = 18f, down = 52f;
+                float t = Timer - LaunchFrom;
+                return Launch / (LaunchTicks - up / 2f - down / 2f) * Ease(Ramp(t, 0f, up)) * (1f - Ease(Ramp(t, LaunchTicks - down, LaunchTicks)));
+            }
+        }
+
+        // Круг едет вверх: за ударом — быстрее, но никогда не стоит
+        private void Rise()
+        {
+            if (Timer < LaunchFrom)
+                return;
+            float total = RiseTotal, want;
+            if (_farewell >= FarewellDown)
+            {
+                Descend();
+                return;
+            }
+            if (_farewell > 0)
+                want = _farewell < FarewellRush ? 0.4f : _farewell < FarewellGate - 20 ? RiseRush : 0f;
+            else
+            {
+                float hurt = 1f - NPC.life / (float)Math.Max(1, _startLife);
+                want = MathHelper.Clamp((MathHelper.Lerp(Launch, total * 0.8f, hurt) - _rise) * 0.02f, RiseMin * Ramp(total * 0.84f - Launch, 0f, RoadLong), RiseMax);     // короткую дорогу не пробегать сразу
+                want *= 1f - Ramp(_rise, total * 0.74f, total * 0.84f);     // остаток пути — для рывка
+            }
+            want *= 1f - Ramp(_rise, total - 140f, total);
+            _riseSpeed = MathHelper.Lerp(_riseSpeed, want, _farewell > 0 ? 0.07f : 0.04f);
+            if (Timer < LaunchFrom + LaunchTicks)
+                _riseSpeed = MathF.Max(MathF.Max(_riseSpeed, RiseMin) * Ramp(Timer, LaunchFrom, LaunchFrom + 10), LaunchSpeed);
+            _rise += _riseSpeed;
+            _riseTop = _rise;
+        }
+
+        // --- Дорогу не проскочить ---
+
+        // Насколько удары сейчас вязнут, 0..1: впереди первого круга — больше
+        private float PaceDrag
+        {
+            get
+            {
+                if (State != EState.Ladder || _rehearse != LadderStop.None || _farewell > 0)
+                    return 0f;
+                // с запасом на PaceLead: и самый сильный кончит не раньше, чем пройден весь круг
+                float due = 1f - Ramp(Timer, LadderStart, LadderStart + LapTicks / (1f - PaceLead)), left = NPC.life / (float)Math.Max(1, _startLife);
+                return Ramp(due - left, 0f, PaceLead);
+            }
+        }
+
+        public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
+        {
+            HoldEnd(ref modifiers);
+            if (State != EState.Ladder || _rehearse != LadderStop.None)
+                return;
+            float drag = PaceDrag;
+            modifiers.FinalDamage *= MathHelper.Lerp(1f, PaceGrip, drag);
+            modifiers.SetMaxDamage(Math.Max(1, (int)(_startLife * MathHelper.Lerp(PaceHit, PaceHitLeast, drag))));
+        }
+
+        // --- Игрок этой машины ---
+
+        // Везёт игрока с собой. Зовётся до хода босса, поэтому сдвиг — прошлого тика: ноги и круг не расходятся
+        private void LadderHolds(Player me)
+        {
+            if (Timer < LadderStart - 24 || !OnLadder(me))
+                return;
+            me.fallStart = me.fallStart2 = (int)(me.position.Y / 16f);
+            float floor = SceneAt.Y - _riseSpeed, feet = me.Bottom.Y;
+            Vector2 carried = me.position - new Vector2(0f, _riseSpeed);
+            if (!Collision.SolidCollision(carried, me.width, me.height))
+                me.position = carried;
+            else if (feet > floor + 120f)
+            {
+                WandererHoldPlayer.Return(me, SceneAt - new Vector2(0f, 60f), SceneAt - new Vector2(0f, 260f));     // застрял под чужой крышей
+                return;
+            }
+
+            feet = me.position.Y + me.height;
+            float dx = me.Center.X - _anchor.X;
+            bool over = MathF.Abs(dx) < DiscHalf;
+            if (over && me.velocity.Y >= 0f && feet <= floor + 18f && feet + me.velocity.Y >= floor - 1f)
+            {
+                me.position.Y = floor - me.height;
+                me.velocity.Y = 0f;
+            }
+            else if (feet > floor + 18f && _home == 0)
+            {
+                // сорвался: поток подхватывает и несёт обратно
+                float deep = Ramp(feet - floor, 18f, 260f);
+                me.velocity.Y = MathHelper.Lerp(me.velocity.Y, -9f - 10f * deep, 0.16f);
+                if (!over)
+                    me.velocity.X -= MathF.Sign(dx) * 0.5f;
+                if (Main.rand.NextBool(2))
+                    Spark(me.Bottom + new Vector2(Main.rand.NextFloat(-14f, 14f), 4f), new Vector2(0f, 5f), 1.1f);
+                if (feet > floor + 900f)
+                    WandererHoldPlayer.Return(me, SceneAt - new Vector2(0f, 60f), SceneAt - new Vector2(0f, 260f));
+            }
+            if (_home > 0)
+                return;
+            if (feet < floor - TopRoom && me.velocity.Y < 2f)
+                me.velocity.Y += 0.9f;
+            float out_ = MathF.Abs(dx) - SideRoom;
+            if (out_ > 0f)
+            {
+                if (out_ > 160f)
+                    WandererHoldPlayer.Return(me, new Vector2(_anchor.X + MathF.Sign(dx) * SideRoom, me.Center.Y), new Vector2(_anchor.X, me.Center.Y));
+                WandererHoldPlayer.Bounce(me, new Vector2(-MathF.Sign(dx), 0f), 1.5f + out_ * 0.08f);
+            }
+        }
+    }
+}

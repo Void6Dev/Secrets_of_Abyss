@@ -264,7 +264,7 @@ namespace SoA.Common.Graphics
             sb.End();
             _localTransform = screenSpaceTransform;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, WorldTransform);
+                DepthStencilState.None, Main.Rasterizer, null, WorldTransform);
         }
 
         public static void EndLocalTransform(SpriteBatch sb)
@@ -272,7 +272,7 @@ namespace SoA.Common.Graphics
             sb.End();
             _localTransform = Matrix.Identity;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, WorldTransform);
+                DepthStencilState.None, Main.Rasterizer, null, WorldTransform);
         }
 
         // Сжатие по горизонтали вокруг точки мира: scaleX = 1 — без изменений
@@ -305,7 +305,9 @@ namespace SoA.Common.Graphics
         // Внутри BeginClippedAbove батч перезапускают сами эффекты (шлейфы, ауры). Без этого
         // первый же такой перезапуск отключал обрезку, и туша вылезала сквозь грунт целиком
         private static bool _clipActive;
-        private static RasterizerState ClipAwareRasterizer => _clipActive ? ScissorRasterizer : null;
+        // Без обрезки — ванильный: когда гравитация игрока перевёрнута, он отсекает другую сторону квадов, и с
+        // обычным CullCounterClockwise эффекты пропадали
+        private static RasterizerState ClipAwareRasterizer => _clipActive ? ScissorRasterizer : Main.Rasterizer;
 
         // Свап в Immediate + обычный AlphaBlend — для шейдеров непрозрачной пыли/дыма,
         // где аддитив дал бы «свечение». Закрывать тем же EndAdditive (он восстанавливает Deferred).
@@ -323,7 +325,7 @@ namespace SoA.Common.Graphics
         {
             sb.End();
             sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, ClipAwareRasterizer ?? RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, ClipAwareRasterizer, null,
                 WorldTransform);
         }
 
@@ -334,7 +336,7 @@ namespace SoA.Common.Graphics
         {
             sb.End();
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, ClipAwareRasterizer ?? RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, ClipAwareRasterizer, null,
                 WorldTransform);
         }
 
@@ -345,7 +347,7 @@ namespace SoA.Common.Graphics
         {
             sb.End();
             sb.Begin(insidePlayer ? SpriteSortMode.Immediate : SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, ClipAwareRasterizer ?? RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, ClipAwareRasterizer, null,
                 WorldTransform);
         }
 
@@ -487,7 +489,7 @@ namespace SoA.Common.Graphics
             Main.graphics.GraphicsDevice.ScissorRectangle = _savedScissor;
             _clipActive = false;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, WorldTransform);
+                DepthStencilState.None, Main.Rasterizer, null, WorldTransform);
         }
 
         // Столб воды (SoA:CrabGeyser). bottomCenter — точка на грунте, sizePx — квад: столб занимает

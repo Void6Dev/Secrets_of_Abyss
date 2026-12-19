@@ -11,7 +11,7 @@ namespace SoA.Common.Graphics.Screen
 {
     // Задержка дыхания Поющей раковины: последние секунды перед удушьем края экрана темнеют,
     // задыхаясь — темнота пульсирует, как стук в висках, и густеет. Отпустил — уходит за секунду.
-    // Только у своего героя, под интерфейсом
+    // Только у своего героя, под интерфейсом. Этой же темнотой душит и шнурок Скитальца (Request)
     public class BreathVignette : ModSystem
     {
         private const int WarningTicks = 5 * 60;          // столько до удушья края начинают темнеть
@@ -20,6 +20,7 @@ namespace SoA.Common.Graphics.Screen
         private const float SuffocateMaxStrength = 0.85f;
         private const int SuffocateRampTicks = 10 * 60;   // за столько удушья темнота доходит до предела
         private const float PulseStrength = 0.12f;
+        private const float FadeInPerTick = 1f / 12f;
         private const float FadeOutPerTick = 1f / 60f;
         private const int TextureSize = 256;
 
@@ -27,6 +28,10 @@ namespace SoA.Common.Graphics.Screen
 
         private static Texture2D _texture;
         private static float _strength;
+        private static float _asked;
+
+        // Темнота такой силы на этот тик: звать каждый тик, пока душат
+        internal static void Request(float strength) => _asked = Math.Max(_asked, strength);
 
         public override void Unload()
         {
@@ -43,8 +48,9 @@ namespace SoA.Common.Graphics.Screen
             if (Main.dedServ)
                 return;
 
-            float target = Target(Main.LocalPlayer.GetModPlayer<SingingConchPlayer>());
-            _strength = target >= _strength ? target : Math.Max(target, _strength - FadeOutPerTick);
+            float target = Math.Max(Target(Main.LocalPlayer.GetModPlayer<SingingConchPlayer>()), _asked);
+            _asked = 0f;
+            _strength = target >= _strength ? Math.Min(target, _strength + FadeInPerTick) : Math.Max(target, _strength - FadeOutPerTick);
         }
 
         private static float Target(SingingConchPlayer song)

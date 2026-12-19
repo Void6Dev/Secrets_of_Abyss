@@ -115,6 +115,13 @@ namespace SoA.Common.Utils
 
         public static void Write(StructureData data, string path)
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            TagIO.ToFile(ToTag(data), path);
+        }
+
+        // Тот же формат без файла: карманная пустота держит снимки в предмете и в мире
+        public static TagCompound ToTag(StructureData data)
+        {
             var tileLegend = new List<string>();
             var wallLegend = new List<string>();
             var tileIndex = new Dictionary<int, int>();
@@ -162,9 +169,7 @@ namespace SoA.Common.Utils
                 tag["wf"] = data.WallFrames;
             if (data.Mask != null)
                 tag["mask"] = data.Mask;
-
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            TagIO.ToFile(tag, path);
+            return tag;
         }
 
         public static string Export(Rectangle tileArea, string name,
