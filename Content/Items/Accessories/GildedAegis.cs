@@ -37,7 +37,7 @@ namespace SoA.Content.Items.Accessories
             CreateRecipe()
                 .AddIngredient<ShellfishCrown>()
                 .AddIngredient(ItemID.EoCShield)
-                .AddIngredient<FusionSoul>()
+                .AddIngredient<SoulOfFusion>()
                 .AddTile(TileID.TinkerersWorkbench)
                 .Register();
         }

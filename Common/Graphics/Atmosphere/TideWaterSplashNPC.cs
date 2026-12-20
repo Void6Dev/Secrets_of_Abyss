@@ -6,7 +6,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Существа, пересекающие поверхность воды Прилива: выпрыгнувшая рыба, нырнувший
+    // Существа, пересекающие поверхность воды Ничьего берега: выпрыгнувшая рыба, нырнувший
     // враг — всплеск и рябь по скорости. Только клиент, по синхронным позиции и wet
     public class TideWaterSplashNPC : GlobalNPC
     {
@@ -26,7 +26,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
             bool wet = npc.wet && !npc.lavaWet && !npc.honeyWet && !npc.shimmerWet;
             if (wet != _wasWet && Math.Max(npc.width, npc.height) <= MaxBodySize
-                && TideOfShadowsWorldData.Contains(npc.Center))
+                && NobodysShoreWorldData.Contains(npc.Center))
                 Splash(npc, wet);
 
             _wasWet = wet;

@@ -5,7 +5,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Content.Items.Materials.Fishes
 {
-    // Квестовая рыба рыбака: фонарник из тёмной воды Прилива Теней
+    // Квестовая рыба рыбака: фонарник из тёмной воды Ничьего берега
     public class LanternfishQuestFish : ModItem
     {
         public override void SetDefaults()
@@ -17,8 +17,8 @@ namespace SoA.Content.Items.Materials.Fishes
 
         public override bool IsQuestFish() => true;
 
-        // Квест выдаётся только если Прилив Теней есть в мире
-        public override bool IsAnglerQuestAvailable() => TideOfShadowsWorldData.OceanSide != 0;
+        // Квест выдаётся только если Ничей берег есть в мире
+        public override bool IsAnglerQuestAvailable() => NobodysShoreWorldData.OceanSide != 0;
 
         public override void AnglerQuestChat(ref string description, ref string catchLocation)
         {

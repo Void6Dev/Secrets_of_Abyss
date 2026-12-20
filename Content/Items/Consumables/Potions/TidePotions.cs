@@ -7,7 +7,7 @@ using SoA.Content.Items.Materials.Fishes;
 
 namespace SoA.Content.Items.Consumables.Potions
 {
-    // Зелья из рыбы Прилива. Общая часть — как у ванильных зелий: пьются, дают бафф на время.
+    // Зелья из рыбы Ничьего берега. Общая часть — как у ванильных зелий: пьются, дают бафф на время.
     // Спрайты — Docs/art_sources/GripPotion и DeepBreathPotion.aseprite (экспорт --scale 2),
     // иконки баффов нарисованы скриптом на рамке мода
     public abstract class TidePotion : ModItem
@@ -58,7 +58,7 @@ namespace SoA.Content.Items.Consumables.Potions
         }
     }
 
-    // Зелье глубокого вдоха: на глубине Прилива воздух уходит медленнее
+    // Зелье глубокого вдоха: на глубине Ничьего берега воздух уходит медленнее
     public class DeepBreathPotion : TidePotion
     {
         protected override int BuffType => ModContent.BuffType<DeepBreathBuff>();

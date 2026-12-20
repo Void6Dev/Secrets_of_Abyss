@@ -103,7 +103,8 @@ namespace SoA.Common.Systems.PocketRoom
 
         private static bool Locked(int x, int y)
         {
-            if (SunkenShipSystem.LockAt(x, y, false) != SunkenShipSystem.Lock.None
+            if (VillageLockSystem.LockedAt(x, y) != null
+                || SunkenShipSystem.LockAt(x, y, false) != SunkenShipSystem.Lock.None
                 || SunkenShipSystem.LockAt(x, y, true) != SunkenShipSystem.Lock.None)
                 return true;
 

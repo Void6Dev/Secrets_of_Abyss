@@ -8,7 +8,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Players
 {
-    // Течения открытой воды Прилива Теней. Несут в сторону моря и вниз по каскаду:
+    // Течения открытой воды Ничьего берега. Несут в сторону моря и вниз по каскаду:
     // спуск даётся легко, подъём требует усилий. Заодно наполняют толщу воды, которая
     // до сих пор была пустой — поток видно по сносимой взвеси.
     public class TideCurrentPlayer : ModPlayer
@@ -30,7 +30,7 @@ namespace SoA.Common.Players
 
             int tileX = (int)(Player.Center.X / 16f);
             int tileY = (int)(Player.Center.Y / 16f);
-            int zone = TideOfShadowsWorldData.ZoneAt(tileX, tileY);
+            int zone = NobodysShoreWorldData.ZoneAt(tileX, tileY);
             if (zone != PortZone)
                 return;
 
@@ -38,7 +38,7 @@ namespace SoA.Common.Players
             if (strength <= 0.01f)
                 return;
 
-            int seaward = -TideOfShadowsWorldData.InlandDir;
+            int seaward = -NobodysShoreWorldData.InlandDir;
 
             // Вертикальная составляющая колеблется по шуму от места и времени:
             // ровный поток вниз ощущался бы как лифт, а не как течение
@@ -57,8 +57,8 @@ namespace SoA.Common.Players
         // Ближе к поверхности почти штиль, к нижней границе зоны 2 — полный поток
         private static float CurrentStrengthAt(int tileY)
         {
-            int waterTop = TideOfShadowsWorldData.WaterTopY;
-            int bottom = TideOfShadowsWorldData.ZoneBottomY[PortZone - 1];
+            int waterTop = NobodysShoreWorldData.WaterTopY;
+            int bottom = NobodysShoreWorldData.ZoneBottomY[PortZone - 1];
             if (bottom <= waterTop)
                 return 0f;
 

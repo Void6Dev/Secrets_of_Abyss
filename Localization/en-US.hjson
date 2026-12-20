@@ -55,14 +55,14 @@ Mods: {
 				Tooltip:
 					'''
 					'A fish that carries its own light through the black tide'
-					'Caught in the Tide of Shadows'
+					'Caught off Nobody's Shore'
 					'''
 				QuestDescription:
 					'''
 					I saw a light under the dark water where no light should be! They call it the Lanternfish.
 					It swims in that shadowy tide near the jungle-side ocean. Bring it to me... alive and glowing!
 					'''
-				QuestCatchLocation: Caught in the Tide of Shadows.
+				QuestCatchLocation: Caught off Nobody's Shore.
 			}
 
 			BlubFish: {
@@ -91,7 +91,7 @@ Mods: {
 					'''
 					The line never breaks and holds fighting fish better
 					{0}% chance not to consume bait
-					+{1} fishing power in the Tide of Shadows
+					+{1} fishing power at Nobody's Shore
 					'''
 			}
 
@@ -215,7 +215,7 @@ Mods: {
 					'''
 					The line never breaks and holds fighting fish better
 					{0}% chance not to consume bait
-					+{1} fishing power in the Tide of Shadows
+					+{1} fishing power at Nobody's Shore
 					'It went all the way down with the Ancients'
 					'''
 			}
@@ -228,6 +228,11 @@ Mods: {
 			AbyssCrate: {
 				DisplayName: Abyss Crate
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			HermitCrabItem: {
+				DisplayName: Hermit Crab
+				Tooltip: ""
 			}
 
 			PlanktonWispItem: {
@@ -282,6 +287,26 @@ Mods: {
 				Tooltip: Bedrock of the Forgotten ocean
 			}
 
+			TidestoneWall: {
+				DisplayName: Tidestone Wall
+				Tooltip: ""
+			}
+
+			TidesandWall: {
+				DisplayName: Packed Tidesand Wall
+				Tooltip: ""
+			}
+
+			AncientMasonryWall: {
+				DisplayName: Cracked Masonry Wall
+				Tooltip: ""
+			}
+
+			SaltPlankWall: {
+				DisplayName: Salted Plank Wall
+				Tooltip: ""
+			}
+
 			StructureWand: {
 				DisplayName: Structure Wand
 				Tooltip:
@@ -302,8 +327,14 @@ Mods: {
 			}
 
 			ShardedSpear: {
-				DisplayName: Spear of Waves
-				Tooltip: Hold to channel a piercing beam of the abyssal tide
+				DisplayName: Sharded Spear
+				Tooltip:
+					'''
+					Click to leave a shard of the blade at the cursor
+					Hold to run a stream of water from shard to shard
+					Every shard on its way makes the stream stronger
+					Right click to call the shards back
+					'''
 			}
 
 			ScytheOfFireStorm: {
@@ -362,8 +393,8 @@ Mods: {
 					'''
 			}
 
-			FusionSoul: {
-				DisplayName: Fusion Soul
+			SoulOfFusion: {
+				DisplayName: Soul of Fusion
 				Tooltip: Binds the strongest of trinkets into one
 			}
 
@@ -388,6 +419,11 @@ Mods: {
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
+			ElderCatch: {
+				DisplayName: The Elder's Catch
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
 			KingCrabTrophy: {
 				DisplayName: King Crab Trophy
 				Tooltip: ""
@@ -396,6 +432,26 @@ Mods: {
 			GateKey: {
 				DisplayName: Gate Key
 				Tooltip: Fits the lock of the first seal
+			}
+
+			NetmakerKey: {
+				DisplayName: Netmaker's Key
+				Tooltip: Opens the netmaker's house in the lake village
+			}
+
+			FishermanKey: {
+				DisplayName: Fisherman's Key
+				Tooltip: Opens the fisherman's house in the lake village
+			}
+
+			ElderKey: {
+				DisplayName: Elder's Key
+				Tooltip: Opens the elder's house in the lake village
+			}
+
+			DiverKey: {
+				DisplayName: Diver's Key
+				Tooltip: Opens the diver's house in the lake village
 			}
 
 			CaptainsKey: {
@@ -435,8 +491,9 @@ Mods: {
 				DisplayName: Abyss Arrow
 				Tooltip:
 					'''
-					Homes in on enemies underwater
-					Falls fast out of water
+					Latches onto prey, and its light lures other Abyss Arrows
+					The fourth one makes the whole pack bite
+					Hunts on its own underwater
 					'''
 			}
 
@@ -513,6 +570,18 @@ Mods: {
 					'''
 			}
 
+			GamblingGlove: {
+				DisplayName: Gambling Glove
+				Tooltip:
+					'''
+					4% increased damage and 3% increased critical strike chance
+					Press %KEY% to stop time and bet on one of twelve pockets
+					The closer the ball lands to your bet, the harder and more often you crit
+					Win and you can bet again right away, lose and your pockets are empty for 35 seconds
+					Miss by a mile and the glove takes the reins
+					'''
+			}
+
 			DepthPearl: {
 				DisplayName: Depth Pearl
 				Tooltip:
@@ -567,6 +636,15 @@ Mods: {
 					'''
 			}
 
+			LiveBait: {
+				DisplayName: Live Bait
+				Tooltip:
+					'''
+					Hooks small enemies and swings them on the line
+					Let go to throw the catch
+					Its old owner swore he had caught bigger
+					'''
+			}
 
 			Telescope: {
 				DisplayName: Telescope
@@ -587,6 +665,7 @@ Mods: {
 					'''
 				Unfolded: The room is unfolded
 			}
+
 			MooringPost: {
 				DisplayName: Deadweight
 				Tooltip:
@@ -632,6 +711,7 @@ Mods: {
 			LiveWireSurge.DisplayName: Surge
 			ArcherfishJet.DisplayName: Water Jet
 			EvilEyeHoldout.DisplayName: Eye Light
+			LiveBaitHook.DisplayName: Live Bait Hook
 			PocketVoidHoldout.DisplayName: Pocket Void
 			EvilEyeBite.DisplayName: Deep Beast
 			PelagiumBobber.DisplayName: Pelagium Bobber
@@ -644,7 +724,8 @@ Mods: {
 			InfernoEmber.DisplayName: Ember
 			InfernoComet.DisplayName: Fire Comet
 			ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
-			ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
+			ShardedSpearBeam.DisplayName: Sharded Spear Beam
+			ShardedSpearShard.DisplayName: Sharded Spear Shard
 			KingCrabShockwave.DisplayName: Crushing Wave
 			KingCrabBubble.DisplayName: Royal Bubble
 			ShadowJellyDischarge.DisplayName: Shadow Discharge
@@ -783,12 +864,27 @@ Mods: {
 				DisplayName: Winded
 				Description: The war horn is not ready yet
 			}
+
+			HotHandBuff: {
+				DisplayName: Hot Hand
+				Description: Critical strikes hit harder and more often
+			}
+
+			TiltDebuff: {
+				DisplayName: On Tilt
+				Description: The glove wants its money back and drags you along
+			}
+
+			EmptyPocketsDebuff: {
+				DisplayName: Empty Pockets
+				Description: Nothing left to bet
+			}
 		}
 
 		Biomes: {
-			TideOfShadowsBiome: {
-				DisplayName: Tide of Shadows
-				TownNPCDialogueName: the Tide Of Shadows Biome
+			NobodysShoreBiome: {
+				DisplayName: Nobody's Shore
+				TownNPCDialogueName: Nobody's Shore
 			}
 		}
 
@@ -798,6 +894,8 @@ Mods: {
 			Tidesand_tile.MapEntry: Tidesand
 			Tidestone_tile.MapEntry: Tidestone
 			Sealstone_tile.MapEntry: Sealstone
+			Flotsam_tile.MapEntry: Washed Ashore
+			Driftwood_tile.MapEntry: Driftwood
 			LighthouseLamp_tile.MapEntry: Lighthouse Lamp
 			LighthouseChain_tile.MapEntry: Lighthouse Chain
 			BloodBell_tile.MapEntry: Blood Bell
@@ -819,6 +917,7 @@ Mods: {
 
 		Misc: {
 			CaptainsKeyDrop: Carried by the Thieving Crab while the captain's cabin is locked
+			ResidentKeyDrop: While its owner's house is locked
 			AnyWings: Any Wings
 
 			BalloonWings: {
@@ -827,7 +926,7 @@ Mods: {
 			}
 
 			KingCrabTitle: King Crab
-			KingCrabSubtitle: Lord of the Tide of Shadows
+			KingCrabSubtitle: Lord of Nobody's Shore
 			KingCrabLastTideTitle: The Last Tide
 			KingCrabLastTideSubtitle: The sea answers its king
 			KingCrabFallenTitle: The King Has Fallen
@@ -880,6 +979,7 @@ Mods: {
 
 			ConstellationStar.DisplayName: Constellation Star
 			VoidWanderer.DisplayName: Void Wanderer
+
 			DrownedElder: {
 				DisplayName: Drowned Elder
 				Bestiary: He gave the order to haul, and they still obey it. The post he drags held the longest pier in the village until that night.
@@ -900,6 +1000,16 @@ Mods: {
 			DrownedHarpooner: {
 				DisplayName: Drowned Harpooner
 				Bestiary: He went down in a brass helmet to look for the lost expedition and never came back up. The air in his tank ran out long ago, but the harpoon gun is still loaded.
+			}
+
+			HermitCrab: {
+				DisplayName: Hermit Crab
+				Bestiary: Moves house whenever the sea brings something better. The spiky shells are worth fighting over; now and then one settles for a bottle.
+			}
+
+			Heron: {
+				DisplayName: Heron
+				Bestiary: It fished this lake before the village stood here, and it goes on fishing now that the village is gone.
 			}
 
 			PlanktonWisp: {
@@ -1100,7 +1210,7 @@ Mods: {
 
 				AmbientLife: {
 					Label: Living world
-					Tooltip: Schools of fish in the Tide of Shadows, fish jumping over the sea and the swamp lake, and rare moments: the thing that hunts in the port, a drowned bell, the swamp falling silent.
+					Tooltip: Schools of fish and garden eels off Nobody's Shore, fish jumping over the sea and the swamp lake, and rare moments: the thing that hunts in the port, a drowned bell, the swamp falling silent.
 				}
 
 				FishingFights: {
@@ -1125,7 +1235,7 @@ Mods: {
 
 				ExperimentalWaterPhysics: {
 					Label: Experimental water physics
-					Tooltip: Inertia, buoyancy and currents in the Tide of Shadows water: you glide instead of stopping dead, drift up near the surface, high dives carry you deeper, and the deep zones push you around. Unfinished, may feel off.
+					Tooltip: Inertia, buoyancy and currents in the waters of Nobody's Shore: you glide instead of stopping dead, drift up near the surface, high dives carry you deeper, and the deep zones push you around. Unfinished, may feel off.
 				}
 			}
 
@@ -1149,6 +1259,7 @@ Mods: {
 			StructureUndo.DisplayName: Structure wand undo
 			RigLab.DisplayName: Rig Lab
 			ShellfishCrownJet.DisplayName: Shellfish Crown jet (rise / dash)
+			GamblingGlove.DisplayName: Gambling Glove: place a bet
 		}
 
 		StructureTool: {

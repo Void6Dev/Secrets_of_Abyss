@@ -8,7 +8,7 @@ using SoA.Common.Players;
 namespace SoA.Content.Items.Consumables
 {
     // Жемчужина глубины: расходник как плод жизни. Каждая навсегда ослабляет давление
-    // Прилива (TidePressurePlayer), но полностью его не снимает. Лежит в святилищах
+    // Ничьего берега (TidePressurePlayer), но полностью его не снимает. Лежит в святилищах
     // под снятыми печатями, по одной на ступень
     public class DepthPearl : ModItem
     {

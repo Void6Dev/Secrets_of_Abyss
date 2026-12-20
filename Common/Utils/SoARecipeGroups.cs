@@ -7,6 +7,7 @@ public class SoARecipeGroups : ModSystem
 {
     public static RecipeGroup SilverBar;
     public static RecipeGroup GoldBar;
+    public static RecipeGroup AdamantiteBar;
     public static RecipeGroup AnyWings;
 
     public override void AddRecipeGroups()
@@ -21,6 +22,11 @@ public class SoARecipeGroups : ModSystem
             () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.GoldBar)}",
             ItemID.GoldBar, ItemID.PlatinumBar);
         RecipeGroup.RegisterGroup("SoA:GoldBar", GoldBar);
+
+        AdamantiteBar = new RecipeGroup(
+            () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.AdamantiteBar)}",
+            ItemID.AdamantiteBar, ItemID.TitaniumBar);
+        RecipeGroup.RegisterGroup("SoA:AdamantiteBar", AdamantiteBar);
 
         // Любые крылья, ванильные и модовые (кроме самих Крыльев на шариках) — для BalloonWings
         int own = ModContent.ItemType<SoA.Content.Items.Accessories.BalloonWings>();

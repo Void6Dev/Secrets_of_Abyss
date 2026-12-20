@@ -1,28 +1,40 @@
 using Microsoft.Xna.Framework;
+using SoA.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace SoA.Content.Walls
 {
-    // Природная стена глубин: задник породы в зонах 3-5 Прилива Теней.
-    // Небезопасная — жильём не считается и врагов не глушит: Main.wallHouse
-    // у модовых стен по умолчанию false, отдельно выключать не нужно.
-    public class Tidestone_wall : ModWall
+    // Природная стена глубин: валуны приливного камня, задник породы в зонах 3-5.
+    // Небезопасная — жильём не считается: Main.wallHouse у модовых стен по умолчанию false
+    public class Tidestone_wall : TideWall
     {
-        // Временная подмена ванильной стеной. Снимается одной строкой,
-        // как только появится Content/Walls/Tidestone_wall.png (лист 468x252)
-        public override string Texture => "Terraria/Images/Wall_" + WallID.Stone;
+        protected override int BlendWith => ModContent.WallType<Tidesand_wall>();
 
         public override void SetStaticDefaults()
         {
-            Main.wallHouse[Type] = false;
             DustType = DustID.Stone;
             HitSound = SoundID.Tink;
 
             // Темнее и синее ванильного камня: на карте зоны 3-5 должны
             // отличаться от обычных пещер, иначе биом на ней теряется
-            AddMapEntry(new Color(46, 54, 74));
+            AddMapEntry(new Color(33, 44, 55));
+        }
+    }
+
+    // Та же стена, поставленная игроком: годится для жилья
+    public class TidestonePlaced_wall : TideWall
+    {
+        public override string Texture => ModContent.GetInstance<Tidestone_wall>().Texture;
+
+        public override void SetStaticDefaults()
+        {
+            Main.wallHouse[Type] = true;
+            DustType = DustID.Stone;
+            HitSound = SoundID.Tink;
+            AddMapEntry(new Color(33, 44, 55));
+            RegisterItemDrop(ModContent.ItemType<TidestoneWall>());
         }
     }
 }

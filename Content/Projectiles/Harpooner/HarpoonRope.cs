@@ -30,6 +30,17 @@ namespace SoA.Content.Projectiles.Harpooner
         private static readonly List<Point> Cells = new();
 
         private readonly VerletRope _rope = new(Points, 1f);
+        private readonly Color _color, _shade, _dark;
+
+        public HarpoonRope() : this(RopeColor, RopeShade, RopeDark) { }
+
+        // Другая верёвка с тем же поведением: леска удочки «На живца»
+        public HarpoonRope(Color color, Color shade, Color dark)
+        {
+            _color = color;
+            _shade = shade;
+            _dark = dark;
+        }
 
         public bool Initialized => _rope.Initialized;
 
@@ -92,9 +103,9 @@ namespace SoA.Content.Projectiles.Harpooner
             {
                 Point cell = Cells[i];
                 Vector2 world = new(cell.X + 1f, cell.Y + 1f);
-                Color c = i / 2 % 2 == 0 ? RopeColor : RopeShade;
+                Color c = i / 2 % 2 == 0 ? _color : _shade;
                 if (SoACombat.IsUnderLiquidSurface(world))
-                    c = i / 2 % 2 == 0 ? RopeShade : RopeDark;
+                    c = i / 2 % 2 == 0 ? _shade : _dark;
                 c = c.MultiplyRGB(Lighting.GetColor(cell.X / 16, cell.Y / 16));
                 if (pulse is Color glow)
                 {

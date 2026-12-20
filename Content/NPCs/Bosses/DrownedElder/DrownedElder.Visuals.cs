@@ -82,9 +82,11 @@ namespace SoA.Content.NPCs.Bosses
             _arm = ModContent.Request<Texture2D>(Texture + "_Arm");
             _post = ModContent.Request<Texture2D>(Texture + "_Post");
             _net = ModContent.Request<Texture2D>("SoA/Content/Projectiles/DrownedElder/ElderNet");
+            _swell = ModContent.Request<Texture2D>(Texture + "_Swell");
+            _swellGlow = ModContent.Request<Texture2D>(Texture + "_Swell_Glow");
         }
 
-        public override void Unload() => _glow = _arm = _post = _net = null;
+        public override void Unload() => _glow = _arm = _post = _net = _swell = _swellGlow = null;
 
         private int CurrentFrame => Math.Clamp(NPC.frame.Y / Math.Max(1, NPC.frame.Height), 0, FrameCount - 1);
 
@@ -160,6 +162,12 @@ namespace SoA.Content.NPCs.Bosses
                     goal = PoseKneel;
                     rate = 0.2f;
                     break;
+                case EState.Swell:
+                    planted = t > PostPlantTick;
+                    goal = planted ? PoseKneel with { Y = PoseCast.Y } : PoseKneel;
+                    rate = 0.2f;
+                    SwellDust();
+                    break;
             }
             _pose = Vector2.Lerp(_pose, goal, rate);
             _plant = MathHelper.Lerp(_plant, planted ? 1f : 0f, 0.22f);
@@ -231,7 +239,7 @@ namespace SoA.Content.NPCs.Bosses
                 EState.Call => FrameCall,
                 EState.Roar => Timer < 14 ? FrameWindup : FrameCall,
                 EState.Moored => MooredBeat > MooredWaveEvery - SlamWindup - SlamSwing && MooredBeat < MooredWaveEvery - 5 ? FrameWindup : FrameSlam,
-                EState.Stagger => FrameKneel,
+                EState.Stagger or EState.Swell => FrameKneel,
                 EState.Leave when Param > 0f => FrameAir,
                 _ => WalkFrame()
             };
@@ -373,18 +381,14 @@ namespace SoA.Content.NPCs.Bosses
                 return;
             }
 
-            bool dead = NPC.life <= 0;
+            // Смертельный удар по живому его только валит (CheckDead), настоящая смерть — взрыв
+            bool dead = NPC.life <= 0 && Bursting;
             for (int i = 0; i < (dead ? 50 : 6); i++)
                 Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Water_BloodMoon, hit.HitDirection * 2f, -2f, 0, default, 1.4f);
             if (!dead)
                 return;
 
-            DrownedHauler.Breach(NPC.Bottom, 3f);
-            ScreenShake.Punch(NPC.Center, Vector2.UnitY, 8f, 6f, 26, 1400f, "SoAElderDeath");
-            Piece("DrownedElderHat", new Vector2(53f, 20f), new Vector2(1.5f, -6f));
-            Piece("DrownedElderHump", new Vector2(28f, 26f), new Vector2(-2f, -4f));
-            Piece("DrownedElderPostHead", new Vector2(52f, 48f), new Vector2(4f, -5f));
-            Piece("DrownedElderPostButt", new Vector2(26f, 52f), new Vector2(-3f, -3f));
+            BurstEffects();
         }
 
         private void Piece(string name, Vector2 art, Vector2 velocity)
@@ -409,6 +413,12 @@ namespace SoA.Content.NPCs.Bosses
 
             if (_plant > 0.5f)
                 DrawPost(spriteBatch, screenPos, GripPoint(), _pose.Y, light);
+
+            if (SwellPose is int swell and >= 0)
+            {
+                DrawSwell(spriteBatch, screenPos, light, swell);
+                return false;
+            }
 
             Texture2D body = TextureAssets.Npc[Type].Value;
             SpriteEffects flip = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;

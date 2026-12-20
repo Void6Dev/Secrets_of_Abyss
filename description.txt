@@ -1,18 +1,21 @@
 Secrets of Abyss — a mod about the ocean, its depths and vanilla qol.
 
 Features:
-- 1 new biome and 1 micro-biome 
-- 1 pre-Hardmode boss
-- around 30 items
-- 5 new enemies and a critter
-- New fishes, crates, rod, lines and tackle
-- Fishing fight: reworked fishing system, to be a bit more fun and difficult
-- Quality of life (each can be switched off in the mod config):
-  - Skip the respawn timer with Jump when no danger is near (1.4.5 backport)
+- 1 new biome and 1 mini-biome 
+- 2 pre-Hardmode bosses(kinda one, because the second one is a miniboss)
+- 1 secret Hardmode boss(Really secret)
+- 1 sick secret monster(not that secret, but still cool)
+- around 80 items(15+ weapons, 10+ accesories, 1 armor piece)
+- 11 new enemies and a critter
+- New fishes, crates, rods and 2 potions
+- Reworked fishing system, to be a bit more fun and brainlive(opposite to braindead)
+- Quality of life (each can be switched off):
+  - Skip the respawn timer (1.4.5 backport)
   - One kill fully unlocks an enemy's Bestiary entry
 - Russian and English translations
 
 Planned:
 - More bosses (pre-Hardmode, Hardmode and post-Moon Lord)
 - More items, enemies and a second biome
+- More sections in the Modded ocean
 - A rework of the Shimmer biome

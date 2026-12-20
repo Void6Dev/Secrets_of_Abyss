@@ -120,7 +120,7 @@ namespace SoA.Common.Graphics.Kelp
         // видео убирает дальний лес — на его месте обычные стены
         private static float BackdropAmount()
         {
-            if (!Main.BackgroundEnabled || !TideAtmosphere.IsActive || !TideOfShadowsWorldData.HasBounds)
+            if (!Main.BackgroundEnabled || !TideAtmosphere.IsActive || !NobodysShoreWorldData.HasBounds)
                 return 0f;
             float depth = TideAtmosphere.DepthLevel;
             return depth > BackdropZone - 1.6f && depth < BackdropZone + 0.6f ? TideAtmosphere.Presence : 0f;
@@ -248,7 +248,7 @@ namespace SoA.Common.Graphics.Kelp
             if (tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType])
                 return 0f;
 
-            float depth = TideOfShadowsWorldData.DepthLevelAt(x, y);
+            float depth = NobodysShoreWorldData.DepthLevelAt(x, y);
             if (depth < BackdropZone - 1 || depth > BackdropZone)
                 return 0f;
             float fraction = depth - (BackdropZone - 1);
@@ -353,7 +353,7 @@ namespace SoA.Common.Graphics.Kelp
                 Main.screenPosition.Y * (1f - layer.ParallaxY));
             Rectangle view = ViewRect();
             view.Offset((int)-layerShift.X, (int)-layerShift.Y);
-            float surfaceY = TideOfShadowsWorldData.WaterTopY * 16f;
+            float surfaceY = NobodysShoreWorldData.WaterTopY * 16f;
 
             int first = (int)MathF.Floor(view.Left / layer.Spacing);
             int last = (int)MathF.Ceiling(view.Right / layer.Spacing);

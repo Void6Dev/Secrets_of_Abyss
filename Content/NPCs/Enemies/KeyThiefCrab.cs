@@ -117,7 +117,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.npcSlots = 0f;
             NPC.rarity = 2;   // анализатор форм жизни показывает его
             NPC.waterMovementSpeed = WaterSpeed;
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)

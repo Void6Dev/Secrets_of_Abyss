@@ -293,7 +293,7 @@ namespace SoA.Common.Systems.CloakArena
             for (int i = 0; i < Main.maxChests; i++)
             {
                 if (Main.chest[i] != null && area.Contains(Main.chest[i].x, Main.chest[i].y))
-                    Main.chest[i] = null;
+                    ChestRemoval.Remove(i);
             }
             for (int i = 0; i < Main.sign.Length; i++)
             {

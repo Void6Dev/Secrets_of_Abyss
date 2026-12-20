@@ -11,7 +11,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // То, что плавает в толще воды Прилива Теней вокруг камеры:
+    // То, что плавает в толще воды Ничьего берега вокруг камеры:
     //   • Snow     — морской снег: медленно тонет, покачивается, освещён миром;
     //   • Plankton — биолюминесценция: едва тлеет, вспыхивает и расступается, когда сквозь
     //                неё плывут игрок или существа. Сильно вспыхнувший чуть светит на мир;
@@ -189,7 +189,7 @@ namespace SoA.Common.Graphics.Atmosphere
         public static float BioGlowAt(Vector2 worldPosition)
         {
             Point tile = worldPosition.ToTileCoordinates();
-            float depth = TideOfShadowsWorldData.DepthLevelAt(tile.X, tile.Y);
+            float depth = NobodysShoreWorldData.DepthLevelAt(tile.X, tile.Y);
             if (depth < 0f)
                 return 0f;
 
@@ -668,7 +668,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static bool IsOpenWater(Vector2 worldPosition)
             => SoACombat.IsInWater(worldPosition) && !IsSolid(Framing.GetTileSafely(worldPosition.ToTileCoordinates()));
 
-        private static bool InBiome(Vector2 worldPosition) => TideOfShadowsWorldData.Contains(worldPosition);
+        private static bool InBiome(Vector2 worldPosition) => NobodysShoreWorldData.Contains(worldPosition);
 
         #region Отрисовка
 

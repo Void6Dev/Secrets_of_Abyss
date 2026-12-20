@@ -38,7 +38,7 @@ namespace SoA.Content.NPCs.Critters
             NPC.npcSlots = 0.4f;
             NPC.catchItem = ModContent.ItemType<PlanktonWispItem>();
 
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -52,7 +52,7 @@ namespace SoA.Content.NPCs.Critters
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
         {
-            if (!spawnInfo.Player.InModBiome<TideOfShadowsBiome>() || spawnInfo.Water)
+            if (!spawnInfo.Player.InModBiome<NobodysShoreBiome>() || spawnInfo.Water)
                 return 0f;
             return 0.35f;
         }

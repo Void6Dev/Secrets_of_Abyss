@@ -30,7 +30,8 @@ namespace SoA.Content.NPCs.Enemies
     // Свалился в воду сам — не бредёт по дну, а уходит вглубь и выпрыгивает у игрока (тот же выход).
     // Зов старосты (Moor): после выхода цепляет швартов к нему и держит, пока верёвка цела.
     // Появляется только из воды: BloodTideSystem. Спрайт рисованный, смотрит влево; кадры 0–7 — раскладка
-    // жителя, 8–9 тянет, 10 прыжок из воды. Исходник — Docs/art_sources/DrownedHauler.aseprite
+    // жителя, 8–9 тянет, 10 прыжок из воды. Исходник — Docs/art_sources/DrownedHauler.aseprite;
+    // кадр 0 нарисован пользователем, остальные кадры, свечение и горы выведены из него (~/.cache/soa-art/bloodmoon/hauler3.py)
     internal class DrownedHauler : DrownedVillager, INetThrower, ILineHolder, IStunReactive
     {
         private enum Mode : byte

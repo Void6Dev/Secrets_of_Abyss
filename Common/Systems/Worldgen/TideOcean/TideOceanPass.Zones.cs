@@ -157,14 +157,16 @@ namespace SoA.Common.Systems.TideOcean
             return -1;
         }
 
+        private const int NicheShoreMargin = 42;   // у пляжа не режем (с запасом на радиус ниши): берег подмывало в обрыв
+
         // Фактура склона: ниши и карманы в стенках сбросов, осыпь на полках.
         // Без неё сброс остаётся гладкой наклонной плоскостью, а по такой плоскости
         // сразу видно, что её провели формулой. Это фактура открытой стенки, обращённой
         // в воду, а не запечатанные полости внутри породы — те убраны намеренно
         private void RoughenSlopeFaces()
         {
-            int fromGx = (int)(_shoreGx * BandCliff) + 8;
-            int toGx = _shoreGx - BeachWidth - 8;
+            int fromGx = (int)CliffBandWidth + 8;
+            int toGx = _shoreGx - BeachWidth - NicheShoreMargin;
 
             for (int gx = fromGx; gx <= toGx; gx += WorldGen.genRand.Next(3, 10))
             {
@@ -221,7 +223,7 @@ namespace SoA.Common.Systems.TideOcean
         private void RaiseSeaStacks()
         {
             int gx = _shoreGx - BeachWidth - WorldGen.genRand.Next(30, 90);
-            int limit = (int)(_shoreGx * BandCliff) + 30;
+            int limit = (int)CliffBandWidth + 30;
 
             while (gx > limit)
             {
@@ -294,7 +296,7 @@ namespace SoA.Common.Systems.TideOcean
         // от зеркала воды до грунта плыть было мимо пустоты
         private void HangCoastalGrowths()
         {
-            int gx = (int)(_shoreGx * BandCliff) + 4;
+            int gx = (int)CliffBandWidth + 4;
             int limit = _shoreGx - BeachWidth + 12;
 
             while (gx < limit)

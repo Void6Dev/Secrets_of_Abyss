@@ -7,7 +7,7 @@ using SoA.Common.Graphics.Atmosphere;
 
 namespace SoA.Content.NPCs.Enemies
 {
-    // Чудовище Прилива как моб: чтобы его было видно в списках NPC (DragonLens и подобные) и можно
+    // Чудовище Ничьего берега как моб: чтобы его было видно в списках NPC (DragonLens и подобные) и можно
     // было вызвать оттуда. Сам ничего не делает и не рисует: появился — началась охота (DeepBeast),
     // дальше он лишь держится у её головы. Охота кончилась — исчез; убрали моба — зверь уходит.
     // В счёт двух встреч не идёт, сам по себе не появляется, в бестиарии его нет: убить нельзя.
@@ -69,7 +69,7 @@ namespace SoA.Content.NPCs.Enemies
                 if (!DeepBeast.TryStart(Main.LocalPlayer, host: NPC))
                 {
 #if SOA_DEV
-                    Main.NewText(DeepBeast.Active ? "The beast is already hunting." : "The beast needs open water in the Tide of Shadows port.");
+                    Main.NewText(DeepBeast.Active ? "The beast is already hunting." : "The beast needs open water in the port of Nobody's Shore.");
 #endif
                     Vanish();
                     return;

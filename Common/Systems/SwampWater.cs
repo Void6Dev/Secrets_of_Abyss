@@ -7,6 +7,7 @@ using Terraria.GameContent;
 using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Content.NPCs.Critters;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems.JungleLake;
 using SoA.Content.NPCs.Bosses;
@@ -164,6 +165,7 @@ namespace SoA.Common.Systems
             Natives.Add(ModContent.NPCType<DrownedVillager>());
             Natives.Add(ModContent.NPCType<DrownedHauler>());
             Natives.Add(ModContent.NPCType<DrownedElder>());
+            Natives.Add(ModContent.NPCType<Heron>());           // бродит по мелководью и взлетает с него
             Natives.Add(ModContent.NPCType<SwampPiranha>());    // густоту считает сама, в своём AI
         }
 

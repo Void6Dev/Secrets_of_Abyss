@@ -3,7 +3,7 @@ using Terraria.ModLoader;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Удар по существу в светящейся воде Прилива вспыхивает облаком искр.
+    // Удар по существу в светящейся воде Ничьего берега вспыхивает облаком искр.
     // HitEffect вызывается у каждого клиента, так что вспышку видят все
     public class TideBioluminescenceHits : GlobalNPC
     {

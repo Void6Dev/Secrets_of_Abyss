@@ -123,7 +123,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.aiStyle = -1;
             NPC.noGravity = true;
 
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void Unload()
@@ -169,7 +169,7 @@ namespace SoA.Content.NPCs.Enemies
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
         {
             // SpawnModBiomes влияет только на бестиарий, биом проверяем сами
-            if (!spawnInfo.Player.InModBiome<TideOfShadowsBiome>() || !spawnInfo.Water)
+            if (!spawnInfo.Player.InModBiome<NobodysShoreBiome>() || !spawnInfo.Water)
                 return 0f;
             return SpawnChanceInTideWater;
         }

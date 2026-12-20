@@ -83,7 +83,7 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uVignette"]?.SetValue(Math.Min(profile.Vignette + DreadVignette * DeepBeast.Dread + DangerVignette * DeepBeast.Danger, 0.85f));
             parameters["uWarp"]?.SetValue(profile.Warp);
             parameters["uShallowLight"]?.SetValue(MathHelper.Lerp(NightShallowLight, 1f, daylight) * (1f - DreadDim * DeepBeast.Dread));
-            parameters["uWaterTopY"]?.SetValue(TideOfShadowsWorldData.WaterTopY * 16f);
+            parameters["uWaterTopY"]?.SetValue(NobodysShoreWorldData.WaterTopY * 16f);
         }
 
         // 0 — ночь, 1 — полдень. У рассвета и заката лучи слабее

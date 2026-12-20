@@ -121,7 +121,7 @@ namespace SoA.Content.Tiles.Shrines
             if (NPC.AnyNPCs(bossType) || CrabSummonSystem.Busy)
                 return true;
 
-            // Король выходит только к воде в Приливе Теней: хватит нескольких блоков воды у алтаря.
+            // Король выходит только к воде на Ничьём берегу: хватит нескольких блоков воды у алтаря.
             // Бой построен вокруг воды (ярость гонит в неё, «Последний прилив» идёт с моря),
             // а у воды король и появляется — выпрыгивает из неё (King_crab.Cinematics.cs).
             // Вне прилива чаша и так тёмная (Alive), а тычок в неё — сухой стук
@@ -199,12 +199,12 @@ namespace SoA.Content.Tiles.Shrines
             }
         }
 
-        // Живой алтарь — в Приливе Теней и у воды. Вода считается раз в секунду на алтарь
+        // Живой алтарь — на Ничьём берегу и у воды. Вода считается раз в секунду на алтарь
         private static readonly Dictionary<Point16, (uint At, bool Water)> WaterCache = new();
 
         internal static bool Alive(Point16 topLeft)
         {
-            if (Main.dedServ || !Main.LocalPlayer.InModBiome<TideOfShadowsBiome>())
+            if (Main.dedServ || !Main.LocalPlayer.InModBiome<NobodysShoreBiome>())
                 return false;
             if (!WaterCache.TryGetValue(topLeft, out var cached) || Main.GameUpdateCount - cached.At > 60)
             {

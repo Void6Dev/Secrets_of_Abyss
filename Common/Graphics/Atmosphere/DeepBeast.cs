@@ -12,7 +12,7 @@ using SoA.Content.Tiles.Shrines;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Чудовище Прилива: охота. Не украшение фона, а сцена, из которой можно не выйти.
+    // Чудовище Ничьего берега: охота. Не украшение фона, а сцена, из которой можно не выйти.
     //   • Предвестие. Музыка и прибой гаснут, рыбы уходят, темнеет. Издали — рёв. Его ещё нет;
     //   • Проход вдали. Огромная тень пересекает кадр и скрывается за краем. Пауза: где оно — не видно;
     //   • Поиск. Возвращается ближе, дважды, порой и в третий раз, неизвестно с какой стороны. Рыщет от места к месту: то выше,
@@ -233,12 +233,12 @@ namespace SoA.Common.Graphics.Atmosphere
         // Начать охоту. false — здесь ему негде плыть. counted — идёт в счёт встреч, host — моб, которым вызвали
         public static bool TryStart(Player player, bool counted = false, NPC host = null)
         {
-            if (_active || player.dead || TideAtmosphere.Presence < 0.7f || !TideOfShadowsWorldData.HasBounds)
+            if (_active || player.dead || TideAtmosphere.Presence < 0.7f || !NobodysShoreWorldData.HasBounds)
                 return false;
             if (!FindSurface(player.Center.X, out float surface))
                 return false;
 
-            float lowest = Math.Min(TideOfShadowsWorldData.ZoneBottomY[0] * 16f, (float)(Main.worldSurface * 16f)) - 60f;
+            float lowest = Math.Min(NobodysShoreWorldData.ZoneBottomY[0] * 16f, (float)(Main.worldSurface * 16f)) - 60f;
             if (surface + 400f > lowest || player.Center.Y > lowest + 200f)
                 return false;
             if (WaterShare(MathHelper.Clamp(player.Center.Y, surface + 100f, lowest)) < 0.4f)
@@ -330,8 +330,8 @@ namespace SoA.Common.Graphics.Atmosphere
 
         private static void BuildRefuge()
         {
-            int a = TideOfShadowsWorldData.EdgeX;
-            int b = a + TideOfShadowsWorldData.InlandDir * TideOfShadowsWorldData.ZoneWidth[0];
+            int a = NobodysShoreWorldData.EdgeX;
+            int b = a + NobodysShoreWorldData.InlandDir * NobodysShoreWorldData.ZoneWidth[0];
             int left = Math.Clamp(Math.Min(a, b) - 60, 1, Main.maxTilesX - 2), right = Math.Clamp(Math.Max(a, b) + 60, 1, Main.maxTilesX - 2);
             int top = Math.Max((int)(_surfaceY / 16f) - 40, 1), bottom = Math.Min((int)(_lowestY / 16f) + 20, Main.maxTilesY - 2);
 

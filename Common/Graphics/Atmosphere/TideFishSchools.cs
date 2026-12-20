@@ -17,12 +17,12 @@ using SoA.Content.Dusts;
 namespace SoA.Common.Graphics.Atmosphere
 {
     // Рыба, которая живёт в воде сама по себе:
-    //   • стаи в толще Прилива Теней — серебристые сардины в порту (зона I), тёмные мальки
+    //   • стаи в толще воды Ничьего берега — серебристые сардины в порту (зона I), тёмные мальки
     //     со светящейся точкой в Чёрном лесу (II) и редкие в Городе (III). Стая идёт вдоль воды,
     //     огибает грунт, держится ниже зеркала. Кто проплывает рядом — рыбы шарахаются, быстрый
     //     пловец или удар рядом пугают всю стаю: она бросается прочь и потом собирается снова.
     //     На повороте сардины вспыхивают боком на свету. В светящейся воде стая сыплет искрами;
-    //   • прыгуны — рыба выскакивает над морем Прилива или над болотным озером и плюхается
+    //   • прыгуны — рыба выскакивает над морем Ничьего берега или над болотным озером и плюхается
     //     обратно. Когда — решает AmbientMoments, здесь только сам прыжок.
     // Чистая косметика на клиенте, по сети ничего. Выключается «Живностью» в конфиге
     public class TideFishSchools : ModSystem
@@ -181,10 +181,10 @@ namespace SoA.Common.Graphics.Atmosphere
             return n;
         }
 
-        // Прыжок рыбы над морем Прилива рядом с кадром. false — подходящей воды не нашлось
+        // Прыжок рыбы над морем Ничьего берега рядом с кадром. false — подходящей воды не нашлось
         public static bool TryJumpTide()
         {
-            if (_jumperCount >= MaxJumpers || !TideOfShadowsWorldData.HasBounds)
+            if (_jumperCount >= MaxJumpers || !NobodysShoreWorldData.HasBounds)
                 return false;
 
             Rectangle view = VisibleWorldRect();
@@ -239,13 +239,13 @@ namespace SoA.Common.Graphics.Atmosphere
             }
         }
 
-        // Зеркало моря Прилива в этой колонке: первая вода сверху у уровня океана, над ней воздух
+        // Зеркало моря Ничьего берега в этой колонке: первая вода сверху у уровня океана, над ней воздух
         public static bool TideSurfaceAt(float worldX, out float surface)
         {
             surface = 0f;
             int x = (int)(worldX / 16f);
-            int top = TideOfShadowsWorldData.WaterTopY;
-            if (!WorldGen.InWorld(x, top + SurfaceSearchTiles, 10) || TideOfShadowsWorldData.ZoneAt(x, top + 2) != 1)
+            int top = NobodysShoreWorldData.WaterTopY;
+            if (!WorldGen.InWorld(x, top + SurfaceSearchTiles, 10) || NobodysShoreWorldData.ZoneAt(x, top + 2) != 1)
                 return false;
 
             // Вода оседает: настоящее зеркало бывает на несколько тайлов ниже отметки генерации
@@ -359,7 +359,7 @@ namespace SoA.Common.Graphics.Atmosphere
         // Впереди грунт, воздух или край биома — ищем ближайшее к желаемому открытое направление
         private static float AvoidObstacles(ref School s, float want)
         {
-            float surfaceLimit = (TideOfShadowsWorldData.WaterTopY + SurfaceKeepTiles) * 16f;
+            float surfaceLimit = (NobodysShoreWorldData.WaterTopY + SurfaceKeepTiles) * 16f;
             if (s.Center.Y < surfaceLimit)
                 want = MathHelper.Lerp(want, Math.Cos(want) < 0 ? MathHelper.Pi - 0.6f : 0.6f, 0.5f);
 
@@ -383,7 +383,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static bool Open(in School s, float angle)
         {
             Vector2 dir = angle.ToRotationVector2();
-            float surfaceLimit = (TideOfShadowsWorldData.WaterTopY + SurfaceKeepTiles - 1f) * 16f;
+            float surfaceLimit = (NobodysShoreWorldData.WaterTopY + SurfaceKeepTiles - 1f) * 16f;
             for (int k = 0; k < 2; k++)
             {
                 float reach = (k == 0 ? ProbeNearTiles : ProbeFarTiles) * 16f + s.Radius;
@@ -619,11 +619,11 @@ namespace SoA.Common.Graphics.Atmosphere
                 float y = Main.rand.NextFloat(view.Top + 40f, view.Bottom - 40f);
                 Vector2 at = new(x, y);
 
-                if (at.Y < (TideOfShadowsWorldData.WaterTopY + SurfaceKeepTiles + 1f) * 16f)
+                if (at.Y < (NobodysShoreWorldData.WaterTopY + SurfaceKeepTiles + 1f) * 16f)
                     continue;
                 Point tile = at.ToTileCoordinates();
-                float depth = TideOfShadowsWorldData.DepthLevelAt(tile.X, tile.Y);
-                if (depth < 0f || !TideOfShadowsWorldData.InsideFootprint(tile.X, tile.Y))
+                float depth = NobodysShoreWorldData.DepthLevelAt(tile.X, tile.Y);
+                if (depth < 0f || !NobodysShoreWorldData.InsideFootprint(tile.X, tile.Y))
                     continue;
 
                 Species species = depth < 1f ? Species.Sardine : Species.Fry;
@@ -647,7 +647,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static bool InSchoolRange(Species species, Vector2 at)
         {
             Point tile = at.ToTileCoordinates();
-            float depth = TideOfShadowsWorldData.DepthLevelAt(tile.X, tile.Y);
+            float depth = NobodysShoreWorldData.DepthLevelAt(tile.X, tile.Y);
             if (depth < 0f)
                 return false;
             return species == Species.Sardine ? depth < 1.15f : depth > 0.85f && depth < 3f;
@@ -778,7 +778,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static bool IsOpenWater(Vector2 worldPosition)
             => SoACombat.IsInWater(worldPosition) && !IsSolid(Framing.GetTileSafely(worldPosition.ToTileCoordinates()));
 
-        private static Rectangle VisibleWorldRect()
+        internal static Rectangle VisibleWorldRect()
         {
             Vector2 zoom = Main.GameViewMatrix.Zoom;
             Vector2 size = new(Main.screenWidth / zoom.X, Main.screenHeight / zoom.Y);
@@ -847,10 +847,10 @@ namespace SoA.Common.Graphics.Atmosphere
             DrawCell(sb, sheet, species, frame, f.Position, f.FacingLeft ? -tilt : tilt, f.FacingLeft, color);
         }
 
-        private static Vector3 WaterLight(Vector2 position)
+        internal static Vector3 WaterLight(Vector2 position)
         {
             Point tile = position.ToTileCoordinates();
-            float depth = TideOfShadowsWorldData.DepthLevelAt(tile.X, tile.Y);
+            float depth = NobodysShoreWorldData.DepthLevelAt(tile.X, tile.Y);
             if (depth < 0f)
                 return Vector3.Zero;
             float shallow = 1f - MathHelper.SmoothStep(0f, 1f, Math.Min(depth / WaterLightDepth, 1f));

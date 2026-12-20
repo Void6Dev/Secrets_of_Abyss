@@ -210,7 +210,7 @@ namespace SoA.Common.Systems.TideOcean
         }
 
         // Единственный проход записи в мир
-        public void Blit(ushort stoneType, ushort sandType, ushort deepWallType, ushort deepSandWallType, int wallStartGy)
+        public void Blit(ushort stoneType, ushort sandType, ushort deepWallType, ushort deepSandWallType, int wallStartGy, int waterLineGy)
         {
             for (int gy = 0; gy < Height; gy++)
             {
@@ -231,6 +231,11 @@ namespace SoA.Common.Systems.TideOcean
                         continue;
 
                     Tile tile = Main.tile[x, y];
+                    // Живое дерево на краю пляжа остаётся целым: срез по границе следа
+                    // оставлял от него половину кроны
+                    if (cell == Air && gy < waterLineGy && IsLivingTree(tile))
+                        continue;
+
                     switch (cell)
                     {
                         case Stone:
@@ -260,6 +265,11 @@ namespace SoA.Common.Systems.TideOcean
                 }
             }
         }
+
+        private static bool IsLivingTree(Tile tile)
+            => tile.HasTile && tile.TileType is TileID.LivingWood or TileID.LeafBlock
+                   or TileID.LivingMahogany or TileID.LivingMahoganyLeaves
+               || tile.WallType is WallID.LivingWoodUnsafe or WallID.LivingWood or WallID.LivingLeaf;
 
         private static void ClearTile(Tile tile)
         {

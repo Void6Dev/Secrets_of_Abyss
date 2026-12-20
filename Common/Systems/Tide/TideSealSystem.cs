@@ -60,7 +60,7 @@ namespace SoA.Common.Systems
         // Ступень печати, накрывающей тайл. 0 — тайл не в печати
         public static int StepAt(int tileX, int tileY)
         {
-            foreach (TideSealSite site in TideOfShadowsWorldData.SealSites)
+            foreach (TideSealSite site in NobodysShoreWorldData.SealSites)
             {
                 if (tileX >= site.X && tileX < site.X + site.Width &&
                     tileY >= site.Y && tileY < site.Y + site.Height)
@@ -74,7 +74,7 @@ namespace SoA.Common.Systems
         public static int SealsAbove(int tileY)
         {
             int step = 0;
-            foreach (TideSealSite site in TideOfShadowsWorldData.SealSites)
+            foreach (TideSealSite site in NobodysShoreWorldData.SealSites)
             {
                 if (tileY > site.Y + site.Height && site.Step > step)
                     step = site.Step;
@@ -84,7 +84,7 @@ namespace SoA.Common.Systems
 
         public static bool TryGetSite(int step, out TideSealSite site)
         {
-            foreach (TideSealSite candidate in TideOfShadowsWorldData.SealSites)
+            foreach (TideSealSite candidate in NobodysShoreWorldData.SealSites)
             {
                 if (candidate.Step == step)
                 {
@@ -266,7 +266,7 @@ namespace SoA.Common.Systems
             ushort barrierType = (ushort)ModContent.TileType<TideSealBarrier_tile>();
             ushort sealType = (ushort)ModContent.TileType<TideSeal_tile>();
 
-            foreach (TideSealSite site in TideOfShadowsWorldData.SealSites)
+            foreach (TideSealSite site in NobodysShoreWorldData.SealSites)
             {
                 if (site.Step != step)
                     continue;
@@ -308,7 +308,7 @@ namespace SoA.Common.Systems
             _ritualStep = 0;
 
             ushort sealType = (ushort)ModContent.TileType<TideSeal_tile>();
-            foreach (TideSealSite site in TideOfShadowsWorldData.SealSites)
+            foreach (TideSealSite site in NobodysShoreWorldData.SealSites)
             {
                 if (site.Step != step)
                     continue;

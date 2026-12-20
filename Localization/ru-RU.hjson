@@ -59,14 +59,14 @@ Mods: {
 				/* Tooltip:
 					'''
 					'A fish that carries its own light through the black tide'
-					'Caught in the Tide of Shadows'
+					'Caught off Nobody's Shore'
 					''' */
 				/* QuestDescription:
 					'''
 					I saw a light under the dark water where no light should be! They call it the Lanternfish.
 					It swims in that shadowy tide near the jungle-side ocean. Bring it to me... alive and glowing!
 					''' */
-				// QuestCatchLocation: Caught in the Tide of Shadows.
+				// QuestCatchLocation: Caught off Nobody's Shore.
 			}
 
 			BlubFish: {
@@ -99,7 +99,7 @@ Mods: {
 					'''
 					Леска не рвётся и лучше держит рыбу в схватке
 					{0}% шанс не потратить наживку
-					+{1} к силе ловли в Приливе Теней
+					+{1} к силе ловли на Ничьём берегу
 					'''
 			}
 
@@ -169,7 +169,7 @@ Mods: {
 
 			DeepBreathPotion: {
 				DisplayName: Зелье глубокого вдоха
-				Tooltip: Глубина Прилива тратит воздух медленнее
+				Tooltip: На глубине у Ничьего берега воздух тратится медленнее
 			}
 
 			QuiverTip: {
@@ -223,7 +223,7 @@ Mods: {
 					'''
 					Леска не рвётся и лучше держит рыбу в схватке
 					{0}% шанс не потратить наживку
-					+{1} к силе ловли в Приливе Теней
+					+{1} к силе ловли на Ничьём берегу
 					«Она дошла с Древними до самого дна»
 					'''
 			}
@@ -236,6 +236,11 @@ Mods: {
 			AbyssCrate: {
 				// DisplayName: Abyss Crate
 				// Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			HermitCrabItem: {
+				DisplayName: Рак-отшельник
+				Tooltip: ""
 			}
 
 			PlanktonWispItem: {
@@ -290,6 +295,26 @@ Mods: {
 				// Tooltip: Bedrock of the Forgotten ocean
 			}
 
+			TidestoneWall: {
+				DisplayName: Стена из приливного камня
+				Tooltip: ""
+			}
+
+			TidesandWall: {
+				DisplayName: Стена из слежавшегося песка
+				Tooltip: ""
+			}
+
+			AncientMasonryWall: {
+				DisplayName: Треснувшая кладка
+				Tooltip: ""
+			}
+
+			SaltPlankWall: {
+				DisplayName: Стена из просоленных досок
+				Tooltip: ""
+			}
+
 			StructureWand: {
 				// DisplayName: Structure Wand
 				/* Tooltip:
@@ -310,8 +335,14 @@ Mods: {
 			}
 
 			ShardedSpear: {
-				// DisplayName: Spear of Waves
-				// Tooltip: Hold to channel a piercing beam of the abyssal tide
+				// DisplayName: Sharded Spear
+				/* Tooltip:
+					'''
+					Click to leave a shard of the blade at the cursor
+					Hold to run a stream of water from shard to shard
+					Every shard on its way makes the stream stronger
+					Right click to call the shards back
+					''' */
 			}
 
 			ScytheOfFireStorm: {
@@ -371,7 +402,7 @@ Mods: {
 					'''
 			}
 
-			FusionSoul: {
+			SoulOfFusion: {
 				DisplayName: Душа слияния
 				Tooltip: Сплавляет сильнейшие безделушки воедино
 			}
@@ -397,6 +428,11 @@ Mods: {
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
+			ElderCatch: {
+				DisplayName: Улов старосты
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
 			KingCrabTrophy: {
 				DisplayName: Трофей Короля-краба
 				Tooltip: ""
@@ -405,6 +441,26 @@ Mods: {
 			GateKey: {
 				DisplayName: Ключ Врат
 				Tooltip: Подходит к замку первой печати
+			}
+
+			NetmakerKey: {
+				DisplayName: Ключ сетевязальщицы
+				Tooltip: Отпирает дом сетевязальщицы в деревне на озере
+			}
+
+			FishermanKey: {
+				DisplayName: Ключ рыбака
+				Tooltip: Отпирает дом рыбака в деревне на озере
+			}
+
+			ElderKey: {
+				DisplayName: Ключ старосты
+				Tooltip: Отпирает дом старосты в деревне на озере
+			}
+
+			DiverKey: {
+				DisplayName: Ключ ныряльщика
+				Tooltip: Отпирает дом ныряльщика в деревне на озере
 			}
 
 			CaptainsKey: {
@@ -445,12 +501,13 @@ Mods: {
 			}
 
 			AbyssArrow: {
-				// DisplayName: Abyss Arrow
-				/* Tooltip:
+				DisplayName: Стрела бездны
+				Tooltip:
 					'''
-					Homes in on enemies underwater
-					Falls fast out of water
-					''' */
+					Впивается в добычу, и её огонёк приманивает другие стрелы бездны
+					На четвёртой вся стая кусает разом
+					Под водой охотится сама
+					'''
 			}
 
 			RoyalSpear: {
@@ -526,6 +583,18 @@ Mods: {
 					'''
 			}
 
+			GamblingGlove: {
+				DisplayName: Перчатка азарта
+				Tooltip:
+					'''
+					Увеличивает урон на 4% и шанс критического удара на 3%
+					%KEY% — остановить время и поставить на один из двенадцати секторов
+					Чем ближе к ставке ляжет шарик, тем чаще и сильнее криты
+					Угадал — можно сразу ставить снова, промахнулся — карманы пусты 35 секунд
+					Промахнёшься на полколеса — играть начнёт уже перчатка
+					'''
+			}
+
 			DepthPearl: {
 				DisplayName: Жемчужина глубины
 				Tooltip:
@@ -580,6 +649,15 @@ Mods: {
 					'''
 			}
 
+			LiveBait: {
+				DisplayName: На живца
+				Tooltip:
+					'''
+					Цепляет мелких врагов и раскачивает их на леске
+					Отпусти, чтобы швырнуть улов
+					Прежний хозяин клялся, что ловил и крупнее
+					'''
+			}
 
 			Telescope: {
 				DisplayName: Телескоп
@@ -600,6 +678,7 @@ Mods: {
 					'''
 				Unfolded: Комната развёрнута
 			}
+
 			MooringPost: {
 				DisplayName: Причальная свая
 				Tooltip:
@@ -644,6 +723,7 @@ Mods: {
 			LiveWireSurge.DisplayName: Всплеск
 			ArcherfishJet.DisplayName: Струя
 			EvilEyeHoldout.DisplayName: Свет глаза
+			LiveBaitHook.DisplayName: Крючок живца
 			PocketVoidHoldout.DisplayName: Карманная пустота
 			EvilEyeBite.DisplayName: Водяной зверь
 			PelagiumBobber.DisplayName: Пелагиевый поплавок
@@ -656,14 +736,15 @@ Mods: {
 			// InfernoEmber.DisplayName: Ember
 			// InfernoComet.DisplayName: Fire Comet
 			// ShardedSpearHoldout.DisplayName: Sharded Spear Holdout
-			// ShardedSpearLaserBeam.DisplayName: Sharded Spear Laser Beam
+			// ShardedSpearBeam.DisplayName: Sharded Spear Beam
+			// ShardedSpearShard.DisplayName: Sharded Spear Shard
 			KingCrabShockwave.DisplayName: Сокрушающая волна
 			KingCrabBubble.DisplayName: Королевский пузырь
 			// ShadowJellyDischarge.DisplayName: Shadow Discharge
 			// ShadowJellyTether.DisplayName: Shadow Current
 			// FireTornadoProjectile.DisplayName: Lava Maelstrom
 			// TidesandBallFalling.DisplayName: Tidesand Ball
-			// AbyssArrowProjectile.DisplayName: Abyss Arrow
+			AbyssArrowProjectile.DisplayName: Стрела бездны
 			RoyalSpearProjectile.DisplayName: Королевская Регалия
 			RoyalSpearThrown.DisplayName: Королевская Регалия
 			KingCrabWave.DisplayName: Вал Короля-краба
@@ -795,12 +876,27 @@ Mods: {
 				DisplayName: Сбитое дыхание
 				Description: Боевой рог ещё не готов
 			}
+
+			HotHandBuff: {
+				DisplayName: Фарт
+				Description: Криты бьют чаще и сильнее
+			}
+
+			TiltDebuff: {
+				DisplayName: Тильт
+				Description: Перчатка хочет отыграться и тащит вас за собой
+			}
+
+			EmptyPocketsDebuff: {
+				DisplayName: Пустые карманы
+				Description: Ставить пока нечего
+			}
 		}
 
 		Biomes: {
-			TideOfShadowsBiome: {
-				// DisplayName: Tide of Shadows
-				// TownNPCDialogueName: the Tide Of Shadows Biome
+			NobodysShoreBiome: {
+				DisplayName: Ничей берег
+				TownNPCDialogueName: Ничей берег
 			}
 		}
 
@@ -810,6 +906,8 @@ Mods: {
 			// Tidesand_tile.MapEntry: Tidesand
 			// Tidestone_tile.MapEntry: Tidestone
 			Sealstone_tile.MapEntry: Печатный камень
+			Flotsam_tile.MapEntry: Выброшено морем
+			Driftwood_tile.MapEntry: Коряга
 			LighthouseLamp_tile.MapEntry: Лампа маяка
 			LighthouseChain_tile.MapEntry: Маячная цепь
 			BloodBell_tile.MapEntry: Кровавый колокол
@@ -831,6 +929,7 @@ Mods: {
 
 		Misc: {
 			CaptainsKeyDrop: Его таскает краб-воришка, пока каюта капитана заперта
+			ResidentKeyDrop: Пока дом хозяина заперт
 			AnyWings: Любые крылья
 
 			BalloonWings: {
@@ -839,7 +938,7 @@ Mods: {
 			}
 
 			KingCrabTitle: Король-краб
-			KingCrabSubtitle: Владыка Прилива Теней
+			KingCrabSubtitle: Владыка Ничьего берега
 			KingCrabLastTideTitle: Последний прилив
 			KingCrabLastTideSubtitle: Море отвечает своему королю
 			KingCrabFallenTitle: Король пал
@@ -892,6 +991,7 @@ Mods: {
 
 			ConstellationStar.DisplayName: Звезда созвездия
 			VoidWanderer.DisplayName: Пустотный скиталец
+
 			DrownedElder: {
 				DisplayName: Утонувший староста
 				Bestiary: Когда-то он велел тянуть, и его до сих пор слушаются. На свае, которую он волочит, до той ночи держался самый длинный причал деревни.
@@ -914,6 +1014,16 @@ Mods: {
 				Bestiary: Спустился в латунном шлеме искать пропавшую экспедицию и не поднялся. Воздух в баллоне давно кончился, а ружьё всё ещё заряжено.
 			}
 
+			HermitCrab: {
+				DisplayName: Рак-отшельник
+				Bestiary: Переезжает каждый раз, когда море приносит дом получше. За колючие раковины дерутся, а кому-то достаётся и бутылка.
+			}
+
+			Heron: {
+				DisplayName: Цапля
+				Bestiary: Ловила рыбу на этом озере до деревни и ловит теперь, когда деревни нет.
+			}
+
 			PlanktonWisp: {
 				// DisplayName: Plankton Wisp
 				// Bestiary: A cloud of luminous plankton dancing above the waves. Sailors once mistook them for the souls of the drowned.
@@ -921,13 +1031,13 @@ Mods: {
 
 			King_crab: {
 				DisplayName: Король-краб
-				Bestiary: Тиран Прилива Теней. Его треснувшая корона правит приливами с тех времён, когда у морей ещё не было имён. Древние поставили его первым стражем печатей Бездны: в корону вплавлен ключ из пелагиума, и её зубцы — бородка этого ключа.
+				Bestiary: Тиран Ничьего берега. Его треснувшая корона правит приливами с тех времён, когда у морей ещё не было имён. Древние поставили его первым стражем печатей Бездны: в корону вплавлен ключ из пелагиума, и её зубцы — бородка этого ключа.
 			}
 
 			LighthouseKeeper: {
 				DisplayName: Смотрительница маяка
 				Unknown: ???
-				Bestiary: Живёт на маяке у моря Прилива Теней. Шляпа с часами досталась ей от бабушки.
+				Bestiary: Живёт на маяке у Ничьего берега. Шляпа с часами досталась ей от бабушки.
 				Conditions.AfterKingCrab: После победы над Королём-крабом
 
 				Dialogue: {
@@ -1112,7 +1222,7 @@ Mods: {
 
 				AmbientLife: {
 					Label: Живой мир
-					Tooltip: Стаи рыб в Приливе Теней, рыба, выпрыгивающая над морем и болотным озером, и редкие моменты: тот, кто охотится в порту, колокол утонувшего порта, внезапное затишье в болоте.
+					Tooltip: Стаи рыб и садовые угри у Ничьего берега, рыба, выпрыгивающая над морем и болотным озером, и редкие моменты: тот, кто охотится в порту, колокол утонувшего порта, внезапное затишье в болоте.
 				}
 
 				FishingFights: {
@@ -1137,7 +1247,7 @@ Mods: {
 
 				ExperimentalWaterPhysics: {
 					Label: Экспериментальная физика воды
-					Tooltip: Инерция, плавучесть и течения в воде Прилива Теней: персонаж скользит, а не замирает, у поверхности его тянет вверх, прыжок с высоты уводит глубже, а в глубоких зонах сносит течением. Не доделано, может ощущаться странно.
+					Tooltip: Инерция, плавучесть и течения в воде Ничьего берега: персонаж скользит, а не замирает, у поверхности его тянет вверх, прыжок с высоты уводит глубже, а в глубоких зонах сносит течением. Не доделано, может ощущаться странно.
 				}
 			}
 
@@ -1161,6 +1271,7 @@ Mods: {
 			StructureUndo.DisplayName: Жезл построек — отмена
 			// RigLab.DisplayName: Rig Lab
 			ShellfishCrownJet.DisplayName: Струя Крабьей короны (подъём / рывок)
+			GamblingGlove.DisplayName: Перчатка азарта: сделать ставку
 		}
 
 		StructureTool: {

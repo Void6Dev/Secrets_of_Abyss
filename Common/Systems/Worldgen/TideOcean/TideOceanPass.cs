@@ -12,7 +12,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Systems.TideOcean
 {
-    // Прилив Теней. Биом не правит ванильный океан, а заменяет его: сначала на след
+    // Ничей берег. Биом не правит ванильный океан, а заменяет его: сначала на след
     // биома штампуется сплошной массив Tidestone, затем из него вырезается всё
     // остальное. Только так получается герметичная чаша на сотни тайлов глубиной,
     // нависающие своды и залы под сушей — на «правках дна» это недостижимо.
@@ -62,11 +62,15 @@ namespace SoA.Common.Systems.TideOcean
 
         // --- Открытое море: шельф, перегиб, лестница уступов, котловина ---
         private const float BandCliff = 0.07f;            // доля ширины под риф волнолома у края мира
-        private const int BeachWidth = 72;                // сухой берег от уреза воды вглубь суши
-        // Высота задана в тайлах, а не долей бюджета: доля растёт вместе с глубиной
-        // бездны, и на большом мире пляж поднимался на 59 тайлов — то есть плато
-        private const int BeachCrestHeight = 22;          // дюны над зеркалом воды
-        private const int DuneFadeInWidth = 24;           // за столько столбцов от уреза дюны набирают полную высоту
+        private const int BeachWidth = 120;               // сухой берег от уреза воды вглубь суши
+        private const int BeachWidthInScale = 72;         // столько пляжа уже сидит в SurfaceWidthScale; остальное добавляется к морю
+        // Пляж почти ровный: короткий подъём от воды и дальше песок с низкими валами
+        private const int BeachCrestHeight = 7;           // ровная часть над зеркалом воды
+        private const int BeachRiseWidth = 40;            // за столько столбцов от уреза пляж набирает высоту
+        private const float DuneWave = 1.8f;              // крупные валы, тайлов в обе стороны
+        private const float DuneRipple = 0.7f;            // мелкая рябь, тайлов в обе стороны
+        private const int BeachMinFreeboard = 2;          // песок не ниже этого над водой, иначе на пляже встают лужи
+        private const int BeachMinFlat = 60;              // столько столбцов от уреза подъём к высокой суше не занимает
 
         // Подъём пляжа к настоящей высоте суши на линии берега
         private const int LandSampleSpan = 8;             // столбцов суши, по которым меряется её высота
@@ -88,6 +92,7 @@ namespace SoA.Common.Systems.TideOcean
         private const float MaxSlopeStretch = 1.6f;
         private const int ShelfBreakLandmarkInset = 12;   // площадка ориентира чуть мельче кромки
         private const int ShelfBarHeight = 9;             // насколько песчаная гряда поднимает дно
+        private const int ShelfBarShoreFade = 36;         // за столько столбцов до уреза гряда сходит на нет
         private const int ShelfMaxSlope = 2;              // предел падения дна на столбец по всему морю
 
         // Кекуры: высота над водой связана с шириной, а основание — с местной глубиной.
@@ -207,13 +212,15 @@ namespace SoA.Common.Systems.TideOcean
                 (ushort)ModContent.TileType<Tidesand_tile>(),
                 DeepWallType,
                 DeepSandWallType,
-                _gPortBottom);
+                _gPortBottom,
+                _gWater);
 
             BlendInlandSand();
             BlendInlandRock();
             RoundOffNeighbourCaves();
             HardenInlandShell();
             RaiseHinterland();
+            PlantBeach();
             PlaceLighthouse();
             DecorateSeabed();
             PlantKelpForests();
@@ -221,8 +228,8 @@ namespace SoA.Common.Systems.TideOcean
             RaiseSeals();
             PublishWorldData();
 
-            Log($"биом построен: зоны по Y = {string.Join(", ", TideOfShadowsWorldData.ZoneBottomY)}, "
-                + $"вылеты = {string.Join(", ", TideOfShadowsWorldData.ZoneWidth)}, печатей = {_sealSites.Count}");
+            Log($"биом построен: зоны по Y = {string.Join(", ", NobodysShoreWorldData.ZoneBottomY)}, "
+                + $"вылеты = {string.Join(", ", NobodysShoreWorldData.ZoneWidth)}, печатей = {_sealSites.Count}");
             Log($"чёрный лес: высота зала {_cavernMinHeight}..{_cavernMaxHeight}; "
                 + $"город {(_cityCarved ? "вырезан" : "НЕ ВЛЕЗ")} {_topY + _gForestBottom}..{_topY + _gCityBottom}; "
                 + $"траншея {_trenchTopGy + _topY}..{_topY + _gAbyssBottom}, "
@@ -249,7 +256,7 @@ namespace SoA.Common.Systems.TideOcean
         private bool ComputeBounds()
         {
             int jungleDir = -GenVars.dungeonSide;   // океан со стороны джунглей
-            TideOfShadowsWorldData.OceanSide = jungleDir;
+            NobodysShoreWorldData.OceanSide = jungleDir;
 
             int oceanWidth;
             if (jungleDir == -1)
@@ -277,7 +284,9 @@ namespace SoA.Common.Systems.TideOcean
             // Масштаб мира применяется к глубине и подкопу под сушу, но НЕ к надводной
             // части: именно она даёт пляж и открытое море, и сжимать её нельзя —
             // на узком отрезке каскад бухт не успевает прочитаться
-            _surfaceWidth = Math.Max(oceanWidth + BeachWidth, (int)(oceanWidth * SurfaceWidthScale));
+            // Пляж удлиняется вглубь суши: ширина моря от этого не меняется
+            _surfaceWidth = Math.Max(oceanWidth + BeachWidth,
+                (int)(oceanWidth * SurfaceWidthScale) + BeachWidth - BeachWidthInScale);
             _deepWidth = Math.Max(_surfaceWidth + 60, (int)(oceanWidth * DeepWidthScale * scale));
             _shoreGx = _surfaceWidth;
 
@@ -418,7 +427,7 @@ namespace SoA.Common.Systems.TideOcean
             _crestGx.Clear();
             _terraceGx.Clear();
 
-            int seaStart = (int)(_shoreGx * BandCliff) + 6;   // подножие рифа
+            int seaStart = (int)CliffBandWidth + 6;   // подножие рифа
             int seaEnd = _shoreGx - BeachWidth;               // урез воды
             int seaDepth = Math.Max(60, _gPortBottom - _gWater);
 
@@ -444,20 +453,27 @@ namespace SoA.Common.Systems.TideOcean
                 if (gx > shelfBreakGx && gx <= seaEnd)
                 {
                     float bar = TideNoise.Ridged(gx * 0.021f, ChDetail + 41, 2);
-                    relief -= ShelfBarHeight * TideNoise.Clamp01((bar - 0.55f) / 0.45f);
+                    // К урезу гряда сходит на нет, иначе она обрывается на пляж отвесной ступенькой
+                    float fromShore = TideNoise.SmoothStep(seaEnd, seaEnd - ShelfBarShoreFade, gx);
+                    relief -= ShelfBarHeight * TideNoise.Clamp01((bar - 0.55f) / 0.45f) * fromShore;
                 }
 
-                // Дюнные гряды на сухом берегу: две частоты, чтобы читались и крупные
-                // валы, и мелкая рябь между ними. От уреза дюны нарастают постепенно:
-                // включённые сразу, они ставили у кромки воды ступеньку до 12 тайлов
+                // Сухой берег: рельеф дна на нём гаснет, остаются низкие валы и рябь.
+                // От уреза они нарастают постепенно, чтобы у кромки воды не было ступеньки
                 if (gx > seaEnd)
                 {
-                    float duneFade = TideNoise.SmoothStep(seaEnd, seaEnd + DuneFadeInWidth, gx);
-                    relief -= (TideNoise.Fbm(gx * 0.028f, ChDetail + 5, 3) * 9f
-                             + TideNoise.Fbm(gx * 0.105f, ChDetail + 9, 2) * 3.5f) * duneFade;
+                    float rise = TideNoise.SmoothStep(seaEnd, seaEnd + BeachRiseWidth, gx);
+                    float dunes = TideNoise.Signed(gx * 0.028f, ChDetail + 5, 2) * DuneWave
+                                + TideNoise.Signed(gx * 0.105f, ChDetail + 9, 2) * DuneRipple;
+                    relief = TideNoise.Lerp(relief, dunes, rise);
                 }
 
                 float floor = _gWater + depth + relief;
+                if (gx > seaEnd)
+                {
+                    int freeboard = Math.Min(BeachMinFreeboard, 1 + (gx - seaEnd) / 8);
+                    floor = Math.Min(floor, _gWater - freeboard);
+                }
                 _seaFloorGy[gx] = (int)TideNoise.SoftMin(floor, _gPortBottom - 8, 16f);
             }
 
@@ -468,7 +484,7 @@ namespace SoA.Common.Systems.TideOcean
             LimitSeaFloorSlope(seaStart, seaEnd, ShelfMaxSlope);
         }
 
-        // Гребень дюн стоит на фиксированной высоте, а суша за ним — на какой угодно,
+        // Ровный пляж стоит на фиксированной высоте, а суша за ним — на какой угодно,
         // и на линии берега выходила ступенька или стенка. Хвост пляжа подводится
         // к настоящей высоте суши; чем больше разница, тем длиннее подъём
         private void BlendBeachIntoLand(int seaEnd)
@@ -481,7 +497,7 @@ namespace SoA.Common.Systems.TideOcean
             landGy = Math.Min(landGy, _gWater - MinShoreFreeboard);
 
             int gap = Math.Abs(landGy - _seaFloorGy[_shoreGx]);
-            int maxRamp = Math.Max(MinLandRampWidth, _shoreGx - seaEnd - 10);
+            int maxRamp = Math.Max(MinLandRampWidth, _shoreGx - seaEnd - BeachMinFlat);
             int rampWidth = Math.Clamp((int)(gap * LandRampRunPerTile), MinLandRampWidth,
                 Math.Min(MaxLandRampWidth, maxRamp));
             int fromGx = _shoreGx - rampWidth;
@@ -560,13 +576,12 @@ namespace SoA.Common.Systems.TideOcean
         // Узлы профиля от берега к краю мира по готовой раскладке (LayOutSea)
         private List<ProfileNode> BuildShelfNodes(int seaStart, int seaEnd, int seaDepth)
         {
-            // Пляж — не полка на одной высоте, а уклон от дюн к урезу воды.
-            // Показатель 1.5 делает его вогнутым: у воды почти плоско, вглубь суши круче.
+            // Пляж — пологий подъём от уреза и ровный песок за ним до самой суши.
             // Шельф вогнут слабее: при сильной вогнутости он оставался по колено
             // до самой кромки, и песчаные гряды выходили из воды сплошной сушей
             var nodes = new List<ProfileNode>
             {
-                new() { Gx = _shoreGx, Depth = -BeachCrestHeight, Exponent = 1f },
+                new() { Gx = seaEnd + BeachRiseWidth, Depth = -BeachCrestHeight, Exponent = 1f },
                 new() { Gx = seaEnd, Depth = -1f, Exponent = 1.5f },
                 new() { Gx = _shelfBreakGx, Depth = ShelfBreakDepth, Exponent = 1.2f },
                 // Верхний склон, полка галеона, нижний склон — каждый переход S-кривой
@@ -622,7 +637,7 @@ namespace SoA.Common.Systems.TideOcean
         // и весь перепад в сотни тайлов приходился на один столбец, давая отвесную стену
         private float CliffBlendAt(int gx)
         {
-            float cliffWidth = _shoreGx * BandCliff;
+            float cliffWidth = CliffBandWidth;
             float raw = TideNoise.SmoothStep(cliffWidth * CliffTalusReach, cliffWidth * 0.3f, gx);
             if (raw <= 0f)
                 return 0f;
@@ -633,7 +648,10 @@ namespace SoA.Common.Systems.TideOcean
         }
 
         // Где кончается склон рифа и начинается ровное дно котловины
-        private int ReefFootGx => Math.Max(ShellThickness, (int)(_shoreGx * BandCliff * CliffTalusReach));
+        // Полоса рифа меряется по морю: длина пляжа на неё не влияет
+        private float CliffBandWidth => (_shoreGx - BeachWidth + BeachWidthInScale) * BandCliff;
+
+        private int ReefFootGx => Math.Max(ShellThickness, (int)(CliffBandWidth * CliffTalusReach));
 
         // Верх породы в столбце: дно моря вдали от утёса, гребень у края мира,
         // между ними — осыпной склон уступами
@@ -738,19 +756,19 @@ namespace SoA.Common.Systems.TideOcean
         // по которой резался рельеф, иначе проверка биома разойдётся с геометрией
         private void PublishWorldData()
         {
-            TideOfShadowsWorldData.EdgeX = _edgeX;
-            TideOfShadowsWorldData.WaterTopY = _waterTopY;
+            NobodysShoreWorldData.EdgeX = _edgeX;
+            NobodysShoreWorldData.WaterTopY = _waterTopY;
 
             int[] bottoms = { _gPortBottom, _gForestBottom, _gCityBottom, _gRiftBottom, _gAbyssBottom };
             for (int zone = 0; zone < bottoms.Length; zone++)
             {
-                TideOfShadowsWorldData.ZoneBottomY[zone] = _topY + bottoms[zone];
-                TideOfShadowsWorldData.ZoneWidth[zone] = InlandEdgeAt(bottoms[zone]);
+                NobodysShoreWorldData.ZoneBottomY[zone] = _topY + bottoms[zone];
+                NobodysShoreWorldData.ZoneWidth[zone] = InlandEdgeAt(bottoms[zone]);
             }
 
-            TideOfShadowsWorldData.SealSites = _sealSites;
-            TideOfShadowsWorldData.InlandEdgeTopY = _topY;
-            TideOfShadowsWorldData.InlandEdge = (int[])_inlandEdge.Clone();
+            NobodysShoreWorldData.SealSites = _sealSites;
+            NobodysShoreWorldData.InlandEdgeTopY = _topY;
+            NobodysShoreWorldData.InlandEdge = (int[])_inlandEdge.Clone();
         }
 
         // Уровень зеркала воды: минимальный по нескольким колонкам ванильного океана

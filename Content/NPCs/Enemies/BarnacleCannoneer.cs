@@ -18,7 +18,7 @@ using SoA.Content.Projectiles;
 
 namespace SoA.Content.NPCs.Enemies
 {
-    // Балянус-пушкарь (рабочее имя): колония морских желудей на дне и обломках Прилива Теней.
+    // Балянус-пушкарь (рабочее имя): колония морских желудей на дне и обломках Ничьего берега.
     // Сидит на тайле — на полу, стене или потолке — и поворачивается по нормали поверхности.
     // Ритм «закрыт — приоткрыт — замах — выстрел — перезарядка»:
     //   закрыт: створки сомкнуты, урон проходит на ClosedDamage; так сидит, пока игрок далеко;
@@ -135,7 +135,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.aiStyle = -1;
             NPC.ai[3] = (float)Surface.None;
 
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -160,8 +160,8 @@ namespace SoA.Content.NPCs.Enemies
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
         {
-            // Только в воде Прилива Теней; колония растёт сама, поэтому шанс скромный и с потолком числа
-            if (!spawnInfo.Player.InModBiome<TideOfShadowsBiome>() || !spawnInfo.Water)
+            // Только в воде Ничьего берега; колония растёт сама, поэтому шанс скромный и с потолком числа
+            if (!spawnInfo.Player.InModBiome<NobodysShoreBiome>() || !spawnInfo.Water)
                 return 0f;
             if (NPC.CountNPCS(Type) >= 8)
                 return 0f;

@@ -135,7 +135,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Тип пылинки по грунту: песок шага должен быть песком, а снег — снегом
         internal static int GroundDustType(Vector2 worldPos) => GroundTileType(worldPos) switch
         {
-            // Грунт Прилива Теней — король всегда дерётся на нём (алтарь требует биом)
+            // Грунт Ничьего берега — король всегда дерётся на нём (алтарь требует биом)
             var t when t == ModContent.TileType<Tidesand_tile>() => ModContent.DustType<TidesandGrain>(),
             var t when t == ModContent.TileType<Tidestone_tile>() => DustID.Stone,
             TileID.Pearlsand => DustID.Pearlsand,

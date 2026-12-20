@@ -35,7 +35,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // ---------- ТЕРРИТОРИЯ ----------
         private const int RageWarnTicks = 150;             // 2.5 с предупреждения перед вспышкой
         private const float TerritoryGraceRadius = 900f;   // запас вокруг «дома»: ярость не мигает на границе
-        private const int TideOceanEdgeTiles = 380;        // ширина океана у края мира (как в TideOfShadowsBiome)
+        private const int TideOceanEdgeTiles = 380;        // ширина океана у края мира (как в NobodysShoreBiome)
 
         // ---------- ПЕРЕХОД ----------
         private const int RageIgniteTicks = 45;            // 0.75 с разгорания ауры
@@ -113,16 +113,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         #region Территория
 
-        // Владения короля: океан, Прилив Теней и запас вокруг точки, где начался бой
+        // Владения короля: океан, Ничей берег и запас вокруг точки, где начался бой
         private bool InTerritory(Player player)
         {
-            if (player.ZoneBeach || player.InModBiome<TideOfShadowsBiome>())
+            if (player.ZoneBeach || player.InModBiome<NobodysShoreBiome>())
                 return true;
 
-            // Прилив Теней — это океан у края мира. Проверяем по мировым данным, а не только
+            // Ничей берег — это океан у края мира. Проверяем по мировым данным, а не только
             // по биомному флагу: решение принимает сервер, а модовые флаги игрока туда
             // доезжают не так надёжно, как OceanSide, который сам живёт в мире
-            int side = TideOfShadowsWorldData.OceanSide;
+            int side = NobodysShoreWorldData.OceanSide;
             int tileX = (int)(player.Center.X / 16f);
             if ((side == -1 && tileX < TideOceanEdgeTiles)
                 || (side == 1 && tileX > Main.maxTilesX - TideOceanEdgeTiles))

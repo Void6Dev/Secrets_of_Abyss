@@ -11,7 +11,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Подводный задник I зоны Прилива — Затопленный порт. Виден сквозь воду, под ней и за ней: ровная
+    // Подводный задник I зоны Ничьего берега — Затопленный порт. Виден сквозь воду, под ней и за ней: ровная
     // вода и в ней три слоя на параллаксе — вдали силуэты города, скал и арки Врат, ближе галеон,
     // пирс и колонны среди скал, у самого дна тёмные скалы, рёбра корпусов, якоря и водоросли.
     // Глубину держит яркость: вода > даль > середина > ближний план, в ч/б слои не сливаются.
@@ -157,7 +157,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int Padding = 8;                  // запас цели за краем кадра, арт-пиксели
         private const int SwayRows = 3;                 // водоросли гнутся полосами такой высоты
         private const float SwaySpeed = 0.7f;
-        private const float SeaShare = 0.82f;           // такую долю ширины зоны занимает море, дальше берег
+        private const float SeaShare = 0.74f;           // такую долю ширины зоны занимает море, дальше берег
         private const int EdgeSlackTiles = 60;          // за край мира и чуть ниже зоны картина ещё есть
         // Ближе DiveDepthPx к поверхности и над водой слои едут вместе с миром — иначе дно порта
         // поднялось бы к самому зеркалу. Переход растянут на DiveBlendPx: при нырке не дёргает
@@ -252,7 +252,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             // Не от TideAtmosphere.IsActive: она гаснет со смертью игрока и у берега, и порт пропадал бы
             // за кадр. Край картины — клетки зоны, а вход и выход ведёт OceanBackdrop своим presence
-            if (!Main.BackgroundEnabled || !TideOfShadowsWorldData.HasBounds)
+            if (!Main.BackgroundEnabled || !NobodysShoreWorldData.HasBounds)
                 return 0f;
             float left = 1f - Math.Clamp((TideAtmosphere.DepthLevel - 1f) / LeaveDepth, 0f, 1f);
             return left * (1f - DeepBeast.Dread);
@@ -270,10 +270,10 @@ namespace SoA.Common.Graphics.Atmosphere
             if (Strength <= 0.004f || !Loaded())
                 return;
 
-            int edge = TideOfShadowsWorldData.EdgeX, dir = TideOfShadowsWorldData.InlandDir;
-            int a = edge - dir * EdgeSlackTiles, b = edge + dir * TideOfShadowsWorldData.ZoneWidth[0];
-            int top = TideOfShadowsWorldData.WaterTopY - 2;
-            _zone = new Rectangle(Math.Min(a, b), top, Math.Abs(b - a) + 1, TideOfShadowsWorldData.ZoneBottomY[0] - top + 1);
+            int edge = NobodysShoreWorldData.EdgeX, dir = NobodysShoreWorldData.InlandDir;
+            int a = edge - dir * EdgeSlackTiles, b = edge + dir * NobodysShoreWorldData.ZoneWidth[0];
+            int top = NobodysShoreWorldData.WaterTopY - 2;
+            _zone = new Rectangle(Math.Min(a, b), top, Math.Abs(b - a) + 1, NobodysShoreWorldData.ZoneBottomY[0] - top + 1);
             var view = new Rectangle((int)(Main.screenPosition.X / 16f), (int)(Main.screenPosition.Y / 16f), Main.screenWidth / 16 + 2, Main.screenHeight / 16 + 2);
             if (!_zone.Intersects(view))
                 return;
@@ -335,7 +335,7 @@ namespace SoA.Common.Graphics.Atmosphere
                     return false;
             }
             _groundTop ??= Array.ConvertAll(_grounds, g => MeasureTop(g.Value));
-            var bounds = (TideOfShadowsWorldData.EdgeX, TideOfShadowsWorldData.WaterTopY, TideOfShadowsWorldData.ZoneWidth[0]);
+            var bounds = (NobodysShoreWorldData.EdgeX, NobodysShoreWorldData.WaterTopY, NobodysShoreWorldData.ZoneWidth[0]);
             if (_placed == null || _placedFor != bounds)
             {
                 _placedFor = bounds;
@@ -364,12 +364,12 @@ namespace SoA.Common.Graphics.Atmosphere
 
         // Длина слоя, которую камера видит от края мира до берега, арт-пиксели
         private static float LayerLength(int index)
-            => TideOfShadowsWorldData.ZoneWidth[0] * SeaShare * 16f * Layers[index].Closeness / Pixel;
+            => NobodysShoreWorldData.ZoneWidth[0] * SeaShare * 16f * Layers[index].Closeness / Pixel;
 
         // Дробь 0..1 от номера и границ биома — у всех игроков мира порт один и тот же, по сети ничего не шлём
         private static float Roll(int layer, int slot, int salt)
         {
-            int seed = TideOfShadowsWorldData.EdgeX * 31 + TideOfShadowsWorldData.ZoneWidth[0] * 7 + layer * 1009;
+            int seed = NobodysShoreWorldData.EdgeX * 31 + NobodysShoreWorldData.ZoneWidth[0] * 7 + layer * 1009;
             return (float)(Math.Abs(Math.Sin((slot * 127.1 + salt * 311.7 + seed * 0.0137) % 6283.0) * 43758.5453) % 1.0);
         }
 
@@ -504,10 +504,10 @@ namespace SoA.Common.Graphics.Atmosphere
             Color sky = Main.ColorOfTheSkies;
 
             Vector2 camera = Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) / 2f;
-            float bottomY = TideOfShadowsWorldData.ZoneBottomY[0] * 16f;
-            int dir = TideOfShadowsWorldData.InlandDir;
-            float edgeX = TideOfShadowsWorldData.EdgeX * 16f;
-            float diveY = TideOfShadowsWorldData.WaterTopY * 16f + DiveDepthPx, dive = camera.Y - diveY;
+            float bottomY = NobodysShoreWorldData.ZoneBottomY[0] * 16f;
+            int dir = NobodysShoreWorldData.InlandDir;
+            float edgeX = NobodysShoreWorldData.EdgeX * 16f;
+            float diveY = NobodysShoreWorldData.WaterTopY * 16f + DiveDepthPx, dive = camera.Y - diveY;
             float eyeY = diveY + (dive + MathF.Sqrt(dive * dive + DiveBlendPx * DiveBlendPx)) / 2f;
 
             for (int i = 0; i < Layers.Length; i++)
@@ -606,7 +606,7 @@ namespace SoA.Common.Graphics.Atmosphere
         // Ровные тона сверху вниз; каждую границу прикрывает волнистая кромка верхнего тона
         private static void DrawWater(SpriteBatch sb, Texture2D white, Rectangle one, int zeroX, int horizon, int width, int height, Color sky)
         {
-            float surface = TideOfShadowsWorldData.WaterTopY * 16f, depth = TideOfShadowsWorldData.ZoneBottomY[0] * 16f - surface;
+            float surface = NobodysShoreWorldData.WaterTopY * 16f, depth = NobodysShoreWorldData.ZoneBottomY[0] * 16f - surface;
             Texture2D edge = _edge.Value;
             int from = int.MinValue;
             for (int i = 0; i < WaterTones.Length; i++)

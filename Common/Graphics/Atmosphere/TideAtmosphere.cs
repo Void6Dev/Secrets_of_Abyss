@@ -39,7 +39,7 @@ namespace SoA.Common.Graphics.Atmosphere
         }
     }
 
-    // Атмосфера Прилива Теней по глубине игрока. Сама ничего не рисует: считает сглаженное
+    // Атмосфера Ничьего берега по глубине игрока. Сама ничего не рисует: считает сглаженное
     // состояние, которое читают экранный фильтр (TideUnderwaterFx) и частицы (TideAmbience).
     //
     // Глубина по концепту передаётся не общей темнотой (сумрак над биомом убран намеренно),
@@ -108,7 +108,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
         public override void PostSetupContent()
         {
-            _tideMusicSlot = MusicLoader.GetMusicSlot(Mod, TideOfShadowsBiome.MusicPath);
+            _tideMusicSlot = MusicLoader.GetMusicSlot(Mod, NobodysShoreBiome.MusicPath);
         }
 
         // musicFade трека — его громкость в этом кадре; ваниль поднимает её на 0.005 за тик,
@@ -193,7 +193,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
             Player player = Main.LocalPlayer;
             // Погибшего в пасти вода не отпускает, пока чудовище не уплывёт: кадр не светлеет у него на глазах
-            bool inBiome = player.active && (!player.dead || DeepBeast.Active) && player.InModBiome<TideOfShadowsBiome>();
+            bool inBiome = player.active && (!player.dead || DeepBeast.Active) && player.InModBiome<NobodysShoreBiome>();
             Vector2 head = player.Center - new Vector2(0f, HeadOffsetPx * player.gravDir);
             bool submerged = inBiome && SoACombat.IsInWater(head);
 
@@ -201,7 +201,7 @@ namespace SoA.Common.Graphics.Atmosphere
             Submersion = Approach(Submersion, submerged ? 1f : 0f, SubmergeFadePerTick);
 
             Point tile = player.Center.ToTileCoordinates();
-            float targetDepth = TideOfShadowsWorldData.DepthLevelAt(tile.X, tile.Y);
+            float targetDepth = NobodysShoreWorldData.DepthLevelAt(tile.X, tile.Y);
             if (targetDepth >= 0f)
                 DepthLevel += (targetDepth - DepthLevel) * DepthFollowRate;
 

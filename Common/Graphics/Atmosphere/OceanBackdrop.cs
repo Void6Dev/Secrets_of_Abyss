@@ -12,7 +12,7 @@ using SoA.Content.Water;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Задник Прилива Теней: море до горизонта и три гряды на нём — дальние острова в дымке
+    // Задник Ничьего берега: море до горизонта и три гряды на нём — дальние острова в дымке
     // (OceanHorizon), острова с джунглями (OceanIslands), рифы с обломками мачт (OceanReefs);
     // между островами и рифами — затонувший корабль (OceanShipwreck), он в мире один.
     // Море одно (DrawSea): от горизонта вниз светлеет и крупнеет, каждая его строка едет вбок
@@ -25,7 +25,7 @@ namespace SoA.Common.Graphics.Atmosphere
     // В I зоне в толще стоит свой, подводный задник — Затопленный порт (SunkenPortBackdrop).
     // Ближние скалы (Docs/art_sources/Ocean/OceanRocks.aseprite) в игру не идут — закрывали собой море.
     // Исходники — Docs/art_sources/Ocean/*.aseprite, PNG собирает Docs/art_refs/ocean/build_ocean_layers.sh.
-    // Ванильный стиль фона биома (TideOfShadowsBackgroundStyle) своих текстур не рисует — только
+    // Ванильный стиль фона биома (NobodysShoreBackgroundStyle) своих текстур не рисует — только
     // гасит чужие, небо остаётся ванильным. Цвет — как у ванильных задников, по времени суток.
     // «Фон: выкл.» в настройках видео (Main.BackgroundEnabled) убирает море, гряды и корабль, как
     // ванильные горы. Толща остаётся: это вода мира, а не даль, и в ней плывёт DeepBeast
@@ -120,12 +120,12 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (Main.dedServ)
                 return;
-            bool inBiome = !Main.gameMenu && Main.LocalPlayer.active && Main.LocalPlayer.InModBiome<TideOfShadowsBiome>();
+            bool inBiome = !Main.gameMenu && Main.LocalPlayer.active && Main.LocalPlayer.InModBiome<NobodysShoreBiome>();
             float target = inBiome ? 1f : 0f;
             _presence = target > _presence ? Math.Min(_presence + PresenceStep, target) : Math.Max(_presence - PresenceStep, target);
         }
 
-        internal static bool Visible => _presence > 0.001f && TideOfShadowsWorldData.OceanSide != 0 && Ready();
+        internal static bool Visible => _presence > 0.001f && NobodysShoreWorldData.OceanSide != 0 && Ready();
 
         private static void DrawBeforeWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
@@ -177,7 +177,7 @@ namespace SoA.Common.Graphics.Atmosphere
             color.A = (byte)(255 * _presence);
             Vector2 half = new(Main.screenWidth / 2f, Main.screenHeight / 2f);
             Vector2 camera = Main.screenPosition + half;
-            float seaY = TideOfShadowsWorldData.WaterTopY * 16f;
+            float seaY = NobodysShoreWorldData.WaterTopY * 16f;
 
             Rectangle previousScissor = device.ScissorRectangle;
             sb.End();
@@ -359,7 +359,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
         // Цвет толщи на этой высоте при нынешнем небе — для того, кто в ней плывёт (DeepBeast)
         internal static Vector3 MurkColor(float worldY)
-            => MurkAt(worldY, TideOfShadowsWorldData.WaterTopY * 16f) * Main.ColorOfTheSkies.ToVector3();
+            => MurkAt(worldY, NobodysShoreWorldData.WaterTopY * 16f) * Main.ColorOfTheSkies.ToVector3();
 
         // У спрайта блока по краю прозрачная кромка в арт-пиксель (и дырки между зубцами контура).
         // Воды в клетке блока нет — сквозь кромку светил задник, и на свету контур каждого блока
@@ -375,7 +375,7 @@ namespace SoA.Common.Graphics.Atmosphere
             return new Color(waterLight + murk.ToVector3() * (1f - waterAlpha)) { A = murk.A };
         }
 
-        // Средний тексель толщи воды Прилива (кадр без кромки), с домноженной альфой
+        // Средний тексель толщи воды Ничьего берега (кадр без кромки), с домноженной альфой
         private static Vector4? _waterTexel;
         private static Vector4 WaterTexel()
         {
@@ -526,14 +526,14 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void DrawShip(SpriteBatch sb, Vector2 half, Vector2 camera, float seaY, Color color, float time)
         {
             Texture2D ship = _ship.Value;
-            float anchorX = (TideOfShadowsWorldData.EdgeX + TideOfShadowsWorldData.InlandDir * ShipFromEdgeTiles) * 16f;
+            float anchorX = (NobodysShoreWorldData.EdgeX + NobodysShoreWorldData.InlandDir * ShipFromEdgeTiles) * 16f;
             float centerX = half.X + (anchorX - camera.X) * ShipCloseness;
             float left = Snap(centerX - ship.Width * ArtPx / 2f);
             if (left > Main.screenWidth + ScreenMargin || left + ship.Width * ArtPx < -ScreenMargin)
                 return;
             float bottom = LayerBottom(ShipBottomPx, half, camera, seaY);
             // Корабль смотрит носом в открытое море
-            SpriteEffects flip = TideOfShadowsWorldData.OceanSide == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            SpriteEffects flip = NobodysShoreWorldData.OceanSide == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
             DrawReflection(sb, ship, left, bottom, flip, color, time, 0.6f);
             sb.Draw(ship, new Vector2(left, bottom - ship.Height * ArtPx), null, color, 0f, Vector2.Zero, ArtPx, flip, 0f);
         }

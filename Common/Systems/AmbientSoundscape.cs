@@ -14,7 +14,7 @@ namespace SoA.Common.Systems
     // плавно идут к своей целевой громкости: день перетекает в ночь, берег — в глубину.
     // Разовые звуки звучат в случайных точках вокруг игрока и панорамируются.
     //   Болото у деревни: птицы и насекомые днём, влажная ночь джунглей, плеск у свай, лягушки.
-    //   Прилив Теней: прибой у берега, тёмный гул в глубине, гул Бездны и далёкий рёв снизу.
+    //   Ничей берег: прибой у берега, тёмный гул в глубине, гул Бездны и далёкий рёв снизу.
     // Громкость — ванильный ползунок «Окружение» (SoundType.Ambient). Только клиент.
     // Исходники и сборка: Docs/art_refs/audio/make_ambience.py
     public class AmbientSoundscape : ModSystem
@@ -85,7 +85,7 @@ namespace SoA.Common.Systems
         private const int FrogDayTicks = 1500;              // и днём
         private const float FrogRangeTiles = 45f;
 
-        // Прилив Теней
+        // Ничей берег
         private const float SurfFarTiles = 40f;             // выше воды на столько тайлов прибой гаснет
         private const float UnderwaterSurf = 0.35f;         // под водой прибой слышен глухо
         private const float DreadHush = 1f;                 // рядом чудовище — море смолкает совсем
@@ -184,7 +184,7 @@ namespace SoA.Common.Systems
             float depth = TideAtmosphere.DepthLevel;
 
             // Прибой: у берега и в верхней зоне; в глубине и высоко над водой его нет
-            float aboveWater = TideOfShadowsWorldData.WaterTopY - player.Center.Y / 16f;
+            float aboveWater = NobodysShoreWorldData.WaterTopY - player.Center.Y / 16f;
             float surfNear = 1f - MathHelper.Clamp(aboveWater / SurfFarTiles, 0f, 1f);
             float shallow = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((depth - 0.2f) / 0.5f, 0f, 1f));
             _tideWaves.Update(presence * surfNear * shallow * MathHelper.Lerp(1f, UnderwaterSurf, submerged));

@@ -179,7 +179,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.knockBackResist = 0.5f;
             NPC.aiStyle = -1;
 
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -193,8 +193,8 @@ namespace SoA.Content.NPCs.Enemies
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
         {
-            // Только сухой берег Прилива Теней
-            if (!spawnInfo.Player.InModBiome<TideOfShadowsBiome>() || spawnInfo.Water)
+            // Только суша Ничьего берега
+            if (!spawnInfo.Player.InModBiome<NobodysShoreBiome>() || spawnInfo.Water)
                 return 0f;
             return 0.3f;
         }

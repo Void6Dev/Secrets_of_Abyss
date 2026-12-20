@@ -13,7 +13,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Graphics.Atmosphere
 {
-    // Поверхность воды Прилива: всплески при входе и выходе, капли и рябь — кольца,
+    // Поверхность воды Ничьего берега: всплески при входе и выходе, капли и рябь — кольца,
     // которые расходятся по поверхности от всплеска и от всего, что плывёт прямо под ней.
     // Только клиент: всё выводится из позиций сущностей, по сети ничего не ходит
     public class TideWaterFx : ModSystem
@@ -194,7 +194,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             foreach (WaterDisturber swimmer in WaterDisturbers.Get())
             {
-                if (Math.Abs(swimmer.Velocity.X) < SwimRippleMinSpeed || !TideOfShadowsWorldData.Contains(swimmer.Center))
+                if (Math.Abs(swimmer.Velocity.X) < SwimRippleMinSpeed || !NobodysShoreWorldData.Contains(swimmer.Center))
                     continue;
 
                 // Ищем от низа тела: у того, кто плывёт, торча из воды, верх в воздухе

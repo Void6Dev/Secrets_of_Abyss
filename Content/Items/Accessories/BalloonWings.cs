@@ -154,7 +154,7 @@ namespace SoA.Content.Items.Accessories
             CreateRecipe()
                 .AddIngredient(ItemID.BundleofBalloons)
                 .AddRecipeGroup(SoARecipeGroups.AnyWings)
-                .AddIngredient<FusionSoul>()
+                .AddIngredient<SoulOfFusion>()
                 .AddTile(TileID.TinkerersWorkbench)
                 .DisableDecraft() // распад в мерцании выдал бы первые крылья группы, а не взятые
                 .Register();

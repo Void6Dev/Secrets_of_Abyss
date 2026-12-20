@@ -656,7 +656,7 @@ namespace SoA.Common.Systems.TideOcean
             ushort tidestoneType = (ushort)ModContent.TileType<Tidestone_tile>();
 
             // Ламинария не растёт сквозь маяк — начинаем за ним
-            int gx = Math.Max((int)(_shoreGx * BandCliff) + 6, _lighthouseEndGx + 4);
+            int gx = Math.Max((int)CliffBandWidth + 6, _lighthouseEndGx + 4);
             int limit = _shoreGx - BeachWidth + 8;
             int strands = 0;
 

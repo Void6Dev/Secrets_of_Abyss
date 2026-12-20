@@ -65,7 +65,7 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool SwampWaterSurface { get; set; }
 
-        // Живность и редкие моменты: стаи рыб и прыгуны (TideFishSchools), чудовище в толще (DeepBeast),
+        // Живность и редкие моменты: стаи рыб и прыгуны (TideFishSchools), садовые угри (GardenEels), чудовище в толще (DeepBeast),
         // колокол, затишье в болоте и прочее (AmbientMoments)
         [DefaultValue(true)]
         public bool AmbientLife { get; set; }
@@ -92,7 +92,7 @@ namespace SoA.Common.Config
         [DefaultValue(true)]
         public bool BestiaryOneKill { get; set; }
 
-        // Инерция, плавучесть и течения в воде Прилива (TideWaterFeelPlayer, TideCurrents).
+        // Инерция, плавучесть и течения в воде Ничьего берега (TideWaterFeelPlayer, TideCurrents).
         // Меняет только движение своего персонажа: позицию игра и так шлёт от владельца
         [Header("Experimental")]
         [DefaultValue(false)]

@@ -19,7 +19,7 @@ using SoA.Content.Projectiles;
 
 namespace SoA.Content.NPCs.Enemies
 {
-    // Медуза-тень: светящаяся мина. Не гонится — дрейфует по течениям Прилива и толкается
+    // Медуза-тень: светящаяся мина. Не гонится — дрейфует по течениям Ничьего берега и толкается
     // редкими сокращениями колокола, держится стайкой. Подплыл близко — свет гаснет,
     // потом нарастает (предупреждение), и бьёт разряд по радиусу. После разряда медуза
     // пустая: тёмная, без защиты и без контактного урона — окно для ответа.
@@ -170,7 +170,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.aiStyle = -1;
             NPC.noGravity = true;
 
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -184,7 +184,7 @@ namespace SoA.Content.NPCs.Enemies
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
         {
-            if (!spawnInfo.Player.InModBiome<TideOfShadowsBiome>() || !spawnInfo.Water)
+            if (!spawnInfo.Player.InModBiome<NobodysShoreBiome>() || !spawnInfo.Water)
                 return 0f;
             // Медуза приходит стайкой — шанс ниже прежнего, чтобы воды не забивало
             return 0.25f;
@@ -607,7 +607,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.rotation = NPC.rotation.AngleLerp(goal, 0.15f);
         }
 
-        // Скорость тянется к течению Прилива; поверх — лёгкое покачивание
+        // Скорость тянется к течению Ничьего берега; поверх — лёгкое покачивание
         private void Drift(float drag)
         {
             Vector2 current = TideCurrents.At(NPC.Center);

@@ -7,7 +7,7 @@ namespace SoA.Common.Systems.Loot
 {
     // Ванильные «имбовые» сборки дополнительно требуют Душу слияния (одна со Стены плоти).
     // Свои сборки (Золочёная эгида, Крылья на шариках, Цветок слияния) добавляют её в своих AddRecipes
-    public class FusionSoulRecipes : ModSystem
+    public class SoulOfFusionRecipes : ModSystem
     {
         private static readonly int[] Gated =
         {
@@ -18,7 +18,7 @@ namespace SoA.Common.Systems.Loot
 
         public override void PostAddRecipes()
         {
-            int soul = ModContent.ItemType<FusionSoul>();
+            int soul = ModContent.ItemType<SoulOfFusion>();
             foreach (Recipe recipe in Main.recipe)
             {
                 if (recipe.createItem == null || System.Array.IndexOf(Gated, recipe.createItem.type) < 0)

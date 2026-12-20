@@ -1,94 +1,154 @@
-// Полностью процедурный шейдер луча Копья волн (Sharded Spear).
-// Луч рисуется ОДНИМ растянутым квадом: uv.y = 0..1 вдоль луча, uv.x = 0..1 поперёк.
-// Форма считается математикой и не зависит от текстуры квада:
-//   ядро    — прямое и тонкое: копьё пронзает, а не машет;
-//   тело    — поток воды, бегущий от копья (вытянутый шум);
-//   волны   — два витка, закрученные вокруг ядра: ближний ярче и толще, дальний тусклее,
-//             на гребнях — пена;
-//   осколки — короткие светлые щепы внутри тела (порог по мелкому шуму).
-// Погасание: луч рассыпается по шуму, а не просто тускнеет.
+// fxc: /Op
+// Луч Осколочного копья (ShardedSpearBeam): свет, пропущенный через воду и осколки клинка.
+//   BeamPass  — один отрезок ломаной: белое ядро, бегущие по течению языки, мягкое сияние.
+//               Отрезок — капсула, а стык двух капсул делится по биссектрисе, поэтому на изломе
+//               луч не сужается, не рвётся и не светит вдвое.
+//   FlarePass — гранёная вспышка: остриё копья, осколки, место удара в стену.
+// Каждый осколок преломляет: край луча уходит из синего в зелень клинка (uBend).
+// Всё по мировой сетке 2x2. Цвет премультиплицирован: ядро непрозрачно, сияние складывается.
 
-sampler uImage0 : register(s0); // текстура квада (не используется, форма процедурная)
-sampler uImage1 : register(s1); // тайловый шум (WaveNoise.png, wrap)
+sampler uImage0 : register(s0);
+sampler uImage1 : register(s1); // WaveNoise, wrap: прожилки, как блики на дне
+sampler uImage2 : register(s2); // TrailNoise, wrap: длинные струи
 
 float uTime;
 float uOpacity;
-float uBlend;  // 0 = морской синий, 1 = фиолетовый (вода)
-float uLength; // текущая длина луча в пикселях
-float uFade;   // 1 = луч жив, к 0 при погасании (и при появлении)
+float2 uFrom;     // начало отрезка (центр вспышки) по модулю сетки, px
+float2 uDir;      // направление отрезка
+float uWidth;     // ширина квада, px; на столько же квад длиннее отрезка
+float uLength;    // длина отрезка, px
+float uOffset;    // сколько ломаной уже позади: поток не рвётся на узлах
+float uThickness; // 1 — обычный луч, больше — в воде и после осколков
+float uFade;      // 1 — луч цел, к 0 истончается и рвётся
+float uOpenEnd;   // 1 — конец свободный: сходит на нет
+float uOpenStart; // 1 — отрезок от копья: разгоняется из острия
+float uBend;      // 0 — до осколков, 1 — преломлён всеми шестью
+float4 uJoin;     // xy — вектор к началу прошлого отрезка, zw — от конца к концу следующего
+float2 uHasJoin;  // есть ли прошлый и следующий
+float uSeed;      // рисунок граней вспышки
 
-static const float PI = 3.14159265;
+static const float PIXEL = 2.0;
+static const float RADIUS = 15.0;
 
-// Палитра: сухой луч / луч сквозь воду
-float3 CoreColor(float b) { return lerp(float3(0.85, 1.00, 1.00), float3(1.00, 0.85, 1.00), b); }
-float3 BodyColor(float b) { return lerp(float3(0.10, 0.62, 1.00), float3(0.62, 0.18, 1.00), b); }
-float3 DeepColor(float b) { return lerp(float3(0.02, 0.16, 0.62), float3(0.20, 0.03, 0.55), b); }
-float3 FoamColor(float b) { return lerp(float3(0.65, 0.95, 1.00), float3(1.00, 0.70, 1.00), b); }
+static const float3 WHITE  = float3(1.00, 1.00, 1.00);
+static const float3 B_PALE = float3(0.70, 0.92, 1.00);
+static const float3 B_LIT  = float3(0.30, 0.68, 1.00);
+static const float3 B_MID  = float3(0.13, 0.36, 0.98);
+static const float3 B_DEEP = float3(0.08, 0.15, 0.72);
+static const float3 G_PALE = float3(0.76, 1.00, 0.88);
+static const float3 G_LIT  = float3(0.30, 0.95, 0.70);
+static const float3 G_MID  = float3(0.08, 0.70, 0.56);
+static const float3 G_DEEP = float3(0.03, 0.34, 0.42);
 
-// Мягкое насыщение вместо жёсткого клипа аддитива: яркое уходит в белое плавно,
-// без плоской пересвеченной полосы
-float3 Tonemap(float3 c) { return 1.0 - exp(-c * 1.25); }
+float Hash(float x) { return frac(sin(x * 127.1 + 3.7) * 43758.5453); }
 
-float Gauss(float x, float w) { return exp(-x * x / (w * w)); }
+float2 Snap(float2 p) { return (floor((uFrom + p) / PIXEL) + 0.5) * PIXEL - uFrom; }
 
-// Виток волны вокруг ядра. phaseShift разводит витки на полпериода
-void Strand(float across, float alongPx, float phaseShift, float settle, float flow,
-            float3 bodyCol, float3 foamCol, inout float3 col)
+// Жар 0..1 → цвет с альфой: снаружи тёмная прозрачная вода, внутри белое ядро
+float4 Ramp(float heat, float green)
 {
-    float phase = alongPx * 0.032 - uTime * 9.0 + phaseShift;
-    float offset = sin(phase) * 0.30 * settle;
-    float depth = cos(phase) * 0.5 + 0.5;               // 1 — виток перед ядром
-    float strand = Gauss(across - offset, 0.035 + 0.03 * depth) * (0.25 + 0.85 * depth) * settle;
-    float crest = smoothstep(0.55, 0.85, flow) * strand; // гребень пены
-    col += bodyCol * strand * 0.9 + foamCol * crest * 0.8;
+    float3 deep = lerp(B_DEEP, G_DEEP, green);
+    float3 mid  = lerp(B_MID,  G_MID,  green);
+    float3 lit  = lerp(B_LIT,  G_LIT,  green);
+    float3 pale = lerp(B_PALE, G_PALE, green);
+    float4 c = 0;
+    if (heat > 0.00) c = float4(deep * 0.55, 0.45);
+    if (heat > 0.12) c = float4(mid * 0.85, 0.75);
+    if (heat > 0.30) c = float4(mid, 0.9);
+    if (heat > 0.44) c = float4(lit, 1.0);
+    if (heat > 0.62) c = float4(pale, 1.0);
+    if (heat > 0.78) c = float4(WHITE, 1.0);
+    return c;
+}
+
+float ToSegment(float2 p, float2 a, float2 b)
+{
+    float2 ab = b - a;
+    float t = saturate(dot(p - a, ab) / max(dot(ab, ab), 0.01));
+    return length(p - a - ab * t);
 }
 
 float4 BeamPS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float alongPx = uv.y * uLength; // расстояние от начала луча, px
-    float across = uv.x * 2.0 - 1.0;
-    float d = abs(across);
-    float settle = saturate(alongPx / 120.0); // у наконечника волны ещё не раскрутились
+    float2 side = float2(uDir.y, -uDir.x);
+    float2 p = Snap(uDir * (uv.y * (uLength + uWidth) - uWidth * 0.5) + side * ((uv.x - 0.5) * uWidth));
+    float along = dot(p, uDir);
+    float x = dot(p, side);
+    float inside = clamp(along, 0.0, uLength);
+    float d = length(float2(along - inside, x));
 
-    // Поток: шум в мировом масштабе (не растягивается с длиной луча), бежит от копья
-    float n1 = tex2D(uImage1, float2(uv.x * 0.35 + 0.13, alongPx / 900.0 - uTime * 1.10)).r;
-    float n2 = tex2D(uImage1, float2(uv.x * 0.90 + 0.57, alongPx / 300.0 - uTime * 2.30)).r;
-    float n3 = tex2D(uImage1, float2(uv.x * 2.20 + 0.31, alongPx / 140.0 - uTime * 3.60)).r;
-    float flow = n1 * 0.5 + n2 * 0.35 + n3 * 0.15;
+    // Пиксель рисует тот отрезок, к которому он ближе; наружный угол излома — прошлый
+    float2 to = uDir * uLength;
+    float dPrev = ToSegment(p, uJoin.xy, float2(0.0, 0.0));
+    float dNext = ToSegment(p, to, to + uJoin.zw);
+    float mine = 1.0;
+    if (uHasJoin.x > 0.5 && dPrev <= d + 0.02) mine = 0.0;
+    if (uHasJoin.y > 0.5 && dNext < d - 0.02) mine = 0.0;
 
-    float3 coreCol = CoreColor(uBlend);
-    float3 bodyCol = BodyColor(uBlend);
-    float3 deepCol = DeepColor(uBlend);
-    float3 foamCol = FoamColor(uBlend);
+    float run = inside + uOffset;
+    float toEnd = uLength - inside;
+    float across = (x >= 0.0 ? d : -d); // в наружном углу поперечная координата — расстояние до узла
 
-    float core = Gauss(d, 0.055 + 0.015 * (n2 - 0.5));
-    float body = Gauss(d, 0.26) * (0.65 + 0.9 * flow);
-    float deep = Gauss(d, 0.50) * 0.6;
+    // Вытянуты вдоль потока; поперёк не чаще текселя на арт-пиксель, иначе край рябит
+    float wave   = tex2D(uImage1, float2(run / 1000.0 - uTime * 1.05, across / 230.0 + 0.37)).r;
+    float ripple = tex2D(uImage1, float2(run / 560.0 - uTime * 2.1, across / 120.0 + 0.71)).r;
+    float streak = tex2D(uImage2, float2(run / 900.0 - uTime * 2.2, across / 340.0 + 0.19)).r;
 
-    float3 col = 0;
-    Strand(across, alongPx, 0.0, settle, flow, bodyCol, foamCol, col);
-    Strand(across, alongPx, PI, settle, flow, bodyCol, foamCol, col);
+    float tail = lerp(1.0, sqrt(saturate(toEnd / 260.0)), uOpenEnd);
+    float head = lerp(1.0, 0.45 + 0.55 * saturate(inside / 70.0), uOpenStart);
+    float breath = 1.0 + 0.07 * sin(run * 0.017 - uTime * 19.0);
+    float radius = RADIUS * uThickness * tail * head * breath * (0.25 + 0.75 * uFade);
 
-    // Осколки и бегущие импульсы с неровным шагом
-    float shard = smoothstep(0.78, 0.92, n3) * Gauss(d, 0.16);
-    float pulse = smoothstep(0.6, 1.0, sin(alongPx * 0.018 - uTime * 16.0 + n1 * 3.0)) * Gauss(d, 0.3);
+    float edge = d / max(radius, 0.01);
+    // Ядро тонкое и ровное, вокруг него вода: светлые жилы и тёмные провалы бегут по течению
+    float core = 1.0 - edge * 3.0;
+    float body = 0.80 - edge * 0.72
+        + (wave - 0.56) * 1.0 + (ripple - 0.56) * 1.0 + (streak - 0.16) * 0.8;
+    float heat = max(core * 0.6 + 0.62, min(body, 0.77) * step(edge, 1.35));
+    // Конец и погасание: поток расходится на отдельные струи
+    float tear = max((1.0 - uFade) * 1.1, uOpenEnd * (1.0 - saturate(toEnd / 200.0)) * 0.7);
+    heat -= tear * (1.15 - ripple) * 1.3;
 
-    col += deepCol * deep + bodyCol * body * 1.05 + coreCol * core * 1.8;
-    col += foamCol * shard * 1.1 + bodyCol * pulse * 0.7;
+    float green = saturate(uBend * 1.5 + 0.15) * smoothstep(-0.35, 0.5, across / RADIUS) * step(0.01, uBend);
+    float4 col = Ramp(heat, green);
 
-    // Края квада гарантированно гаснут — прямоугольник не проступает на тёмном фоне
-    float edge = 1.0 - smoothstep(0.75, 1.0, d);
-    float head = smoothstep(0.0, 24.0, alongPx);
-    float tail = smoothstep(0.0, 36.0, uLength - alongPx);
+    // Сияние: складывается с кадром, поэтому альфы у него нет
+    float reach = saturate(1.0 - d / (uWidth * 0.5));
+    float3 glow = lerp(float3(0.06, 0.22, 0.85), float3(0.04, 0.62, 0.55), green);
+    col.rgb += glow * (reach * reach * reach * 0.8 * uFade * tail * saturate(uThickness)) * (1.0 - col.a);
 
-    // Рассыпание: при uFade = 1 порог ниже любого шума, к 0 съедает луч клочьями
-    float dissolveLo = (1.0 - uFade) * 1.1 - 0.12;
-    float dissolve = smoothstep(dissolveLo, dissolveLo + 0.12, flow);
+    return col * (mine * uOpacity);
+}
 
-    col *= edge * head * tail * dissolve * uFade * uOpacity;
+// Грань — узкий ромб из центра: len вдоль, wide поперёк
+float Facet(float2 p, float angle, float len, float wide)
+{
+    float s, c;
+    sincos(angle, s, c);
+    float2 q = abs(float2(p.x * c + p.y * s, p.y * c - p.x * s));
+    return 1.0 - q.x / len - q.y / wide;
+}
 
-    // Альфа = 1: аддитивный бленд, яркость линейная, чёрное не светится
-    return float4(Tonemap(col), 1.0);
+float4 FlarePS(float2 uv : TEXCOORD0) : COLOR0
+{
+    float2 p = Snap((uv - 0.5) * uWidth);
+    float size = uWidth * 0.5 * uThickness;
+    float beat = floor(uTime * 15.0);
+    float base = atan2(uDir.y, uDir.x);
+
+    float a = Facet(p, base + 1.5708, size * (0.75 + 0.25 * Hash(beat + uSeed)), size * 0.09);
+    float b = Facet(p, base + 0.75 + 0.2 * Hash(uSeed * 3.0), size * (0.55 + 0.25 * Hash(beat + uSeed * 5.0)), size * 0.07);
+    float c = Facet(p, base - 0.80 - 0.2 * Hash(uSeed * 7.0), size * (0.55 + 0.25 * Hash(beat + uSeed * 9.0)), size * 0.07);
+    float ball = 1.0 - length(p) / (size * 0.28);
+
+    float heat = max(max(a, ball * 1.1), max(b, c) * 0.85) * (0.35 + 0.65 * uFade);
+    float green = saturate(uBend * 1.5 + 0.15) * step(0.01, uBend) * step(0.0, dot(p, float2(uDir.y, -uDir.x)));
+    float4 col = Ramp(heat * 1.5, green);
+
+    float reach = saturate(1.0 - length(p) / (uWidth * 0.5));
+    float3 glow = lerp(float3(0.08, 0.30, 0.95), float3(0.05, 0.65, 0.60), green * 0.6);
+    col.rgb += glow * (reach * reach * 0.6 * uFade * saturate(uThickness)) * (1.0 - col.a);
+    return col * uOpacity;
 }
 
 technique Technique1
@@ -96,5 +156,9 @@ technique Technique1
     pass BeamPass
     {
         PixelShader = compile ps_3_0 BeamPS();
+    }
+    pass FlarePass
+    {
+        PixelShader = compile ps_3_0 FlarePS();
     }
 }

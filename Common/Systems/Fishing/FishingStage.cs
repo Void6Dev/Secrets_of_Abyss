@@ -5,7 +5,7 @@ namespace SoA.Common.Systems.Fishing
 {
     // Ступень рыбалки по ходу мира: с ней рыба сильнее в схватке и учит новые манёвры.
     // 0 — начало, 1 — снята первая печать, 2 — Стена Плоти, 3 — Плантера, 4 — Лунный лорд.
-    // В мире без Прилива Теней первую ступень открывает сам Король-краб
+    // В мире без Ничьего берега первую ступень открывает сам Король-краб
     public static class FishingStage
     {
         public const int Start = 0;
@@ -29,7 +29,7 @@ namespace SoA.Common.Systems.Fishing
             }
         }
 
-        private static bool FirstSealDone => TideOfShadowsWorldData.SealSites.Count > 0
+        private static bool FirstSealDone => NobodysShoreWorldData.SealSites.Count > 0
             ? TideSealSystem.IsOpened(1)
             : DownedBossSystem.downedKingCrab;
     }

@@ -33,6 +33,10 @@ namespace SoA.Common.Systems
                 Mod.Assets.Request<Effect>("Assets/Effects/ShardedBeam", AssetRequestMode.ImmediateLoad),
                 "BeamPass"
             );
+            GameShaders.Misc["SoA:ShardedFlare"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/ShardedBeam", AssetRequestMode.ImmediateLoad),
+                "FlarePass"
+            );
 
              GameShaders.Misc["SoA:WaveNoise"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/WaveNoise", AssetRequestMode.ImmediateLoad),

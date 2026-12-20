@@ -14,7 +14,7 @@ using SoA.Content.Tiles.Shrines;
 
 namespace SoA.Content.Items.Placeables
 {
-    // Ящик прилива: ловится в зонах 1-2 Прилива Теней.
+    // Ящик прилива: ловится в зонах 1-2 Ничьего берега.
     public class TideCrate : ModItem
     {
         private const int QuiverTipChanceDenominator = 8;

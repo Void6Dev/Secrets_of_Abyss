@@ -2,7 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
+using SoA.Common.Systems;
+using SoA.Common.Systems.JungleLake;
 using SoA.Content.Items.Consumables.Food;
+using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.Items.Materials.Fishes;
 using SoA.Content.Items.Materials.FishingDrops;
 using SoA.Content.Items.Materials.MonsterDrops;
@@ -13,7 +16,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Players
 {
-    // Клёв в Приливе Теней. Улов решает зона биома, а не только сила ловли:
+    // Клёв на Ничьём берегу. Улов решает зона биома, а не только сила ловли:
     // зоны 1-2 — открытая вода Прибрежья и средней глубины, зоны 3-5 — затопленные
     // пещеры за печатями, туда попадают только с прогрессом и снаряжением
     public class TideFishingPlayer : ModPlayer
@@ -25,12 +28,13 @@ namespace SoA.Common.Players
 
         private const int CommonFishChanceDenominator = 3;
         private const int JunkChanceDenominator = 4;
+        private const int FishermanKeyDenominator = 10;
         private const int LumenStackMin = 2;
         private const int LumenStackMax = 5;
         // Шанс, что очень редкий улов окажется легендарной вещью зоны: 1 из N
         private const int SignatureVeryRareDenominator = 4;
 
-        // Удочки Прилива (RingRod) держат рыбу, как с прочной леской, а в своём биоме ловят сильнее.
+        // Удочки Ничьего берега (RingRod) держат рыбу, как с прочной леской, а в своём биоме ловят сильнее.
         // Оба флага сбрасываются каждый кадр, поэтому выставляем их, пока удочка в руках.
         // Прибавка — к самой силе ловли (fishingSkill): GetFishingLevel в tML получает
         // множитель, и «+4» там умножало силу впятеро
@@ -40,7 +44,7 @@ namespace SoA.Common.Players
                 return;
 
             Player.accFishingLine = true;
-            if (Player.InModBiome<TideOfShadowsBiome>())
+            if (Player.InModBiome<NobodysShoreBiome>())
                 Player.fishingSkill += rod.BiomeFishingBonus;
         }
 
@@ -59,6 +63,15 @@ namespace SoA.Common.Players
         {
             if (attempt.inLava || attempt.inHoney)
                 return;
+
+            // Ключ рыбака лежит в озере у его же деревни
+            if (JungleLakeWorldData.IsNear(attempt.X, attempt.Y, 0) && !attempt.crate
+                && VillageLockSystem.KeyWanted(VillageResident.Fisherman) && Main.rand.NextBool(FishermanKeyDenominator))
+            {
+                itemDrop = ModContent.ItemType<FishermanKey>();
+                npcSpawn = 0;
+                return;
+            }
 
             int zone = TideZoneAt(attempt.X, attempt.Y);
             if (zone == 0)
@@ -99,11 +112,11 @@ namespace SoA.Common.Players
         // поэтому там биом определяется по тайлам и считается Прибрежьем
         private int TideZoneAt(int tileX, int tileY)
         {
-            int zone = TideOfShadowsWorldData.ZoneAt(tileX, tileY);
+            int zone = NobodysShoreWorldData.ZoneAt(tileX, tileY);
             if (zone != 0)
                 return zone;
 
-            return Player.InModBiome<TideOfShadowsBiome>() ? 1 : 0;
+            return Player.InModBiome<NobodysShoreBiome>() ? 1 : 0;
         }
 
         // Зоны открываются печатями по ступеням мира, поэтому у каждой свой улов:

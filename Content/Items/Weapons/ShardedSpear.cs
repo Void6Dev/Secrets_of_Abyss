@@ -11,6 +11,9 @@ using Terraria.GameContent;
 
 namespace SoA.Content.Items.Weapons
 {
+    // Клинок из шести осколков, которые держит вода. Клик — осколок повисает под курсором,
+    // зажатие — струя воды проходит через все осколки, отпускание или ПКМ — клинок собирается обратно.
+    // Всё поведение — в Content/Projectiles/ShardedSpear
     public class ShardedSpear : ModItem
     {
         public override void SetStaticDefaults()
@@ -29,8 +32,8 @@ namespace SoA.Content.Items.Weapons
             Item.noUseGraphic = true;
             Item.DamageType = DamageClass.Magic;
             Item.useStyle = ItemUseStyleID.HoldUp;
-            Item.UseSound = SoundID.Item13;
-            Item.mana = 15;
+            Item.UseSound = null; // бросок, заряд и луч звучат сами
+            Item.mana = 8;
             Item.autoReuse = false;
             Item.channel = true;
             Item.shoot = ModContent.ProjectileType<ShardedSpearHoldout>();
@@ -39,7 +42,7 @@ namespace SoA.Content.Items.Weapons
             Item.rare = ItemRarityID.Red;
         }
 
-        // Финальное оружие: вершина линии копий (Королевское копьё → Копьё волн),
+        // Финальное оружие: вершина линии копий (Королевское копьё → Осколочное),
         // крафт после Лунного лорда у Древнего манипулятора
         public override void AddRecipes()
         {
@@ -50,6 +53,19 @@ namespace SoA.Content.Items.Weapons
                 .AddIngredient(ModContent.ItemType<DarkLumen>(), 20)
                 .AddTile(TileID.LunarCraftingStation)
                 .Register();
+        }
+
+        private bool _recallHeld;
+
+        // ПКМ зовёт осколки назад, чем бы руки ни были заняты: и на струе, и с опущенным копьём
+        public override void HoldItem(Player player)
+        {
+            if (player.whoAmI != Main.myPlayer)
+                return;
+            bool pressed = player.controlUseTile && !player.mouseInterface && !player.CCed;
+            if (pressed && !_recallHeld)
+                ShardedSpearShard.RecallAll(player);
+            _recallHeld = pressed;
         }
 
         public override bool CanUseItem(Player player)

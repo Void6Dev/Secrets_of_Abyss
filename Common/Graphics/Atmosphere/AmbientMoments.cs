@@ -12,15 +12,15 @@ namespace SoA.Common.Graphics.Atmosphere
     // Редкие моменты: то, чего обычно нет. Фон (задники, частицы, петли звука) идёт всегда,
     // а место запоминается по исключениям. Раз в одну-две минуты, если игрок там, где моменту
     // есть место, случается один из них:
-    //   • Чудовище — Прилив, порт: охота (DeepBeast). Это не фон, а сцена, в которой можно
+    //   • Чудовище — Ничей берег, порт: охота (DeepBeast). Это не фон, а сцена, в которой можно
     //                погибнуть. На персонажа их две, а пока у зверя не вырван глаз — изредка ещё
     //                (DeepBeastPlayer), у них свой счёт;
-    //   • Колокол  — Прилив, порт: глухой удар колокола утонувшего города, один-три раза;
-    //   • Испуг    — Прилив: все стаи в кадре разом бросаются прочь от чего-то снизу, и всё;
+    //   • Колокол  — Ничей берег, порт: глухой удар колокола утонувшего города, один-три раза;
+    //   • Испуг    — Ничей берег: все стаи в кадре разом бросаются прочь от чего-то снизу, и всё;
     //   • Затишье  — болото: насекомые и птицы разом смолкают на несколько секунд, потом
     //                тяжёлый плюх где-то в озере или крик вдали — и звук возвращается.
     // Мелочи — чаще и вне общей очереди: рыба выпрыгивает над морем или озером, над берегом
-    // Прилива днём кричат чайки.
+    // Ничьего берега днём кричат чайки.
     // Всё на клиенте, по сети ничего. Выключается «Живым миром» в конфиге (TideFishSchools.Enabled)
     public class AmbientMoments : ModSystem
     {
@@ -104,7 +104,7 @@ namespace SoA.Common.Graphics.Atmosphere
             if (DeepBeast.Active || DeepBeast.Dread > 0f)
                 return;
 
-            // Счёт идёт только в Приливе: иначе оно являлось бы сразу на входе. Приходит лишь к тому,
+            // Счёт идёт только на Ничьём берегу: иначе оно являлось бы сразу на входе. Приходит лишь к тому,
             // кто в открытой воде: встреч мало, и с берега их не растратить
             if (TideAtmosphere.Presence > 0.7f && DeepBeastPlayer.Awaits(player) && --_beastTimer <= 0)
             {
@@ -276,17 +276,17 @@ namespace SoA.Common.Graphics.Atmosphere
                 TideFishSchools.TryJumpSwamp();
             }
 
-            // Чайки: днём, без дождя, над берегом и морем Прилива
-            float aboveSea = TideOfShadowsWorldData.WaterTopY - player.Center.Y / 16f;
+            // Чайки: днём, без дождя, над берегом и морем биома
+            float aboveSea = NobodysShoreWorldData.WaterTopY - player.Center.Y / 16f;
             bool shore = tide && TideAtmosphere.Submersion < 0.5f && aboveSea > -2f && aboveSea < GullNearWaterTiles;
             if (shore && Main.dayTime && !Main.raining && --_gullTimer <= 0)
             {
                 _gullTimer = Main.rand.Next(GullMinTicks, GullMaxTicks);
                 _gullCries = Main.rand.Next(1, 4);
                 _gullTimer2 = 1;
-                float seaward = -TideOfShadowsWorldData.InlandDir;
+                float seaward = -NobodysShoreWorldData.InlandDir;
                 _gullAt = new Vector2(player.Center.X + seaward * Main.rand.NextFloat(200f, 700f),
-                    (TideOfShadowsWorldData.WaterTopY - Main.rand.NextFloat(12f, 26f)) * 16f);
+                    (NobodysShoreWorldData.WaterTopY - Main.rand.NextFloat(12f, 26f)) * 16f);
             }
         }
 

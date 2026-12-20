@@ -8,14 +8,14 @@ namespace SoA.Content.Items.Ammo
 {
     public class AbyssArrow : ModItem
     {
-        private const int ArrowsPerScale = 25;
+        private const int ArrowsPerFang = 50;
 
         public override void SetDefaults()
         {
-            Item.damage = 9;
+            Item.damage = 11;
             Item.DamageType = DamageClass.Ranged;
             Item.width = 14;
-            Item.height = 32;
+            Item.height = 38;
             Item.maxStack = 9999;
             Item.consumable = true;
             Item.knockBack = 2.5f;
@@ -28,8 +28,8 @@ namespace SoA.Content.Items.Ammo
 
         public override void AddRecipes()
         {
-            CreateRecipe(ArrowsPerScale)
-                .AddIngredient(ItemID.WoodenArrow, ArrowsPerScale)
+            CreateRecipe(ArrowsPerFang)
+                .AddIngredient(ItemID.WoodenArrow, ArrowsPerFang)
                 .AddIngredient(ModContent.ItemType<Ichthyofang>())
                 .AddTile(TileID.Anvils)
                 .Register();

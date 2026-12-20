@@ -31,7 +31,7 @@ namespace SoA.Content.Biomes
 
     // Обмеры биома, снятые при генерации. Границы и глубины зон у каждого мира свои,
     // поэтому их нельзя вычислить на лету — только сохранить и раздать клиентам
-    public class TideOfShadowsWorldData : ModSystem
+    public class NobodysShoreWorldData : ModSystem
     {
         public const int ZoneCount = 5;
 
@@ -244,7 +244,7 @@ namespace SoA.Content.Biomes
     }
 
     // Счётчик тайлов биома: обновляется движком каждый тик сцены
-    public class TideOfShadowsTileCount : ModSystem
+    public class NobodysShoreTileCount : ModSystem
     {
         public int TidesandCount { get; private set; }
         public int TidestoneCount { get; private set; }
@@ -257,7 +257,7 @@ namespace SoA.Content.Biomes
     }
 
     // Кастомный задний фон биома: Common/Backgrounds автозагружается tML как фоновые слоты
-    public class TideOfShadowsBackgroundStyle : ModSurfaceBackgroundStyle
+    public class NobodysShoreBackgroundStyle : ModSurfaceBackgroundStyle
     {
         public override void ModifyFarFades(float[] fades, float transitionSpeed)
         {
@@ -287,14 +287,14 @@ namespace SoA.Content.Biomes
         public override int ChooseCloseTexture(ref float scale, ref double parallax, ref float a, ref float b) => -1;
     }
 
-    // Прилив Теней: океан со стороны джунглей, засыпанный Tidesand.
-    public class TideOfShadowsBiome : ModBiome
+    // Ничей берег: океан со стороны джунглей, засыпанный Tidesand.
+    public class NobodysShoreBiome : ModBiome
     {
         private const int RequiredTidesand = 50;
         private const int OceanEdgeTiles = 380;
 
         public override ModSurfaceBackgroundStyle SurfaceBackgroundStyle
-            => ModContent.GetInstance<TideOfShadowsBackgroundStyle>();
+            => ModContent.GetInstance<NobodysShoreBackgroundStyle>();
 
         public override ModWaterStyle WaterStyle
             => ModContent.GetInstance<TideWaterStyle>();
@@ -319,7 +319,7 @@ namespace SoA.Content.Biomes
 
             // Основной путь: точные границы, снятые при генерации. Проверка по слою
             // здесь недопустима — зоны 3-5 лежат ниже поверхности, и биом бы гас
-            if (TideOfShadowsWorldData.ZoneAt(tileX, tileY) != 0)
+            if (NobodysShoreWorldData.ZoneAt(tileX, tileY) != 0)
                 return true;
 
             // Запасной путь для построек руками: много Tidesand/Tidestone у любого океана
@@ -328,11 +328,11 @@ namespace SoA.Content.Biomes
             if (!nearLeftEdge && !nearRightEdge)
                 return false;
 
-            var counts = ModContent.GetInstance<TideOfShadowsTileCount>();
+            var counts = ModContent.GetInstance<NobodysShoreTileCount>();
             return counts.TidesandCount + counts.TidestoneCount >= RequiredTidesand;
         }
 
-        // SpecialVisuals нет намеренно: сумрак над Приливом Теней (TideOfShadowsSky) убран —
+        // SpecialVisuals нет намеренно: сумрак над Ничьим берегом (NobodysShoreSky) убран —
         // он затемнял экран, а биому это не нужно ни в бою, ни вне его
     }
 }

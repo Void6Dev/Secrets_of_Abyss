@@ -276,11 +276,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _keyWatch = KeyWatchTicks;
         }
 
-        // С какой стороны море: Прилив Теней знает свой океан; без него — ближний край мира
+        // С какой стороны море: Ничей берег знает свой океан; без него — ближний край мира
         public static int SeaDirection(float worldX)
         {
-            if (TideOfShadowsWorldData.OceanSide != 0)
-                return TideOfShadowsWorldData.OceanSide;
+            if (NobodysShoreWorldData.OceanSide != 0)
+                return NobodysShoreWorldData.OceanSide;
             return worldX < Main.maxTilesX * 8f ? -1 : 1;
         }
 

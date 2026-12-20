@@ -8,12 +8,11 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Systems;
+using SoA.Common.Systems.Loot;
 using SoA.Common.Utils;
 using SoA.Content.Buffs;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Weapons;
+using SoA.Content.Items.Consumables;
+using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Projectiles;
 
@@ -29,14 +28,15 @@ namespace SoA.Content.NPCs.Bosses
     //   Зов на CallLife здоровья: три удара колокола, из воды встают тягуны и держат его швартовами.
     //   Пока цела хоть одна верёвка, он врос в землю, бьёт волнами и почти не получает урона.
     //   Перерубил все (или убил тягунов) — падает на колено: StaggerTicks без защиты. Не успел — рвётся сам.
-    // Днём или без игроков уходит в воду. Атаки — в .Attacks.cs, рисунок, звук и куски — в .Visuals.cs.
+    // Днём или без игроков уходит в воду. Добитый раздувается и лопается (.Swell.cs).
+    // Атаки — в .Attacks.cs, рисунок и звук — в .Visuals.cs.
     // Пространство имён без папки: иначе оно совпало бы с именем класса
     [AutoloadBossHead]
     public partial class DrownedElder : ModNPC, INetThrower, ILineHolder, IStunReactive
     {
         internal enum EState
         {
-            Rise, Stalk, Slam, Leap, Cast, Reel, Call, Moored, Stagger, Dive, Roar, Leave
+            Rise, Stalk, Slam, Leap, Cast, Reel, Call, Moored, Stagger, Dive, Roar, Leave, Swell
         }
 
         // Первая встреча — до Глаза Ктулху; Grown — после печати I (BloodTideSystem)
@@ -57,6 +57,7 @@ namespace SoA.Content.NPCs.Bosses
         private const float HopVelocity = -7.5f;
         private const float LoseRange = 2600f;      // никого ближе — уходит
         private const int LoseTicks = 240;
+        private const float CatchToss = -4.5f;   // предметы падают медленно: это около 100 px вверх
         private const int BodyTilesW = 3;
         private const int BodyTilesH = 5;
 
@@ -140,11 +141,11 @@ namespace SoA.Content.NPCs.Bosses
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<MooringPost>()));
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<BloodBell>()));
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<WarmShard>()));
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SunkenTackle>(), 1, 4, 8));
-            npcLoot.Add(ItemDropRule.Common(ItemID.BloodMoonStarter, 4));
+            // Мешок — на любой сложности, каждому участнику свой; его подбрасывает взрывом
+            npcLoot.Add(new DropPerPlayerRule(ModContent.ItemType<ElderCatch>(),
+                setup: (_, item) => item.velocity = new Vector2(Main.rand.NextFloat(-1.5f, 1.5f), CatchToss)));
+            // Ключ от его собственного дома в деревне; потерял — уронит снова
+            npcLoot.Add(ItemDropRule.ByCondition(new ResidentKeyDrop(VillageResident.Elder), ModContent.ItemType<ElderKey>()));
         }
 
         public override void OnKill()
@@ -200,11 +201,11 @@ namespace SoA.Content.NPCs.Bosses
             _lines = State == EState.Moored ? MooringLine.CountOn(NPC.whoAmI) : 0;
 
             NPC.noGravity = NPC.noTileCollide = false;
-            NPC.dontTakeDamage = Submerged;
+            NPC.dontTakeDamage = Submerged || State == EState.Swell;
             NPC.defense = State == EState.Stagger ? 0 : NPC.defDefense;
-            NPC.damage = Submerged || State is EState.Stagger or EState.Leave ? 0 : NPC.defDamage;
+            NPC.damage = Submerged || State is EState.Stagger or EState.Leave or EState.Swell ? 0 : NPC.defDamage;
 
-            if (Server && State != EState.Leave)
+            if (Server && State is not (EState.Leave or EState.Swell))
             {
                 _lost = valid && !Main.dayTime ? 0 : _lost + 1;
                 if (Main.dayTime && State is EState.Stalk || _lost > LoseTicks)
@@ -224,6 +225,7 @@ namespace SoA.Content.NPCs.Bosses
                 case EState.Dive: UpdateDive(target, valid); break;
                 case EState.Roar: UpdateRoar(); break;
                 case EState.Leave: UpdateLeave(); break;
+                case EState.Swell: UpdateSwell(); break;
                 default: UpdateStalk(target, valid); break;
             }
 

@@ -57,7 +57,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int FloorProbeRows = 30;     // как глубоко под ногами ищем пол
 
         private const int SearchStep = 6;
-        internal const int SearchTiles = 1500;     // поиск суши: от края океана можно пройти почти весь Прилив
+        internal const int SearchTiles = 1500;     // поиск суши: от края океана можно пройти почти весь Ничей берег
         private const int WorldMargin = 60;
 
         // ---------- ТАЙЛЫ ----------
@@ -238,7 +238,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // ---------- ПОИСК ----------
 
-        // Ближайшая годная суша по поверхности мира. Чаще всего это берег у края Прилива
+        // Ближайшая годная суша по поверхности мира. Чаще всего это суша у края Ничьего берега
         internal static bool FindLand(Point origin, out ArenaReport site)
         {
             for (int d = 0; d <= SearchTiles; d += SearchStep)

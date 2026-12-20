@@ -1,13 +1,17 @@
 using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
 using SoA.Common.Utils;
+using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.Items.Materials.FishingDrops;
 using SoA.Content.Items.Materials.MonsterDrops;
 using SoA.Content.Items.Placeables;
+using SoA.Content.Items.Weapons;
 using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
 using SoA.Content.Tiles.Shrines;
@@ -42,6 +46,12 @@ namespace SoA.Common.Systems.JungleLake
         // кладёшь в Assets/Structures — генератор подхватит автоматически
         private static readonly string[] HutModules = { "village_hut_a", "village_hut_b", "village_hut_c" };
 
+        private const int WaterChestStyle = 17;
+
+        // Целый дом: занимаемые клетки (без настила) и его первый сундук, -1 — сундука нет
+        private readonly record struct Hut(Rectangle Area, int Chest);
+
+        private readonly List<Hut> _huts = new();
         private readonly Mod _mod;
         private int _seabedScanBottom;
 
@@ -68,11 +78,12 @@ namespace SoA.Common.Systems.JungleLake
             // Дно озера близко, глубоко сканировать нечего
             _seabedScanBottom = Math.Min(Main.maxTilesY - 40, JungleLakeWorldData.BedY + 8);
 
+            _huts.Clear();
             int platforms = WorldGen.genRand.Next(MinPlatforms, MaxPlatforms + 1);
             int startX = Math.Max(leftLimit, anchorX - EstimateSpan(platforms) / 2);
             int cursorX = startX;
 
-            int widestDeckX = -1, widestDeckY = 0, widestWidth = 0;
+            int widestDeckX = -1, widestRoofY = 0, widestWidth = 0;
             int previousEdgeX = -1, previousDeckY = 0;
             int chestsPlaced = 0;
 
@@ -102,7 +113,7 @@ namespace SoA.Common.Systems.JungleLake
                 {
                     widestWidth = width;
                     widestDeckX = cursorX;
-                    widestDeckY = deckY;
+                    widestRoofY = _huts.Count > 0 ? _huts[^1].Area.Top : deckY;
                 }
 
                 if (previousEdgeX != -1)
@@ -114,13 +125,16 @@ namespace SoA.Common.Systems.JungleLake
             }
 
             // Вышка вытягивает силуэт вверх: у деревни он низкий, и без неё
-            // она теряется среди джунглевых деревьев
+            // она теряется среди джунглевых деревьев. Стоит на крыше самого широкого дома:
+            // от настила её столбы прошли бы сквозь комнату и сундук
             if (widestDeckX != -1)
-                BuildWatchtower(widestDeckX + widestWidth / 2, widestDeckY);
+                BuildWatchtower(widestDeckX + widestWidth / 2, widestRoofY);
+
+            int locked = LockHouses();
 
             WorldGen.RangeFrame(startX - 8, waterTop - 60, cursorX + 8, _seabedScanBottom);
             SoALog.Info("Village",
-                $"деревня на озере: x={startX}..{cursorX}, зеркало={waterTop}, сундуков={chestsPlaced}");
+                $"деревня на озере: x={startX}..{cursorX}, зеркало={waterTop}, сундуков={chestsPlaced}, домов={_huts.Count}, заперто={locked}");
         }
 
         private static int EstimateSpan(int platforms)
@@ -211,7 +225,8 @@ namespace SoA.Common.Systems.JungleLake
                 int topLeftY = deckY - h;
                 if (StructureIO.Place(_mod, module, topLeftX, topLeftY, WorldGen.genRand.NextBool()))
                 {
-                    PopulateStructureChests(topLeftX, topLeftY, w, h, ref chestsPlaced);
+                    int chest = PopulateStructureChests(topLeftX, topLeftY, w, h, ref chestsPlaced);
+                    _huts.Add(new Hut(new Rectangle(topLeftX, topLeftY, w, h), chest));
                     return;
                 }
             }
@@ -234,7 +249,8 @@ namespace SoA.Common.Systems.JungleLake
                 for (int y = roofY; y < deckY; y++)
                 {
                     bool isEdge = x == hutLeft || x == hutLeft + hutWidth - 1 || y == roofY;
-                    bool doorway = y >= deckY - 3 && x == hutLeft + hutWidth / 2;
+                    // Проёмы в обеих боковых стенах: мосты подходят с двух сторон
+                    bool doorway = y >= deckY - 3 && y != roofY && (x == hutLeft || x == hutLeft + hutWidth - 1);
 
                     if (isEdge && !doorway)
                         PlaceSolid(x, y, DeckTile);
@@ -243,18 +259,153 @@ namespace SoA.Common.Systems.JungleLake
                 }
             }
 
-            // Свет виден издалека и делает деревню заметной ночью
-            if (WorldGen.genRand.NextBool(2))
-                WorldGen.PlaceTile(hutLeft + 1, deckY - 2, ModContent.TileType<Ttorch_tile>(), true);
+            PlaceDoor(hutLeft, deckY - 2);
+            PlaceDoor(hutLeft + hutWidth - 1, deckY - 2);
 
-            // Первый сундук ставим обязательно: он несёт снасти, и без него
-            // деревня не даёт ничего, кроме досок
-            if (chestsPlaced == 0 || (chestsPlaced < 3 && WorldGen.genRand.NextBool(2)))
+            // Свет виден издалека и делает деревню заметной ночью. Под крышей: ниже он мешал бы двери
+            if (WorldGen.genRand.NextBool(2))
+                WorldGen.PlaceTile(hutLeft + 2, deckY - 4, ModContent.TileType<Ttorch_tile>(), true);
+
+            // Сундук есть в каждом целом доме: пустой дом незачем и запирать
+            int chest = PlaceVillageChest(hutLeft + hutWidth / 2 - 1, deckY - 1, chestsPlaced);
+            if (chest >= 0)
+                chestsPlaced++;
+
+            _huts.Add(new Hut(new Rectangle(hutLeft, roofY, hutWidth, height), chest));
+        }
+
+        private static void PlaceDoor(int x, int middleY)
+            => WorldGen.PlaceDoor(x, middleY, TileID.ClosedDoor, ContentSamples.ItemsByType[ItemID.RichMahoganyDoor].placeStyle);
+
+        // Раздаёт дома хозяевам и прячет ключи. Один дом остаётся открытым (если он не единственный):
+        // деревня должна что-то давать сразу. Запираются только дома с дверью и сундуком —
+        // без двери ключ не к чему приложить
+        private int LockHouses()
+        {
+            var free = new List<Hut>();
+            foreach (Hut hut in _huts)
             {
-                int chestX = hutLeft + hutWidth / 2 - 1;
-                if (PlaceVillageChest(chestX, deckY - 1, chestsPlaced))
-                    chestsPlaced++;
+                if (hut.Chest >= 0 && HasDoor(hut.Area))
+                    free.Add(hut);
             }
+            if (free.Count > 1)
+                free.RemoveAt(0);   // первый сундук несёт удочку — он и открыт
+
+            // Домов обычно меньше, чем хозяев, поэтому набор у каждого мира свой. Староста всегда
+            // второй: его дом есть почти везде, но единственным запертым не бывает — ключ у мини-босса
+            var owners = new List<VillageResident> { VillageResident.Netmaker, VillageResident.Fisherman, VillageResident.Diver };
+            for (int i = owners.Count - 1; i > 0; i--)
+            {
+                int j = WorldGen.genRand.Next(i + 1);
+                (owners[i], owners[j]) = (owners[j], owners[i]);
+            }
+            owners.Insert(1, VillageResident.Elder);
+
+            int locked = 0;
+            foreach (VillageResident owner in owners)
+            {
+                if (free.Count == 0)
+                    break;
+                if (owner == VillageResident.Diver && !PlaceSpringChest())
+                    continue;
+
+                int pick = WorldGen.genRand.Next(free.Count);
+                Hut hut = free[pick];
+                free.RemoveAt(pick);
+
+                Rectangle area = hut.Area;
+                area.Height++;   // ряд настила: иначе в дом войдут снизу
+                VillageLockSystem.Register(owner, area);
+                AddLockedLoot(hut.Chest, owner);
+                MarkSightZone(hut.Area);
+                locked++;
+            }
+            return locked;
+        }
+
+        private static bool HasDoor(Rectangle area)
+        {
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                for (int y = area.Top; y < area.Bottom; y++)
+                {
+                    if (Main.tile[x, y].HasTile && TileLoader.OpenDoorID(Main.tile[x, y]) >= 0)
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        // Снаружи не видно, что в запертом доме. У авторских модулей зона нарисована в самом .str
+        private static void MarkSightZone(Rectangle area)
+        {
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                for (int y = area.Top; y < area.Bottom; y++)
+                {
+                    if (SightZoneSystem.Contains(x, y))
+                        return;
+                }
+            }
+            SightZoneSystem.SetArea(new Rectangle(area.Left + 1, area.Top + 1, area.Width - 2, area.Height - 1), true);
+        }
+
+        // Жерло родника у дна шириной ровно в сундук (JungleLakePass.CarveSpring)
+        private static bool PlaceSpringChest()
+        {
+            if (!JungleLakeWorldData.HasSpring)
+                return false;
+            int index = WorldGen.PlaceChest(JungleLakeWorldData.SpringX - 1, JungleLakeWorldData.SpringY,
+                TileID.Containers, false, WaterChestStyle);
+            if (index < 0)
+                return false;
+            TryAdd(index, ModContent.ItemType<DiverKey>(), 1);
+            TryAdd(index, ItemID.GillsPotion, WorldGen.genRand.Next(2, 4));
+            TryAdd(index, ItemID.SilverCoin, WorldGen.genRand.Next(40, 90));
+            return true;
+        }
+
+        // За запертой дверью лежит больше, чем в открытом доме; у старосты — больше всего
+        private static void AddLockedLoot(int chest, VillageResident owner)
+        {
+            TryAdd(chest, ItemID.GoldCoin, WorldGen.genRand.Next(1, 4));
+            switch (owner)
+            {
+                case VillageResident.Netmaker:
+                    TryAdd(chest, ItemID.Rope, WorldGen.genRand.Next(50, 100));
+                    TryAdd(chest, ItemID.CratePotion, WorldGen.genRand.Next(1, 3));
+                    break;
+                case VillageResident.Fisherman:
+                    TryAdd(chest, ModContent.ItemType<LiveBait>(), 1);
+                    TryAdd(chest, ItemID.FishingPotion, WorldGen.genRand.Next(2, 4));
+                    TryAdd(chest, ItemID.SonarPotion, WorldGen.genRand.Next(1, 3));
+                    break;
+                case VillageResident.Elder:
+                    TryAdd(chest, ItemID.GoldCoin, WorldGen.genRand.Next(3, 6));
+                    TryAdd(chest, ModContent.ItemType<Ichthyofang>(), WorldGen.genRand.Next(4, 8));
+                    TryAdd(chest, ModContent.ItemType<TideCrate>(), 2);
+                    break;
+                case VillageResident.Diver:
+                    TryAdd(chest, ItemID.FlipperPotion, WorldGen.genRand.Next(2, 4));
+                    TryAdd(chest, ItemID.ShinePotion, WorldGen.genRand.Next(2, 4));
+                    break;
+            }
+        }
+
+        // В первую свободную ячейку сундука
+        private static bool TryAdd(int chest, int type, int stack)
+        {
+            if (chest < 0)
+                return false;
+            foreach (Item item in Main.chest[chest].item)
+            {
+                if (!item.IsAir)
+                    continue;
+                item.SetDefaults(type);
+                item.stack = stack;
+                return true;
+            }
+            return false;
         }
 
         // Верёвочный мост между платформами: провисает по параболе
@@ -279,17 +430,17 @@ namespace SoA.Common.Systems.JungleLake
             }
         }
 
-        private void BuildWatchtower(int x, int deckY)
+        private void BuildWatchtower(int x, int baseY)
         {
             int height = WorldGen.genRand.Next(15, 25);
-            int topY = deckY - height;
+            int topY = baseY - height;
 
-            for (int y = deckY - 1; y >= topY; y--)
+            for (int y = baseY - 1; y >= topY; y--)
             {
                 PlaceSolid(x - 1, y, PileTile);
                 PlaceSolid(x + 1, y, PileTile);
                 // Поперечины через неравные промежутки
-                if ((deckY - y) % WorldGen.genRand.Next(3, 6) == 0)
+                if ((baseY - y) % WorldGen.genRand.Next(3, 6) == 0)
                     PlaceSolid(x, y, PileTile);
             }
 
@@ -299,8 +450,10 @@ namespace SoA.Common.Systems.JungleLake
             WorldGen.PlaceTile(x, topY - 2, ModContent.TileType<Ttorch_tile>(), true);
         }
 
-        private void PopulateStructureChests(int left, int top, int w, int h, ref int chestsPlaced)
+        // Возвращает первый сундук постройки или -1
+        private int PopulateStructureChests(int left, int top, int w, int h, ref int chestsPlaced)
         {
+            int first = -1;
             for (int x = left; x < left + w; x++)
             {
                 for (int y = top; y < top + h; y++)
@@ -319,18 +472,19 @@ namespace SoA.Common.Systems.JungleLake
 
                     FillVillageChest(Main.chest[index], chestsPlaced);
                     chestsPlaced++;
+                    if (first < 0)
+                        first = index;
                 }
             }
+            return first;
         }
 
-        private static bool PlaceVillageChest(int x, int y, int alreadyPlaced)
+        private static int PlaceVillageChest(int x, int y, int alreadyPlaced)
         {
             int index = WorldGen.PlaceChest(x, y, TileID.Containers, false, 0);
-            if (index < 0)
-                return false;
-
-            FillVillageChest(Main.chest[index], alreadyPlaced);
-            return true;
+            if (index >= 0)
+                FillVillageChest(Main.chest[index], alreadyPlaced);
+            return index;
         }
 
         // Лут рыбацкий, а не пиратский: снасти, наживка, припасы.

@@ -10,14 +10,14 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Players
 {
-    // Ощущение воды Прилива для игрока.
+    // Ощущение воды Ничьего берега для игрока.
     //   Графика (всегда, у всех клиентов, по синхронным позиции и скорости):
     //     всплеск при входе — по силе удара, капли при выходе и ещё пару секунд после,
     //     пузыри дыхания изо рта — реже в покое, чаще в рывке и когда кончается воздух.
     //   Физика (экспериментальная, SoAClientConfig.ExperimentalWaterPhysics, только у владельца):
     //     инерция — разгон и торможение мягче, тело скользит; плавучесть — у поверхности
     //     тянет вверх, в глубине почти нейтрально; нырок с высоты уводит глубже;
-    //     течения (TideCurrents) сносят. С ботинками Прилива не работает — у них свой режим
+    //     течения (TideCurrents) сносят. С ботинками Ничьего берега не работает — у них свой режим
     public class TideWaterFeelPlayer : ModPlayer
     {
         // ---------- Графика ----------
@@ -51,7 +51,7 @@ namespace SoA.Common.Players
         private float _diveSpeed;
 
         private bool InTideWater => Player.wet && !Player.lavaWet && !Player.honeyWet && !Player.shimmerWet
-            && TideOfShadowsWorldData.Contains(Player.Center);
+            && NobodysShoreWorldData.Contains(Player.Center);
 
         private bool PhysicsActive => Player.whoAmI == Main.myPlayer && TideCurrents.Enabled && InTideWater
             && !Player.GetModPlayer<KunkasBootsPlayer>().Equipped && Player.mount?.Active != true;

@@ -142,17 +142,17 @@ namespace SoA.Common.Systems
                 NetMessage.SendData(MessageID.SyncNPC, number: index);
         }
 
-        // Мир создан до неё: маяк ищется по его лампе на краю мира со стороны Прилива Теней
+        // Мир создан до неё: маяк ищется по его лампе на краю мира со стороны Ничьего берега
         private static void SearchExistingLighthouse()
         {
-            int side = TideOfShadowsWorldData.OceanSide;
+            int side = NobodysShoreWorldData.OceanSide;
             if (side == 0)
                 return;
 
             int lampType = ModContent.TileType<LighthouseLamp_tile>();
             int fromX = side == -1 ? 10 : Main.maxTilesX - 10 - LampSearchWidth;
             int toX = fromX + LampSearchWidth;
-            int toY = Math.Max(20, TideOfShadowsWorldData.WaterTopY);
+            int toY = Math.Max(20, NobodysShoreWorldData.WaterTopY);
 
             for (int x = fromX; x < toX; x++)
             {

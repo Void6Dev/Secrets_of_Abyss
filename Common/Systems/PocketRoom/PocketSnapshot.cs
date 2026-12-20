@@ -68,7 +68,7 @@ namespace SoA.Common.Systems.PocketRoom
                     ["name"] = chest.name ?? "",
                     ["items"] = items,
                 });
-                Main.chest[c] = null;
+                ChestRemoval.Remove(c);
             }
             return list;
         }

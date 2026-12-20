@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 
 namespace SoA.Content.Water
 {
-    // Тёмная вода Прилива Теней. Текстуры: TideWaterStyle.png (поверхность),
+    // Тёмная вода Ничьего берега. Текстуры: TideWaterStyle.png (поверхность),
     // _Block (заливка), _Slope (склоны) — размеры совпадают с ванильным форматом
     public class TideWaterStyle : ModWaterStyle
     {

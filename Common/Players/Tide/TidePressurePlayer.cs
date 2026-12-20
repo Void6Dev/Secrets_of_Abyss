@@ -130,7 +130,7 @@ namespace SoA.Common.Players
 
             // В мирах до таблицы стенки чаши след известен только прямоугольником,
             // и в него попадают сухие пещеры джунглей — там удушье убивало бы зря
-            if (!TideOfShadowsWorldData.HasExactFootprint)
+            if (!NobodysShoreWorldData.HasExactFootprint)
                 _headInWater = true;
 
             if (++_dryLevelTimer < DryLevelStepTicks)
@@ -185,7 +185,7 @@ namespace SoA.Common.Players
             // Вне биома не давит: та же глубина на другом конце мира — обычная пещера.
             // Проверка по следу, а не по прямоугольнику зоны: в прямоугольник
             // попадают пещеры джунглей за стенкой чаши, и давило бы в них
-            if (!TideOfShadowsWorldData.InsideFootprint(tileX, tileY))
+            if (!NobodysShoreWorldData.InsideFootprint(tileX, tileY))
                 return 0f;
 
             int sealsAbove = TideSealSystem.SealsAbove(tileY);
@@ -193,7 +193,7 @@ namespace SoA.Common.Players
                 return 0f;
 
             // Под печатью N лежит зона N+1, её глубина в DepthLevelAt — от N до N+1
-            float depth = TideOfShadowsWorldData.DepthLevelAt(tileX, tileY);
+            float depth = NobodysShoreWorldData.DepthLevelAt(tileX, tileY);
             return sealsAbove + Math.Clamp(depth - sealsAbove, 0f, 1f);
         }
 

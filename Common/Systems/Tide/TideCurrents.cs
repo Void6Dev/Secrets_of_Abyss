@@ -6,7 +6,7 @@ using SoA.Content.Biomes;
 
 namespace SoA.Common.Systems
 {
-    // Течения Прилива: поле скоростей воды, px за тик. Своё у каждой зоны:
+    // Течения Ничьего берега: поле скоростей воды, px за тик. Своё у каждой зоны:
     //   I   — приливный размах: вода медленно ходит к берегу и обратно;
     //   II  — ленивые петли между водорослями;
     //   III — слабые нисходящие потоки в шахтах города;
@@ -28,12 +28,12 @@ namespace SoA.Common.Systems
         public static Vector2 At(Vector2 worldPosition)
         {
             Point tile = worldPosition.ToTileCoordinates();
-            float depth = TideOfShadowsWorldData.DepthLevelAt(tile.X, tile.Y);
+            float depth = NobodysShoreWorldData.DepthLevelAt(tile.X, tile.Y);
             if (depth < 0f)
                 return Vector2.Zero;
 
             float time = Main.GlobalTimeWrappedHourly;
-            float towardShore = TideOfShadowsWorldData.InlandDir;
+            float towardShore = NobodysShoreWorldData.InlandDir;
 
             Vector2 current = depth switch
             {

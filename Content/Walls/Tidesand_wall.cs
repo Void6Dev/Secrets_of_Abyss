@@ -1,23 +1,38 @@
 using Microsoft.Xna.Framework;
+using SoA.Content.Dusts;
+using SoA.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace SoA.Content.Walls
 {
-    // Задник песчаных наносов глубины. Ставится там, где порода в клетке — Tidesand,
-    // чтобы стена за спиной совпадала с тем, во что упирается кирка.
-    public class Tidesand_wall : ModWall
+    // Слежавшийся песок: волнистые слои с вдавленными ракушками. Ставится там, где порода
+    // в клетке — Tidesand, чтобы стена за спиной совпадала с тем, во что упирается кирка.
+    public class Tidesand_wall : TideWall
     {
-        public override string Texture => "Terraria/Images/Wall_" + WallID.HardenedSand;
+        protected override int BlendWith => ModContent.WallType<Tidestone_wall>();
 
         public override void SetStaticDefaults()
         {
-            Main.wallHouse[Type] = false;
-            DustType = DustID.Sand;
+            DustType = ModContent.DustType<TidesandGrain>();
             HitSound = SoundID.Dig;
+            AddMapEntry(new Color(26, 29, 96));
+        }
+    }
 
-            AddMapEntry(new Color(74, 76, 96));
+    // Та же стена, поставленная игроком: годится для жилья
+    public class TidesandPlaced_wall : TideWall
+    {
+        public override string Texture => ModContent.GetInstance<Tidesand_wall>().Texture;
+
+        public override void SetStaticDefaults()
+        {
+            Main.wallHouse[Type] = true;
+            DustType = ModContent.DustType<TidesandGrain>();
+            HitSound = SoundID.Dig;
+            AddMapEntry(new Color(26, 29, 96));
+            RegisterItemDrop(ModContent.ItemType<TidesandWall>());
         }
     }
 }

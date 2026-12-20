@@ -31,7 +31,7 @@ namespace SoA.Content.Items.Accessories
             CreateRecipe()
                 .AddIngredient(ItemID.CelestialEmblem)
                 .AddIngredient(ItemID.MagnetFlower)
-                .AddIngredient<FusionSoul>()
+                .AddIngredient<SoulOfFusion>()
                 .AddTile(TileID.TinkerersWorkbench)
                 .Register();
         }

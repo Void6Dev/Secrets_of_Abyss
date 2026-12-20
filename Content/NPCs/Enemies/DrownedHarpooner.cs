@@ -157,7 +157,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.knockBackResist = 0.4f;
             NPC.aiStyle = -1;
 
-            SpawnModBiomes = [ModContent.GetInstance<TideOfShadowsBiome>().Type];
+            SpawnModBiomes = [ModContent.GetInstance<NobodysShoreBiome>().Type];
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -173,7 +173,7 @@ namespace SoA.Content.NPCs.Enemies
         {
             // SpawnModBiomes влияет только на бестиарий, биом проверяем сами. Ходит по дну и по палубам —
             // и в воде, и на суше; днём редко, ночью чаще, в кровавую луну ещё чаще
-            if (!spawnInfo.Player.InModBiome<TideOfShadowsBiome>())
+            if (!spawnInfo.Player.InModBiome<NobodysShoreBiome>())
                 return 0f;
             if (Main.bloodMoon)
                 return 0.3f;

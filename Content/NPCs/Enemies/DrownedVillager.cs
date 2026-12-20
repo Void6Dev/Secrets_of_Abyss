@@ -7,9 +7,11 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems;
 using SoA.Common.Systems.JungleLake;
 using SoA.Common.Utils;
 using SoA.Common.Players;
+using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.Items.Materials.FishingDrops;
 using SoA.Content.Projectiles;
 
@@ -63,6 +65,10 @@ namespace SoA.Content.NPCs.Enemies
         // Спавн
         private const float VillageChance = 0.5f;
         private const float RainChance = 0.15f;
+
+        // Ключи домов деревни: 1 из N
+        private const int NetmakerKeyChance = 6;
+        private const int SpareKeyChance = 30;
 
         // Рассвет: уход под воду
         private const int WaterSearchTiles = 120;  // дальше воды не ищет
@@ -148,6 +154,10 @@ namespace SoA.Content.NPCs.Enemies
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<SunkenTackle>(), 2, 1, 2));
             // Справочник рыбака — вещь, которую житель носил при себе
             npcLoot.Add(ItemDropRule.Common(ItemID.FishermansGuide, 60));
+            npcLoot.Add(ItemDropRule.ByCondition(new ResidentKeyDrop(VillageResident.Netmaker),
+                ModContent.ItemType<NetmakerKey>(), NetmakerKeyChance));
+            npcLoot.Add(ItemDropRule.ByCondition(new ResidentKeyDrop(VillageResident.Diver, spare: true),
+                ModContent.ItemType<DiverKey>(), SpareKeyChance));
         }
 
         public override bool PreAI()
