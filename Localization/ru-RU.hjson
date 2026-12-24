@@ -41,16 +41,16 @@ Mods: {
 
 			Ichthyofang: {
 				DisplayName: Ихтиофанг
-				// Tooltip: A barbed fang from the creatures of the black tide
+				Tooltip: Зазубренный клык твари из чёрного прилива
 			}
 
 			Aquasaw: {
 				DisplayName: Аквапила
-				/* Tooltip:
+				Tooltip:
 					'''
-					Deals 25% more damage to soaked enemies
-					Cuts faster underwater
-					''' */
+					Наносит промокшим врагам на 25% больше урона
+					Под водой пилит быстрее
+					'''
 			}
 
 			LavaShard: {
@@ -60,37 +60,37 @@ Mods: {
 
 			DarkLumen: {
 				DisplayName: Тюмен
-				// Tooltip: Glowing ichor of a shadow jelly
+				Tooltip: Светящийся ихор теневого джема
 			}
 
 			LanternfishQuestFish: {
-				// DisplayName: Lanternfish
-				/* Tooltip:
+				DisplayName: Рыба-фонарь
+				Tooltip:
 					'''
-					'A fish that carries its own light through the black tide'
-					'Caught off Nobody's Shore'
-					''' */
-				/* QuestDescription:
+					«Носит свой свет сквозь чёрный прилив»
+					«Водится у Ничьего берега»
 					'''
-					I saw a light under the dark water where no light should be! They call it the Lanternfish.
-					It swims in that shadowy tide near the jungle-side ocean. Bring it to me... alive and glowing!
-					''' */
-				// QuestCatchLocation: Caught off Nobody's Shore.
+				QuestDescription:
+					'''
+					Я видел свет под тёмной водой, там, где никакого света быть не должно! Говорят, это рыба-фонарь.
+					Плавает она в тёмной воде у того океана, что рядом с джунглями. Принеси её мне... живую и чтоб светилась!
+					'''
+				QuestCatchLocation: Водится у Ничьего берега.
 			}
 
 			BlubFish: {
-				// DisplayName: Blub Fish
-				// Tooltip: Tastes like shit
+				DisplayName: Рыба-капля
+				Tooltip: На вкус дерьмо
 			}
 
 			GlowGuppy: {
 				DisplayName: Светящийся гаппи
-				// Tooltip: Bottles into a Shine Potion
+				Tooltip: Годится на зелье света
 			}
 
 			SunkenTackle: {
 				DisplayName: Утопленная снасть
-				// Tooltip: Rusted hooks and netting, still good for rod parts
+				Tooltip: Ржавые крючки и обрывки сетей, на детали для удочки ещё сгодятся
 			}
 
 			AbyssGrouper: {
@@ -113,18 +113,18 @@ Mods: {
 			}
 
 			TidewovenLine: {
-				// DisplayName: Tidewoven Line
-				// Tooltip: Used to build a Tidecaller Rod
+				DisplayName: Леска прилива
+				Tooltip: Нужна для Удочки прилива
 			}
 
 			ClawReel: {
-				// DisplayName: Claw Reel
-				// Tooltip: Used to build a Tidecaller Rod
+				DisplayName: Катушка с клешнёй
+				Tooltip: Нужна для Удочки прилива
 			}
 
 			FangHook: {
-				// DisplayName: Fang Hook
-				// Tooltip: Used to build a Tidecaller Rod
+				DisplayName: Клычок
+				Tooltip: Нужен для Удочки прилива
 			}
 
 			CopperAnglerTag: {
@@ -238,13 +238,13 @@ Mods: {
 			}
 
 			TideCrate: {
-				// DisplayName: Tide Crate
-				// Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+				DisplayName: Ящик прилива
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
 			AbyssCrate: {
-				// DisplayName: Abyss Crate
-				// Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+				DisplayName: Ящик бездны
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
 			HermitCrabItem: {
@@ -253,12 +253,12 @@ Mods: {
 			}
 
 			PlanktonWispItem: {
-				// DisplayName: Plankton Wisp
-				/* Tooltip:
+				DisplayName: Душа планктона
+				Tooltip:
 					'''
-					Faintly lights the way
-					Fish seem drawn to it
-					''' */
+					Слабо освещает путь
+					Рыбу к ней будто тянет
+					'''
 			}
 
 			BoneToPick: {
@@ -273,35 +273,35 @@ Mods: {
 			}
 
 			InfernoShuriken: {
-				// DisplayName: Inferno Shuriken
-				/* Tooltip:
+				DisplayName: Инфернальный сюрикен
+				Tooltip:
 					'''
-					Hold to heat, release to throw
-					An early release ricochets between enemies
-					Release when white-hot to saw through an enemy and leave a fire wheel
-					Burning kills give embers, 3 embers call down fire comets
-					Overheating burns your hand but pierces enemies
-					''' */
+					Зажмите, чтобы раскалить, отпустите — чтобы бросить
+					Ранний бросок отскакивает от врага к врагу
+					Раскалённый добела пропиливает врага и оставляет огненное колесо
+					Горящие враги после смерти дают угольки, 3 уголька обрушивают огненные кометы
+					Перегретый обжигает руку, но пробивает врагов насквозь
+					'''
 			}
 
 			ClawsOfLavaShadow: {
-				// DisplayName: Lava claw
-				/* Tooltip:
+				DisplayName: Лавовые когти
+				Tooltip:
 					'''
-					Hits brand enemies, brands erupt when you stop attacking
-					Right click to dash through fire (2 second cooldown)
-					Ouch, too hot
-					''' */
+					Удары клеймят врагов, клейма взрываются, когда вы перестаёте бить
+					ПКМ — рывок сквозь огонь (перезарядка 2 секунды)
+					Ай, горячо
+					'''
 			}
 
 			Tidesand: {
-				// DisplayName: Tidesand
-				// Tooltip: Sand of Forgotten ocean
+				DisplayName: Песок прилива
+				Tooltip: Песок забытого океана
 			}
 
 			Tidestone: {
-				// DisplayName: Tidestone
-				// Tooltip: Bedrock of the Forgotten ocean
+				DisplayName: Приливный камень
+				Tooltip: Коренная порода забытого океана
 			}
 
 			TidestoneWall: {
@@ -334,35 +334,35 @@ Mods: {
 			}
 
 			Ttorch: {
-				// DisplayName: Tidetorch
-				// Tooltip: Works underwater
+				DisplayName: Факел прилива
+				Tooltip: Горит под водой
 			}
 
 			Tcampfire: {
-				// DisplayName: Tide Campfire
-				// Tooltip: Keeps burning even underwater
+				DisplayName: Костёр прилива
+				Tooltip: Не гаснет даже под водой
 			}
 
 			ShardedSpear: {
-				// DisplayName: Sharded Spear
-				/* Tooltip:
+				DisplayName: Расколотое копьё
+				Tooltip:
 					'''
-					Click to leave a shard of the blade at the cursor
-					Hold to run a stream of water from shard to shard
-					Every shard on its way makes the stream stronger
-					Right click to call the shards back
-					''' */
+					Нажмите, чтобы оставить осколок клинка у курсора
+					Зажмите, чтобы пустить струю воды от осколка к осколку
+					Каждый осколок на пути усиливает струю
+					ПКМ — отозвать осколки
+					'''
 			}
 
 			ScytheOfFireStorm: {
-				// DisplayName: Scythe of Fire Storm
-				/* Tooltip:
+				DisplayName: Коса огненной бури
+				Tooltip:
 					'''
-					Hold to heat the blade, release to swing
-					A heated swing unleashes a fire tornado that pulls enemies in
-					Swing through the tornado to feed it
-					In water the tornado turns into a steam geyser
-					''' */
+					Зажмите, чтобы раскалить лезвие, отпустите — чтобы ударить
+					Раскалённый взмах выпускает огненный смерч, который затягивает врагов
+					Бейте сквозь смерч, чтобы подпитать его
+					В воде смерч превращается в паровой гейзер
+					'''
 			}
 
 			FlinxHood: {
@@ -372,8 +372,8 @@ Mods: {
 					Окутывает снежной аурой
 					Дважды нажмите {0}, чтобы включить или выключить ауру
 					'''
-				// DisplayName: Flinx Hood
-				// Tooltip: Increases summon damage by 5%
+				DisplayName: Капюшон флинкса
+				Tooltip: Увеличивает урон призываемых существ на 5%
 			}
 
 			MermaidsWreath: {
@@ -427,8 +427,8 @@ Mods: {
 			}
 
 			RoyalClaw: {
-				// DisplayName: Royal Claw
-				// Tooltip: A claw fit for a king. Surely someone can forge something out of this.
+				DisplayName: Королевская клешня
+				Tooltip: Клешня, достойная короля. Наверняка из неё можно что-нибудь выковать.
 			}
 
 			Toothbreaker: {
@@ -526,12 +526,12 @@ Mods: {
 			}
 
 			CrabRoyalBait: {
-				// DisplayName: Royal Bait
-				/* Tooltip:
+				DisplayName: Королевская наживка
+				Tooltip:
 					'''
-					Right click the Royal Tide Altar in the sunken galleon to summon the King Crab
-					Not consumed
-					''' */
+					ПКМ по Алтарю Прилива в затонувшем галеоне, чтобы призвать Короля-краба
+					Не расходуется
+					'''
 			}
 
 			AbyssArrow: {
@@ -652,8 +652,8 @@ Mods: {
 			}
 
 			CrabRoyalAltar: {
-				// DisplayName: Royal Tide Altar
-				// Tooltip: Right click with a Royal Bait to summon the King Crab
+				DisplayName: Алтарь Прилива
+				Tooltip: ПКМ с Королевской наживкой — призвать Короля-краба
 			}
 
 			HarpoonHook: {
@@ -811,10 +811,10 @@ Mods: {
 			// ShardedSpearShard.DisplayName: Sharded Spear Shard
 			KingCrabShockwave.DisplayName: Сокрушающая волна
 			KingCrabBubble.DisplayName: Королевский пузырь
-			// ShadowJellyDischarge.DisplayName: Shadow Discharge
-			// ShadowJellyTether.DisplayName: Shadow Current
+			ShadowJellyDischarge.DisplayName: Теневой разряд
+			ShadowJellyTether.DisplayName: Теневой ток
 			// FireTornadoProjectile.DisplayName: Lava Maelstrom
-			// TidesandBallFalling.DisplayName: Tidesand Ball
+			TidesandBallFalling.DisplayName: Песок прилива
 			AbyssArrowProjectile.DisplayName: Стрела бездны
 			RoyalSpearProjectile.DisplayName: Королевская Регалия
 			RoyalSpearThrown.DisplayName: Королевская Регалия
@@ -837,15 +837,15 @@ Mods: {
 			ShellfishCrownDashFx.DisplayName: Рывок Крабьей короны
 			// LavaClawDashTrail.DisplayName: Lava Claw Dash Trail
 			// LavaClawTrail.DisplayName: Lava Claw Trail
-			// KingCrabFin.DisplayName: King Crab Fin
-			// KingCrabGeyser.DisplayName: King Crab Geyser
+			KingCrabFin.DisplayName: Плавник Короля-краба
+			KingCrabGeyser.DisplayName: Гейзер Короля-краба
 			CrabStaffBubble.DisplayName: Пузырь краба-мага
 			CrabStaffCharge.DisplayName: Столб воды
 			CrabStaffGeyser.DisplayName: Столб воды
 			CrabPaladinMinion.DisplayName: Краб-паладин
 			// CrabStaffHoldout.DisplayName: Crab Staff Holdout
 			BarnaclePlug.DisplayName: Известковая пробка
-			// HarpoonerHarpoon.DisplayName: Harpooner Harpoon
+			HarpoonerHarpoon.DisplayName: Гарпун
 			ElderNet.DisplayName: Невод
 			SpatShot.DisplayName: Выплюнутая звезда
 			WandererPatch.DisplayName: Заплатка с мешка
@@ -902,13 +902,13 @@ Mods: {
 			}
 
 			LavaExplosionDebuff: {
-				// DisplayName: Marked
-				// Description: One... two... wait, what was three again? BOOM!
+				DisplayName: Помечен
+				Description: Раз... два... погоди, а что там после двух? БАБАХ!
 			}
 
 			HellFireDebuff: {
-				// DisplayName: Hellfire
-				// Description: Burning alive and slowed by 25% (bosses are not affected by slow)
+				DisplayName: Адское пламя
+				Description: Горит заживо и замедлен на 25% (боссов не замедляет)
 			}
 
 			CrushingPressureDebuff: {
@@ -922,8 +922,8 @@ Mods: {
 			}
 
 			TideStunDebuff: {
-				// DisplayName: Stunned
-				// Description: Dazzled for a few seconds
+				DisplayName: Оглушён
+				Description: Не может опомниться несколько секунд
 			}
 
 			CrabPaladinBuff: {
@@ -975,10 +975,10 @@ Mods: {
 		}
 
 		Tiles: {
-			// Ttorch_tile.MapEntry: Tide Torch
-			// Tcampfire_tile.MapEntry: Tide Campfire
-			// Tidesand_tile.MapEntry: Tidesand
-			// Tidestone_tile.MapEntry: Tidestone
+			Ttorch_tile.MapEntry: Факел прилива
+			Tcampfire_tile.MapEntry: Костёр прилива
+			Tidesand_tile.MapEntry: Песок прилива
+			Tidestone_tile.MapEntry: Приливный камень
 			Sealstone_tile.MapEntry: Печатный камень
 			Flotsam_tile.MapEntry: Выброшено морем
 			Driftwood_tile.MapEntry: Коряга
@@ -987,18 +987,18 @@ Mods: {
 			LighthouseChain_tile.MapEntry: Маячная цепь
 			BloodBell_tile.MapEntry: Кровавый колокол
 			Telescope_tile.MapEntry: Телескоп
-			// CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
+			CrabRoyalAltar_tile.MapEntry: Алтарь Прилива
 			ShadowCoral_tile.MapEntry: Теневой коралл
 			PipeCoral_tile.MapEntry: Трубчатый коралл
 			FanCoral_tile.MapEntry: Морской веер
 			BrainCoral_tile.MapEntry: Мозговой коралл
-			// GlowShell_tile.MapEntry: Glowing Shell
-			// Tidekelp_tile.MapEntry: Tidekelp
-			// TideCrate_tile.MapEntry: Crate
+			GlowShell_tile.MapEntry: Светящаяся ракушка
+			Tidekelp_tile.MapEntry: Ламинария прилива
+			TideCrate_tile.MapEntry: Ящик
 			OakCask_tile.MapEntry: Бочка
 			WineCask_tile.MapEntry: Бочка с вином
-			// TideSeal_tile.MapEntry: Tide Seal
-			// TideSealBarrier_tile.MapEntry: Sealed Passage
+			TideSeal_tile.MapEntry: Печать прилива
+			TideSealBarrier_tile.MapEntry: Запечатанный проход
 			AetherGate_tile.MapEntry: Врата Эфира
 			DepthPearlShrine_tile.MapEntry: Святилище жемчужины
 		}
@@ -1019,7 +1019,7 @@ Mods: {
 			KingCrabSubtitle: Повелитель морей
 			DrownedElderSubtitle: Сильнейший в деревне
 			VoidWandererSubtitle: Существо из того мира
-			// PressureDeath: "{0} was crushed by the weight of the deep"
+			PressureDeath: "Глубина раздавила игрока {0}"
 			DeepBeastDeath: Что-то увидело игрока {0}
 			RespawnSkip: "{0} — пропустить"
 		}
@@ -1029,8 +1029,8 @@ Mods: {
 			CrabMage.DisplayName: Краб-маг
 
 			Eel: {
-				// DisplayName: Eel
-				// Bestiary: A lightning-quick hunter of the shadowed tide. It coils in the dark water, waiting for a spark of movement.
+				DisplayName: Угорь
+				Bestiary: Быстрый охотник тёмного прилива. Лежит кольцом в чёрной воде и ждёт, пока что-нибудь шевельнётся.
 			}
 
 			KeyThiefCrab: {
@@ -1039,25 +1039,25 @@ Mods: {
 			}
 
 			TideCrab: {
-				// DisplayName: Tide Crab
-				// Bestiary: A small scavenger of the shadowed tide. Its shell has darkened to match the dunes it calls home.
+				DisplayName: Приливный краб
+				Bestiary: Мелкий падальщик тёмного прилива. Панцирь у него потемнел под цвет дюн, в которых он живёт.
 			}
 
 			TideBeast.DisplayName: Водяной зверь
 
 			ShadowJelly: {
-				// DisplayName: Shadow Jelly
-				// Bestiary: It drifts through the black water like a sunken lantern. Its glowing ichor is prized by those who dare the tide.
+				DisplayName: Теневой джем
+				Bestiary: Дрейфует в чёрной воде, как утонувший фонарь. За его светящимся ихором охотятся те, кто не боится прилива.
 			}
 
 			MireLeech: {
-				// DisplayName: Mire Leech
-				// Bestiary: It thrived when the stilt village drowned. Now it owns the still water, and it remembers the taste of the people who built the piers.
+				DisplayName: Болотная пиявка
+				Bestiary: Расплодилась, когда утонула деревня на сваях. Теперь стоячая вода принадлежит ей, и она помнит вкус тех, кто строил эти причалы.
 			}
 
 			SwampPiranha: {
-				// DisplayName: Swamp Piranha
-				// Bestiary: The leeches took the shallows. Whatever grew fat on the leeches took everything else, and it has not stopped growing.
+				DisplayName: Болотная пиранья
+				Bestiary: Мелководье заняли пиявки. Тот, кто разжирел на пиявках, занял всё остальное и до сих пор растёт.
 			}
 
 			DrownedHauler: {
@@ -1076,8 +1076,8 @@ Mods: {
 			MooringLine.DisplayName: Швартов
 
 			DrownedVillager: {
-				// DisplayName: Drowned Villager
-				// Bestiary: Every night they wade back to the huts they raised, water still pouring from their sleeves, still looking for the catch they never brought home. When rain comes, they wander much farther.
+				DisplayName: Утонувший житель
+				Bestiary: Каждую ночь они бредут обратно к хижинам, которые сами построили. Из рукавов ещё льётся вода, а они всё ищут улов, который так и не донесли до дома. В дождь уходят гораздо дальше.
 			}
 
 			BarnacleCannoneer: {
@@ -1101,8 +1101,8 @@ Mods: {
 			}
 
 			PlanktonWisp: {
-				// DisplayName: Plankton Wisp
-				// Bestiary: A cloud of luminous plankton dancing above the waves. Sailors once mistook them for the souls of the drowned.
+				DisplayName: Душа планктона
+				Bestiary: Облако светящегося планктона, танцующее над волнами. Моряки когда-то принимали его за души утонувших.
 			}
 
 			King_crab: {

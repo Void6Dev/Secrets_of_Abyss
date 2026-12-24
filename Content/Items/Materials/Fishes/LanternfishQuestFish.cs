@@ -22,8 +22,8 @@ namespace SoA.Content.Items.Materials.Fishes
 
         public override void AnglerQuestChat(ref string description, ref string catchLocation)
         {
-            description = Language.GetTextValue("Mods.SoA.Items.LanternfinQuestFish.QuestDescription");
-            catchLocation = Language.GetTextValue("Mods.SoA.Items.LanternfinQuestFish.QuestCatchLocation");
+            description = Language.GetTextValue("Mods.SoA.Items.LanternfishQuestFish.QuestDescription");
+            catchLocation = Language.GetTextValue("Mods.SoA.Items.LanternfishQuestFish.QuestCatchLocation");
         }
 
         public override void PostUpdate()
