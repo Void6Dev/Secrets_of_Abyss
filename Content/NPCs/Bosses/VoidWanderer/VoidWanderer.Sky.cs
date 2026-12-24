@@ -19,6 +19,7 @@ namespace SoA.Content.NPCs.Bosses
         // Свойства, а не поля: порядок инициализации статических полей между файлами класса не определён
         internal static Vector2 SkyAnchor => Anchor;
         internal static Vector2 SkyMouth => CloakMouth;
+        internal static Vector2 SkySize => new(FrameW, FrameH);
 
         private static bool _inSky;
 
@@ -85,6 +86,15 @@ namespace SoA.Content.NPCs.Bosses
             {
                 _inSky = false;
             }
+        }
+
+        // Портрет для Boss Checklist: мешок и тело без шейдеров — чёрный color даёт ровный силуэт
+        internal static void DrawPortrait(SpriteBatch sb, Vector2 center, Color color)
+        {
+            Rectangle frame = FrameRect(0);
+            Asset<Texture2D> sack = ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/VoidWanderer/VoidWanderer");
+            foreach (Asset<Texture2D> sheet in new[] { sack, _bodySheet })
+                sb.Draw(sheet.Value, center, frame, color, 0f, frame.Size() / 2f, 2f, SpriteEffects.None, 0f);
         }
 
         private static float SkyFall(in SkyPose pose, int star) => Ramp(pose.Fall, Hash(star + 3) * 0.4f, Hash(star + 3) * 0.4f + 0.6f);

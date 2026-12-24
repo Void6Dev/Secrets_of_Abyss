@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent.Bestiary;
@@ -95,6 +96,28 @@ namespace SoA.Content.NPCs.Enemies
         protected bool _overWater;
         private int _sinkTimer;
 
+        // Голос (ElevenLabs, out/drowned_el1). Стон звучит там же и так же часто, где ванильный ИИ зомби
+        // стонал бы своим голосом (1 к 1000 тиков, у тягуна как у кровавого зомби 1 к 800): пока идёт
+        // ванильный ИИ, хук глушит его стон и подставляет наш. Тягун говорит тем же голосом, ниже
+        private const string SoundPath = "SoA/Assets/Sounds/Tide/";
+        protected static readonly SoundStyle MoanSound = new(SoundPath + "DrownedMoan", 1, 2) { Volume = 0.45f, PitchVariance = 0.15f, MaxInstances = 3 };
+        private static readonly SoundStyle HeaveSound = new(SoundPath + "DrownedHeave", 1, 2) { Volume = 0.4f, PitchVariance = 0.1f, MaxInstances = 3 };
+        private static readonly SoundStyle DeathGurgle = new(SoundPath + "DrownedDeath", 1, 2) { Volume = 0.6f, PitchVariance = 0.1f };
+        private const int LegacyZombieMoan = 14;        // SoundEngine.PlaySound(14, x, y[, style]) в AI_003_Fighters
+        protected virtual float VoicePitch => 0f;
+        private static DrownedVillager _vanillaAiRunning;
+
+        public override void Load() => On_SoundEngine.PlaySound_int_int_int_int_float_float += SwapZombieMoan;
+
+        private static SoundEffectInstance SwapZombieMoan(On_SoundEngine.orig_PlaySound_int_int_int_int_float_float orig,
+            int type, int x, int y, int style, float volumeScale, float pitchOffset)
+        {
+            if (_vanillaAiRunning == null || type != LegacyZombieMoan)
+                return orig(type, x, y, style, volumeScale, pitchOffset);
+            SoundEngine.PlaySound(MoanSound with { Pitch = _vanillaAiRunning.VoicePitch }, _vanillaAiRunning.NPC.Top);
+            return null;
+        }
+
         protected bool Server => Main.netMode != NetmodeID.MultiplayerClient;
         protected bool Throwing => _throwTimer > 0;
 
@@ -117,7 +140,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.defense = 8;
             NPC.lifeMax = 80;
             NPC.HitSound = SoundID.NPCHit1;
-            NPC.DeathSound = SoundID.NPCDeath2;
+            NPC.DeathSound = DeathGurgle with { Pitch = VoicePitch };
             NPC.value = 120f;
             NPC.knockBackResist = 0.35f;
             NPC.aiStyle = NPCAIStyleID.Fighter;
@@ -161,6 +184,13 @@ namespace SoA.Content.NPCs.Enemies
         }
 
         public override bool PreAI()
+        {
+            bool vanilla = PreAIOwn();
+            _vanillaAiRunning = vanilla ? this : null;    // снимается в AI(), сразу после ванильного ИИ
+            return vanilla;
+        }
+
+        private bool PreAIOwn()
         {
             bool leaving = Leaving || _sinkTimer > 0;
             if (Server)
@@ -314,6 +344,7 @@ namespace SoA.Content.NPCs.Enemies
         // FindFrame — без этого житель всегда смотрит в одну сторону. Как у зомби: только на земле
         public override void AI()
         {
+            _vanillaAiRunning = null;
             if (NPC.velocity.Y == 0f && NPC.direction != 0)
                 NPC.spriteDirection = NPC.direction;
         }
@@ -350,7 +381,10 @@ namespace SoA.Content.NPCs.Enemies
             }
 
             if (_throwTimer == 1 && Main.netMode != NetmodeID.Server)
+            {
                 SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.55f, Pitch = -0.4f }, NPC.Center);
+                SoundEngine.PlaySound(HeaveSound with { Pitch = VoicePitch }, NPC.Top);
+            }
 
             // Мокрый ком сети капает, пока житель замахивается
             if (_throwTimer < WindupTicks && Main.netMode != NetmodeID.Server && Main.rand.NextBool(3))
@@ -476,6 +510,12 @@ namespace SoA.Content.NPCs.Enemies
                 Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Water,
                     hit.HitDirection, -1f, 0, default, 1f);
             }
+
+            // Кадр рисует ваниль: по центру по X, низ на 4 px ниже ступней, PNG смотрит влево
+            if (NPC.life <= 0)
+                BodyGores.Burst(NPC, "DrownedVillager", BodyGores.DrownedVillager,
+                    new Vector2(NPC.Center.X, NPC.Bottom.Y + 4f + NPC.gfxOffY), new Vector2(19f, 56f), 38,
+                    NPC.spriteDirection == 1, hit);
         }
     }
 }

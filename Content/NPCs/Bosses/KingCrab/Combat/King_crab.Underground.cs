@@ -185,7 +185,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     CrackSurface(new Vector2(tx * 16f + 8f, y), Math.Clamp(crackStep - Math.Abs(tx - centerX) / 3, 0, 3), WarnCrackLife,
                         (int)(WarnCrackLife * (0.35f + 0.65f * progress)));
                 }
-                SoAImpactFx.Arc(surface, 120f + 110f * crackStep, ChitinCore, HotCore, 12, half: true);
+                SoAImpactFx.Shock(surface, 120f + 110f * crackStep, ChitinCore, HotCore, 12, half: true);
                 SoundEngine.PlaySound(CrabSounds.GroundCrack with { Pitch = -0.4f + 0.15f * crackStep }, surface);
             }
 
@@ -276,10 +276,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Столб грунта выше туши: три струи — центральная и две по кромке разрыва
             Color dust = DustTone(surface);
             Color shade = DustShade(surface);
-            SoAImpactFx.Pillar(surface, width * 0.95f, 400f, dust, shade, 50);
+            SoAImpactFx.Plume(surface, width * 0.95f, 400f, dust, shade, 50);
             for (int side = -1; side <= 1; side += 2)
-                SoAImpactFx.Pillar(surface + new Vector2(side * width * 0.52f, 0f), 96f, 230f, dust, shade, 44, delay: 2);
-            ScheduleFx(4, () => SoAImpactFx.Arc(surface, 820f, HotCore, HotRim, 20, half: true));
+                SoAImpactFx.Plume(surface + new Vector2(side * width * 0.52f, 0f), 96f, 230f, dust, shade, 44, delay: 2);
+            ScheduleFx(4, () => SoAImpactFx.Shock(surface, 820f, HotCore, HotRim, 20, half: true));
 
             SandImpact(surface, Tier.Climax);
         }
@@ -365,10 +365,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void BeginCourtReturn(Player target)
         {
             StateData = target.Center.X;
-            NPC.netUpdate = true;
-            EnterSubState(CourtSubReturn, CourtReturnTicks);
-            if (!Main.dedServ)
-                SoundEngine.PlaySound(CrabSounds.KingBark with { Pitch = -0.5f, Volume = 0.55f }, target.Center);
+            EnterSubState(CourtSubReturn, CourtReturnTicks); // голос из-под земли — OnStageEntered
         }
 
         private void CourtReturnTick(Player target)
@@ -427,10 +424,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float vy = (float)Math.Sqrt(2f * BreachGravity * (depth + BreachClearance));
             float airTicks = 2f * vy / BreachGravity;
             NPC.velocity = new Vector2(dir * BreachSpan / airTicks, -vy);
-            _burrowSurfaceY = 0f;
-            EruptFromGround(new Vector2(StateData, surfaceY), breach: true);
-            EnterSubState(CourtSubBreach, BurrowMaxAir);
-            NPC.netUpdate = true;
+            EnterSubState(CourtSubBreach, BurrowMaxAir); // сам разрыв — OnStageEntered (King_crab.Net.cs)
         }
 
         private void BreachFlightTick()

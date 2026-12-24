@@ -60,7 +60,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private float MaxWalkSpeed() => MathHelper.Lerp(WalkSpeedFullHealth, WalkSpeedNearDeath, Fury);
 
         private float PauseBetweenAttacks()
-            => MathHelper.Lerp(PauseFullHealth, PauseNearDeath, (float)Math.Pow(Fury, PauseCurve));
+            => InCrownWar ? WarPause() : MathHelper.Lerp(PauseFullHealth, PauseNearDeath, (float)Math.Pow(Fury, PauseCurve));
 
         private static bool IsTempoState(CrabState state) => state
             is CrabState.ClawSlam or CrabState.ClawSweep or CrabState.BubbleVolley or CrabState.JumpCrush
@@ -97,7 +97,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void AdvanceTimer()
         {
             _aiTicks++;
-            _timerStep = ActionTempo;
+            _timerStep = ActionTempo * Sync.Pace; // клиент мягко сводит часы с сервером
             if (Timer > 0f)
                 Timer = Math.Max(0f, Timer - _timerStep);
         }
@@ -105,6 +105,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Timer в этом тике прошёл отметку. Замена точным сравнениям «Timer == 20»: при дробном
         // темпе Timer через ровные значения не проходит. При темпе 1 срабатывает на том же тике
         private bool TimerPassed(float mark) => Timer <= mark && Timer + _timerStep > mark;
+
+        // То же для отметок через каждые period единиц: на клиенте темп подстраивается под сервер,
+        // и остаток от деления нулём почти не бывает
+        private bool TimerPassedEvery(float period) => (float)Math.Ceiling(Timer / period) * period < Timer + _timerStep;
 
         // Периодическая косметика (пыль, брызги) — по тикам AI, а не по Timer: он теперь дробный
         private bool EveryTicks(int interval) => _aiTicks % interval == 0;
@@ -138,6 +142,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             _queuedCombo = CrabState.Scuttle;
             if (Main.netMode == NetmodeID.MultiplayerClient)
+                return false;
+
+            if (InCrownWar) // борьба за корону: следующий удар решает, у кого она
                 return false;
 
             if (Teaching) // в первом круге фазы 2 связок нет: атаки показываются по одной

@@ -1,7 +1,8 @@
 // fxc: /Op
 // Небо в телескопе (Common/Systems/Telescope/TelescopeView.Draw.cs). Квад на весь экран, всё в арт-пикселях:
 // p — точка экрана, q — точка неба (ось y вниз, 0 — середина неба). Небо поворачивается вокруг uPole.
-//   SkyPass — что видно в окуляре: ночь с Млечным Путём, день, облака, луна с фазой, солнце, холмы внизу.
+//   SkyPass — что видно в окуляре: ночь с Млечным Путём, день, облака, луна с фазой, солнце и затмение,
+//             падающий метеорит, холмы внизу.
 //             Звёзды и созвездия рисует код поверх.
 //   RimPass — стекло и всё вокруг него: тень у края линзы, латунный обод с делениями, чернота трубы.
 // В обоих пассах uHole — дыра, которой раскрытый мешок скитальца съедает картинку: внутри прозрачно, и виден
@@ -22,7 +23,12 @@ float3 uSky;       // цвет неба сейчас (Main.ColorOfTheSkies)
 float4 uAir;       // x — видны ли звёзды, y — облачность, z — кровавая луна, w — всё гаснет (призыв)
 float4 uMoon;      // xy — место на небе, z — радиус, w — фаза в радианах (0 — полная)
 float3 uMoonTint;
-float4 uSun;       // xy — место на небе, z — радиус, w — есть
+float uMoonShow;   // насколько видна луна: у горизонта и под глазом кровавой луны её нет
+float4 uSun;       // xy — место на небе, z — радиус, w — сияние вокруг (0 — солнца нет)
+float uEclipse;    // насколько чёрный диск надвинулся на солнце, 1 — закрыл целиком
+float4 uMeteor;    // xy — место на небе, z — радиус (0 — нет), w — непрозрачность
+float3 uFall;      // xy — куда летит, z — длина хвоста
+float2 uFlash;     // x — где упал, y — сила зарева за холмами
 float uGlare;      // солнце в самой середине стекла
 float4 uHole;      // xy — середина дыры на экране, z — радиус (0 — нет)
 
@@ -114,13 +120,25 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float3 col = day * (1.0 - uAir.x) + Night(q, v, bay) * max(uAir.x, 0.35);
     col = lerp(col, col * float3(1.5, 0.55, 0.6) + float3(0.070, 0.0, 0.010), uAir.z);
 
-    // Солнце
+    // Солнце. В затмение на него наползает чёрный диск, и вокруг встаёт корона, а у горизонта — заря
     if (uSun.w > 0.0)
     {
-        float s = length(q - uSun.xy);
+        float2 sd = q - uSun.xy;
+        float s = length(sd);
+        float full = smoothstep(0.86, 1.0, uEclipse);
         float glow = Steps(exp(-s / (uSun.z * 1.5)), 7.0, bay);
-        col += float3(1.0, 0.72, 0.34) * glow * 0.85;
-        col = s < uSun.z ? float3(1.0, 0.98, 0.86) : s < uSun.z + 3.0 ? float3(1.0, 0.88, 0.46) : col;
+        col += float3(1.0, 0.72, 0.34) * glow * 0.85 * uSun.w * (1.0 - uEclipse);
+        col += float3(0.36, 0.13, 0.05) * Steps(saturate((q.y + 20.0) / 420.0), 6.0, bay) * full * uSun.w;
+
+        float2 ray = float2(atan2(sd.y, sd.x) / 6.2831853 * 2.0, uTime * 0.006);
+        float reach = tex2D(uNoise, ray + float2(0.13, 0.42)).r * 0.65 + tex2D(uNoise, ray * float2(3.0, 1.0) + float2(0.57, 0.08)).b * 0.35;
+        float corona = exp(-max(s - uSun.z, 0.0) / (uSun.z * (0.22 + 1.5 * reach * reach)));
+        col += lerp(float3(0.86, 0.30, 0.13), float3(1.0, 0.86, 0.62), corona) * Steps(corona, 7.0, bay) * full * uSun.w;
+
+        col = s < uSun.z ? float3(1.0, 0.98, 0.86) : s < uSun.z + 3.0 - full ? float3(1.0, 0.88, 0.46) : col;
+        float2 over = sd - float2(-0.90, -0.44) * (1.0 - uEclipse) * uSun.z * 2.3;
+        if (uEclipse > 0.0 && s < uSun.z + 3.0 - 3.0 * full && length(over) < uSun.z + 0.5)
+            col = float3(0.020, 0.010, 0.028);
     }
 
     // Луна: шар с кратерами, тень фазы идёт по нему
@@ -130,7 +148,7 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     if (uMoon.z > 1.0)
     {
         float full = 0.5 + 0.5 * cos(uMoon.w);
-        col += uMoonTint * Steps(exp(-max(sqrt(r2) - 1.0, 0.0) * 2.1), 8.0, bay) * 0.20 * full * clear;
+        col += uMoonTint * Steps(exp(-max(sqrt(r2) - 1.0, 0.0) * 2.1), 8.0, bay) * 0.20 * full * clear * uMoonShow;
         if (r2 < 1.0)
         {
             float3 nrm = float3(m, sqrt(1.0 - r2));
@@ -141,7 +159,7 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
             float tone = 0.96 - Steps(saturate((sea - 0.42) * 3.2), 3.0, bay) * 0.30 - step(0.60, pits) * 0.13;
             float shade = Steps(lit * 2.4 + 0.10, 4.0, bay);
             float3 dark = float3(0.050, 0.056, 0.125);
-            col = lerp(dark + uMoonTint * 0.03 * tone, uMoonTint * tone, shade);
+            col = lerp(col, lerp(dark + uMoonTint * 0.03 * tone, uMoonTint * tone, shade), uMoonShow);
         }
     }
 
@@ -155,6 +173,31 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     cloud *= lerp(1.0, 0.62, uAir.y * (1.0 - uAir.x));
     col = lerp(col, cloud, Steps(cover, 5.0, bay) * lerp(0.80, 0.97, uAir.y) * lerp(1.0, saturate(uAir.y * 2.0), uAir.x));
 
+    // Метеорит: камень в огне, хвост рвётся клочьями — те же цвета, что у ванильного
+    if (uMeteor.z > 0.0)
+    {
+        float2 md = q - uMeteor.xy;
+        float far = length(md);
+        float back = -dot(md, uFall.xy);
+        float side = dot(md, float2(-uFall.y, uFall.x));
+        float t = saturate(back / uFall.z);
+        float wide = uMeteor.z * (1.34 - t * 0.55);
+        float lick = tex2D(uNoise, float2(side / (uMeteor.z * 5.0) + 0.3, back / (uMeteor.z * 15.0) - uTime * 1.7)).r;
+        float fine = tex2D(uNoise, float2(side / (uMeteor.z * 1.7), back / (uMeteor.z * 5.5) - uTime * 2.9)).b;
+        float heat = back > -uMeteor.z * 1.3 && back < uFall.z ? (1.0 - t) * 0.72 + 0.52 - abs(side) / wide * 0.62 + (lick * 0.5 + fine * 0.6 - 0.55) * (0.8 + 2.4 * t) : 0.0;
+        heat = back < 0.0 ? step(far, uMeteor.z * 1.22) : heat * step(abs(side), wide * 1.15);
+        float3 fire = heat > 0.80 ? float3(1.0, 0.86, 0.36) : heat > 0.56 ? float3(1.0, 0.68, 0.16) : float3(1.0, 0.32, 0.06);
+        float3 burn = col + float3(1.0, 0.42, 0.13) * Steps(exp(-far / (uMeteor.z * 2.6)), 6.0, bay) * 0.55;
+        burn = heat > 0.36 ? fire : burn;
+        float crust = tex2D(uNoise, md / (uMeteor.z * 7.0) + float2(0.4, 0.2)).r * 0.7 + tex2D(uNoise, md / (uMeteor.z * 2.6)).b * 0.5;
+        float3 rock = crust > 0.62 ? float3(0.55, 0.34, 0.22) : crust > 0.44 ? float3(0.42, 0.24, 0.18) : float3(0.29, 0.15, 0.15);
+        rock = uMeteor.z > 5.0 ? rock : float3(1.0, 0.95, 0.72);
+        burn = far < uMeteor.z ? rock : burn;
+        col = lerp(col, burn, uMeteor.w);
+    }
+    float2 fd = (q - float2(uFlash.x, 350.0)) * float2(0.62, 1.0);
+    col += float3(1.0, 0.50, 0.18) * Steps(exp(-length(fd) / (45.0 + 75.0 * uFlash.y)) * saturate(uFlash.y * 1.4), 7.0, bay);
+
     col *= 1.0 - uAir.w * 0.97;
 
     // Холмы у горизонта
@@ -162,6 +205,7 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float ridge = 396.0 - tex2D(uNoise, float2(hx / 900.0, 0.31)).r * 120.0 - tex2D(uNoise, float2(hx / 210.0, 0.77)).g * 26.0;
     float pine = abs(frac(hx / 11.0 + floor(hx / 11.0) * 0.37) - 0.5) * 18.0 * tex2D(uNoise, float2(floor(hx / 11.0) * 0.113, 0.53)).r;
     float3 land = lerp(float3(0.13, 0.20, 0.19) * uSky, float3(0.014, 0.016, 0.044), uAir.x) * (1.0 - uAir.w);
+    land += float3(0.34, 0.13, 0.05) * uFlash.y * exp(-abs(q.x - uFlash.x) / 120.0 - max(q.y - ridge, 0.0) / 34.0) * (1.0 - uAir.w);
     col = q.y > ridge - pine ? land : col;
 
     col = lerp(col, float3(1.0, 0.97, 0.88), uGlare);

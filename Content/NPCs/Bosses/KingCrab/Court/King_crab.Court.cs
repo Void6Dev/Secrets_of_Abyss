@@ -212,11 +212,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         // Бой свиты затянулся — король копит силы под песком: +1% HP раз в 3 с, не выше 70%.
-        // Отсчёт по Timer: он синхронизирован, поэтому клиенты показывают лечение в тот же тик,
+        // Отсчёт по Timer: он синхронизирован, поэтому клиенты показывают лечение почти в тот же тик,
         // а сами HP меняет и рассылает сервер
         private void CourtHealTick(Player target)
         {
-            if (Timer >= CourtDuelMaxTicks || Timer % CourtHealPeriod != 0f)
+            if (Timer >= CourtDuelMaxTicks || !TimerPassedEvery(CourtHealPeriod))
                 return;
             int cap = (int)(NPC.lifeMax * CourtHealCap);
             if (NPC.life >= cap)

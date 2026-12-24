@@ -16,8 +16,8 @@ namespace SoA.Common.Players
     //    и дрожит, удочка пружиной встаёт в позу держания;
     //  - поплавок в воде: кончик чуть провисает под леской, поклёвка его подёргивает;
     //  - подсечка: рывок удочки назад, кончик гнётся к рыбе;
-    //  - схватка: тянешь — удочку поднимают (сильнее, когда тянут к себе), кончик гнётся
-    //    по нагрузке; рыба рвётся — удочка клонится к ней;
+    //  - схватка: удочку поднимают по нагрузке (выше, когда подматывают уставшую рыбу), кончик
+    //    гнётся; рыба рвётся — удочка клонится к ней; удочка идёт за рукой, рывок мышью её вскидывает;
     //  - вытащил — удочку вскидывают; сорвалась — кончик хлещет вверх, как отпущенный.
     // Считается у всех клиентов из синхронизированных данных схватки и поплавка
     public class FishingRodMotion : ModPlayer
@@ -36,6 +36,7 @@ namespace SoA.Common.Players
         private const float FightBendMax = 0.7f;
         private const float LiftBase = 0.22f;
         private const float LiftSide = 0.14f;
+        private const float HandLean = 0.32f;
         private const float DashNod = 0.14f;
         private const float DashBend = 0.3f;
 
@@ -75,6 +76,7 @@ namespace SoA.Common.Players
         private float _load;
         private float _pullToward;
         private bool _dashing;
+        private float _hand;
 
         public void Nibble(int biteTicks)
         {
@@ -82,15 +84,18 @@ namespace SoA.Common.Players
             _biteTicks = biteTicks;
         }
 
-        public void Fight(float load, float pullToward, bool dashing)
+        // hand — куда рука ведёт мышь: плюс — к рыбаку и вверх, минус — к рыбе
+        public void Fight(float load, float pullToward, bool dashing, float hand)
         {
             _fighting = true;
             _load = MathF.Max(_load, load);
             _pullToward = pullToward;
             _dashing |= dashing;
+            _hand = hand;
         }
 
         public void HookSet() => Kick(0.1f, 0.35f);
+        public void Jerk() => Kick(0.15f, 0.42f);
         public void Landed() => Kick(0.13f, -0.2f);
         public void Lost() => Kick(-0.04f, -0.45f);
 
@@ -121,6 +126,7 @@ namespace SoA.Common.Players
             _fighting = false;
             _load = 0f;
             _dashing = false;
+            _hand = 0f;
         }
 
         private void Reset()
@@ -175,7 +181,7 @@ namespace SoA.Common.Players
 
             if (_fighting)
             {
-                tiltTarget = _load * (LiftBase + LiftSide * _pullToward);
+                tiltTarget = _load * (LiftBase + LiftSide * _pullToward) + HandLean * _hand;
                 bendTarget = FightBendBase + (FightBendMax - FightBendBase) * _load;
                 if (_dashing)
                 {

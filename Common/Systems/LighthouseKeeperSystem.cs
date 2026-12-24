@@ -3,6 +3,7 @@ using System.Reflection;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -29,6 +30,8 @@ namespace SoA.Common.Systems
         private const int LampSearchWidth = 200;   // столбцов от края мира, где ищется лампа маяка
         private const int RoomSearchDepth = 70;    // тайлов вниз от лампы, где ищется стул
 
+        private const float MaxTilesFromHome = 100f; // дальше ваниль жителя у пилона не считает
+
         public static Point Home { get; private set; } = new(-1, -1);
         public static bool HasHome => Home.X > 0 && Home.Y > 0;
 
@@ -51,6 +54,28 @@ namespace SoA.Common.Systems
                 MonoModHooks.Add(method, (HookRestingSpot)RestingSpot);
             else
                 Mod.Logger.Warn("NPC.AI_007_FindGoodRestingSpot не найден: смотрительница будет искать пол по-ванильному");
+
+            On_TeleportPylonsSystem.DoesPositionHaveEnoughNPCs += KeeperCountsForTwo;
+        }
+
+        // Для пилонов (и покупки, и телепорта) она одна считается за двух жителей: соседей у маяка нет
+        private static bool KeeperCountsForTwo(On_TeleportPylonsSystem.orig_DoesPositionHaveEnoughNPCs orig, int necessaryNPCCount, Point16 centerPoint)
+            => orig(necessaryNPCCount, centerPoint)
+                || KeeperLivesNear(centerPoint) && orig(necessaryNPCCount - 1, centerPoint);
+
+        // Условия те же, что ваниль ставит каждому жителю: дом в зоне пилона и сама не ушла далеко
+        private static bool KeeperLivesNear(Point16 centerPoint)
+        {
+            int index = NPC.FindFirstNPC(ModContent.NPCType<LighthouseKeeper>());
+            if (index < 0 || Main.npc[index].homeless)
+                return false;
+
+            NPC keeper = Main.npc[index];
+            var area = new Rectangle(centerPoint.X - Main.buffScanAreaWidth / 2, centerPoint.Y - Main.buffScanAreaHeight / 2,
+                Main.buffScanAreaWidth, Main.buffScanAreaHeight);
+            var home = new Vector2(keeper.homeTileX, keeper.homeTileY);
+            return area.Contains(keeper.homeTileX, keeper.homeTileY)
+                && Vector2.Distance(home, keeper.Center / 16f) < MaxTilesFromHome;
         }
 
         private static void RestingSpot(OrigRestingSpot orig, NPC self, int myTileX, int myTileY, out int floorX, out int floorY)

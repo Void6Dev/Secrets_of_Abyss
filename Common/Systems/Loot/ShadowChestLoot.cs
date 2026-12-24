@@ -6,8 +6,8 @@ using SoA.Content.Items.Materials.Ores;
 namespace SoA.Common.Systems.Loot
 {
     // Звезда преисподней в Теневых сундуках Преисподней (так задумано в Docs/Feature items.txt).
-    // Кладётся при генерации мира в первый свободный слот; в уже созданных мирах её
-    // заменяет дроп с демонов (UnderworldMaterialDrops)
+    // Кладётся при генерации мира в первый свободный слот; в уже созданных мирах остаётся
+    // звездопад (HellStarfall)
     public class ShadowChestLoot : ModSystem
     {
         private const int ShadowChestStyle = 3;        // Теневой сундук

@@ -15,6 +15,8 @@
 //   ArenaPass  — изнанка мешка на арене второй фазы (CloakArenaView.cs): внутри звёздная подкладка
 //                в складках, снаружи стенок — бархат; складки сходятся к завязанной горловине.
 //   RiftPass   — прореха за бегущим скитальцем (NightRifts.cs): ночь рвётся, как ткань, внутри тот же космос.
+//   GalaxyPass — маленькая галактика за статуей реликвии скитальца (VoidWandererRelic.cs): наклонённый
+//                диск с двумя рукавами, uPulse — волна света от середины.
 // Рисовать в SpriteSortMode.Immediate + AlphaBlend (premultiplied), пасс — вручную.
 // Собирается без пре-шейдеров (строка «fxc: /Op» выше): FNA считает их неверно — выражения из одних
 // параметров (1/uCells, сдвиги слоёв) приходили не те, и маска читалась клеткой рамки.
@@ -548,6 +550,41 @@ float4 RiftPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     return float4(saturate(col), 1.0) * vertexColor.a;
 }
 
+// --- GalaxyPass ---
+
+static const float2 GalaxyTilt = float2(0.940, -0.342);     // наклон диска: cos и sin (как в VoidWandererRelic.OnDisk)
+static const float GalaxyFlat = 0.38;                       // сплюснут: видим почти с ребра
+
+float4 GalaxyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    float2 q = floor(uv * uArea.zw / ArtPx) + 0.5 - uArea.zw * 0.5 / ArtPx;
+    float2 d = float2(q.x * GalaxyTilt.x + q.y * GalaxyTilt.y, (q.y * GalaxyTilt.x - q.x * GalaxyTilt.y) / GalaxyFlat);
+    float r = length(d) + 0.01;
+    float reach = uArea.z * 0.5 / ArtPx;
+    float ang = atan2(d.y, d.x);
+    float spin = ang * 2.0 - log(r + 3.0) * 4.6 + uTime * 0.55;
+    float arm = 0.5 + 0.5 * cos(spin);
+    // Рукава рвёт облаками, которые крутятся вместе с диском
+    float turn = uTime * 0.275;
+    float2 own = float2(d.x * cos(turn) - d.y * sin(turn), d.x * sin(turn) + d.y * cos(turn));
+    float cloud = tex2D(uNoise, own / 46.0 + uSeed).r;
+    float fade = saturate(1.0 - r / reach);
+    float dens = (arm * arm * 1.15 + 0.12) * (0.35 + 1.1 * cloud) * fade * 1.7 + exp(-r / 5.0) * 0.7;
+
+    float ring = saturate(1.0 - abs(r - uPulse.z) / 3.5) * uPulse.w * saturate(fade * 3.0);
+    dens = saturate(dens + ring * 0.55);
+    float lvl = floor(dens * 5.0 + 0.25) / 5.0;
+
+    float3 iris = Iris(0.62 - r * 0.021 + cloud * 0.35 - uTime * 0.03);
+    float3 col = lerp(iris * 0.75, iris + 0.35, saturate(lvl * 1.4 - 0.5)) + ring * 0.35;
+    float2 grain = floor(own / 1.6);
+    float h = Hash(grain + 3.1);
+    float speck = step(0.955, h) * step(0.2, lvl) * (0.45 + 0.55 * sin(uTime * (1.0 + h * 40.0 % 3.0) + h * 90.0));
+    col = lerp(col, float3(0.95, 0.97, 1.0), saturate(speck));
+    float alpha = lvl * 0.8;
+    return float4(saturate(col) * alpha, alpha) * vertexColor.a;
+}
+
 technique Technique1
 {
     pass SpacePass
@@ -577,5 +614,9 @@ technique Technique1
     pass RiftPass
     {
         PixelShader = compile ps_3_0 RiftPS();
+    }
+    pass GalaxyPass
+    {
+        PixelShader = compile ps_3_0 GalaxyPS();
     }
 }

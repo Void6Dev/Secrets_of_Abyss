@@ -10,6 +10,8 @@ using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Graphics.Screen;
+using SoA.Common.Systems;
+using SoA.Common.UI;
 using SoA.Common.Utils;
 using SoA.Content.NPCs.Bosses.KingCrab;
 using SoA.Content.NPCs.Enemies;
@@ -155,7 +157,7 @@ namespace SoA.Content.NPCs.Bosses
                     goal = PoseCall + new Vector2(Timer % TollEvery > TollEvery - 10 ? -22f : 0f, 0f);
                     rate = Timer % TollEvery < 4 ? 0.7f : 0.2f;
                     break;
-                case EState.Roar:
+                case EState.Roar when t < RoarTicks:
                     goal = PoseRaised;
                     break;
                 case EState.Stagger:
@@ -181,6 +183,54 @@ namespace SoA.Content.NPCs.Bosses
             _trailGrip[0] = GripPoint();
 
             StateDust();
+            IntroCard();
+        }
+
+        // ---------- заставка ----------
+
+        private const float IntroRange = 1500f;     // кому показывать
+        private bool _introShown;
+
+        private static readonly BossIntroStyle IntroStyle = new()
+        {
+            NameKey = "Mods.SoA.NPCs.DrownedElder.DisplayName",
+            EpithetKey = "Mods.SoA.Misc.DrownedElderSubtitle",
+            Font = "SoA/Assets/Textures/UI/BossIntro/Drip",
+            Emblem = "SoA/Assets/Textures/UI/BossIntro/EmblemDrop",
+            Accent = new Color(46, 150, 130),
+            AccentDark = new Color(14, 66, 72),
+            Line = new Color(170, 226, 190),
+            Shine = new Color(240, 255, 236),
+            Light = new Color(190, 240, 206),
+            Mid = new Color(110, 196, 170),
+            Dark = new Color(58, 132, 130),
+            HitSound = Bell with { Pitch = -0.45f, Volume = 1f },
+            ShineSound = CrabSounds.TitleShine,
+        };
+
+        // Уже побеждали — только имя, коротко
+        private static bool IntroBrief => DownedBossSystem.downedDrownedElder;
+
+        // Вырвался из воды — экран становится кадром, первый рёв ставит имя
+        private void IntroCard()
+        {
+            bool breach = State == EState.Rise && Timer > RiseBoilTicks;
+            bool roar = State == EState.Roar && Param > 0f;
+            Player me = Main.LocalPlayer;
+            if (!breach && !roar || me.dead || me.Distance(NPC.Center) > IntroRange)
+                return;
+
+            if (!_introShown && roar && Timer >= RoarAt)
+            {
+                _introShown = true;
+                BossIntro.Slam(IntroStyle, IntroBrief);
+            }
+            if (!_introShown)
+                BossIntro.Prepare(IntroStyle, IntroBrief);
+            else if (!BossIntro.Holding)
+                return;
+            CameraFocusFx.Frame(NPC.Center, 0.6f);
+            CameraFocusFx.HoldZoom(_introShown ? 1.28f : 1.12f);
         }
 
         // since — тиков от конца замаха (меньше нуля — ещё замах)
@@ -237,7 +287,7 @@ namespace SoA.Content.NPCs.Bosses
                 EState.Cast => Timer < CastWindup ? FrameWindup : FrameSlam,
                 EState.Reel => FrameWindup,
                 EState.Call => FrameCall,
-                EState.Roar => Timer < 14 ? FrameWindup : FrameCall,
+                EState.Roar when Timer < RoarTicks => Timer < RoarAt ? FrameWindup : FrameCall,
                 EState.Moored => MooredBeat > MooredWaveEvery - SlamWindup - SlamSwing && MooredBeat < MooredWaveEvery - 5 ? FrameWindup : FrameSlam,
                 EState.Stagger or EState.Swell => FrameKneel,
                 EState.Leave when Param > 0f => FrameAir,
@@ -407,7 +457,7 @@ namespace SoA.Content.NPCs.Bosses
                 return false;
 
             // Середина тела бывает в блоках (прыжок сквозь мостки) — свет берём у головы
-            Color light = NPC.IsABestiaryIconDummy ? Color.White
+            Color light = NPC.IsABestiaryIconDummy ? drawColor     // в бестиарии белый, в Boss Checklist бывает чёрный силуэт
                 : Lighting.GetColor(ArtPoint(new Vector2(36f, 28f)).ToTileCoordinates());
             light = NPC.GetNPCColorTintedByBuffs(light) * NPC.Opacity;
 
@@ -425,7 +475,7 @@ namespace SoA.Content.NPCs.Bosses
             Vector2 origin = new(NPC.direction == 1 ? BodyX * 2f : body.Width - BodyX * 2f, FootY * 2f);
             Vector2 feet = ArtPoint(new Vector2(BodyX, FootY)) - screenPos;
             spriteBatch.Draw(body, feet, NPC.frame, light, 0f, origin, NPC.scale, flip, 0f);
-            spriteBatch.Draw(_glow.Value, feet, NPC.frame, Color.White * NPC.Opacity, 0f, origin, NPC.scale, flip, 0f);
+            spriteBatch.Draw(_glow.Value, feet, NPC.frame, (NPC.IsABestiaryIconDummy ? drawColor : Color.White) * NPC.Opacity, 0f, origin, NPC.scale, flip, 0f);
 
             if (_plant <= 0.5f)
             {

@@ -34,8 +34,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Из TickVisuals: звёзды над короной, пока король оглушён
         private void UpdateStaggerFx()
         {
-            bool spent = LastTideCollapsed; // рухнул после «Последнего прилива» — звёзды над короной
-            if ((State != CrabState.Stagger && !spent) || Main.dedServ || !EveryTicks(3))
+            if (State != CrabState.Stagger || Main.dedServ || !EveryTicks(3))
                 return;
 
             Vector2 crown = AnimatedFacingToWorld(new Vector2(CrownOffsetX, CrownOffsetY - 34f));

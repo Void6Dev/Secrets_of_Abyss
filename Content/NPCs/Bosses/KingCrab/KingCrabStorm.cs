@@ -9,6 +9,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ReLogic.Content;
+using SoA.Content.Projectiles;
 using SoA.Common.Config;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
@@ -18,7 +19,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 {
     // Шторм над ареной Короля-краба: бой нарастает — портится и небо.
     //   фаза 1 — ясно; фаза 2 — тучи, ветер, дождь; агония — шторм с молниями над морем;
-    //   «Последний прилив» — пик: за морем встаёт стена воды (Swell), ветер то тянет к морю, то
+    //   борьба за корону — пик: за морем встаёт стена воды (Swell), ветер то тянет к морю, то
     //   гонит на берег, молнии бьют прямо в гребень и в короля (StrikeAt);
     //   смерть — тучи расходятся, на Ключ Врат падает солнечный луч, над морем встаёт радуга.
     //
@@ -827,9 +828,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // Свою силу берёт у KingCrabStorm — здесь только отрисовка
     public class KingCrabStormSky : CustomSky
     {
-        private const string WaveSheetPath = "SoA/Content/Projectiles/KingCrab/KingCrabTidalWall";
         private const float SwellDepth = 5f; // = Main.DrawSurfaceBG_BackMountainsStep1: DrawToDepth(5f) после дальнего слоя
-        private const int WaveFrames = 12; // = KingCrabTidalWall.Frames
         private Asset<Texture2D> _waveSheet;
 
         private static readonly Color CloudTop = new(24, 30, 42);
@@ -907,12 +906,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Встаёт из-за горизонта (низ тает в дымке), колышется медленно, вспышка молнии высвечивает её
         private void DrawSwell(SpriteBatch sb, Matrix matrix, float swell)
         {
-            Texture2D tex = (_waveSheet ??= ModContent.Request<Texture2D>(WaveSheetPath, AssetRequestMode.ImmediateLoad)).Value;
+            Texture2D tex = (_waveSheet ??= ModContent.Request<Texture2D>(KingCrabTidalWall.SheetPath, AssetRequestMode.ImmediateLoad)).Value;
             Texture2D silhouette = SilhouetteCache.Get(tex);
-            int frameHeight = tex.Height / WaveFrames;
-            int scale = Math.Max(3, (int)Math.Round(Main.screenHeight * KingCrabStorm.SwellScreenHeightShare / frameHeight));
+            const int columns = KingCrabTidalWall.SheetColumns;
+            int frameWidth = tex.Width / columns;
+            int frameHeight = tex.Height * columns / KingCrabTidalWall.Frames;
+            int scale = Math.Max(2, (int)Math.Round(Main.screenHeight * KingCrabStorm.SwellScreenHeightShare / frameHeight));
             float height = frameHeight * scale;
-            float width = tex.Width * scale;
+            float width = frameWidth * scale;
             float horizon = Main.screenHeight * KingCrabStorm.SwellHorizonShare;
 
             float eased = swell * swell * (3f - 2f * swell);
@@ -922,7 +923,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float front = Main.screenWidth * (0.5f - sea * 0.04f);
             float left = sea > 0 ? front : front - width;
             SpriteEffects flip = sea > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            int frame = (int)(Main.GameUpdateCount / KingCrabStorm.SwellFrameTicksShared) % WaveFrames;
+            int frame = (int)(Main.GameUpdateCount / KingCrabStorm.SwellFrameTicksShared) % KingCrabTidalWall.Frames;
 
             // Темнеет и светлеет вместе с небом; вспышка молнии высвечивает силуэт
             Vector3 sky = Main.ColorOfTheSkies.ToVector3();
@@ -945,7 +946,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 float a = opacity * fade;
                 if (a <= 0.01f)
                     continue;
-                Rectangle src = new(0, frame * frameHeight + row, tex.Width, 1);
+                Rectangle src = new(frame % columns * frameWidth, frame / columns * frameHeight + row, frameWidth, 1);
                 Vector2 at = new(MathF.Round(left), y);
                 sb.Draw(tex, at, src, shade * a, 0f, Vector2.Zero, scale, flip, 0f);
                 sb.Draw(silhouette, at, src, fog * (a * KingCrabStorm.SwellFogShare), 0f, Vector2.Zero, scale, flip, 0f);

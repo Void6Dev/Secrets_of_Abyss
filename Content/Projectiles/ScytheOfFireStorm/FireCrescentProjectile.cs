@@ -4,13 +4,14 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Content.Buffs;
 
 namespace SoA.Content.Projectiles
 {
     // Огненный серп Косы огненной бури — ответ на короткий клик без заряда.
     // Короткий бросок: быстро тормозит и гаснет, прошивает врагов и поджигает.
-    // Форма — лента SoATrail в стиле расплава, выгнутая дугой навстречу полёту
+    // Раскалённая кромка дугой навстречу полёту, за ней срываются языки (ScytheFire.fx, CrescentPass)
     public class FireCrescentProjectile : ModProjectile
     {
         private const int Lifetime = 26;
@@ -18,9 +19,10 @@ namespace SoA.Content.Projectiles
         private const float Drag = 0.92f;
         private const float ArcRadius = 34f;
         private const float ArcHalfAngle = 1.15f;
-        private const float ArcThickness = 11f;
+        private const float ArcThickness = 14f;
+        private const float TailPerSpeed = 2.6f;    // длина языков на 1 px/тик скорости
+        private const float MinTail = 12f;
         private const float HitRadius = 40f;
-        private const int ArcPoints = 9;
         private const int BurnTicks = 90;
 
         private float Fade => Math.Min(Projectile.timeLeft / (float)FadeTicks, 1f);
@@ -53,6 +55,8 @@ namespace SoA.Content.Projectiles
                 Dust d = Dust.NewDustPerfect(edge, DustID.Torch, -Projectile.velocity * 0.2f);
                 d.noGravity = true;
                 d.scale = 1.2f * Fade;
+                if (Main.rand.NextBool(3))
+                    SoAParticles.SpawnEmber(edge, Projectile.velocity * 0.3f - Vector2.UnitY, new Color(254, 121, 10), 2f, 34);
             }
         }
 
@@ -85,18 +89,10 @@ namespace SoA.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
-            Span<Vector2> points = stackalloc Vector2[ArcPoints];
-            for (int i = 0; i < ArcPoints; i++)
-                points[i] = ArcPoint(MathHelper.Lerp(-ArcHalfAngle, ArcHalfAngle, i / (float)(ArcPoints - 1)));
-
-            float fade = Fade;
-            // Толще и горячее в вершине, к рогам серп истончается и краснеет
-            SoATrail.Draw(points,
-                progress => ArcThickness * (float)Math.Sin(MathHelper.Pi * progress) * fade,
-                progress => TrailStyle.MagmaBody(Math.Abs(progress - 0.5f) * 1.4f, 0.6f) * fade,
-                TrailStyle.Magma);
-
-            SoAVfx.DrawTintedGlow(Main.spriteBatch, ArcPoint(0f), new Vector2(60f), new Color(255, 140, 40, 0) * (0.5f * fade));
+            SoAVfx.BeginPixelImmediate(Main.spriteBatch);
+            ScytheFireFx.DrawCrescent(Main.spriteBatch, Projectile.Center, Projectile.rotation, ArcRadius, ArcThickness,
+                MinTail + TailPerSpeed * Projectile.velocity.Length(), 1f - Fade, Projectile.identity * 0.137f % 1f);
+            SoAVfx.EndPixelBatch(Main.spriteBatch);
             return false;
         }
     }

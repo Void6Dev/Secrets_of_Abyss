@@ -38,6 +38,16 @@ namespace SoA.Content.NPCs.Critters
         private ref float Timer => ref NPC.ai[1];       // Strike и Fly считают вверх, остальные вниз
         private bool Caught => NPC.ai[2] == 1f;
         private bool _alert;
+        private int _gruntCooldown;
+
+        // Голос, как у ванильных криттеров: тип Ambient, тихо, редко и только на клиенте.
+        // Взлёт — громкое хриплое «фраанк», на мелководье — редкое «кек-кек», насторожилась — короткое «гок»
+        private const string SoundPath = "SoA/Assets/Sounds/Swamp/";
+        private static readonly SoundStyle FlushSound = new(SoundPath + "HeronFlush", 1, 2, SoundType.Ambient) { Volume = 0.5f, PitchVariance = 0.15f, MaxInstances = 2 };
+        private static readonly SoundStyle CallSound = new(SoundPath + "HeronCall", 1, 2, SoundType.Ambient) { Volume = 0.3f, PitchVariance = 0.15f, MaxInstances = 2 };
+        private static readonly SoundStyle GruntSound = new(SoundPath + "HeronGrunt", 1, 2, SoundType.Ambient) { Volume = 0.25f, PitchVariance = 0.1f, MaxInstances = 2 };
+        private const int CallChance = 1500;            // раз в ~25 с на птицу, пока спокойна
+        private const int FlightCallChance = 300;
 
         public override void SetStaticDefaults()
         {
@@ -154,12 +164,14 @@ namespace SoA.Content.NPCs.Critters
 
             if (NPC.direction == 0)
                 NPC.direction = 1;
+            bool wasAlert = _alert;
             if (Startled(out int away))
             {
                 NPC.direction = away;
                 Enter(Mood.Fly);
                 return;
             }
+            Voice(wasAlert);
 
             NPC.velocity.X = 0f;
             switch (State)
@@ -215,6 +227,21 @@ namespace SoA.Content.NPCs.Critters
             return false;
         }
 
+        private void Voice(bool wasAlert)
+        {
+            if (_gruntCooldown > 0)
+                _gruntCooldown--;
+            if (Main.dedServ)
+                return;
+            if (_alert && !wasAlert && _gruntCooldown == 0)
+            {
+                SoundEngine.PlaySound(GruntSound, NPC.Top);
+                _gruntCooldown = 300;
+            }
+            else if (!_alert && State != Mood.Strike && Main.rand.NextBool(CallChance))
+                SoundEngine.PlaySound(CallSound, NPC.Top);
+        }
+
         // Вперёд можно, если там дно примерно на том же уровне и не глубоко
         private bool CanStep()
             => !NPC.collideX && Perch((int)((NPC.Center.X + NPC.direction * 18f) / 16f), out int groundY)
@@ -237,6 +264,8 @@ namespace SoA.Content.NPCs.Critters
                 }
                 SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.45f, Pitch = 0.3f, PitchVariance = 0.15f }, beak);
             }
+            if (Timer == StrikeHit + 6 && Caught)
+                SoundEngine.PlaySound(SoundID.Item2 with { Volume = 0.3f, Pitch = 0.35f, PitchVariance = 0.1f }, NPC.Top);
             if (Timer >= (Caught ? StrikeEnd : StrikeHit + 8) && Main.netMode != NetmodeID.MultiplayerClient)
                 Enter(Mood.Stand, Main.rand.Next(150, 400));
         }
@@ -249,11 +278,14 @@ namespace SoA.Content.NPCs.Critters
             if (Timer++ == 0)
             {
                 NPC.velocity = new Vector2(NPC.direction * 1.5f, -4f);
+                SoundEngine.PlaySound(FlushSound, NPC.Top);
                 if (!Main.dedServ && SwampAmbience.WaterSurfaceAt(NPC.Center.X, out _))
                     SwampWaterSurface.Poke(NPC.Center.X, 4f, 2);
             }
             if (Timer % 24 == 4)
                 SoundEngine.PlaySound(SoundID.Item32 with { Volume = 0.5f, Pitch = -0.35f, PitchVariance = 0.1f }, NPC.Center);
+            if (Timer > 90 && Main.rand.NextBool(FlightCallChance))
+                SoundEngine.PlaySound(FlushSound with { Volume = 0.3f }, NPC.Center);
 
             // Взмах подбрасывает, между взмахами чуть проседает
             float lift = Timer % 24 < 10 ? -0.16f : 0.06f;

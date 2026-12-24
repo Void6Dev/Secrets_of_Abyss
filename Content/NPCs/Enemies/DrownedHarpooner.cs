@@ -8,6 +8,8 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Content.Items.Accessories;
+using SoA.Content.Items.Materials;
 using SoA.Content.Biomes;
 using SoA.Content.Buffs;
 using SoA.Content.Items.Tools;
@@ -181,11 +183,13 @@ namespace SoA.Content.NPCs.Enemies
         }
 
         private const int HarpoonHookDropChance = 20;
+        private const int RubberGloveDropChance = 10;
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(ItemDropRule.Common(ItemID.Rope, 2, 10, 25));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Rubber>(), 2, 1, 4));
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<HarpoonHook>(), HarpoonHookDropChance));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RubberGlove>(), RubberGloveDropChance));
         }
 
         private bool Server => Main.netMode != NetmodeID.MultiplayerClient;

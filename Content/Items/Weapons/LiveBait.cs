@@ -6,15 +6,16 @@ using SoA.Content.Projectiles.LiveBait;
 
 namespace SoA.Content.Items.Weapons
 {
-    // «На живца»: удочка рыбака из деревни, которая ловит не рыбу, а врагов. ЛКМ бросает крючок, лёгкий враг
-    // повисает на леске и летает за курсором, отпустил — летит снарядом. Вся механика — LiveBaitHook,
-    // движение твари — HookedCaptive. Лежит в сундуке дома рыбака (FishingVillagePass)
+    // «На живца»: удочка рыбака из деревни, которая ловит не рыбу, а врагов. ЛКМ бросает крючок, пойманный враг
+    // висит на леске и летает за курсором, отпустил — летит снарядом. Механика и удочка в руках — LiveBaitHook,
+    // кого можно поймать и как тварь движется — HookedCaptive, тяжесть улова в руках — LiveBaitPlayer.
+    // Лежит в сундуке дома рыбака (FishingVillagePass)
     public class LiveBait : ModItem
     {
         public override void SetDefaults()
         {
-            Item.width = 62;
-            Item.height = 60;
+            Item.width = 54;
+            Item.height = 52;
             Item.damage = 24;
             Item.knockBack = 6f;
             Item.DamageType = DamageClass.Melee;

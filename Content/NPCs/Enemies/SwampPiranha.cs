@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using SoA.Common.Utils;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -12,6 +13,7 @@ using SoA.Common.Players;
 using SoA.Common.Systems;
 using SoA.Common.Systems.JungleLake;
 using SoA.Content.Dusts;
+using SoA.Content.NPCs.Bosses.KingCrab;
 
 namespace SoA.Content.NPCs.Enemies
 {
@@ -55,7 +57,7 @@ namespace SoA.Content.NPCs.Enemies
         // Добыча в воде: погоня в лоб и бросок с короткого замаха
         private const float HuntSpeed = 7f;
         private const float HuntResponse = 0.07f;
-        private const float HuntBelowSurface = 26f;     // за добычей у самого зеркала не выныривает
+        private const float HuntBelowSurface = 18f;     // за добычей у самого зеркала не выныривает
         private const float DartRange = 9f * 16f;
         private const int HuntMinTicks = 20;
         private const int CoilWindupTicks = 22;
@@ -66,7 +68,7 @@ namespace SoA.Content.NPCs.Enemies
         private const float RiseSpeed = 3.5f;
         private const float RiseResponse = 0.1f;
         private const int RiseMaxTicks = 90;
-        private const float PeekDepth = 22f;            // центр под водой, над ней торчит только морда
+        private const float PeekDepth = 14f;            // центр под водой, над ней торчит только морда
         private const float PeekTiltMin = 0.8f;
         private const float PeekTiltMax = 1.4f;
         private const int WindupTicks = 60;
@@ -79,15 +81,15 @@ namespace SoA.Content.NPCs.Enemies
         private const float BelowBedMargin = 20f * 16f;
 
         // Захват
-        private const float MouthReach = 46f;
-        private const float LatchOffset = 44f;
+        private const float MouthReach = 28f;
+        private const float LatchOffset = 28f;
         private const float MaxLatchDistance = 500f;
         private const int LatchTicks = 200;
         private const int BiteEvery = 46;
         private const int ShakeOffNeeded = 8;
         private const int ShakesPerHit = 3;             // удар по рыбе разжимает пасть сильнее рывков
         private const int YankEvery = 40;               // на берегу бьётся и дёргает к воде
-        private const float FlipLift = 30f;             // перебираясь на сторону воды, рыба идёт дугой над добычей
+        private const float FlipLift = 22f;             // перебираясь на сторону воды, рыба идёт дугой над добычей
 
         // Анимация — цикл из 4 кадров (5-й в листе повторяет 1-й); чем ближе к броску, тем чаще
         private const int LoopFrames = 4;
@@ -106,6 +108,7 @@ namespace SoA.Content.NPCs.Enemies
         private ref float Extra => ref NPC.ai[3];       // терпение в подкрадывании, сторона в захвате
 
         private bool _wasSubmerged = true;
+        private Phase _heardPhase;      // фаза прошлого тика: звуки по смене фазы, на каждом клиенте свои
         private bool _wasWet = true;
         private Vector2 _strikePoint;
         private bool _prevJump;
@@ -121,9 +124,10 @@ namespace SoA.Content.NPCs.Enemies
         public override void SetDefaults()
         {
             // Хитбокс по телу, без плавников и хвоста
-            NPC.width = 100;
-            NPC.height = 52;
-            DrawOffsetY = 12f;
+            // Кадр 68x48 (уменьшена 21.12: была 112x80, втрое больше ванильной)
+            NPC.width = 60;
+            NPC.height = 32;
+            DrawOffsetY = 6f;
 
             NPC.damage = 28;
             NPC.defense = 6;
@@ -180,6 +184,7 @@ namespace SoA.Content.NPCs.Enemies
         {
             bool submerged = InWater(NPC.Center);
             SurfaceCrossing(submerged);
+            PhaseSounds();
             Timer++;
 
             bool authority = Main.netMode != NetmodeID.MultiplayerClient;
@@ -608,7 +613,7 @@ namespace SoA.Content.NPCs.Enemies
         // Пасть задела добычу — вцепилась. Решает сервер
         private bool TryLatch(Player target, Vector2 heading)
         {
-            if (!Utils.CenteredRectangle(Mouth(heading), new Vector2(28f)).Intersects(target.Hitbox)
+            if (!Utils.CenteredRectangle(Mouth(heading), new Vector2(22f)).Intersects(target.Hitbox)
                 || target.GetModPlayer<PiranhaHoldPlayer>().Held)
                 return false;
 
@@ -704,6 +709,37 @@ namespace SoA.Content.NPCs.Enemies
             }
         }
 
+        // Морда показалась — пузыри; поджалась под водой — тоже; рывок — свист и щелчок челюстей;
+        // вцепилась — хруст; промахнулась — пасть щёлкает впустую
+        private void PhaseSounds()
+        {
+            Phase was = _heardPhase;
+            _heardPhase = State;
+            if (was == State || Main.netMode == NetmodeID.Server)
+                return;
+
+            switch (State)
+            {
+                case Phase.Peek:
+                    SoundEngine.PlaySound(SoundID.Item85 with { Volume = 0.3f, Pitch = -0.2f, PitchVariance = 0.15f, MaxInstances = 3 }, NPC.Center);
+                    break;
+                case Phase.Coil:
+                    SoundEngine.PlaySound(SoundID.Item85 with { Volume = 0.3f, Pitch = -0.5f, PitchVariance = 0.15f, MaxInstances = 3 }, NPC.Center);
+                    break;
+                case Phase.Lunge:
+                    SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.6f, Pitch = 0.5f, PitchVariance = 0.1f }, NPC.Center);
+                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.4f, Pitch = 0.7f }, NPC.Center);
+                    break;
+                case Phase.Latch:
+                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.75f, Pitch = 0.45f }, NPC.Center);
+                    SoundEngine.PlaySound(SoundID.Item2 with { Volume = 0.5f, Pitch = -0.3f }, NPC.Center);
+                    break;
+                case Phase.Recover when was == Phase.Lunge:
+                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.35f, Pitch = 0.85f }, NPC.Center);
+                    break;
+            }
+        }
+
         private void SurfaceCrossing(bool submerged)
         {
             bool crossed = submerged != _wasSubmerged;
@@ -753,6 +789,13 @@ namespace SoA.Content.NPCs.Enemies
                 Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Blood,
                     hit.HitDirection, -1f);
             }
+
+            // Кадр рисует ваниль: середина кадра на 14 px выше низа хитбокса (DrawOffsetY 6), повёрнут
+            // на NPC.rotation, PNG смотрит влево
+            if (NPC.life <= 0)
+                BodyGores.Burst(NPC, "SwampPiranha", BodyGores.SwampPiranha,
+                    new Vector2(NPC.Center.X, NPC.Bottom.Y - 14f + NPC.gfxOffY), new Vector2(34f, 24f), 68,
+                    NPC.spriteDirection == 1, hit, NPC.rotation);
         }
     }
 }

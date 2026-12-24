@@ -9,8 +9,8 @@ using SoA.Content.Buffs;
 
 namespace SoA.Content.Items.Accessories
 {
-    // Удача Перчатки азарта на герое: вокруг него каруселью ходят тузы. Их столько, сколько стоит удача:
-    // точно в сектор — четыре, рядом — три, и так до одного. На крите вспыхивают, под конец разлетаются.
+    // Удача Перчатки азарта на герое: вокруг него каруселью ходят тузы. Это рука серии (GloveHand):
+    // красные масти — крит, чёрные — ход и защита. На крите вспыхивают, под конец разлетаются.
     // Два слоя: дальняя половина круга проходит за героем, ближняя — перед ним
     public abstract class GloveCardsLayer : PlayerDrawLayer
     {
@@ -19,22 +19,29 @@ namespace SoA.Content.Items.Accessories
         private const float TurnSpeed = 0.045f;
         private const int DealTicks = 26;
         private const int ScatterTicks = 30;
-        private static readonly int[] SuitOrder = { 1, 0, 2, 3 };   // строки листа: пики, черви, бубны, трефы
 
         protected abstract bool Front { get; }
+
+        // Где сейчас карта номер index из count относительно середины героя
+        public static Vector2 Orbit(int age, int index, int count, float spread)
+        {
+            float angle = age * TurnSpeed + MathHelper.TwoPi * index / count;
+            float bob = MathF.Sin(age * 0.07f + index * 1.9f) * 3f;
+            return new Vector2(MathF.Cos(angle) * OrbitX * spread, MathF.Sin(angle) * OrbitY * spread + bob);
+        }
 
         public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         {
             Player player = drawInfo.drawPlayer;
             var glove = player.GetModPlayer<GamblingGlovePlayer>();
-            return drawInfo.shadow == 0f && !player.dead && !Main.gameMenu && glove.Lucky && GamblingGlovePlayer.LuckAt(glove.LuckDistance) > 0f;
+            return drawInfo.shadow == 0f && !player.dead && !Main.gameMenu && glove.Lucky && glove.Hand.Count > 0;
         }
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {
             Player player = drawInfo.drawPlayer;
             var glove = player.GetModPlayer<GamblingGlovePlayer>();
-            int count = 4 - glove.LuckDistance;
+            int count = glove.Hand.Count;
 
             int buff = player.FindBuffIndex(ModContent.BuffType<HotHandBuff>());
             float left = buff < 0 ? 0f : player.buffTime[buff] / (float)ScatterTicks;
@@ -51,11 +58,10 @@ namespace SoA.Content.Items.Accessories
                 if (depth >= 0f != Front)
                     continue;
 
-                float bob = MathF.Sin(glove.CardAge * 0.07f + i * 1.9f) * 3f;
-                Vector2 offset = new(MathF.Cos(angle) * OrbitX * spread, depth * OrbitY * spread + bob);
+                Vector2 offset = Orbit(glove.CardAge, i, count, spread);
                 // Карта смотрит наружу: спереди лицо, по бокам ребро, сзади рубашка
                 int frame = depth > 0.62f ? 0 : depth > 0.16f ? 1 : depth > -0.16f ? 2 : depth > -0.62f ? 3 : 4;
-                Rectangle source = GloveRouletteDraw.CardFrame(SuitOrder[i], frame);
+                Rectangle source = GloveRouletteDraw.CardFrame(glove.Hand.Suit(i), frame);
                 Vector2 at = SoAVfx.OnPlayerGrid(center + offset - source.Size() / 2f, drawInfo.Position);
 
                 Color light = Lighting.GetColor((center + offset + Main.screenPosition).ToTileCoordinates());

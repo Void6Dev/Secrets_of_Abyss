@@ -198,6 +198,10 @@ namespace SoA.Common.Graphics.Atmosphere
 
         // Готова ли картина в этом кадре; без неё OceanBackdrop рисует одну ровную толщу
         internal static bool Ready => _drawn;
+
+        // Клетки, в которых порт виден и без света мира. Чудовище рисуется под чёрными клетками —
+        // пока оно рядом, вода без света чернеет как обычно
+        internal static Rectangle DarkArea => _drawn && !DeepBeast.WantsWindows ? _zone : Rectangle.Empty;
         internal static float Strength { get; private set; }
 
         public override void Load()
@@ -667,8 +671,7 @@ namespace SoA.Common.Graphics.Atmosphere
         // После стен и чёрных клеток: вода без света, за которой нет стены
         internal static void DrawDark(SpriteBatch sb)
         {
-            // Чудовище рисуется под чёрными клетками — его не закрываем
-            if (!_drawn || DeepBeast.WantsWindows)
+            if (DarkArea.IsEmpty)
                 return;
             foreach ((Rectangle area, Color color) in _cells)
             {

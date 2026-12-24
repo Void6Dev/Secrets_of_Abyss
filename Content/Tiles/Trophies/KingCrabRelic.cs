@@ -3,19 +3,12 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
-using Terraria.DataStructures;
-using Terraria.Enums;
-using Terraria.GameContent.Drawing;
-using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
-using Terraria.ObjectData;
 
 namespace SoA.Content.Tiles.Trophies
 {
-    // Реликвия Короля-краба (Master): ванильный пьедестал 3x4, над ним парит золотая статуя.
+    // Реликвия Короля-краба (общее для реликвий — BossRelicTile).
     // Корона — отдельная текстура: она сидит на панцире и покачивается сама по себе.
-    // Статуя и корона рисуются в SpecialDraw, как у ванильных реликвий (TileDrawing.DrawMasterTrophies).
     // Исходник — Docs/art_sources/KingCrabRelicStatue.aseprite: слои Statue и Crown стоят как в игре,
     // каждый экспортируется отдельно x2 в KingCrabRelic_Statue.png и KingCrabRelic_Crown.png.
     public class KingCrabRelic : KingCrabRelicTile
@@ -25,18 +18,18 @@ namespace SoA.Content.Tiles.Trophies
     }
 
     // Альтернативная реликвия (из обычной в мерцании и обратно): статуя цельная, корона нарисована на ней,
-    // поэтому отдельной качающейся короны нет. Картинка общая с иконкой предмета —
-    // Content/Items/Placeables/KingCrabRelic_alt.png (x2), перерисуешь иконку — поменяется и статуя на пьедестале.
+    // поэтому отдельной качающейся короны нет. Иконка предмета (Content/Items/Placeables/KingCrabRelic_alt.png) —
+    // та же статуя, но с пьедесталом: перерисуешь статую — обнови и иконку.
     public class KingCrabRelicAlt : KingCrabRelicTile
     {
-        protected override string StatuePath => "SoA/Content/Items/Placeables/KingCrabRelic_alt";
+        protected override string StatuePath => "SoA/Content/Tiles/Trophies/KingCrabRelicAlt_Statue";
     }
 
-    public abstract class KingCrabRelicTile : ModTile
+    // Вокруг обеих — прилив: кольцо воды (RelicFx.fx, TidePass) кружит и прибывает от пьедестала до панциря,
+    // из него поднимаются пузыри. На полной воде бьёт всплеск, корона подпрыгивает и садится обратно,
+    // вода уходит, и всё сначала
+    public abstract class KingCrabRelicTile : BossRelicTile
     {
-        private const int FrameWidth = 18 * 3;
-        private const int FrameHeight = 18 * 4;
-
         // Низ-центр короны относительно центра статуи (мировые px): корона садится на макушку панциря.
         // X = -1: корона нечётной ширины (11 арт-px) на статуе чётной (26), без сдвига она встала бы
         // между арт-пикселями. При отражении X меняет знак. Перерисуешь статую другой высоты — подвинь Y.
@@ -44,107 +37,175 @@ namespace SoA.Content.Tiles.Trophies
         private const float CrownSwayRadians = 0.09f; // ±5° — корона чуть велика королю
         private const float CrownSwayPeriod = 3.2f;   // сек; не кратно 5 с подъёма статуи, чтобы не повторялось в такт
 
-        protected abstract string StatuePath { get; }
+        private const float Cycle = 15f;              // весь круг, сек
+        private const float FullAt = 8f;              // полная вода: всплеск
+        private const float EbbTime = 2.2f;
+        private const float SplashTime = 1.5f;
+        private static readonly Vector2 SplashSize = new(116f, 88f);
+        private const float HopFrom = 0.12f, HopTime = 0.6f, HopHeight = 18f;
+        private const float BounceTime = 0.26f, BounceHeight = 4f;
+        private static readonly Vector2 RingQuad = new(124f, 72f);
+
+        private const int Bubbles = 6;
+        private static readonly float[] BubbleX = { -44f, 38f, -26f, 52f, -56f, 24f };
+        private static readonly float[] BubblePeriod = { 5f, 3.75f, 7.5f, 5f, 3.75f, 5f };
+        private const float BubbleFrom = 24f, BubbleRise = 70f;
+
         protected virtual string CrownPath => null; // null — корона нарисована на самой статуе
 
-        private Asset<Texture2D> statueTexture;
         private Asset<Texture2D> crownTexture;
-
-        // Пьедестал общий для всех реликвий — берём ванильный лист
-        public override string Texture => "Terraria/Images/Tiles_" + TileID.MasterTrophyBase;
+        private Asset<Effect> ringEffect;
+        private Asset<Effect> splashEffect;
 
         public override void Load()
         {
+            base.Load();
             if (Main.dedServ)
                 return;
-            statueTexture = ModContent.Request<Texture2D>(StatuePath);
             if (CrownPath != null)
                 crownTexture = ModContent.Request<Texture2D>(CrownPath);
+            ringEffect = ModContent.Request<Effect>("SoA/Assets/Effects/RelicFx");
+            splashEffect = ModContent.Request<Effect>("SoA/Assets/Effects/BloodWater");
         }
 
         public override void Unload()
         {
-            statueTexture = null;
+            base.Unload();
             crownTexture = null;
+            ringEffect = splashEffect = null;
         }
 
         public override void SetStaticDefaults()
         {
-            Main.tileShine[Type] = 400;
-            Main.tileFrameImportant[Type] = true;
-            TileID.Sets.InteractibleByNPCs[Type] = true;
-
-            TileObjectData.newTile.CopyFrom(TileObjectData.Style3x4);
-            TileObjectData.newTile.LavaDeath = false;
-            TileObjectData.newTile.DrawYOffset = 2;
-            TileObjectData.newTile.Direction = TileObjectDirection.PlaceLeft;
-            TileObjectData.newTile.StyleHorizontal = false;
-            TileObjectData.newTile.StyleWrapLimitVisualOverride = 2;
-            TileObjectData.newTile.StyleMultiplier = 2;
-            TileObjectData.newTile.StyleWrapLimit = 2;
-            TileObjectData.newTile.styleLineSkipVisualOverride = 0;
-            TileObjectData.newAlternate.CopyFrom(TileObjectData.newTile);
-            TileObjectData.newAlternate.Direction = TileObjectDirection.PlaceRight;
-            TileObjectData.addAlternate(1);
-            TileObjectData.addTile(Type);
-
-            AddMapEntry(new Color(233, 207, 94), Language.GetText("MapObject.Relic"));
+            base.SetStaticDefaults();
+            Main.tileLighted[Type] = true;
         }
 
-        public override bool CreateDust(int i, int j, ref int type) => false;
+        public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+            => (r, g, b) = (0.05f, 0.2f, 0.26f);
 
-        // Ванильный лист пьедестала — один кадр на направление
-        public override void SetDrawPositions(int i, int j, ref int width, ref int offsetY, ref int height,
-            ref short tileFrameX, ref short tileFrameY)
+        // Вода: 0 — отлив, 1 — полная
+        private static float Tide(float t) => Smooth(Ramp(t, 1f, FullAt)) * (1f - Smooth(Ramp(t, FullAt, FullAt + EbbTime)));
+
+        protected override void DrawStatue(SpriteBatch sb, Point tile, Pose pose)
         {
-            tileFrameX %= FrameWidth;
-            tileFrameY %= FrameHeight * 2;
-        }
-
-        public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData)
-        {
-            if (drawData.tileFrameX % FrameWidth == 0 && drawData.tileFrameY % FrameHeight == 0)
-                Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomNonSolid);
-        }
-
-        public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch)
-        {
-            Tile tile = Main.tile[i, j];
-            if (!tile.HasTile || statueTexture == null)
-                return;
-
-            Texture2D statue = statueTexture.Value;
-            Texture2D crown = crownTexture?.Value;
-            bool flip = tile.TileFrameY / FrameHeight != 0;
-            SpriteEffects effects = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-
-            // Те же числа, что у ванильных реликвий: центр в (24, 24) от левого верхнего тайла,
-            // подъём ±4 px за 5 секунд
-            const float TwoPi = MathHelper.TwoPi;
-            float bob = (float)Math.Sin(Main.GlobalTimeWrappedHourly * TwoPi / 5f);
-            Vector2 center = new Point(i, j).ToWorldCoordinates(24f, 64f) + new Vector2(0f, -40f + bob * 4f) - Main.screenPosition;
-            Color color = Lighting.GetColor(i, j);
-
-            Vector2 statueOrigin = statue.Size() / 2f;
-            Vector2 crownOrigin = crown == null ? Vector2.Zero : new(crown.Width / 2f, crown.Height);
-            float sway = (float)Math.Sin(Main.GlobalTimeWrappedHourly * TwoPi / CrownSwayPeriod) * CrownSwayRadians;
-            Vector2 crownPos = center + new Vector2(flip ? -CrownAnchor.X : CrownAnchor.X, CrownAnchor.Y);
-
-            spriteBatch.Draw(statue, center, null, color, 0f, statueOrigin, 1f, effects, 0f);
-            if (crown != null)
-                spriteBatch.Draw(crown, crownPos, null, color, sway, crownOrigin, 1f, effects, 0f);
-
-            // Мерцающий ореол, как у ванильных
-            float pulse = (float)Math.Sin(Main.GlobalTimeWrappedHourly * TwoPi / 2f) * 0.3f + 0.7f;
-            Color glow = color;
-            glow.A = 0;
-            glow *= 0.1f * pulse;
-            for (float k = 0f; k < 1f; k += 1f / 6f)
+            if (!ringEffect.IsLoaded || !splashEffect.IsLoaded || !StatueTexture.IsLoaded)
             {
-                Vector2 off = (TwoPi * k).ToRotationVector2() * (6f + bob * 2f);
-                spriteBatch.Draw(statue, center + off, null, glow, 0f, statueOrigin, 1f, effects, 0f);
-                if (crown != null)
-                    spriteBatch.Draw(crown, crownPos + off, null, glow, sway, crownOrigin, 1f, effects, 0f);
+                base.DrawStatue(sb, tile, pose);
+                return;
+            }
+            float t = Clock(tile, Cycle);
+            Vector2 middle = Middle(tile) - Main.screenPosition;
+            Vector3 light = Color.Lerp(pose.Light, Color.White, 0.25f).ToVector3();
+
+            sb.End();
+            BeginPixels(sb, SpriteSortMode.Immediate);
+            DrawSplash(sb, middle, t, light);
+            DrawRing(sb, middle, t, light, -1f);
+            sb.End();
+
+            BeginPixels(sb);
+            DrawBubbles(sb, middle, t, light, 0);
+            Texture2D statue = StatueTexture.Value;
+            sb.Draw(statue, pose.Center, null, pose.Light, 0f, statue.Size() / 2f, 1f, pose.Effects, 0f);
+            DrawCrown(sb, pose, t);
+            sb.End();
+
+            BeginPixels(sb, SpriteSortMode.Immediate);
+            DrawRing(sb, middle, t, light, 1f);
+            sb.End();
+
+            BeginPixels(sb);
+            DrawBubbles(sb, middle, t, light, 1);
+            sb.End();
+            BeginTiles(sb);
+        }
+
+        private void DrawCrown(SpriteBatch sb, Pose pose, float t)
+        {
+            Texture2D crown = crownTexture?.Value;
+            if (crown == null)
+                return;
+            float sway = MathF.Sin(Main.GlobalTimeWrappedHourly * TwoPi / CrownSwayPeriod) * CrownSwayRadians;
+            float hop = Ramp(t, FullAt + HopFrom, FullAt + HopFrom + HopTime);
+            float bounce = Ramp(t, FullAt + HopFrom + HopTime, FullAt + HopFrom + HopTime + BounceTime);
+            float lift = MathF.Sin(hop * MathHelper.Pi) * HopHeight + MathF.Sin(bounce * MathHelper.Pi) * BounceHeight;
+            sway += MathF.Sin(hop * TwoPi) * 0.3f;
+            Vector2 at = pose.Center + new Vector2(pose.Flip ? -CrownAnchor.X : CrownAnchor.X, CrownAnchor.Y - lift);
+            sb.Draw(crown, at, null, pose.Light, sway, new Vector2(crown.Width / 2f, crown.Height), 1f, pose.Effects, 0f);
+        }
+
+        // Кольцо: радиусы и высота воды в арт-пикселях; ringY — его середина от середины статуи, px
+        private static Vector3 Ring(float tide, out float ringY)
+        {
+            ringY = MathF.Round(MathHelper.Lerp(24f, 4f, tide) / 2f) * 2f;
+            return new Vector3(MathHelper.Lerp(28f, 26f, tide), MathHelper.Lerp(5f, 8f, tide), MathHelper.Lerp(4.4f, 8.5f, tide));
+        }
+
+        // side: 1 — ближняя половина, -1 — дальняя
+        private void DrawRing(SpriteBatch sb, Vector2 middle, float t, Vector3 light, float side)
+        {
+            Vector3 ring = Ring(Tide(t), out float ringY);
+            Effect effect = ringEffect.Value;
+            effect.Parameters["uSizePx"]?.SetValue(RingQuad);
+            effect.Parameters["uSpin"]?.SetValue(t / Cycle * TwoPi);
+            effect.Parameters["uRing"]?.SetValue(ring);
+            effect.Parameters["uFront"]?.SetValue(side);
+            effect.Parameters["uLight"]?.SetValue(light);
+            effect.Parameters["uOpacity"]?.SetValue(1f);
+            effect.CurrentTechnique.Passes["TidePass"].Apply();
+            DrawQuad(sb, middle + new Vector2(0f, ringY), RingQuad);
+        }
+
+        // Тот же всплеск, что у причальной сваи (BloodWater.fx), но чистой водой
+        private void DrawSplash(SpriteBatch sb, Vector2 middle, float t, Vector3 light)
+        {
+            float p = (t - FullAt) / SplashTime;
+            if (p is <= 0f or >= 1f)
+                return;
+            Effect effect = splashEffect.Value;
+            effect.Parameters["uSizePx"]?.SetValue(SplashSize);
+            effect.Parameters["uProgress"]?.SetValue(p);
+            effect.Parameters["uSeed"]?.SetValue(3.7f);
+            effect.Parameters["uDir"]?.SetValue(0f);
+            effect.Parameters["uClear"]?.SetValue(1f);
+            effect.Parameters["uSpan"]?.SetValue(new Vector2(0f, 1f));
+            effect.Parameters["uColor"]?.SetValue(light);
+            effect.Parameters["uOpacity"]?.SetValue(0.9f);
+            effect.CurrentTechnique.Passes["CrownPass"].Apply();
+            // Стоит на воде: низ прячется за ближним гребнем кольца
+            Vector3 ring = Ring(Tide(t), out float ringY);
+            float foot = ringY + MathF.Round(ring.Y * 0.4f) * 2f;
+            DrawQuad(sb, middle + new Vector2(0f, foot - SplashSize.Y / 2f), SplashSize);
+        }
+
+        // layer: 0 — за статуей, 1 — перед ней
+        private static void DrawBubbles(SpriteBatch sb, Vector2 middle, float t, Vector3 light, int layer)
+        {
+            var lit = new Color(light);
+            Color shell = new Color(120, 205, 228).MultiplyRGB(lit), shade = new Color(44, 122, 160).MultiplyRGB(lit);
+            for (int k = layer; k < Bubbles; k += 2)
+            {
+                float p = (t / BubblePeriod[k] + k * 0.29f) % 1f;
+                float sway = MathF.Sin(p * TwoPi * 2f + k * 1.7f) * 5f;
+                Vector2 at = middle + new Vector2(BubbleX[k] + sway, BubbleFrom - p * BubbleRise);
+                at = new Vector2(MathF.Round(at.X / 2f), MathF.Round(at.Y / 2f)) * 2f;
+                float size = k % 3 == 0 ? 6f : 4f;                    // просвет внутри оболочки
+                float alpha = 0.9f * Ramp(p, 0f, 0.08f);
+                if (p > 0.93f)
+                {
+                    // Лопнул: четыре капли врозь
+                    float off = 4f + MathF.Floor((p - 0.93f) / 0.07f * 3f) * 2f;
+                    foreach (Vector2 way in (ReadOnlySpan<Vector2>)[new(-1f, -1f), new(1f, -1f), new(-1f, 1f), new(1f, 1f)])
+                        Spot(sb, at + way * off, 2f, 2f, shell * alpha);
+                    continue;
+                }
+                Spot(sb, at, size, size, shade * (alpha * 0.35f));
+                Spot(sb, at + new Vector2(0f, -2f), size, 2f, shell * alpha);
+                Spot(sb, at + new Vector2(-2f, 0f), 2f, size, shell * alpha);
+                Spot(sb, at + new Vector2(0f, size), size, 2f, shade * alpha);
+                Spot(sb, at + new Vector2(size, 0f), 2f, size, shade * alpha);
+                Spot(sb, at, 2f, 2f, lit * alpha);
             }
         }
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
@@ -151,7 +152,11 @@ namespace SoA.Content.NPCs.Critters
             if (Frightened())
             {
                 if (State != Mood.Hide)
+                {
                     Enter(Mood.Hide, HideTicks);
+                    // Щёлк раковиной о песок: тихо, как ванильные криттеры
+                    SoundEngine.PlaySound(SoundID.Tink with { Volume = 0.25f, Pitch = Shell == BottleShell ? 0.6f : -0.3f, PitchVariance = 0.15f, MaxInstances = 3 }, NPC.Bottom);
+                }
                 else if (Timer < HideTicks - 1)
                     Timer = HideTicks;      // пока топчутся рядом — не вылезает
             }

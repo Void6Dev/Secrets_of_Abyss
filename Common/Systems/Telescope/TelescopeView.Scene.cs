@@ -32,12 +32,14 @@ namespace SoA.Common.Systems.Telescope
 
         private const float CatchRange = 62f;           // от середины стекла до него, арт-пиксели
         private const int CatchTicks = 40;
+        private const int GazeTicks = 60;               // столько смотреть в ночное небо, чтобы он попал в чеклист
 
         // Насколько близко он подошёл: кратно половине, чтобы пиксели оставались ровными
         private static readonly float[] Steps = { 1f, 1.5f, 2f, 3f };
 
         private static int _scene = -1;
         private static int _caught;
+        private static int _gazed;
         private static float _near;                     // линии созвездия видны, когда оно у середины стекла
 
         internal static bool SceneHush => _scene >= 0;
@@ -55,6 +57,11 @@ namespace SoA.Common.Systems.Telescope
         // Он стоит на верху неба и пойман в середину стекла
         private static void Watch()
         {
+            bool night = _open && _show >= 1f && StarsShown > 0.5f && TelescopeSummon.InSky;
+            _gazed = night ? _gazed + 1 : 0;
+            if (_gazed == GazeTicks)
+                WandererEntry.Sight();
+
             bool caught = _open && _show >= 1f && StarsShown > 0.5f && TelescopeSummon.CanCall()
                 && Vector2.Distance(WandererAt, _aim) < CatchRange;
             _caught = caught ? _caught + 1 : 0;

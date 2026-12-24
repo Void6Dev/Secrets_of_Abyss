@@ -146,7 +146,7 @@ namespace SoA.Content.Projectiles
                 SoAParticles.SpawnClod(at, v, Clods[Main.rand.Next(Clods.Length)], Main.rand.NextFloat(3f, 7f), Main.rand.Next(40, 70));
             }
             for (int side = -1; side <= 1; side += 2)
-                SoAParticles.SpawnPuff(at + new Vector2(side * 14f, 2f), new Vector2(side * 1.6f, -0.6f), dust, 2, 0.85f, 30, drag: 0.92f);
+                SoAParticles.SpawnCloud(at + new Vector2(side * 14f, 2f), new Vector2(side * 1.6f, -0.6f), dust, 2, 0.85f, 30, drag: 0.92f);
             SoAImpactFx.Burst(at + new Vector2(0f, 8f), 70f, HotCore, HotRim, 6, half: true);
             SoAParticles.AddLight(at, HotRim, 0.9f, 10);
             int tx = (int)(at.X / 16f), ty = (int)((at.Y + 16f) / 16f);
@@ -242,7 +242,7 @@ namespace SoA.Content.Projectiles
 
             if (!hitGround)
             {
-                SoAParticles.SpawnPuff(at, Vector2.Zero, dust, 2, 0.8f, 30);
+                SoAParticles.SpawnCloud(at, Vector2.Zero, dust, 2, 0.8f, 30);
                 return;
             }
 

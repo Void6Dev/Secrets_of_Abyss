@@ -12,11 +12,12 @@ using SoA.Content.Projectiles.Harpooner;
 
 namespace SoA.Content.NPCs.Enemies
 {
-    // Куски утонувшего гарпунщика. Баллон, торс и ноги — простые горы из Assets/Gores (их tML
-    // подхватывает сам). Шлем — свой: свет в иллюминаторе ещё горит, потом гаснет с перебоями,
+    // Куски утонувшего гарпунщика. Баллон, торс и ноги — простые горы из атласа
+    // (GoreAtlases). Шлем — свой: свет в иллюминаторе ещё горит, потом гаснет с перебоями,
     // из горловины выливается вода, под водой уходит последний воздух. Ружьё и гарпун летят
     // теми же текстурами, что в руках, — перерисованные, они и в смерти новые
-    public abstract class DiverHelmetGore : ModGore
+    [Autoload(false)]
+    public class DiverHelmetGore : AtlasGore
     {
         private const int SteadyTicks = 45;      // столько свет горит ровно
         internal const int GlowTicks = 210;      // к этому тику гаснет совсем
@@ -102,16 +103,6 @@ namespace SoA.Content.NPCs.Enemies
                     Color.White * glow, gore.rotation, half, gore.scale, SpriteEffects.None, 0f);
             }
         }
-    }
-
-    public class DrownedHarpoonerHelmet : DiverHelmetGore
-    {
-        public override string Texture => "SoA/Assets/Gores/DrownedHarpoonerHelmet";
-    }
-
-    public class DrownedHarpoonerHelmetL : DiverHelmetGore
-    {
-        public override string Texture => "SoA/Assets/Gores/DrownedHarpoonerHelmetL";
     }
 
     public class DrownedHarpoonerGunGore : ModGore

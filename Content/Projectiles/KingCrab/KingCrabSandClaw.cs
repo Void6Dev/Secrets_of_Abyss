@@ -168,7 +168,7 @@ namespace SoA.Content.Projectiles
             {
                 float side = Main.rand.NextBool() ? 1f : -1f;
                 Vector2 from = surface + new Vector2(side * Main.rand.NextFloat(36f, 70f), -14f);
-                SoAParticles.SpawnPuff(from, new Vector2(-side * 2.4f, 0f), GroundColor, 2, 0.75f, 18, drag: 0.98f);
+                SoAParticles.SpawnCloud(from, new Vector2(-side * 2.4f, 0f), GroundColor, 2, 0.75f, 18, drag: 0.98f);
             }
         }
 
@@ -206,7 +206,7 @@ namespace SoA.Content.Projectiles
             {
                 for (int i = 0; i < 3; i++)
                 {
-                    SoAParticles.SpawnPuff(surface + new Vector2(side * (14f + i * 16f), -14f),
+                    SoAParticles.SpawnCloud(surface + new Vector2(side * (14f + i * 16f), -14f),
                         new Vector2(side * (1.6f + i * 1.4f), -0.2f), ground, i == 0 ? 4 : 2, 0.92f, Main.rand.Next(30, 44), drag: 0.92f);
                 }
             }
@@ -262,7 +262,7 @@ namespace SoA.Content.Projectiles
             {
                 for (int i = 0; i < 2; i++)
                 {
-                    SoAParticles.SpawnPuff(surface + new Vector2(side * (46f + i * 18f), -12f), new Vector2(-side * 1.8f, -0.1f),
+                    SoAParticles.SpawnCloud(surface + new Vector2(side * (46f + i * 18f), -12f), new Vector2(-side * 1.8f, -0.1f),
                         GroundColor, 2, 0.8f, Main.rand.Next(24, 36), drag: 0.95f);
                 }
             }

@@ -1,16 +1,19 @@
 // Королевское копьё: вся вода оружия одним эффектом (TideSpearFx.cs).
-//   ThrustPass — водяное лезвие из острия, спираль воды вокруг древка, кольцо пробоя
-//                и штрихи скорости. Рисуется в два слоя: uC.x = 0 — всё, что за древком,
-//                uC.x = 1 — передние витки спирали и кольцо, поверх спрайта;
-//   SweepPass  — серп волны за взмахом древка: пенный гребень, брызги с кромки;
-//   ImpactPass — пробой: луч навылет, короткий луч назад, корона капель, кольцо;
-//   VortexPass — водоворот замаха вокруг острия, на полном заряде — пенное кольцо;
-//   WakePass   — кильватер брошенного копья: пенный клин, струи, кольца разгона;
-//   DashPass   — приливный рывок: водяной рукав с пенными кромками и пузырями;
+//   ThrustPass — водяное лезвие из острия, лента воды вокруг древка, кольцо пробоя
+//                и струи скорости. Рисуется в два слоя: uC.x = 0 — всё, что за древком,
+//                uC.x = 1 — ближние витки ленты и кольцо, поверх спрайта;
+//   SweepPass  — серп волны за взмахом древка: пенный край, внутрь рвётся на пряди;
+//   HitPass    — попадание копья: струя навылет и венец водяных клиньев;
+//   ImpactPass — всплеск посоха краба-мага: луч навылет, корона капель, кольцо;
+//   VortexPass — водоворот вокруг навершия посоха краба-мага (копьё им больше не пользуется);
+//   SheathPass — водяной бур вокруг наконечника: замах и разогнанный полёт;
+//   WakePass   — хвост брошенного копья: пенный лоб и рваные пряди;
+//   DashPass   — приливный рывок: волна вдоль ломаного пути, опадает кусками;
 //   ForgePass  — пересборка песком: фронт идёт по спрайту копья (SpearForge.cs).
 //
 // Как LavaClaw.fx: форма в мировых пикселях по сетке 2x2, цвета — ступени палитры прилива
-// (та же, что у короля и его волн), полупрозрачность — упорядоченным дизерингом.
+// (та же, что у короля и его волн), без ореолов и дизеринга
+// (он остался только в ImpactPass, VortexPass и ForgePass).
 // Рисовать в Immediate + AlphaBlend (premultiplied): непрозрачная вода и кромка вместе
 // с аддитивным свечением (rgb > 0 при a = 0) одним проходом.
 
@@ -67,6 +70,13 @@ float Noise(float x, float y)
     return tex2D(uNoise, float2(x, y)).r;
 }
 
+// Шум без мелкой ряби: среднее соседних отсчётов — пятна крупнее арт-пикселя
+float Smooth(float x, float y)
+{
+    const float o = 0.02;
+    return (Noise(x - o, y - o) + Noise(x + o, y - o) + Noise(x - o, y + o) + Noise(x + o, y + o)) * 0.25;
+}
+
 float Hash(float n)
 {
     return frac(sin(n * 12.9898) * 43758.5453);
@@ -106,6 +116,24 @@ float Strand(float y, float phase, float amp, float k)
     return step(abs(y - y0), PixelPx * (0.7 + 0.5 * slope));
 }
 
+// Лента воды, обвивающая древко: цилиндр радиуса r вокруг оси x. phase — где лента (обороты),
+// count — сколько лент, share — какую долю витка занимает одна. Возвращает: x — 1 на ленте,
+// y — тон 0..1 (пенная кромка впереди витка, к хвосту темнее). side: 1 — ближняя к зрителю
+// половина витка, -1 — дальняя, она за древком и темнее
+float2 Ribbon(float y, float r, float phase, float count, float share, float side)
+{
+    float v = clamp(y / max(r, 0.01), -1.0, 1.0);
+    float theta = asin(v) / (2.0 * Pi);
+    theta = lerp(0.5 - theta, theta, step(0.0, side));
+    float f = frac((phase - theta) * count);
+    float on = step(f, share) * step(abs(y), r);
+    float lead = 1.0 - f / max(share, 0.01);
+    float tone = 0.34 + 0.42 * lead - 0.16 * v;
+    tone = lerp(tone, 0.9, step(0.74, lead));
+    tone -= 0.3 * step(side, 0.0);
+    return float2(on, tone);
+}
+
 float4 ThrustPS(float2 uv : TEXCOORD0) : COLOR0
 {
     float len = uA.x;       // полная длина водяного лезвия, px
@@ -120,7 +148,6 @@ float4 ThrustPS(float2 uv : TEXCOORD0) : COLOR0
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
     float time = frac(uTime * 0.5);
     float life = 1.0 - fade;
     float back = 1.0 - front;
@@ -128,36 +155,26 @@ float4 ThrustPS(float2 uv : TEXCOORD0) : COLOR0
     float3 color = float3(0.0, 0.0, 0.0);
     float alpha = 0.0;
 
-    // ---- Штрихи скорости: тонкие светлые струи вдоль оси, позади острия и вокруг лезвия
-    float row = floor(q.y / PixelPx);
+    // ---- Струи скорости: цельные клинья вдоль оси, с острым хвостом назад
+    float row = floor(q.y / (PixelPx * 2.0));
     float rowN = Hash(row * 0.731 + uSeed * 17.0);
-    float band = abs(q.y) / (hw * 2.8 + 8.0);
-    float seg = frac((q.x + rowN * 173.0 + fade * 52.0) / (30.0 + 34.0 * rowN));
-    float span = step(-shaft * (0.5 + 0.7 * rush), q.x) * step(q.x, len * grow * 0.75);
-    float streak = step(0.62 - 0.16 * heavy, rowN) * step(seg, 0.5) * span * step(band, 1.0)
-        * rush * (1.0 - band) * life;
-    float streakOn = step(dither * 0.6 + 0.2, streak) * back;
-    color += lerp(CLite, CCrest, step(band, 0.45)) * 0.75 * streakOn;
+    float band = abs(q.y) / (hw * 2.6 + 8.0);
+    float seg = frac((q.x + rowN * 173.0 + fade * 60.0) / (70.0 + 50.0 * rowN));
+    float inRow = abs(frac(q.y / (PixelPx * 2.0)) - 0.5) * 2.0;
+    float streakLen = 0.5 * rush * life * (1.0 - band);
+    float streakOn = step(0.66 - 0.14 * heavy, rowN) * step(seg, streakLen) * step(inRow, 0.4 + seg / max(streakLen, 0.01))
+        * step(-shaft * (0.5 + 0.7 * rush), q.x) * step(q.x, len * grow * 0.75) * step(0.45, band) * step(band, 1.0) * back;
+    color = lerp(color, lerp(CMid, CCrest, step(0.55, seg / max(streakLen, 0.01))), streakOn);
+    alpha = max(alpha, streakOn);
 
-    // ---- Спираль воды вокруг древка: два витка, передний светлый, задний тёмный
+    // ---- Лента воды вокруг древка: дальняя половина под спрайтом, ближняя поверх
     float behind = saturate(-q.x / max(shaft, 1.0));
-    float amp = hw * (0.8 + 0.85 * behind);
-    float k = 2.0 * Pi / (28.0 + 10.0 * heavy);
-    float phase = q.x * k + fade * 6.0 + uSeed * 6.2831;
-    float wake = SafePow(grow, 1.4) * SafePow(life, 0.8) * exp(-behind * (2.6 - 0.8 * heavy))
-        * step(-shaft, q.x) * step(q.x, 4.0);
-    float wakeOn = step(dither * 0.85 + 0.1, wake * 1.5);
-    float sA = Strand(q.y, phase, amp, k);
-    float sB = Strand(q.y, phase + Pi, amp, k);
-    float frontA = step(0.0, cos(phase));
-    float frontB = 1.0 - frontA;
-    // Сторона витка, которая сейчас ближе к зрителю, ложится поверх древка
-    float strandBack = max(sA * (1.0 - frontA), sB * (1.0 - frontB)) * wakeOn * back;
-    float strandFront = max(sA * frontA, sB * frontB) * wakeOn * front;
-    color = lerp(color, lerp(CDeep, CMid, step(0.5, wake)), strandBack);
-    alpha = max(alpha, strandBack);
-    color = lerp(color, lerp(CLite, CFoam, step(0.55, wake)), strandFront);
-    alpha = max(alpha, strandFront);
+    float amp = hw * (1.15 + 0.5 * behind) * (1.0 - 0.35 * fade);
+    float share = 0.42 * SafePow(grow, 1.4) * saturate(1.0 - 8.0 * fade) * saturate(1.15 - behind * (1.5 - 0.5 * heavy));
+    float2 rib = Ribbon(q.y, amp, q.x / (46.0 + 14.0 * heavy) - fade * 0.8 + uSeed, 1.0, share, lerp(-1.0, 1.0, front));
+    float ribOn = rib.x * step(-shaft, q.x) * step(q.x, 2.0) * step(0.06, share);
+    color = lerp(color, Ramp(rib.y), ribOn);
+    alpha = max(alpha, ribOn);
 
     // ---- Водяное лезвие из острия
     float lenNow = len * grow;
@@ -165,132 +182,83 @@ float4 ThrustPS(float2 uv : TEXCOORD0) : COLOR0
     float edgeN = Noise(q.x / 110.0 + uSeed - time * 2.0, 0.3 + uSeed);
     float w = hw * SafePow(1.0 - s, 1.15) * (0.55 + 0.45 * smoothstep(0.0, 0.2, s)) * (0.82 + 0.36 * edgeN);
     w *= 1.0 - 0.5 * SafePow(fade, 1.2);
+    w *= lerp(1.0, sqrt(saturate(s / 0.45)), step(0.001, fade));      // сорвалось с острия — сзади сходится каплей
     w = max(w, 0.01);
     float v = abs(q.y) / w;
-    float flow = Noise(q.x / 64.0 - time * 3.0 + uSeed, q.y / 36.0 + uSeed);
+    float flow = Smooth(q.x / 160.0 - time * 5.0 + uSeed, q.y / 80.0 + uSeed);
     float t = (1.0 - v * v) * (0.6 + 0.42 * (1.0 - s)) + (flow - 0.5) * 0.32;
     t += 0.24 * step(v, 0.3) * step(s, 0.85);                         // пенная жила по оси
     t *= 0.62 + 0.38 * life;
-    float erode = Noise(q.x / 26.0 + uSeed * 3.0, q.y / 20.0 + uSeed);
-    float keep = step(erode, (1.0 - SafePow(fade, 1.3)) * 1.12);
+    float erode = Smooth(q.x / 120.0 + uSeed * 3.0, q.y / 60.0 + uSeed);
+    float keep = step(erode, (1.0 - fade * fade * 0.75) * 1.05);
     float inLance = step(-4.0, q.x) * step(q.x, lenNow) * step(0.02, grow) * keep * back;
     float lanceOn = inLance * step(v, 1.0);
 
     // Тёмная кромка в арт-пиксель: лезвие читается и на светлом небе
     float rim = abs(q.y) - w;
-    float rimOn = inLance * step(0.0, rim) * step(rim, PixelPx) * step(dither, 0.9 * life);
+    float rimOn = inLance * step(0.0, rim) * step(rim, PixelPx) * step(0.15, life);
     color = lerp(color, CAbyss, rimOn);
     alpha = lerp(alpha, 0.85, rimOn);
 
-    color = lerp(color, Ramp(saturate(t + 0.04 * heavy + (dither - 0.5) * 0.05)), lanceOn);
+    color = lerp(color, Ramp(saturate(t + 0.04 * heavy)), lanceOn);
     alpha = lerp(alpha, 1.0, lanceOn);
 
-    // Мягкий ореол вокруг лезвия, ступенями
-    float haloFall = abs(q.y) / (w + 10.0);
-    float halo = exp(-haloFall * haloFall) * step(-6.0, q.x) * step(q.x, lenNow + 6.0) * life * grow * back;
-    float haloQ = floor(halo * 3.0 + dither * 0.999) / 3.0;
-    color += CLite * haloQ * 0.35 * step(0.001, haloQ) * step(alpha, 0.001);
-
-    // ---- Кольцо пробоя: сплюснутый эллипс, срывается с острия вперёд и расходится
+    // ---- Кольцо пробоя: сплюснутый венок воды, срывается с острия вперёд. Толщина своя у
+    // каждого места, тонкие рвутся первыми. Шум — по точке на круге: у угла был бы шов
     float rg = SafePow(saturate(ring), 0.6);
     float ringAlive = step(0.0, ring) * step(ring, 1.0);
-    float cx = lenNow * 0.62 + rg * (16.0 + 18.0 * heavy);
-    float ry = hw * (1.5 + 2.4 * rg) * (1.0 + 0.4 * heavy);
-    float rx = ry * 0.3;
-    float rd = RingDistance(q, cx, rx, ry);
-    float ang = atan2(q.y / ry, (q.x - cx) / rx);
-    float gap = Noise(ang * 0.31 + uSeed, 0.62 + ring * 0.35);
-    float ringOn = step(rd, PixelPx * (0.6 + 1.1 * (1.0 - ring))) * step(ring * 0.75, gap + 0.12) * ringAlive;
+    float cx = lenNow * 0.55 + rg * (16.0 + 14.0 * heavy);
+    float ry = hw * (1.3 + 1.5 * rg) * (1.0 + 0.2 * heavy);
+    float rx = ry * 0.32;
+    float2 onRing = normalize(float2((q.x - cx) / rx, q.y / ry) + 0.0001);
+    float body = Smooth(onRing.x * 0.24 + uSeed, onRing.y * 0.24 + uSeed * 2.0);
+    float ringW = PixelPx * (9.0 * (body - 0.4) + 0.4) * (1.0 - ring * 0.8) * (1.0 + 0.5 * heavy);
+    float ringOn = step(RingDistance(q, cx, rx, ry), ringW) * step(PixelPx * 0.45, ringW) * ringAlive;
     // Задняя половина кольца прячется за лезвием, передняя — поверх всего
     float ringFront = step(cx, q.x);
-    float ringT = lerp(0.98, 0.52, ring) - 0.18 * (1.0 - ringFront);
     float ringDraw = ringOn * lerp(back * (1.0 - ringFront), front, ringFront);
-    color = lerp(color, Ramp(ringT), ringDraw);
+    color = lerp(color, Ramp(lerp(0.92, 0.55, ring) - 0.3 * (1.0 - ringFront)), ringDraw);
     alpha = max(alpha, ringDraw);
-
-    // Тяжёлый выпад: второе кольцо, меньше и позади первого
-    float cx2 = cx - 20.0 - 10.0 * rg;
-    float ry2 = ry * 0.68;
-    float rd2 = RingDistance(q, cx2, ry2 * 0.3, ry2);
-    float ring2 = saturate(ring * 1.25);
-    float ring2On = step(rd2, PixelPx * (0.5 + 0.9 * (1.0 - ring2))) * step(ring2, 0.999) * ringAlive * heavy
-        * step(ring2 * 0.8, gap + 0.1);
-    float ring2Front = step(cx2, q.x);
-    float ring2Draw = ring2On * lerp(back * (1.0 - ring2Front), front, ring2Front);
-    color = lerp(color, Ramp(lerp(0.88, 0.48, ring2) - 0.18 * (1.0 - ring2Front)), ring2Draw);
-    alpha = max(alpha, ring2Draw);
 
     return float4(color, alpha) * uOpacity;
 }
 
+// Серп взмаха: толстый у головы, к хвосту сходит на нет, внутренний край рвётся на пряди
 float4 SweepPS(float2 uv : TEXCOORD0) : COLOR0
 {
     float side = uA.x;      // ±1: куда идёт взмах
     float arc = uA.y;       // полураствор дуги, рад
     float head = uA.z;      // где сейчас древко на дуге, 0..1
     float cool = uA.w;      // 0 — удар идёт, 1 — волна опала
-    float reach = uB.x;     // радиус острия (с водяным лезвием)
-    float width = uB.y;     // толщина гребня волны
-    float heavy = uB.z;
+    float reach = uB.x;     // наружный радиус
+    float width = uB.y;     // толщина в самом широком месте, px
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
     float time = frac(uTime * 0.5);
-    float life = 1.0 - cool;
 
     float r = length(q);
     float u = 0.5 - 0.5 * atan2(q.y, q.x) * side / arc;
     float behind = head - u;
-    float inside = step(0.0, u) * step(u, head);
+    float inside = step(0.0, u) * step(0.0, behind);
+    float tail = saturate(behind / max(head, 0.05));          // 0 — голова, 1 — начало дуги
 
-    float3 color = float3(0.0, 0.0, 0.0);
-    float alpha = 0.0;
+    // Опадая, волна расходится наружу и худеет
+    float edge = Smooth(u * 0.9 + uSeed - time * 2.0, 0.4 + uSeed);
+    float rOut = reach + (edge - 0.5) * width * (0.5 + 1.1 * tail) + cool * 12.0;
+    float shape = sqrt(saturate(behind / 0.1)) * SafePow(1.0 - tail, 0.75) * (1.0 - 0.6 * cool);
+    float strands = Smooth(u * 0.55 + uSeed - time * 4.0, r / 110.0 + uSeed * 2.0);
+    float thick = max(width * shape * (0.55 + 0.9 * strands), 0.01);
+    float v = (rOut - r) / thick;                             // 0 — наружный край, 1 — внутренний
 
-    // Кромка волны рвётся шумом и к хвосту опадает
-    float edgeN = Noise(u * 1.4 + uSeed - time, 0.4 + uSeed);
-    float tail = exp(-max(behind, 0.0) * lerp(3.4, 2.6, heavy));
-    float ends = smoothstep(0.0, 0.08, u) * smoothstep(-0.02, 0.04, behind);
-    float rOut = reach + width * 0.3 + (edgeN - 0.5) * width * (0.4 + 1.2 * saturate(behind));
-    float rIn = reach * 0.4;
+    float tear = Smooth(u * 1.6 + uSeed * 3.0, r / 90.0 + uSeed);
+    float keep = step(cool * 1.0, tear + 0.08) * step(tail * 0.5, strands + 0.12);
+    float on = inside * step(0.0, v) * step(v, 1.0) * step(PixelPx, thick) * keep;
 
-    // Тело: светлая толща воды, к центру редеет до свечения
-    float radial = saturate((r - rIn) / max(rOut - rIn, 1.0));
-    float flow = Noise(u * 2.2 + uSeed - time * 2.0, r / 280.0 + uSeed);
-    float body = SafePow(radial, 1.7) * step(r, rOut) * tail * ends * inside * SafePow(life, 1.3);
-    body *= 0.6 + 0.8 * flow;
-    float bodyQ = floor(min(body, 1.0) * 5.0 + dither * 0.999) / 5.0;
-    color += Ramp(saturate(bodyQ * 0.7 + 0.1)) * saturate(bodyQ * 0.9) * step(0.001, bodyQ);
-
-    // Гребень: непрозрачная вода у наружного края, пена по самой кромке и на голове
-    float bandW = width * (1.0 - 0.55 * saturate(behind / 0.7)) * ends * (1.0 - 0.6 * cool);
-    float bv = (rOut - r) / max(bandW, 0.01);
-    float erode = Noise(u * 4.0 + uSeed * 2.0, r / 60.0);
-    float keep = step(erode, (1.0 - SafePow(cool, 1.4)) * 1.1) * step(erode * 0.9, tail + 0.25);
-    float crestOn = inside * step(0.0, bv) * step(bv, 1.0) * keep * step(0.5, bandW);
-    float crestT = (1.0 - bv) * 0.55 + 0.3 + 0.35 * exp(-max(behind, 0.0) * 10.0) + (flow - 0.5) * 0.2;
-    crestT = lerp(crestT, 0.97, step(bv, 0.22) * step(0.25, life));
-    crestT *= 0.7 + 0.3 * tail;
-
-    // Тёмная кромка снаружи гребня
-    float rimD = r - rOut;
-    float rimOn = inside * step(0.0, rimD) * step(rimD, PixelPx) * step(0.5, bandW) * keep * step(dither, 0.85 * life);
-    color = lerp(color, CAbyss, rimOn);
-    alpha = lerp(alpha, 0.85, rimOn);
-
-    color = lerp(color, Ramp(saturate(crestT + (dither - 0.5) * 0.05)), crestOn);
-    alpha = lerp(alpha, 1.0, crestOn);
-
-    // Брызги, сорванные с гребня: редкие капли чуть снаружи кромки, к хвосту дальше
-    float du = floor(u * 46.0);
-    float dr = floor((r - rOut) / 5.0);
-    float h = Hash(du * 3.17 + dr * 11.3 + uSeed * 29.0);
-    float dropZone = step(PixelPx, rimD) * step(rimD, 6.0 + 22.0 * saturate(behind * 1.6)) * step(0.06, behind) * step(behind, 0.9);
-    float dropOn = dropZone * step(h, 0.09 + 0.07 * heavy) * step(dither, life * 1.2);
-    color = lerp(color, lerp(CLite, CFoam, step(0.5, Hash(du + dr))), dropOn);
-    alpha = max(alpha, dropOn);
-
-    return float4(color, alpha) * uOpacity;
+    float t = 0.74 - 0.4 * v + 0.7 * (strands - 0.5) - 0.1 * tail;
+    t = lerp(t, 0.92, step(rOut - r, PixelPx * (1.0 + 1.6 * (1.0 - tail))) * step(tail, 0.85)); // пенный край
+    t -= 0.18 * cool;
+    return float4(Ramp(saturate(t)) * on, on) * uOpacity;
 }
 
 float4 ImpactPS(float2 uv : TEXCOORD0) : COLOR0
@@ -341,6 +309,57 @@ float4 ImpactPS(float2 uv : TEXCOORD0) : COLOR0
     alpha = max(alpha, dropOn);
     color = lerp(color, Ramp(saturate(temp)), on);
     alpha = max(alpha, on);
+    return float4(color, alpha) * uOpacity;
+}
+
+// Попадание копья: струя навылет и венец водяных клиньев, у каждого своя длина; с кончиков
+// срываются капли. Всё мельчает к концу, а не тает
+float4 HitPS(float2 uv : TEXCOORD0) : COLOR0
+{
+    float t = uA.x;         // 0..1, жизнь всплеска
+    float size = uA.y;      // длина струи навылет, px
+    float heavy = uA.z;
+
+    float2 cell = floor(uv * uSizePx / PixelPx);
+    float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
+    float g = 1.0 - SafePow(1.0 - t, 3.0);
+    float thin = 1.0 - t;
+    float r = length(q);
+    float ang = atan2(q.y, q.x);
+
+    // Венец: клин на сектор, вперёд по удару длиннее
+    float sectors = 9.0 + 4.0 * heavy;
+    float turn = frac(ang / (2.0 * Pi) + uSeed) * sectors;
+    float id = floor(turn);
+    float jit = Hash(id * 1.37 + uSeed * 31.0);
+    float mid = ((id + 0.5) / sectors - uSeed) * 2.0 * Pi;
+    float ahead = cos(mid);
+    float spikeLen = size * g * (0.3 + 0.4 * jit) * (1.0 + 0.45 * ahead);
+    float across = abs(frac(turn) - 0.5) * 2.0 * Pi / sectors * r;       // px от оси клина
+    float along = r / max(spikeLen, 1.0);
+    float hole = size * 0.62 * t * t;
+    float spikeW = size * (0.1 + 0.05 * jit) * thin * saturate(1.0 - along) + 0.5;
+    float spikeOn = step(along, 1.0) * step(across, spikeW) * step(hole, r) * step(PixelPx * 0.5, size * 0.1 * thin);
+    float tone = 0.5 + 0.42 * along - 0.35 * t;
+    tone += 0.16 * step(across, spikeW * 0.35);
+
+    // Капля перед клином
+    float2 dropAt = float2(ahead, sin(mid)) * spikeLen * (1.12 + 0.5 * t);
+    float2 dd = abs(q - dropAt);
+    float dropR = PixelPx * (0.6 + 1.5 * jit + 0.6 * heavy) * saturate(1.25 - t * 1.15);
+    float dropOn = step(max(dd.x, dd.y), dropR) * step(0.12, t) * step(PixelPx * 0.5, dropR) * step(0.3, jit);
+
+    // Струя навылет и короткий выброс назад
+    float len = size * g * lerp(0.3, 1.05, step(0.0, q.x));
+    float jet = Diamond(q.x, q.y, len, size * 0.15 * thin * thin + 1.0);
+    float jetOn = step(0.0001, jet) * step(hole * 0.8, r);
+
+    float3 color = Ramp(saturate(0.78 - 0.4 * t)) * dropOn;
+    float alpha = dropOn;
+    color = lerp(color, Ramp(saturate(tone)), spikeOn);
+    alpha = max(alpha, spikeOn);
+    color = lerp(color, Ramp(saturate(jet * 1.5 + 0.62 - 0.5 * t)), jetOn);
+    alpha = max(alpha, jetOn);
     return float4(color, alpha) * uOpacity;
 }
 
@@ -401,126 +420,160 @@ float4 VortexPS(float2 uv : TEXCOORD0) : COLOR0
     return float4(color, alpha) * uOpacity;
 }
 
-// Кильватер брошенного копья. Опора — острие, ось — полёт: два пенных уса расходятся
-// назад клином, между ними струи, за копьём остаются кольца разгона
-float4 WakePS(float2 uv : TEXCOORD0) : COLOR0
+// Водяной бур вокруг наконечника: на замахе растёт с силой, на разогнанном копье летит вместе
+// с ним. Ленты накручены на веретено — от древка расширяется, впереди острия сходится. Рисуется
+// дважды: дальняя половина витков до спрайта, ближняя поверх
+float4 SheathPS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float len = uA.x;       // длина кильватера, px
-    float spearLen = uA.y;  // длина копья: от него кильватер расходится
-    float power = uA.z;     // 0..1
-    float ring = uA.w;      // 0..1 — фаза кольца, которое копьё сбросило последним
+    float power = uA.x;     // 0..1
+    float len = uA.y;       // сколько древка позади острия обвито, px
+    float radius = uA.z;    // радиус веретена в самом широком месте, px
+    float spin = uA.w;      // обороты
+    float nose = uB.x;      // насколько бур выступает за острие, px
+    float front = uB.y;     // 1 — ближняя половина витков, 0 — дальняя
+    float full = uB.z;      // 1 — замах набит
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
-    float time = frac(uTime * 0.5);
 
-    float3 color = float3(0.0, 0.0, 0.0);
-    float alpha = 0.0;
+    float s = (q.x + len) / max(len + nose, 1.0);   // 0 — хвост бура, 1 — его жало
+    float inside = step(0.0, s) * step(s, 1.0);
+    s = saturate(s);
+    float spindle = SafePow(saturate(s / 0.62), 0.7) * SafePow(saturate((1.0 - s) / 0.38), 0.75);
+    float ripple = Noise(q.x / 70.0 - spin + uSeed, 0.31 + uSeed);
+    float r = max(radius * spindle * (0.84 + 0.32 * ripple), PixelPx);
 
-    float back = -q.x;                               // сколько позади острия
-    float along = saturate(back / max(len, 1.0));
-    float behind = step(0.0, back) * step(back, len);
+    // К хвосту лента тоньше и рвётся: вода стекается к острию, а не висит трубой
+    float share = lerp(0.2, 0.34, power) * smoothstep(0.0, 0.45, s) + 0.06 * full * s;
+    float torn = Noise(q.x / 34.0 + uSeed * 3.0 - spin, q.y / 60.0 + uSeed);
+    share *= lerp(step(0.42, torn), 1.0, smoothstep(0.1, 0.4, s));
+    float2 rib = Ribbon(q.y, r, q.x / lerp(34.0, 44.0, power) - spin, 1.0, share, lerp(-1.0, 1.0, front));
 
-    // Усы клина: от острия назад, расходятся
-    float spread = (0.16 + 0.12 * power) * back + 2.0;
-    float whisker = abs(abs(q.y) - spread);
-    float dashes = Noise(back / 90.0 + time * 4.0 + uSeed, step(0.0, q.y) * 0.5 + uSeed);
-    float fadeBack = SafePow(1.0 - along, 1.2) * power;
-    float whiskerOn = behind * step(whisker, PixelPx * (0.6 + 0.6 * (1.0 - along)))
-        * step(0.3, dashes) * step(dither * 0.9 + 0.05, fadeBack * 1.6);
-    float whiskerT = lerp(0.97, 0.5, along);
+    // Жало: впереди острия витки смыкаются в цельную каплю
+    float tipOn = step(3.0, q.x) * step(abs(q.y), r * 0.8) * step(0.55, power) * front * inside;
+    float tipTone = 0.62 + 0.36 * step(abs(q.y), r * 0.35) - 0.3 * step(r * 0.55, q.y);
 
-    // Струи внутри клина
-    float row = floor(q.y / PixelPx);
-    float rowN = Hash(row * 0.731 + uSeed * 13.0);
-    float seg = frac((back + rowN * 211.0 + time * 300.0) / (26.0 + 30.0 * rowN));
-    float inWedge = step(abs(q.y), spread - PixelPx);
-    float streak = behind * inWedge * step(0.55, rowN) * step(seg, 0.45) * step(dither * 0.7 + 0.15, fadeBack * 1.3);
-    color += lerp(CLite, CCrest, step(0.75, rowN)) * 0.7 * streak;
-
-    // Кольца разгона: каждое сброшено с острия и уходит назад, расширяясь
-    float rr = SafePow(ring, 0.7);
-    float cx = -spearLen * 0.4 - rr * len * 0.55;
-    float ry = (8.0 + 18.0 * rr) * (0.7 + 0.5 * power);
-    float rd = RingDistance(q, cx, ry * 0.3, ry);
-    float ringOn = step(rd, PixelPx * (0.5 + 0.9 * (1.0 - ring))) * step(dither * 0.9, (1.0 - ring) * power * 1.4);
-    color = lerp(color, Ramp(lerp(0.95, 0.5, ring)), ringOn);
-    alpha = max(alpha, ringOn);
-
-    color = lerp(color, Ramp(whiskerT), whiskerOn);
-    alpha = max(alpha, whiskerOn);
-    return float4(color, alpha) * uOpacity;
+    float on = rib.x * inside * step(0.03, share);
+    float tone = rib.y + 0.1 * power + 0.08 * full;
+    tone = lerp(tone, tipTone, tipOn);
+    on = max(on, tipOn);
+    return float4(Ramp(saturate(tone)) * on, on) * uOpacity;
 }
 
-// Приливный рывок: водяной рукав вдоль пути, пенные кромки, пузыри внутри, пенная
-// голова. Остывает от старта к концу: рукав рвётся, сужается и уходит пузырями
-float4 DashPS(float2 uv : TEXCOORD0) : COLOR0
+// Хвост брошенного копья. Опора — острие, ось — полёт: вода обтекает наконечник пенной
+// дугой, тянется назад и рвётся на пряди. Пряди длинные: шум растянут вдоль полёта
+float4 WakePS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float len = uA.x;       // длина пути, px
-    float head = uA.y;      // докуда дошла голова, 0..1
-    float cool = uA.z;      // 0 — свежий, 1 — опал
-    float width = uA.w;     // полуширина рукава
+    float len = uA.x;       // длина хвоста, px
+    float hw = uA.y;        // полуширина в самом широком месте, px
+    float power = uA.z;     // 0..1
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
     float time = frac(uTime * 0.5);
 
-    float along = q.x / max(len, 1.0);
-    float behind = head - along;
-    float inside = step(0.0, along) * step(along, head);
-    float coolHere = saturate(cool * (1.6 - 0.6 * along));
-    float life = 1.0 - coolHere;
+    float back = 6.0 - q.x;
+    float along = saturate(back / max(len, 1.0));
+    float inside = step(0.0, back) * step(back, len);
 
-    float env = SafePow(saturate(along / 0.08), 0.6) * SafePow(saturate(behind / 0.06 + 0.1), 0.5);
-    float edgeA = Noise(q.x / 260.0 + uSeed - time, 0.2 + uSeed);
-    float edgeB = Noise(q.x / 260.0 + uSeed * 2.0 - time, 0.7);
-    float hw = width * (0.7 + 0.6 * lerp(edgeB, edgeA, step(q.y, 0.0))) * env * (1.0 - 0.55 * coolHere);
-    hw = max(hw, 0.01);
-    float v = abs(q.y) / hw;
+    // Хвост виляет, у наконечника — нет
+    float sway = (Smooth(back / 420.0 - time * 5.0 + uSeed, 0.83) - 0.5) * hw * 2.4 * along;
+    float y = q.y - sway;
+    float upper = step(y, 0.0);
 
-    float erode = Noise(q.x / 40.0 + uSeed * 3.0, q.y / 30.0 + uSeed);
-    float keep = step(erode, (1.0 - SafePow(coolHere, 1.3)) * 1.12);
-    float tube = inside * step(v, 1.0) * keep;
+    // Каплевидный контур: круглый лоб, широкое место у наконечника, длинный сужающийся хвост
+    float brow = sqrt(saturate(back / 40.0));
+    float edge = Smooth(back / 330.0 - time * 7.0 + uSeed, 0.21 + 0.4 * upper + uSeed);
+    float w = hw * brow * (1.0 - 0.6 * along) * (0.55 + 0.9 * edge);
+    float v = abs(y) / max(w, 0.01);
 
-    float flow = Noise(q.x / 70.0 + uSeed - time * 4.0, q.y / 40.0 + uSeed);
-    float t = 0.42 + 0.22 * (1.0 - v * v) + (flow - 0.5) * 0.35;
-    t = lerp(t, 0.86, step(0.72, v));                    // пенные кромки
-    t += 0.4 * exp(-max(behind, 0.0) * 18.0);            // пенная голова
-    t *= 0.65 + 0.35 * life;
+    // Хвост расходится на пряди: зазоры между ними шире к концу
+    float lane = Smooth(y / 150.0 + uSeed * 2.0, back / 900.0 - time * 3.0);
+    float strands = Smooth(back / 380.0 - time * 9.0 + lane + uSeed, y / 110.0 + uSeed * 2.0);
+    float keep = step(along * along * 0.9, strands + 0.16 - 0.12 * v);
+    float on = inside * step(v, 1.0) * keep * step(PixelPx, w);
 
-    // Пузыри: кружки на сетке 10 px, в каждой ячейке — свой случай
-    float2 bc = floor(q / 10.0);
-    float bh = Hash(bc.x * 7.13 + bc.y * 3.71 + uSeed * 17.0);
-    float2 bp = (bc + 0.5) * 10.0 + (float2(Hash(bh * 9.1), Hash(bh * 5.3)) - 0.5) * 4.0;
-    float br = 1.5 + 2.0 * Hash(bh * 2.7);
-    float bd = abs(length(q - bp) - br);
-    float bubble = step(bh, 0.22) * step(bd, 1.1) * inside * step(abs(bp.y), hw) * keep;
+    float t = 0.56 - 0.34 * along + 0.7 * (strands - 0.5);
+    t += 0.14 * upper * (1.0 - v);
+    t = lerp(t, 0.72, step(0.56, strands) * step(along, 0.7) * step(v, 0.7));  // светлые струи
+    t = lerp(t, 0.9, step(0.8 + 0.4 * along, v) * step(along, 0.45));          // пенная кромка у лба
+    t *= 0.85 + 0.15 * power;
 
-    float rim = abs(q.y) - hw;
-    float rimOn = inside * keep * step(0.0, rim) * step(rim, PixelPx) * step(dither, 0.85 * life);
+    return float4(Ramp(saturate(t)) * on, on) * uOpacity;
+}
 
-    float3 color = float3(0.0, 0.0, 0.0);
-    float alpha = 0.0;
-    color = lerp(color, CAbyss, rimOn);
-    alpha = lerp(alpha, 0.85, rimOn);
+// Приливный рывок: волна вдоль всего пути героя, пенный гребень по верхней стороне. Путь —
+// ломаная из пяти точек (короткий путь повторяет последнюю): расстояние берётся до ближайшего
+// отрезка, поэтому на повороте волна скруглена сама. Опала — рвётся на куски и падает вниз
+float4 uPath[3];            // p0 p1 | p2 p3 | p4 — точки в px от uPivot
 
-    // Толща полупрозрачна: дизеринг пропускает фон, кромки и голова — сплошные
-    float solid = step(dither, 0.55 + 0.45 * step(0.72, v) + 0.6 * exp(-max(behind, 0.0) * 18.0));
-    float waterOn = tube * solid;
-    color = lerp(color, Ramp(saturate(t + (dither - 0.5) * 0.05)), waterOn);
-    alpha = lerp(alpha, 1.0, waterOn);
-    color = lerp(color, CFoam, bubble);
-    alpha = max(alpha, bubble);
+// xy — расстояние вбок и путь от начала, z — 1, если точка с верхней стороны
+void NearSegment(float2 p, float2 a, float2 b, inout float travelled, inout float3 best)
+{
+    float2 ab = b - a;
+    float segLen = length(ab);
+    float k = saturate(dot(p - a, ab) / max(segLen * segLen, 0.01));
+    float2 off = p - a - ab * k;
+    float dist = length(off);
+    // У вертикального отрезка «верх» — левая сторона
+    float up = step(dot(off, float2(0.35, 1.0)), 0.0);
+    float closer = step(dist, best.x) * step(0.5, segLen);
+    best = lerp(best, float3(dist, travelled + segLen * k, up), closer);
+    travelled += segLen;
+}
 
-    // Свечение вокруг свежего рукава
-    float haloFall = abs(q.y) / (hw + 14.0);
-    float halo = exp(-haloFall * haloFall) * inside * env * life * 0.6;
-    float haloQ = floor(halo * 3.0 + dither * 0.999) / 3.0;
-    color += CLite * haloQ * 0.4 * step(0.001, haloQ) * step(alpha, 0.001);
+float4 DashPS(float2 uv : TEXCOORD0) : COLOR0
+{
+    float cool = uA.x;      // 0 — волна идёт, 1 — опала
+    float width = uA.y;     // полуширина у головы
 
-    return float4(color, alpha) * uOpacity;
+    float2 cell = floor(uv * uSizePx / PixelPx);
+    float2 p = (cell + 0.5) * PixelPx - uPivot;
+    float time = frac(uTime * 0.5);
+
+    // Опадая, вода проваливается вниз — куски с разной скоростью
+    float lump = Noise(p.x / 120.0 + uSeed, 0.4 + uSeed);
+    p.y -= cool * cool * (26.0 + 60.0 * lump);
+
+    float total = 0.0;
+    float3 best = float3(9999.0, 0.0, 0.0);
+    NearSegment(p, uPath[0].xy, uPath[0].zw, total, best);
+    NearSegment(p, uPath[0].zw, uPath[1].xy, total, best);
+    NearSegment(p, uPath[1].xy, uPath[1].zw, total, best);
+    NearSegment(p, uPath[1].zw, uPath[2].xy, total, best);
+
+    float dist = best.x;
+    float travel = best.y;
+    float upper = best.z;       // сторона пути, дальше — верх самой волны
+    float along = travel / max(total, 1.0);
+    float toHead = total - travel;
+    // Хвост опадает раньше головы
+    float gone = saturate(cool * (1.7 - 0.7 * along));
+
+    // Волна змеится вдоль пути; у старта и у героя сходится к самой линии
+    float ends = saturate(travel / 90.0) * saturate(toHead / 90.0);
+    float signedDist = lerp(dist, -dist, upper)
+        - (Smooth(travel / 300.0 - time * 3.0 + uSeed, 0.83) - 0.5) * width * 3.2 * ends;
+    upper = step(signedDist, 0.0);
+
+    float edge = Smooth(travel / 240.0 - time * 5.0 + uSeed, 0.17 + 0.45 * upper + uSeed);
+    float w = width * lerp(0.3, 1.0, sqrt(along)) * (0.5 + 1.0 * edge) * (1.0 - 0.45 * gone);
+    w *= sqrt(saturate((travel + 6.0) / 60.0)) * lerp(0.6, 1.0, saturate(toHead / 60.0));
+    float v = abs(signedDist) / max(w, 0.01);
+
+    // Пряди: у старта волна уже расходится, у героя ещё цельная
+    float strands = Smooth(travel / 380.0 - time * 7.0 + uSeed, signedDist / 100.0 + uSeed * 2.0);
+    float tear = Smooth(travel / 150.0 + uSeed * 3.0, signedDist / 110.0 + uSeed);
+    float keep = step(gone * 0.95, tear + 0.1) * step(SafePow(1.0 - along, 1.6) * 0.62, strands + 0.12);
+    float on = step(v, 1.0) * keep * step(PixelPx, w);
+
+    float t = 0.36 + 0.14 * along + 0.7 * (strands - 0.5) - 0.12 * v * (1.0 - upper);
+    t += 0.12 * upper;
+    t = lerp(t, 0.72, step(0.56, strands) * step(v, 0.7));                           // светлые струи в толще
+    t = lerp(t, 0.9, step(w - PixelPx * 1.6, abs(signedDist)) * upper * step(0.25, along)); // пенная кромка
+    t -= 0.25 * gone;
+
+    return float4(Ramp(saturate(t)) * on, on) * uOpacity;
 }
 
 // Пересборка копья песком (SpearForge.cs): спрайт копья, по которому идёт фронт песка.
@@ -702,6 +755,10 @@ technique Technique1
     {
         PixelShader = compile ps_3_0 VortexPS();
     }
+    pass SheathPass
+    {
+        PixelShader = compile ps_3_0 SheathPS();
+    }
     pass WakePass
     {
         PixelShader = compile ps_3_0 WakePS();
@@ -721,6 +778,10 @@ technique Technique1
     pass SigilPass
     {
         PixelShader = compile ps_3_0 SigilPS();
+    }
+    pass HitPass
+    {
+        PixelShader = compile ps_3_0 HitPS();
     }
     pass ImpactPass
     {

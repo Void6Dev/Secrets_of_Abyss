@@ -1,180 +1,249 @@
-// Огненное торнадо Scythe of Fire Storm.
-// Воронка — цилиндр, видимый сбоку. Форму задают винтовые языки пламени на его поверхности:
-// передняя стенка — яркие языки, сквозь просветы видна задняя стенка с витками в обратную
-// сторону (тусклее) и раскалённое ядро внутри. Между языками — полупрозрачная тёмно-красная
-// толща, в верхней трети остывающая в дым. Шум только рвёт края и тянет волокна вдоль языков.
-// Цвет — по «нагреву»: остывший тёмно-красный → оранжевый → жёлтый → белое ядро.
-// Рисуется в premultiplied alpha; цвет ярче альфы даёт свечение.
-// uProgress = 0..1 жизни вихря (быстрое появление, плавное затухание).
+// Огненное торнадо Scythe of Fire Storm и паровой гейзер, в который оно превращается в воде.
+// Форма считается в мировых px по сетке 2x2, цвет — ступени палитры косы, без дизеринга и ореолов.
+//
+// TornadoPass: воронка — поверхность вращения, видимая чуть сверху. По ней поднимаются огненные витки:
+//   верхняя кромка витка раскалена, книзу он остывает; между витками — багровая толща и задняя стенка
+//   с витками в обратную сторону. Витки выбиваются за силуэт, над устьем стоят языки, у земли — огненная юбка.
+//   Умирает вихрь не прозрачностью: витки худеют, остывают и рвутся, начиная с макушки.
+// SteamPass: клубы пара теми же ступенями.
+//
+// Квад без поворота, угол на сетке; uPivot — подошва вихря внутри квада. Immediate + AlphaBlend (premultiplied).
+// fxc: /Op
 
-sampler uImage0 : register(s0); // квад (форма процедурная)
+sampler uImage0 : register(s0); // текстура квада не читается
 sampler uImage1 : register(s1); // тайловый шум (WaveNoise.png, wrap)
 
 float uTime;
 float uOpacity;
-float uProgress;
+float uProgress;  // 0..1 жизни (пар)
+float2 uSizePx;   // размер квада, px
+float2 uPivot;    // подошва вихря от левого верхнего угла квада, px
+float2 uBody;     // ширина и высота воронки, px
+float4 uA;        // накал 0..1, догорание 0..1, вспышка подпитки 0..1, фаза шума
+float uLean;      // на сколько px макушка отстаёт от подошвы
+float uGround;    // 1 — стоит на земле с огненной юбкой, 0 — летит, хвост заострён
 
+static const float PixelPx = 2.0;
 static const float PI = 3.14159265;
-static const float BandCount = 4.0;   // языков на полный оборот
-static const float Twist = 2.6;       // сколько раз фаза проворачивается от устья до земли
-static const float SpinSpeed = 1.5;
+static const float Coils = 3.1;       // плотность витков по высоте
+static const float SpinSpeed = 1.9;
+static const float RingTilt = 0.24;   // сплюснутость колец: вид чуть сверху
 
-float3 FireRamp(float h)
+static const float3 CSoot = float3(58.0, 20.0, 16.0) / 255.0;
+static const float3 CMaroon = float3(112.0, 24.0, 10.0) / 255.0;
+static const float3 CEmber = float3(176.0, 40.0, 6.0) / 255.0;
+static const float3 CRed = float3(232.0, 66.0, 6.0) / 255.0;
+static const float3 COrange = float3(254.0, 121.0, 10.0) / 255.0;
+static const float3 CGold = float3(255.0, 176.0, 44.0) / 255.0;
+static const float3 CYellow = float3(255.0, 221.0, 110.0) / 255.0;
+static const float3 CPale = float3(255.0, 246.0, 206.0) / 255.0;
+
+float3 Ramp(float t)
 {
-    float3 ember  = float3(0.30, 0.05, 0.02);
-    float3 red    = float3(0.95, 0.20, 0.04);
-    float3 orange = float3(1.55, 0.62, 0.10);
-    float3 yellow = float3(1.95, 1.30, 0.40);
-    float3 white  = float3(2.20, 2.00, 1.55);
-
-    if (h < 0.25)
-        return lerp(ember, red, h / 0.25);
-    if (h < 0.5)
-        return lerp(red, orange, (h - 0.25) / 0.25);
-    if (h < 0.75)
-        return lerp(orange, yellow, (h - 0.5) / 0.25);
-    return lerp(yellow, white, (h - 0.75) / 0.25);
+    float3 c = CSoot;
+    c = lerp(c, CMaroon, step(0.10, t));
+    c = lerp(c, CEmber, step(0.22, t));
+    c = lerp(c, CRed, step(0.35, t));
+    c = lerp(c, COrange, step(0.50, t));
+    c = lerp(c, CGold, step(0.66, t));
+    c = lerp(c, CYellow, step(0.80, t));
+    c = lerp(c, CPale, step(0.92, t));
+    return c;
 }
 
-// Язык пламени по фазе витка: 1 — середина языка, 0 — просвет. Шум рвёт его края
-float Band(float phase, float noise, float width)
+float Noise(float x, float y)
 {
-    float d = abs(frac(phase) - 0.5) * 2.0;
-    return 1.0 - smoothstep(width - 0.25, width + 0.2, d + (noise - 0.5) * 0.9);
+    return tex2Dlod(uImage1, float4(x, y, 0.0, 0.0)).r;
+}
+
+// Полуширина воронки на высоте h (0 — земля, 1 — устье), px
+float RadiusAt(float h)
+{
+    h = saturate(h);
+    return uBody.x * (0.085 + 0.19 * h + 0.155 * h * h);
+}
+
+// Виток на стенке. lon — долгота в оборотах, h — высота кольца. x — жар 0..1, y — есть ли виток.
+// Верхняя кромка ровная, нижняя рвётся на языки, которые тянутся за витком
+float2 Coil(float lon, float h, float t, float seed, float width)
+{
+    float climb = Coils * log(1.0 + 3.5 * max(h, 0.0));
+    float along = lon - t;
+    float rough = Noise(along * 0.42 + seed, climb * 0.21 + seed);
+    float phase = climb + lon - t + (rough - 0.55) * 0.5;
+    float d = 1.0 - frac(phase);                 // 0 — верхняя раскалённая кромка, 1 — низ
+    // Языки: шум почти вертикальный в координатах витка, с наклоном назад
+    float lick = Noise((along + d * 0.22) * 1.25 + seed + 0.4, climb * 0.12 - uTime * 0.21);
+    float small = Noise((along + d * 0.3) * 2.9 + seed, climb * 0.2 + uTime * 0.33);
+    float len = width * saturate(0.16 + 1.9 * (lick * 0.65 + small * 0.35 - 0.32));
+    float on = step(d, len);
+    float heat = pow(saturate(1.0 - d / max(len, 0.04)), 0.8);
+    // Струи внутри витка
+    float streak = Noise(along * 0.55 + seed + 0.7, d * 0.24 + floor(phase) * 0.37);
+    heat = saturate(heat + (streak - 0.55) * 0.55 * step(0.08, d));
+    return float2(heat * on, on);
+}
+
+// Язык пламени на кромке: треугольный профиль с шумной высотой, 0 — ниже порога
+float Tongue(float along, float seed)
+{
+    float n = Noise(along * 0.62 + seed, uTime * 0.21 + seed) * 0.6 + Noise(along * 1.6 + seed + 0.3, uTime * 0.37) * 0.4;
+    return saturate((n - 0.40) * 3.0);
 }
 
 float4 TornadoPS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float y = uv.y; // 0 — широкое устье, 1 — узкий хобот у земли
-
-    // Профиль воронки; ось слегка гуляет, сильнее у земли
-    float halfWidth = lerp(0.46, 0.10, pow(y, 1.1));
-    float cx = 0.5 + sin(uTime * 2.5 + y * 5.0) * 0.035 * y;
-    float xn = (uv.x - cx) / halfWidth; // -1..1 внутри воронки
-    float xd = abs(xn);
-    if (xd > 1.35)
-        return float4(0, 0, 0, 0);
-
-    // Цилиндр: xn → долгота на передней стенке (-0.25..0.25 оборота) и та же точка экрана
-    // на задней стенке. facing — насколько поверхность смотрит на зрителя
-    float xc = clamp(xn, -0.999, 0.999);
-    float lonF = asin(xc) / (2.0 * PI);
-    float lonB = 0.5 - lonF;
-    float facing = sqrt(1.0 - xc * xc);
+    float2 cell = floor(uv * uSizePx / PixelPx);
+    float2 p = (cell + 0.5) * PixelPx - uPivot;
+    float seed = uA.w;
     float t = uTime * SpinSpeed;
+    float burn = uA.y;
+    float h = -p.y / uBody.y;
 
-    // Фаза витка и координата вдоль языка (перпендикуляр к градиенту фазы)
-    float pf = lonF * BandCount + y * Twist - t;
-    float pb = lonB * BandCount + y * Twist - t;
-    float alongF = lonF * Twist - y * BandCount;
-    float alongB = lonB * Twist - y * BandCount;
+    // Ось гуляет и отстаёт от хода макушкой
+    float axis = sin(h * 5.5 - uTime * 3.1 + seed * 40.0) * uBody.x * 0.05 * (0.3 + h) - uLean * h * h;
+    float x = p.x - axis;
+    float r = RadiusAt(h);
 
-    float edgeN = tex2D(uImage1, float2(xn * 0.25 + 0.5, y * 0.8 - uTime * 0.4)).r;
-    float nF = tex2D(uImage1, float2(pf * 0.35, alongF * 0.5 - uTime * 0.3)).r;
-    float nB = tex2D(uImage1, float2(pb * 0.35 + 0.37, alongB * 0.5 - uTime * 0.3)).r;
-    float streakF = tex2D(uImage1, float2(alongF * 0.9 - uTime * 0.8, pf * 1.6)).r;
-    float streakB = tex2D(uImage1, float2(alongB * 0.9 - uTime * 0.8 + 0.5, pb * 1.6)).r;
-    float boil = tex2D(uImage1, float2(xn * 0.5 + uTime * 0.2, y * 1.5 - uTime * 1.2)).r;
+    // Огонь выбивается за силуэт языками: они отгибаются наружу и вверх
+    float side = x < 0.0 ? -0.25 : 0.25;
+    float over = max(abs(x) - r * 0.86, 0.0);
+    float hs = h - over * 1.3 / uBody.y;
+    float2 limb = Coil(side, hs, t, seed, 0.9);
+    float lick = Noise(side * 1.7 + seed, hs * 1.5 - uTime * 0.6);
+    r *= lerp(smoothstep(-0.06, 0.24, h), 1.0, uGround);
+    r *= 0.93 + 0.12 * limb.y * (0.35 + limb.x) + 0.34 * saturate(lick - 0.42) * (0.5 + h);
+    float xn = x / max(r, 1.0);
+    float inside = step(abs(xn), 1.0);
+    float xc = clamp(xn, -0.995, 0.995);
+    float facing = sqrt(1.0 - xc * xc);
+    float lon = asin(xc) / (2.0 * PI);
 
-    float width = 0.42;
-    float bandF = Band(pf, nF, width);
-    float bandB = Band(pb, nB, width);
+    // Высоты колец, которые видны в этой точке спереди и сзади
+    float drop = RingTilt * r * facing / uBody.y;
+    float hf = h + drop;
+    float hb = h - drop;
+    float width = lerp(0.72, 0.95, uA.x) * (1.0 - 0.6 * burn);
 
-    // Рваный силуэт; устье и основание — мягкие рваные кромки
-    float silhouette = 1.0 - smoothstep(0.82, 1.05, xd + (edgeN - 0.5) * 0.35);
-    float top = smoothstep(0.0, 0.12, y + (edgeN - 0.5) * 0.12);
-    float bottom = 1.0 - smoothstep(0.86, 1.0, y + (boil - 0.5) * 0.3);
-    float mask = silhouette * top * bottom;
+    float2 front = Coil(lon, hf, t, seed, width);
+    float2 back = Coil(0.5 - lon, hb, t, seed + 0.31, width * 0.85);
+    float frontOn = inside * step(0.0, hf) * step(hf, 1.0);
+    float backOn = inside * step(0.0, hb) * step(hb, 1.0);
 
-    // Нагрев: передние языки жарче всего в середине языка и к земле, задние — вполсилы,
-    // ядро светит из глубины нижней части воронки
-    float lower = lerp(0.75, 1.1, y);
-    float front = pow(bandF, 1.6) * (0.5 + 0.55 * streakF) * (0.55 + 0.45 * facing) * lower;
-    float back = bandB * (0.35 + 0.35 * streakB) * 0.6 * lower;
-    float core = facing * facing * smoothstep(0.2, 0.95, y) * (0.35 + 0.25 * boil);
-    float heat = saturate(max(front, max(back, core)));
+    float gain = 0.84 + 0.16 * uA.x + 0.16 * uA.z - 0.45 * burn;
+    float frontHeat = (0.20 + 0.80 * front.x) * (0.60 + 0.40 * facing) * gain + 0.10 * saturate(0.5 - h);
+    float backHeat = (0.14 + 0.34 * back.x) * gain;
 
-    float fireA = smoothstep(0.10, 0.38, heat) * mask;
-    float3 fire = FireRamp(heat);
+    // Между витками — сплошная багровая толща, у подошвы раскалённая. Сажи в ней нет: на тёмном фоне
+    // она читается дырой. Рвётся толща, только когда вихрь догорает
+    float core = saturate(1.0 - h * 2.6) * facing;
+    float murk = Noise(xn * 0.10 + seed + t * 0.05, h * 0.45 - uTime * 0.55);
+    float thick = step(burn * (0.75 + 0.35 * saturate(h)), murk + 0.02);
+    float fillHeat = 0.12 + 0.30 * core * gain + 0.11 * step(0.46, murk) + 0.13 * step(0.64, murk);
 
-    // Толща вихря между языками: тусклое полупрозрачное пламя, кипящее вверх
-    float fillHeat = 0.2 + 0.18 * boil * facing;
-    float fillA = (0.28 + 0.22 * boil) * mask * lerp(0.6, 1.0, y);
-    float3 fill = FireRamp(fillHeat);
+    float heat = fillHeat;
+    float alpha = max(frontOn, backOn) * thick;
+    float onB = back.y * backOn;
+    heat = lerp(heat, backHeat, onB);
+    alpha = lerp(alpha, 1.0, onB);
+    float onF = front.y * frontOn;
+    heat = lerp(heat, frontHeat, onF);
+    alpha = lerp(alpha, 1.0, onF);
 
-    // Дым: в верхней трети просветы между языками темнеют космами
-    float smokeZone = 1.0 - smoothstep(0.05, 0.40, y);
-    float smokeA = smoothstep(0.35, 0.65, nF) * (1.0 - bandF) * mask * smokeZone * 0.6;
-    float3 smoke = float3(0.10, 0.07, 0.06);
+    // Языки над устьем: растут с дальней и ближней кромки и едут вместе с ней
+    float rimR = RadiusAt(1.0) * 0.96;
+    float bend = max(-p.y - uBody.y, 0.0) * 0.35;    // ветер вращения сносит вершины
+    float rimX = clamp((x + bend) / rimR, -0.995, 0.995);
+    float rimXb = clamp((x - bend) / rimR, -0.995, 0.995);
+    float inF = step(abs(x + bend), rimR);
+    float inB = step(abs(x - bend), rimR);
+    float faceF = sqrt(1.0 - rimX * rimX);
+    float faceB = sqrt(1.0 - rimXb * rimXb);
+    float rise = -p.y - uBody.y;
+    float tall = uBody.y * (0.08 + 0.17 * uA.x + 0.08 * uA.z) * (1.0 - burn);
+    float tipB = tall * Tongue((0.5 - asin(rimXb) / (2.0 * PI) - t) * 2.0, seed) + 2.0;
+    float tipF = tall * 0.75 * Tongue((asin(rimX) / (2.0 * PI) - t) * 2.0, seed + 0.6);
+    // Дальняя кромка заходит на стенку на 4 px: без нахлёста между ними светилась щель
+    float yb = rise - RingTilt * rimR * faceB;
+    float yf = rise + RingTilt * rimR * faceF;
+    float crownB = inB * step(-4.0, yb) * step(yb, tipB);
+    float crownF = inF * step(0.0, yf) * step(yf, tipF);
+    float heatB = (0.56 - 0.38 * yb / max(tipB, 1.0)) * gain;
+    float heatF = (0.80 - 0.50 * yf / max(tipF, 1.0)) * gain;
+    heat = lerp(heat, heatB, crownB);
+    alpha = max(alpha, crownB * 0.95);
+    heat = lerp(heat, heatF, crownF);
+    alpha = max(alpha, crownF);
 
-    // Появление и затухание по жизни вихря
-    float fadeIn  = smoothstep(0.0, 0.06, uProgress);
-    float fadeOut = 1.0 - smoothstep(0.55, 1.0, uProgress);
-    float fade = uOpacity * fadeIn * fadeOut;
+    // Юбка у подошвы: рваные языки, их затягивает к хоботу
+    float skirtR = uBody.x * (0.20 + 0.07 * uA.x);
+    float sx = p.x / skirtR;
+    float pull = sx * (1.0 - 0.5 * saturate(-p.y / (uBody.y * 0.12)));
+    float ns = Noise(pull * 0.17 - uTime * 0.42 + seed, uTime * 0.4) * 0.55 + Noise(pull * 0.42 - uTime * 0.7, uTime * 0.6 + seed) * 0.45;
+    float peak = uGround * uBody.y * 0.21 * pow(saturate(1.0 - abs(sx)), 0.6) * saturate((ns - 0.30) * 2.4) * (1.0 - burn);
+    float skirt = step(0.0, -p.y) * step(-p.y, peak);
+    float skirtHeat = (0.88 - 0.62 * (-p.y) / max(peak, 1.0)) * gain * (0.62 + 0.38 * saturate(1.0 - abs(sx)));
+    heat = lerp(heat, max(heat, skirtHeat), skirt);
+    alpha = max(alpha, skirt);
 
-    // Слои спереди назад: языки → толща → дым (premultiplied «поверх»)
-    float underA = saturate(fillA + smokeA * (1.0 - fillA));
-    float3 under = fill * fillA + smoke * smokeA * (1.0 - fillA);
-    float a = saturate(fireA + underA * (1.0 - fireA)) * fade;
-    float3 col = (fire * fireA + under * (1.0 - fireA)) * fade;
-    return float4(col, a);
+    // Догорание: рвётся крупными клочьями, макушка первой
+    float keep = Noise(p.x * 0.0045 + seed, p.y * 0.003 + uTime * 0.25) * 0.75 + 0.35 * (1.0 - h);
+    alpha *= step(burn * 1.25, keep + 0.02);
+
+    heat += 0.10 * uA.z * step(0.3, heat);
+    alpha *= uOpacity;
+    return float4(Ramp(heat) * alpha, alpha);
 }
 
-// Паровой гейзер (steam-вариация): НЕ залитый конус, а рыхлые полупрозрачные
-// клубы. Форму колонны задаёт мягкая маска, рваность и «дыры» между клубами —
-// многослойный ползущий вверх шум (fbm) с мягким порогом по плотности.
-// Узкая струя у воды, кверху раздувается плюмажем и тает. premultiplied alpha.
+// Паровой гейзер: узкая струя у воды раздувается в клубящийся плюмаж. Клубы ползут вверх,
+// край и дыры между ними — порог по плотности, тона — ступени от света сверху-слева
+static const float3 SWhite = float3(240.0, 247.0, 252.0) / 255.0;
+static const float3 SLight = float3(202.0, 220.0, 234.0) / 255.0;
+static const float3 SMid = float3(166.0, 190.0, 212.0) / 255.0;
+static const float3 SDark = float3(128.0, 154.0, 184.0) / 255.0;
+
+float Billow(float2 q)
+{
+    float rise = uTime * 0.42;
+    float warp = Noise(q.x * 0.0022 + 0.3, (q.y + uTime * 60.0) * 0.0022) - 0.5;
+    float big = Noise(q.x * 0.0034 + warp * 0.10 + uA.w, q.y * 0.0034 + rise);
+    float small = Noise(q.x * 0.0085 + warp * 0.16 + 0.5, q.y * 0.0085 + rise * 1.9);
+    // Клетки шума тёмные в центре: переворачиваем — получаются выпуклые клубы
+    return 1.0 - (big * 0.66 + small * 0.34);
+}
+
 float4 SteamPS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float y = uv.y; // 0 — верх (широкий тающий плюмаж), 1 — узкая струя у воды
+    float2 cell = floor(uv * uSizePx / PixelPx);
+    float2 p = (cell + 0.5) * PixelPx - uPivot;
+    float h = -p.y / uBody.y;
 
-    float t = 1.0 - y; // 0 — струя у воды, 1 — макушка
+    // Стебель у воды, выше — плюмаж; макушка не срезана дугой, а собрана из клубов
+    float grow = smoothstep(0.05, 0.80, h);
+    float r = uBody.x * (0.10 + 0.05 * uGround * exp(-max(h, 0.0) * 26.0) + 0.34 * grow);
+    float axis = (sin(uTime * 1.5 - h * 3.4) * 0.05 * h) * uBody.x - uLean * h * h;
+    float xn = (p.x - axis) / max(r, 1.0);
+    float top = max((h - 0.55) / 0.62, 0.0);
 
-    // Ширина: тонкая струя у воды растёт в стебель и закругляется куполом
-    // у макушки (дуга окружности сворачивает силуэт, как у цветной капусты)
-    float grow = smoothstep(0.0, 0.70, t);
-    float capT = saturate((t - 0.68) / 0.27);       // верхние ~30% — купол
-    float cap  = sqrt(saturate(1.0 - capT * capT));  // окружность: 1 → 0 к макушке
-    float width = lerp(0.15, 0.54, grow) * cap;
+    float puff = saturate((Billow(p) - 0.24) * 1.9);
+    float lit = puff - saturate((Billow(p + float2(-6.0, -8.0)) - 0.24) * 1.9);
 
-    float cx = 0.5 + sin(uTime * 1.3 + y * 3.0) * 0.03 * t;
-    float dx = (uv.x - cx) / max(width, 0.02); // 0 в центре, ±1 у номинального края
+    // У края плотность держат только сами клубы — силуэт бугристый и рваный
+    float fade = smoothstep(0.40, 1.0, uProgress);
+    float born = smoothstep(0.0, 0.06, uProgress);
+    float density = 0.62 + 0.75 * puff * lerp(0.35, 1.0, grow) - 0.95 * xn * xn - 0.95 * top * top - 0.95 * fade * (0.6 + 0.6 * h);
+    float on = step(0.0, density) * step(0.0, h) * step(h, 1.3 * born);
 
-    // Мягкая гауссова маска по горизонтали — никакой жёсткой кромки
-    float radial = exp(-dx * dx * 2.0);
+    float shade = puff * 0.62 + lit * 0.75 - xn * 0.12 + 0.16 * (1.0 - h);
+    float3 col = SDark;
+    col = lerp(col, SMid, step(0.16, shade));
+    col = lerp(col, SLight, step(0.32, shade));
+    col = lerp(col, SWhite, step(0.52, shade));
 
-    // Мягкое устье у воды + лёгкое утоньшение кверху; купол закрывает верх сам
-    float envelope = (1.0 - smoothstep(0.97, 1.0, y)) * lerp(1.0, 0.85, t);
-
-    // fbm из одного шумового тайла: три октавы, ползущие вверх с разной скоростью.
-    // Доменный варп первой октавой даёт клубящееся вихрение
-    float texX = dx * 0.35 + 0.5;
-    float warp = tex2D(uImage1, float2(texX * 0.8 + uTime * 0.05, y * 0.9 - uTime * 0.45)).r - 0.5;
-    float n1 = tex2D(uImage1, float2(texX * 0.9 + warp * 0.3, y * 1.1 - uTime * 0.60)).r;
-    float n2 = tex2D(uImage1, float2(texX * 1.9 + warp * 0.4 - uTime * 0.08, y * 2.4 - uTime * 1.10)).r;
-    float n3 = tex2D(uImage1, float2(texX * 3.8 + warp * 0.2 + uTime * 0.12, y * 4.6 - uTime * 1.80)).r;
-    float fbm = n1 * 0.55 + n2 * 0.30 + n3 * 0.15;
-
-    // Плотность = шум * маска колонны; мягкий порог рвёт её на клубы с дырами
-    float density = fbm * radial * envelope;
-    float a = smoothstep(0.24, 0.60, density);
-
-    // Цвет: плотные клубы — тёплый белый, тонкие края — серо-голубые
-    float3 dense = float3(0.98, 1.02, 1.10);
-    float3 thin  = float3(0.52, 0.62, 0.76);
-    float3 col = lerp(thin, dense, smoothstep(0.30, 0.72, fbm));
-
-    // Едва заметный тёплый отсвет ошпаренной воды у самой струи
-    float hot = saturate((y - 0.86) / 0.14) * radial;
-    col += float3(0.5, 0.24, 0.07) * hot * 0.5;
-
-    // Появление и затухание по жизни гейзера
-    float fadeIn  = smoothstep(0.0, 0.10, uProgress);
-    float fadeOut = 1.0 - smoothstep(0.50, 1.0, uProgress);
-    a *= uOpacity * fadeIn * fadeOut * 0.85;
-
-    // Premultiplied alpha
-    return float4(col * a, a);
+    // Редкая кромка просвечивает, середина плотнее
+    float alpha = lerp(0.42, 0.80, step(0.20, density));
+    alpha = lerp(alpha, 0.92, step(0.52, density)) * on * uOpacity;
+    return float4(col * alpha, alpha);
 }
 
 technique Technique1

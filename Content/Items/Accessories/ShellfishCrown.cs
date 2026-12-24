@@ -13,7 +13,9 @@ namespace SoA.Content.Items.Accessories
     // Крабья корона — предмет Expert из мешка Короля-краба (Т14): подъём на струе воды, пока держишь клавишу.
     // Со Щитом Ктулху собирается в «Золочёная эгида» (GildedAegis).
     // Вся механика — в ShellfishCrownPlayer. Спрайт — арт пользователя (уменьшенная корона короля).
+    // На персонаже — на макушке (ShellfishCrown_Face.png).
     // На земле камни светятся сами и мягко пульсируют: в мире предмет читается, спрайт не трогаем
+    [AutoloadEquip(EquipType.Face)]
     public class ShellfishCrown : ModItem
     {
         private const string KeyToken = "%KEY%";

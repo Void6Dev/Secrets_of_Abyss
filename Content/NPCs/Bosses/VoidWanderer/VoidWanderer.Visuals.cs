@@ -325,6 +325,7 @@ namespace SoA.Content.NPCs.Bosses
                 Lighting.AddLight(StarWorld(Star.StaffTop), 0.35f, 0.42f, 0.5f);
 
             UpdateRuns();
+            IntroCard();
 
             // Из мешка на ходу сыплются искры
             if (State == EState.Walk && !InCloak && Main.rand.NextBool(9))

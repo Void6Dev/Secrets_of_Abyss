@@ -42,7 +42,6 @@ namespace SoA.Common.Weapons
         private const float SurfaceSearchFromArm = -MathHelper.Pi * 0.6f;
         private const float MissShrinkFrom = 0.75f;
         private const float LingerShrinkFrom = 0.55f;
-        private const float StrainShake = 0.03f;
         private const float StagePitchStep = 0.2f;
         private const float ScaleFrom = 0.15f;         // доля замаха, с которой оружие начинает расти
 
@@ -79,6 +78,8 @@ namespace SoA.Common.Weapons
         // Какую долю оттяжки оружие проходит за замах; остальное дотягивается зарядом
         protected virtual float PullbackOnWindup => 0.7f;
         protected virtual float RecoilAngle => 0.06f + 0.08f * Charge;
+        // Размах дрожи от натуги на полном заряде, рад
+        protected virtual float StrainShake => 0.03f;
 
         // Цвет вспышек, ободка, копий на ударе; может зависеть от Charge (нагрев)
         protected virtual Color ChargeColor => Color.White;
@@ -112,6 +113,21 @@ namespace SoA.Common.Weapons
         // Только у владельца, как и сам расчёт попадания
         protected virtual void ModifyClubHit(NPC target, ref NPC.HitModifiers modifiers) { }
         protected virtual void OnClubHit(NPC target) { }
+
+        // Свои слои под спрайтом оружия и поверх него. Батч можно переключать, но вернуть
+        // EndPixelBatch(insidePlayer: true): оружие рисуется внутри прохода игрока
+        protected virtual void DrawUnderWeapon(in ClubPose pose, Vector2 gfxOffset, Color light) { }
+        protected virtual void DrawOverWeapon(in ClubPose pose, Vector2 gfxOffset, Color light) { }
+
+        // След удара под оружием; по умолчанию лента и серп или копии силуэта
+        protected virtual void DrawSwingFx(Vector2 gfxOffset, float fade)
+        {
+            DrawSwingTrail(fade);
+            if (SwingSweep is SweepStyle sweep)
+                DrawSweep(sweep, gfxOffset, fade);
+            else
+                DrawAfterimages(GlowMask(TextureAssets.Projectile[Type].Value), gfxOffset, fade);
+        }
 
         #endregion
 
@@ -198,6 +214,11 @@ namespace SoA.Common.Weapons
 
         // Пиксель спрайта → мировая точка в текущей позе
         protected Vector2 PixelToWorld(Vector2 pixel) => SpriteToWorld(PoseAt(_armRotation), pixel);
+
+        protected float ShownScale => DrawScale * _animScale;
+
+        // Вспышка ступени заряда: 1 — только что набрана, 0 — погасла
+        protected float StageFlash => _flashTimer <= 0 ? 0f : SoAEasing.QuadIn(_flashTimer / (float)FlashTicks);
 
         // Пауза удара при попадании: оружие на ticks тиков замирает в цели, и вес удара
         // чувствуется рукой. Только у владельца — у остальных удар идёт без паузы, это лишь вид
@@ -431,7 +452,8 @@ namespace SoA.Common.Weapons
 
         // Дуга удара: плечо, вокруг которого она идёт, дальняя точка оружия
         // и угол, пройденный за последние ticks тиков
-        protected bool TryGetSwingArc(int ticks, out Vector2 shoulder, out Vector2 tip, out float span)
+        // fullSize — дальняя точка оружия в полный рост, даже когда в конце взмаха оно уже тает
+        protected bool TryGetSwingArc(int ticks, out Vector2 shoulder, out Vector2 tip, out float span, bool fullSize = false)
         {
             shoulder = tip = default;
             span = 0f;
@@ -440,6 +462,11 @@ namespace SoA.Common.Weapons
             float arm = _armTrail[0];
             shoulder = (PoseAt(arm).Grip + PoseAt(arm + MathHelper.Pi).Grip) * 0.5f;
             tip = _tipTrail[0];
+            if (fullSize)
+            {
+                ClubPose pose = PoseAt(arm);
+                tip = SpriteToWorld(new ClubPose(pose.Grip, pose.Rotation, DrawScale, pose.Direction), TipPixel);
+            }
             span = Math.Abs(arm - _armTrail[Math.Min(ticks, _trailCount - 1)]);
             return span > 0.05f;
         }
@@ -547,18 +574,13 @@ namespace SoA.Common.Weapons
                 _ => 0f,
             };
             if (trailFade > 0f)
-            {
-                DrawSwingTrail(trailFade);
-                if (SwingSweep is SweepStyle sweep)
-                    DrawSweep(sweep, gfxOffset, trailFade);
-                else
-                    DrawAfterimages(glow, gfxOffset, trailFade);
-            }
+                DrawSwingFx(gfxOffset, trailFade);
 
             ClubPose pose = PoseAt(_armRotation);
             Vector2 drawPos = pose.Grip + gfxOffset - Main.screenPosition;
             Vector2 origin = OriginFor(tex);
 
+            DrawUnderWeapon(pose, gfxOffset, lightColor);
             if (RimStrength > 0f)
                 DrawRim(glow, drawPos, origin, pose, RimStrength);
 
@@ -568,9 +590,11 @@ namespace SoA.Common.Weapons
                 Main.EntitySpriteDraw(glow, drawPos, null, SoAVfx.Additive(ChargeColor) * OverlayStrength,
                     pose.Rotation, origin, pose.Scale, pose.Effects, 0);
 
-            if (_flashTimer > 0)
+            DrawOverWeapon(pose, gfxOffset, lightColor);
+
+            if (StageFlash > 0f && FlashStrength > 0f)
             {
-                float flash = SoAEasing.QuadIn(_flashTimer / (float)FlashTicks);
+                float flash = StageFlash;
                 Color color = SoAVfx.Additive(Color.Lerp(ChargeColor, Color.White, flash)) * (flash * FlashStrength);
                 Main.EntitySpriteDraw(glow, drawPos, null, color, pose.Rotation, origin, pose.Scale, pose.Effects, 0);
             }

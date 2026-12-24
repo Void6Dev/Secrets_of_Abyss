@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Players;
@@ -8,6 +9,7 @@ namespace SoA.Content.Items.Accessories
 {
     // Тёплый осколок: то, что светилось в груди старосты (DrownedElder). Механика — в WarmShardPlayer,
     // вид героя — в WarmShardLayer, экран — в DrownedScreenFx
+    [AutoloadEquip(EquipType.Neck)]
     public class WarmShard : ModItem
     {
         public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
@@ -23,6 +25,10 @@ namespace SoA.Content.Items.Accessories
 
         public override void UpdateAccessory(Player player, bool hideVisual)
             => player.GetModPlayer<WarmShardPlayer>().Equip(Item, hideVisual);
+
+        // У утопленника осколок горит в груди (WarmShardLayer): кулон на это время прячем, иначе их два
+        public override bool ModifyEquipTextureDraw(ref PlayerDrawSet drawInfo, ref DrawData drawData, EquipTexture equipTexture, string methodName)
+            => Main.gameMenu || !drawInfo.drawPlayer.GetModPlayer<WarmShardPlayer>().Drowned;
 
         public override void PostUpdate()
         {

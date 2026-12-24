@@ -8,7 +8,9 @@ using Terraria.ModLoader;
 using Terraria.Utilities;
 using SoA.Common.Players;
 using SoA.Common.Systems;
+using SoA.Common.Utils;
 using SoA.Content.Items.Placeables;
+using SoA.Content.Items.Tools;
 using SoA.Content.Projectiles;
 
 namespace SoA.Content.NPCs.Town
@@ -134,6 +136,12 @@ namespace SoA.Content.NPCs.Town
             int count = NPC.life > 0 ? 3 : 20;
             for (int i = 0; i < count; i++)
                 Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Blood, hit.HitDirection, -1f);
+
+            // Шляпа, голова, рука и мантия — как у ванильных жителей. Кадр: по центру, низ на 4 px ниже ступней
+            if (NPC.life <= 0)
+                BodyGores.Burst(NPC, "LighthouseKeeper", BodyGores.LighthouseKeeper,
+                    new Vector2(NPC.Center.X, NPC.Bottom.Y + 4f + NPC.gfxOffY), new Vector2(20f, 56f), 40,
+                    NPC.spriteDirection == 1, hit);
         }
 
         // ---------- Разговор ----------
@@ -221,6 +229,7 @@ namespace SoA.Content.NPCs.Town
                 .Add(ModContent.ItemType<LighthouseLamp>())
                 .Add(ModContent.ItemType<LighthouseChain>())
                 // снасти
+                .Add(ModContent.ItemType<KeepersLogbook>())
                 .Add(ItemID.ApprenticeBait)
                 .Add(ItemID.JourneymanBait, AfterKingCrab)
                 .Add(ItemID.FishingPotion)

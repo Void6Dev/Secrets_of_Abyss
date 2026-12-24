@@ -216,7 +216,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 ReleasePlayer(target);
                 EnterSubState(RageSubCalm, RageCalmTicks);
-                SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = -0.3f }, NPC.Center);
                 return;
             }
 
@@ -271,7 +270,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_rageGrabCooldown <= 0 && NPC.Distance(target.Center) < RageGrabRange)
             {
                 EnterSubState(RageSubGrab, RageGrabHoldTicks);
-                SoundEngine.PlaySound(CrabSounds.KingClawSwing with { Pitch = -0.3f }, NPC.Center);
                 return;
             }
 
@@ -304,10 +302,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.velocity.Y = -RageFlankLaunch;
             NPC.direction = NPC.spriteDirection = leapDir;
 
-            SoundEngine.PlaySound(CrabSounds.KingClawSwing with { Pitch = -0.2f }, NPC.Center);
-            SpawnSandBurst(NPC.Bottom - new Vector2(80f, 8f), 160, 12, 16, 4f, 2f, 7f);
-            SpawnRageSparks(18);
-            EnterSubState(RageSubFlank, RageFlankMaxTicks);
+            EnterSubState(RageSubFlank, RageFlankMaxTicks); // звук и песок толчка — OnStageEntered
         }
 
         private void RageFlank(Player target)
@@ -340,7 +335,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Brake();
             FaceTarget(target);
 
-            if (Timer % 4f == 0f)
+            if (EveryTicks(4))
                 SpawnSandBurst(NPC.Bottom - new Vector2(90f, 6f), 180, 10, 4, 3f, 1f, 4f);
 
             if (Timer > 0f)
@@ -395,7 +390,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Vector2 grip = FacingToWorld(new Vector2(RageGrabHoldX, RageGrabHoldY));
             HoldPlayer(target, grip);
 
-            if (Timer % RageParticleInterval == 0f)
+            if (EveryTicks(RageParticleInterval))
                 SpawnRageSparks(5, grip);
             if (EveryTicks(4))
                 ScreenRumble(RageShake);
@@ -485,8 +480,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (SubState != RageSubGrab)
                 return;
             _rageGrabCooldown = RageGrabCooldownTicks;
-            ShovePlayer(player, new Vector2(OceanDirection(player) * RageThrowSpeed * 0.5f, -RageThrowLift));
+            ShoveReleased(player);
         }
+
+        private void ShoveReleased(Player player)
+            => ShovePlayer(player, new Vector2(OceanDirection(player) * RageThrowSpeed * 0.5f, -RageThrowLift));
 
         // Толчок при касании туши в ярости — всегда в сторону воды
         private void RageShoveOnContact(Player target)
@@ -684,12 +682,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             for (int i = 0; i < 5; i++)
             {
                 Vector2 velocity = new(Main.rand.NextFloatDirection() * 1.2f, -Main.rand.NextFloat(0.8f, 2.2f));
-                SoAParticles.SpawnPuff(mouth + Main.rand.NextVector2Circular(30f, 10f), velocity, steam, 2, 0.55f, Main.rand.Next(34, 54), drag: 0.96f, gravity: -0.02f);
+                SoAParticles.SpawnCloud(mouth + Main.rand.NextVector2Circular(30f, 10f), velocity, steam, 2, 0.55f, Main.rand.Next(34, 54), drag: 0.96f, gravity: -0.02f);
             }
             for (int i = 0; i < 6; i++)
             {
                 Vector2 at = BodyLocalToWorld(new Vector2(Main.rand.NextFloat(-90f, 90f), -60f));
-                SoAParticles.SpawnPuff(at, new Vector2(Main.rand.NextFloatDirection() * 0.6f, -1.1f), steam, 2, 0.4f, Main.rand.Next(30, 48), drag: 0.96f, gravity: -0.02f);
+                SoAParticles.SpawnCloud(at, new Vector2(Main.rand.NextFloatDirection() * 0.6f, -1.1f), steam, 2, 0.4f, Main.rand.Next(30, 48), drag: 0.96f, gravity: -0.02f);
             }
             SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.5f, Volume = 0.5f }, NPC.Center);
         }

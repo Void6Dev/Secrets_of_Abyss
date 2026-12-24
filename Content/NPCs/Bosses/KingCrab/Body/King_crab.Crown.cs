@@ -100,6 +100,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_crownTex?.Value == null)
                 return;
 
+            if (InCrownWar)
+            {
+                UpdateWarCrown(); // корону ведёт сервер (King_crab.CrownWar.cs)
+                return;
+            }
+            ReleaseWarCrown();
+
             // Появление: пока король идёт под землёй, короны нет; в тишине она встаёт из песка
             if (State == CrabState.Intro && SubState < IntroSubErupt)
             {
@@ -114,7 +121,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 BeginCrownReturn(); // король вылетел из песка — корона взлетает к нему на голову
 
             // Смерть — корону сбивает НАСОВСЕМ, по часам сцены. Уход под землю — временно, потом вернётся
-            bool dying = State == CrabState.Dying && DeathElapsed >= DeathCrownOffTick;
+            // После борьбы за корону она уже не на короле и к нему не вернётся
+            bool dying = State == CrabState.Dying && (DeathElapsed >= DeathCrownOffTick || _war);
             if (State != CrabState.Dying)
             {
                 _crownGone = false;
@@ -687,6 +695,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (_crownGone)
                 return; // ушла к игроку искрами
+            if (InCrownWar && !WarCrownWorn)
+                return; // в борьбе за корону её рисуют DrawWarCrown и WornCrownLayer
 
             Vector2 origin = new Vector2(tex.Width / 2f, tex.Height);
             Vector2 pos;

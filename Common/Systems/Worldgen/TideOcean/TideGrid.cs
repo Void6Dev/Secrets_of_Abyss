@@ -231,8 +231,8 @@ namespace SoA.Common.Systems.TideOcean
                         continue;
 
                     Tile tile = Main.tile[x, y];
-                    // Живое дерево на краю пляжа остаётся целым: срез по границе следа
-                    // оставлял от него половину кроны
+                    // Живое дерево с суши остаётся целым: срез по границе следа оставлял от него
+                    // половину кроны. Деревья на месте моря к этому времени уже убраны (ClearSeaTrees)
                     if (cell == Air && gy < waterLineGy && IsLivingTree(tile))
                         continue;
 
@@ -266,7 +266,7 @@ namespace SoA.Common.Systems.TideOcean
             }
         }
 
-        private static bool IsLivingTree(Tile tile)
+        internal static bool IsLivingTree(Tile tile)
             => tile.HasTile && tile.TileType is TileID.LivingWood or TileID.LeafBlock
                    or TileID.LivingMahogany or TileID.LivingMahoganyLeaves
                || tile.WallType is WallID.LivingWoodUnsafe or WallID.LivingWood or WallID.LivingLeaf;

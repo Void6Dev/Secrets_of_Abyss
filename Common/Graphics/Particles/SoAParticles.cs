@@ -304,9 +304,24 @@ namespace SoA.Common.Graphics.Particles
             p.Life = p.MaxLife = life;
         }
 
+        // На сколько ячеек поднять центр клуба над грунтом, чтобы низ не лёг поверх земли
+        public const float PuffLift = 11f;
+
         // Клуб пыли кадрами. cellPx — пикселей мира на пиксель кадра (2, 4, 6): ширина клуба 24×cellPx
         public static void SpawnPuff(Vector2 position, Vector2 velocity, Color color, int cellPx = 2,
             float opacity = 0.9f, int life = 40, float drag = 0.93f, float gravity = -0.01f)
+            => AddPuff(position, velocity, color, cellPx, opacity, life, drag, gravity, 0, SoAVfx.PuffVariants);
+
+        // Тот же клуб, но из круглых комьев (SoAVfx.CloudAtlas): пыль и пена короля. Размеры — как у SpawnPuff,
+        // а пиксель всегда 2×2
+        public static void SpawnCloud(Vector2 position, Vector2 velocity, Color color, int cellPx = 2,
+            float opacity = 0.9f, int life = 40, float drag = 0.93f, float gravity = -0.01f)
+            => AddPuff(position, velocity, color, cellPx, opacity, life, drag, gravity, SoAVfx.PuffVariants, SoAVfx.CloudVariants);
+
+        // Строки атласа: сперва шумные клубы, за ними клубы из комьев. Случайная — только после TryAllocate:
+        // на сервере частиц нет, и лишний Main.rand сдвигал бы там ход боя
+        private static void AddPuff(Vector2 position, Vector2 velocity, Color color, int cellPx,
+            float opacity, int life, float drag, float gravity, int firstRow, int rows)
         {
             if (!TryAllocate(out int index))
                 return;
@@ -315,7 +330,7 @@ namespace SoA.Common.Graphics.Particles
             p.Position = position;
             p.Velocity = velocity;
             p.Size = new Vector2(cellPx);
-            p.EndSize = Main.rand.Next(SoAVfx.PuffVariants);
+            p.EndSize = firstRow + Main.rand.Next(rows);
             p.Rotation = Main.rand.NextBool() ? 1f : 0f; // зеркало по X
             p.Color = color;
             p.Opacity = opacity;
@@ -899,12 +914,24 @@ namespace SoA.Common.Graphics.Particles
         {
             float age = Age(p);
             int frame = Math.Min((int)(age * SoAVfx.PuffFrames), SoAVfx.PuffFrames - 1);
-            Rectangle src = new(frame * SoAVfx.PuffCell, (int)p.EndSize * SoAVfx.PuffCell, SoAVfx.PuffCell, SoAVfx.PuffCell);
+            int row = (int)p.EndSize;
             float cell = p.Size.X;
-            float half = SoAVfx.PuffCell * cell * 0.5f;
+            Texture2D atlas = SoAVfx.PuffAtlas;
+            int side = SoAVfx.PuffCell;
+            if (row >= SoAVfx.PuffVariants)
+            {
+                bool large = cell >= 4f;
+                row -= SoAVfx.PuffVariants;
+                atlas = SoAVfx.CloudAtlas(large);
+                side = SoAVfx.CloudCell(large);
+                if (large)
+                    cell *= 0.5f;
+            }
+            Rectangle src = new(frame * side, row * side, side, side);
+            float half = side * cell * 0.5f;
             Vector2 at = Snap(p.Position - new Vector2(half)) - Main.screenPosition.Floor();
             SpriteEffects fx = p.Rotation > 0.5f ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            sb.Draw(SoAVfx.PuffAtlas, at, src, Lit(p.Position, p.Color) * p.Opacity, 0f, Vector2.Zero, cell, fx, 0f);
+            sb.Draw(atlas, at, src, Lit(p.Position, p.Color) * p.Opacity, 0f, Vector2.Zero, cell, fx, 0f);
         }
 
         private static void DrawClod(SpriteBatch sb, ref Particle p)

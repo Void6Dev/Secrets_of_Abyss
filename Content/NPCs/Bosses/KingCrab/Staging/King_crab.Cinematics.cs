@@ -61,12 +61,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Честное время после рёва: король стоит, пока игрок осматривается и читает имя
         private const int IntroAfterRoarGrace = 170;
         private const int IntroAfterRoarGraceShort = 80;
-        private const int TitleCardTicks = 280;
-        private const int TitleCardTicksShort = 150;
         private const float IntroBreachFirst = 0.34f;        // второй и первый малый разрывы в долях дрожи
         private const float IntroBreachSecond = 0.68f;
         private const float IntroBreachOffset = 130f;        // на сколько в сторону от центра
-        private const int DeathCardTicks = 260;           // «Король пал» — когда туша почти осыпалась
 
         // ---------- СМЕРТЬ: РАСКЛАДКА ----------
         // Часы сцены — DeathElapsed (синхронный Timer), всё ниже в её тиках; сцена целиком — DyingTicks.
@@ -83,7 +80,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         //           172  плевок; ключ скачет по грунту и ложится к ~236 (King_crab.KeySpit.cs)
         //   КОНЕЦ   238  падает и больше не встаёт
         //           246  тучи расходятся, луч на ключ, ключ разгорается
-        //           268  панцирь лопается и сгорает в песок (до 388); 330 — «Король пал»
+        //           268  панцирь лопается и сгорает в песок (до 388); 330 — осыпь оседает
         //           348  корона у ног игрока уходит к нему искрами; 410 — добыча, предмет на месте ключа
         private const int DeathCrownOffTick = 4;
         private const int DeathShockEndTick = 46;
@@ -101,7 +98,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int DeathBurstTick = 268;
         private const int DeathDissolveStart = DeathBurstTick;
         private const int DeathDissolveEnd = DeathDissolveStart + 120;
-        private const int DeathTitleTick = 330;
+        private const int DeathDustTick = 330;        // осыпь оседает
         private const int DeathCrownGoTick = DyingTicks - 62;
         private const float DeathStrikeSize = 1.7f;   // молния добивания — самая толстая в бою (KingCrabStorm.StrikeAt)
         private const int DeathTrembleInterval = 5;   // слабость: тушу мелко трясёт, пока он держится на лапах
@@ -134,7 +131,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static int _bodyPixelsWidth;
         private bool _deathSceneStarted;
         private float _deathClock = -1f;  // часы сцены тиком раньше: такт срабатывает на пересечении
-        private bool _deathTitleShown;
 
         private int _introBeat;        // клиент: сколько малых разрывов уже отыграло
         private bool _openingAttack;   // сервер: первая атака после появления — читаемая
@@ -157,6 +153,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // стейт и позицию по сети вместе с первой синхронизацией
         public override void OnSpawn(IEntitySource source)
         {
+            CrabPlayerScaling.Apply(NPC);
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
@@ -484,22 +481,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 PlayClip("roar_release", once: true); // свет, волна-преломление, пыль из-под лап
                 if (LocalPlayerInFight())
-                    ShowIntroTitle();
+                    BossIntro.Slam(IntroCard, IntroShort);
             }
             EnterState(CrabState.Scuttle, IntroShort ? IntroAfterRoarGraceShort : IntroAfterRoarGrace);
         }
 
-        // Полное имя с титулом — один раз; на повторных только имя, коротко
-        private void ShowIntroTitle()
+        // Заставка с именем (BossIntro — общая для боссов). На повторных призывах — только имя, коротко
+        private static readonly BossIntroStyle IntroCard = new()
         {
-            LocalizedText title = Language.GetText("Mods.SoA.Misc.KingCrabTitle");
-            if (IntroShort)
-            {
-                BossTitleCard.Show(title, null, TitleCardTicksShort);
-                return;
-            }
-            BossTitleCard.Show(title, Language.GetText("Mods.SoA.Misc.KingCrabSubtitle"), TitleCardTicks, TitleCardStyle.Royal);
-        }
+            NameKey = "Mods.SoA.Misc.KingCrabTitle",
+            EpithetKey = "Mods.SoA.Misc.KingCrabSubtitle",
+            Font = "SoA/Assets/Textures/UI/BossIntro/Crown",
+            Emblem = "SoA/Assets/Textures/UI/BossIntro/EmblemCrown",
+            Accent = new Color(206, 48, 58),
+            AccentDark = new Color(110, 20, 44),
+            HitSound = CrabSounds.TitleHit,
+            ShineSound = CrabSounds.TitleShine,
+        };
 
         #endregion
 
@@ -541,7 +539,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (State != CrabState.Dying)
             {
                 _deathSceneStarted = false;
-                _deathTitleShown = false;
                 _deathClock = -1f;
                 ResetKeySpit();
                 return;
@@ -582,16 +579,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 && EveryTicks(DeathElapsed >= DeathCollapseTick ? DeathEmberIntervalHot : DeathEmberInterval))
                 SpawnCrackEmber();
 
-            if (!_deathTitleShown && DeathElapsed >= DeathTitleTick)
-            {
-                _deathTitleShown = true;
-                SpawnDustCloud(NPC.Bottom, 260f, 10, 0.7f); // осыпь оседает
-                if (LocalPlayerInFight())
-                {
-                    BossTitleCard.Show(Language.GetText("Mods.SoA.Misc.KingCrabFallenTitle"),
-                        Language.GetText("Mods.SoA.Misc.KingCrabFallenSubtitle"), DeathCardTicks);
-                }
-            }
+            if (DeathBeat(DeathDustTick))
+                SpawnDustCloud(NPC.Bottom, 260f, 10, 0.7f);
 
             _deathClock = DeathElapsed;
         }

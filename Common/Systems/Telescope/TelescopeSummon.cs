@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent.Events;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Content.NPCs.Bosses;
@@ -47,13 +48,16 @@ namespace SoA.Common.Systems.Telescope
             _gone = false;
         }
 
-        // Для dev-команды: ясная ночь хардмода, без пяти секунд полночь
-        internal static void ForceNight(double time)
+        // Для dev-команды: ясная ночь хардмода без пяти секунд полночь или одно из событий неба
+        internal static void ForceSky(string what)
         {
             _gone = false;
             Main.hardMode = true;
-            Main.dayTime = Main.bloodMoon = Main.snowMoon = Main.pumpkinMoon = false;
-            Main.time = time;
+            Main.bloodMoon = Main.snowMoon = Main.pumpkinMoon = false;
+            Main.dayTime = Main.eclipse = what == "eclipse";
+            LanternNight.ManualLanterns = what == "lanterns";
+            WorldGen.spawnMeteor = what == "meteor";
+            Main.time = what switch { "eclipse" => 27000.0, "lanterns" => 9000.0, "meteor" => 14400.0, _ => Midnight - 300.0 };
             Main.StopRain();
             Main.cloudAlpha = 0f;
             if (Main.netMode == NetmodeID.Server)

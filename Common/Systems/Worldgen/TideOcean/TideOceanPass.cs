@@ -56,6 +56,10 @@ namespace SoA.Common.Systems.TideOcean
         // от того, где лёг слой камня. Раскладка моря (LayOutSea) рассчитана на ~140;
         // всё, что глубже, отдаётся Чёрному лесу
         private const int MaxSeaDepth = 140;
+        // Ниже worldSurface игра рисует пещерный фон, и задник порта там кончается: дно моря глубже
+        // этой линии стояло на фоне сплошной стены. Поэтому вся I зона держится выше неё
+        private const int CaveLineMargin = 6;
+        private const int MinSeaDepth = 60;               // мельче раскладка моря не строится
         private const float ZoneForestBottom = 0.40f;     // дно зала с ламинарией
         private const float ZoneCityBottom = 0.60f;       // дно провала с городом
         private const float ZoneRiftBottom = 0.80f;       // дно траншеи, ниже только Бездна
@@ -90,7 +94,6 @@ namespace SoA.Common.Systems.TideOcean
         private const int BasinMinWidth = 80;             // арена Краба занимает 68
         private const float MinSlopeStretch = 0.5f;       // склоны не сжимаются круче двойного уклона
         private const float MaxSlopeStretch = 1.6f;
-        private const int ShelfBreakLandmarkInset = 12;   // площадка ориентира чуть мельче кромки
         private const int ShelfBarHeight = 9;             // насколько песчаная гряда поднимает дно
         private const int ShelfBarShoreFade = 36;         // за столько столбцов до уреза гряда сходит на нет
         private const int ShelfMaxSlope = 2;              // предел падения дна на столбец по всему морю
@@ -144,7 +147,6 @@ namespace SoA.Common.Systems.TideOcean
         private bool _hasTemple;
         private Rectangle _templeInner, _templeOuter;
         private readonly List<int> _crestGx = new();     // кромки: перегиб шельфа и верх каждого сброса
-        private readonly List<int> _terraceGx = new();   // ровные площадки: шельф, кромка шельфа, котловина
         // Раскладка моря (LayOutSea): кромка шельфа, полка галеона, верх котловины
         private int _shelfBreakGx, _ledgeStartGx, _ledgeEndGx, _basinTopGx;
         private int _ledgeDepth, _shipLedgeGx;
@@ -158,7 +160,7 @@ namespace SoA.Common.Systems.TideOcean
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
             progress.Message = "Shadow tides claim the coast";
-            ResetShipAnchor();   // статик переживает смену мира, а якорь у каждого свой
+            ResetAnchors();   // статика переживает смену мира, а якоря у каждого свои
             TideNoise.Reseed(WorldGen.genRand.Next(1, int.MaxValue));
 
             Log($"пасс запущен: мир {Main.maxTilesX}x{Main.maxTilesY}, worldSurface={(int)Main.worldSurface}, "
@@ -207,6 +209,7 @@ namespace SoA.Common.Systems.TideOcean
             ExportPreview();
             progress.Value = 0.90f;
 
+            ClearDrownedLand();
             _grid.Blit(
                 (ushort)ModContent.TileType<Tidestone_tile>(),
                 (ushort)ModContent.TileType<Tidesand_tile>(),
@@ -307,7 +310,8 @@ namespace SoA.Common.Systems.TideOcean
 
             _topY = Math.Max(30, _waterTopY - SurfaceHeadroom);
             _gWater = _waterTopY - _topY;
-            _gPortBottom = _gWater + Math.Min((int)(_depthBudget * ZonePortBottom), MaxSeaDepth);
+            int aboveCaves = Math.Max(MinSeaDepth, (int)Main.worldSurface - CaveLineMargin - _waterTopY);
+            _gPortBottom = _gWater + Math.Min((int)(_depthBudget * ZonePortBottom), Math.Min(MaxSeaDepth, aboveCaves));
             _gForestBottom = _gWater + (int)(_depthBudget * ZoneForestBottom);
             _gCityBottom = _gWater + (int)(_depthBudget * ZoneCityBottom);
             _gRiftBottom = _gWater + (int)(_depthBudget * ZoneRiftBottom);
@@ -425,11 +429,10 @@ namespace SoA.Common.Systems.TideOcean
         {
             _seaFloorGy = new int[_grid.Width];
             _crestGx.Clear();
-            _terraceGx.Clear();
 
             int seaStart = (int)CliffBandWidth + 6;   // подножие рифа
             int seaEnd = _shoreGx - BeachWidth;               // урез воды
-            int seaDepth = Math.Max(60, _gPortBottom - _gWater);
+            int seaDepth = Math.Max(MinSeaDepth, _gPortBottom - _gWater);
 
             LayOutSea(seaEnd, seaDepth);
             int shelfBreakGx = _shelfBreakGx;
@@ -590,9 +593,6 @@ namespace SoA.Common.Systems.TideOcean
                 new() { Gx = _basinTopGx, Depth = seaDepth, Exponent = 1f }
             };
 
-            _terraceGx.Add((_shelfBreakGx + seaEnd) / 2);   // середина шельфа — ровное мелководье
-            _terraceGx.Add(_shelfBreakGx + ShelfBreakLandmarkInset); // край шельфа у кромки — там глубже всего на шельфе
-            _terraceGx.Add(_deepestFlatGx);
             _crestGx.Add(_shelfBreakGx);   // кромки: под ними нависает карниз
             _crestGx.Add(_ledgeEndGx);
 

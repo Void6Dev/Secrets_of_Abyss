@@ -64,8 +64,10 @@ namespace SoA.Content.Projectiles
         private const float HoldDistance = 22f;
         private const float PullbackDistance = 16f;
 
-        // Капли, которыми на копье видно число накопленных ударов
-        private const float CounterOrbitRadius = 20f;
+        // Капли, которыми на копье видно число накопленных ударов: орбита снаружи бура,
+        // чуть позади острия
+        private const float CounterBack = 20f;
+        private const float CounterOrbitRadius = 31f;
 
         // Когда в серии уходит следующий удар и какой он по счёту — считает только
         // владелец, остальные видят готовые удары
@@ -75,6 +77,7 @@ namespace SoA.Content.Projectiles
         // Шквал из трёх ударов (минимальный замах) по числу совпадает со связкой —
         // различаем их по тому, как отпустили кнопку
         private bool flurry;
+        private bool releasing;
 
         // Сила замаха в момент отпускания: после смены фазы Power уже не посчитать
         private float releasedPower;
@@ -85,6 +88,7 @@ namespace SoA.Content.Projectiles
         // Вспышка силуэта: слабая на каждой прибавленной ступени, полная — на пределе
         private const int StageFlashTicks = RoyalSpearCharge.FlashTicks / 2;
         private int _flash;
+        private float _spin;
 
         public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpearProjectile";
 
@@ -97,10 +101,15 @@ namespace SoA.Content.Projectiles
 
         private float Power => MathHelper.Clamp(HeldTicks / (float)MaxChargeTicks, 0f, 1f);
 
+        // Бур виден с первых тиков замаха и дорастает к полному
+        private float SheathPower => Power >= 1f ? 1f : 0.2f + 0.75f * Power;
+
         private int ChargedStrikes => Math.Min(MaxFlurryStrikes,
             MinFlurryStrikes + (int)(HeldTicks / TicksPerExtraStrike));
 
         private Vector2 Aim => Projectile.velocity.SafeNormalize(Vector2.UnitX);
+
+        private Vector2 Tip => Projectile.Center + Aim * ((SpriteLength - GripOffset) * Projectile.scale);
 
         public override void SetDefaults()
         {
@@ -165,7 +174,8 @@ namespace SoA.Content.Projectiles
 
             owner.GetModPlayer<RoyalSpearPlayer>().KeepStrikeCharge();
             AnnounceStages();
-            RoyalSpearCharge.EmitGatherDust(Projectile.Center, Power);
+            _spin = RoyalSpearCharge.AdvanceSpin(_spin, Power);
+            RoyalSpearCharge.EmitGatherDust(Tip, Aim, Power);
             Lighting.AddLight(Projectile.Center, 0.14f * Power, 0.26f * Power, 0.38f * Power);
         }
 
@@ -183,9 +193,8 @@ namespace SoA.Content.Projectiles
                     float stage = (strikes - MinFlurryStrikes) / (float)(MaxFlurryStrikes - MinFlurryStrikes);
                     SoundEngine.PlaySound(SoundID.MaxMana with { Volume = 0.55f, Pitch = -0.3f + 0.9f * stage },
                         Projectile.Center);
-                    Vector2 tip = Projectile.Center + Aim * ((SpriteLength - GripOffset) * Projectile.scale);
-                    TideSpearFx.RingBurst(tip, 6 + (int)(4 * stage), 2.5f + 2f * stage, 4f);
-                    SoAParticles.SpawnGlint(tip, TideSpearFx.Foam, 10f + 8f * stage, 9);
+                    TideSpearFx.RingBurst(Tip, 6 + (int)(4 * stage), 2.5f + 2f * stage, 4f);
+                    SoAParticles.SpawnGlint(Tip, TideSpearFx.Foam, 10f + 8f * stage, 9);
                 }
             }
 
@@ -193,7 +202,7 @@ namespace SoA.Content.Projectiles
             {
                 fullChargeAnnounced = true;
                 _flash = RoyalSpearCharge.FlashTicks;
-                RoyalSpearCharge.EmitReadyBurst(Projectile.Center);
+                RoyalSpearCharge.EmitReadyBurst(Tip, Aim);
             }
         }
 
@@ -214,6 +223,7 @@ namespace SoA.Content.Projectiles
             Projectile.ai[2] = strikes;
             Projectile.netUpdate = true;
 
+            releasing = true;
             nextStrikeAt = 0;
             strikesLaunched = 0;
         }
@@ -224,6 +234,7 @@ namespace SoA.Content.Projectiles
             if (Projectile.owner != Main.myPlayer)
                 return;
 
+            releasing = false;
             int ticks = (int)Projectile.ai[1]++;
             if (ticks < nextStrikeAt)
                 return;
@@ -295,18 +306,23 @@ namespace SoA.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
-            // В серии копьё в руке рисуют удары — контроллер невидим
-            if (Phase != PhaseHold)
+            // В серии копьё в руке рисуют удары — контроллер невидим. Кроме тика, когда кнопку
+            // отпустили, а первый удар ещё не вышел (releasing — только у владельца)
+            if (Phase != PhaseHold && !releasing)
                 return false;
 
             Texture2D tex = TextureAssets.Projectile[Type].Value;
             Vector2 origin = new(tex.Width / 2f, tex.Height - GripOffset);
-            Vector2 drawPos = Projectile.Center - Main.screenPosition;
+            Vector2 gfx = new(0f, Main.player[Projectile.owner].gfxOffY);
+            Vector2 drawPos = Projectile.Center + gfx - Main.screenPosition;
 
-            float scale = Projectile.scale * RoyalSpearCharge.PopScale(HeldTicks);
+            float scale = Projectile.scale * (releasing ? 1f : RoyalSpearCharge.PopScale(HeldTicks));
 
             if (Charging)
-                RoyalSpearCharge.DrawChargeGlow(Projectile, tex, drawPos, origin, Power, Aim);
+            {
+                DrawStrikeCounter(Tip + gfx, front: false);
+                RoyalSpearCharge.DrawChargeSheath(Projectile, Tip + gfx, Aim, SheathPower, _spin, front: false);
+            }
 
             Main.EntitySpriteDraw(tex, drawPos, null, Projectile.GetAlpha(lightColor),
                 Projectile.rotation, origin, scale, SpriteEffects.None, 0);
@@ -314,8 +330,8 @@ namespace SoA.Content.Projectiles
 
             if (Charging)
             {
-                RoyalSpearCharge.DrawChargeVortex(Projectile, Power, Aim, HeldTicks - TapTicks);
-                DrawStrikeCounter();
+                RoyalSpearCharge.DrawChargeSheath(Projectile, Tip + gfx, Aim, SheathPower, _spin, front: true);
+                DrawStrikeCounter(Tip + gfx, front: true);
             }
             return false;
         }
@@ -323,25 +339,26 @@ namespace SoA.Content.Projectiles
         // Накопленные сверх минимума удары кружат каплями вокруг острия: игрок видит,
         // сколько получит, не считая звонки. Капли — пиксель-арт на сетке 2 px, батч не
         // переключаем: копьё рисуется внутри прохода игрока
-        private void DrawStrikeCounter()
+        private void DrawStrikeCounter(Vector2 tip, bool front)
         {
             int extra = ChargedStrikes - MinFlurryStrikes;
             if (extra <= 0)
                 return;
 
-            Vector2 tip = Projectile.Center + Aim * ((SpriteLength - GripOffset) * Projectile.scale);
             float spin = Main.GlobalTimeWrappedHourly * 3f;
             int slots = MaxFlurryStrikes - MinFlurryStrikes;
 
             for (int i = 0; i < extra; i++)
             {
                 float angle = spin + MathHelper.TwoPi * i / slots;
-                // Орбита сплюснута, как водоворот: смотрим на неё сбоку
+                bool near = MathF.Cos(angle) >= 0f;
+                if (near != front)
+                    continue;
+                // Орбита сплюснута, как витки бура: смотрим на неё сбоку
                 Vector2 orbit = angle.ToRotationVector2() * CounterOrbitRadius;
-                Vector2 at = tip + Aim * (orbit.X * 0.42f) + Aim.RotatedBy(MathHelper.PiOver2) * orbit.Y;
-                bool behind = orbit.Y < 0f;
-                TideSpearFx.DrawPixelDrop(at, 4, behind ? TideSpearFx.Lite : TideSpearFx.Crest,
-                    behind ? TideSpearFx.Deep : TideSpearFx.Abyss);
+                Vector2 at = tip + Aim * (orbit.X * 0.3f - CounterBack) + Aim.RotatedBy(MathHelper.PiOver2) * orbit.Y;
+                TideSpearFx.DrawPixelDrop(at, 4, near ? TideSpearFx.Crest : TideSpearFx.Lite,
+                    near ? TideSpearFx.Abyss : TideSpearFx.Deep);
             }
         }
     }

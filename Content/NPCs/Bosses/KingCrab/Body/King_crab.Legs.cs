@@ -56,6 +56,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Зовётся из ModSystem.PostUpdateNPCs, когда позиция NPC за тик уже окончательная
         internal void TickVisuals()
         {
+            // Тушу рисуют в position + netOffset (сглаживание сети). Риг решаем в той же точке: раньше
+            // лапы и клешни стояли на позиции из пакета, а панцирь ехал отдельно — до 90 px в стороне
+            Vector2 smoothing = NPC.netOffset;
+            NPC.position += smoothing;
+            FollowTeleport(); // King_crab.Net.cs
+            TickRig();
+            NPC.position -= smoothing;
+        }
+
+        private void TickRig()
+        {
             _visualsTicked = true;
             UpdateAnimation(); // кейфреймовый слой первым: риг ниже читает его позы
             UpdateLegs();
@@ -72,13 +83,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             UpdateDelayedFx();
             UpdateFlashes();
             UpdateLiveliness();
-            RecordAfterimage();
+            RecordWake();
             UpdateDeathScene();
             UpdateFeast();
             UpdateStaggerFx();
             UpdateDirection();
             UpdateBreachFx();
-            UpdateLastTideFx(); // после UpdateDirection: её план на этот тик главнее
         }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -127,19 +137,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoAVfx.BeginAdditive(spriteBatch);
             DrawGripGlow(spriteBatch);
             DrawCrownGroundLight(spriteBatch);
-            DrawLastTideBeacon(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
 
-            // Купол «Последнего прилива» — свой батч: шейдер пузыря не должен задеть соседей
-            if (InLastTide)
-            {
-                SoAVfx.BeginAdditive(spriteBatch);
-                DrawLastTideDome(spriteBatch);
-                SoAVfx.EndAdditive(spriteBatch);
-            }
+            DrawWarCrown(spriteBatch, screenPos); // корона может быть далеко от туши
 
             // Всё ниже — туша и эффекты вокруг неё. Далеко за экраном рисовать их незачем;
-            // зоны, маяк и купол выше рисуются всегда (MustAlwaysDraw)
+            // зоны и корона выше рисуются всегда (MustAlwaysDraw)
             if (!BodyNearScreen())
                 return false;
 
@@ -185,10 +188,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (groundClip)
                 SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
 
-            DrawAfterimages(spriteBatch, screenPos); // шлейф позади всего; под кромку грунта он тоже не заходит
-
+            DrawWake(); // вода и песок за тушей; под кромку грунта они тоже не заходят
             if (!BurrowBuried)
-                DrawClawTrails();
+            {
+                DrawClawTrail(1);
+                DrawClawTrail(0); // обе — за тушей: по морде полоса чертила бы белую линию
+            }
 
             // Под толщей грунта самого короля не видно — на поверхности остаются только пыль,
             // бугор и слетевшая корона (их рисуют блоки выше и DrawCrown ниже)
@@ -243,6 +248,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             // «Ярость океана» — вторым проходом поверх всей туши
             DrawRageOverlay(spriteBatch, screenPos, drawColor);
+
+            DrawWarShield(spriteBatch); // щит борьбы за корону (King_crab.CrownWar.cs)
 
             // Разряд молнии по туше сразу за последним ударом (King_crab.DeathFx.cs)
             if (State == CrabState.Dying && !BurrowBuried)
@@ -328,7 +335,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                          || AscentAirborne
                          || (State == CrabState.CourtDuel && SubState >= CourtSubSink)
                          || (State == CrabState.Intro && SubState == IntroSubErupt)
-                         || LastTideLegsAirborne // прыжок в прибой, гребень волны, срыв с него
                          || _swimming; // в воде лапы не стоят, а гребут
             bool groundedNow = NPC.velocity.Y == 0f || NPC.collideY;
             if (!groundedNow || stateAir)
@@ -497,7 +503,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 {
                     _roll.Velocity += side * 0.02f;
                     _chassis.Velocity.Y += 1.8f;
-                    SoAParticles.SpawnPuff(_legs[i].Foot - new Vector2(0f, 12f), new Vector2(side * 1.6f, -0.2f), GroundColor(_legs[i].Foot), 2, 0.85f, 30);
+                    SoAParticles.SpawnCloud(_legs[i].Foot - new Vector2(0f, 12f), new Vector2(side * 1.6f, -0.2f), GroundColor(_legs[i].Foot), 2, 0.85f, 30);
                     SoundEngine.PlaySound(SoundID.Item50 with { Volume = 0.3f, Pitch = -0.9f + 0.1f * pair }, _legs[i].Foot);
                 }
             }
@@ -726,9 +732,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SpriteEffects lowerFx = Math.Cos(lowerRot - bodyRot) < 0f ? SpriteEffects.FlipVertically : SpriteEffects.None;
 
                 PrepareDissolve(upper);
-                spriteBatch.Draw(upper, hip - screenPos, null, drawColor, upperRot, UpperPivot, scale, upperFx, 0f);
+                spriteBatch.Draw(upper, hip - screenPos, null, drawColor, upperRot, UpperPivot, NPC.scale * LegArtScale, upperFx, 0f);
                 PrepareDissolve(lower);
-                spriteBatch.Draw(lower, knee - screenPos, null, drawColor, lowerRot, LowerPivot, scale, lowerFx, 0f);
+                spriteBatch.Draw(lower, knee - screenPos, null, drawColor, lowerRot, LowerPivot, NPC.scale * LegArtScale, lowerFx, 0f);
             }
         }
 

@@ -9,17 +9,19 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
+using ReLogic.Content;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Content.NPCs.Bosses.KingCrab;
 
 namespace SoA.Content.Projectiles
 {
-    // «Последний прилив» Короля-краба: гигантская ломающаяся волна с моря через всю арену.
-    // Нарисована спрайтом (KingCrabTidalWall.png — вертикальный лист из Frames кадров), увеличенным
-    // в Scale раз; купол из неё вырезает шейдер (CrabFinale.fx, SpritePass).
-    // Кадры генерирует Docs/tools/wave_animate.py из статичного рисунка Docs/art_sources/KingCrabTidalWave.aseprite:
-    // перерисовал волну — перезапусти скрипт, он обновит и .aseprite с анимацией, и этот лист.
+    // Большая волна борьбы за корону (King_crab.CrownWar.cs): гигантская ломающаяся волна с моря через всю арену.
+    // Форма — клешня самого короля: гребень и нижний палец смыкаются, пока волна идёт.
+    // Спрайт в пикселях 2x2 (лист в два столбца из Frames кадров): KingCrabTidalWall.png — волны 4x,
+    // KingCrabTidalWallHuge.png — та же волна 5x, нарисованная заново в своём размере, а не растянутая.
+    // Купол из неё вырезает и пену у грунта рисует шейдер (CrabFinale.fx, SpritePass).
+    // Кадры генерирует Docs/tools/king_wave.py: форма, палитра и движение — там.
     // Бьёт ровно то, что нарисовано: попадание считается по непрозрачным пикселям спрайта,
     // так что после перерисовки урон сам совпадёт с картинкой.
     //
@@ -30,41 +32,38 @@ namespace SoA.Content.Projectiles
     // тайлы не трогаются). Раньше низ волны был ровной линией на высоте берега,
     // где король её вызвал, — над ямой вода висела в воздухе.
     //
-    // Укрыться можно только в воздушном куполе, что король поднял из песка (King_crab.LastTide.cs).
-    // Волна проходит НАД куполом — игрок оказывается внутри волны, в пузыре воздуха.
-    // Остальных накрывает и уносит с собой.
+    // Накрытого уносит с собой. Если на пути стоит купол игрока (PlayerDome, ai[0]), волна проходит
+    // НАД ним: игрок оказывается внутри волны, в пузыре воздуха.
     //
-    // ai[0] — X купола в мире, ai[1] — Motion(): знак — куда идёт, модуль — сколько тиков встаёт
-    // (волны серии встают всё быстрее) плюс ScaleCode на каждую ступень размера сверх BaseScale
-    // (серия растёт: каждая следующая волна выше прошлой); ai[2] — сколько тиков волна идёт после подъёма.
+    // ai[0] — X купола в мире или NoDome, ai[1] — Motion(): знак — куда идёт, модуль — сколько тиков встаёт
+    // плюс ScaleCode на каждую ступень размера сверх BaseScale; ai[2] — сколько тиков волна идёт после подъёма.
     // Центр снаряда — передний край спрайта на основании (низ картинки).
     // Жизнь: подъём из моря на месте (не ранит) → ход → оседание. Всё от возраста —
     // клиенты видят то же, что сервер, без лишних пакетов.
     public class KingCrabTidalWall : ModProjectile
     {
-        // Размер ОДНОГО кадра арта в пикселях — ОБЯЗАН совпадать с KingCrabTidalWall.png (сервер текстур
-        // не грузит, а длина волны нужна ему для HasPassed). Перерисовал в другом размере — поправь здесь
+        // Логическая сетка волны: по ней идут рельеф, урон и ориентиры. Сервер текстур не грузит, а длина
+        // волны нужна ему для HasPassed. Кадр листа — эта сетка, умноженная на Scale / PixelPx
         private const int ArtWidth = 250;
         private const int ArtHeight = 148;
-        private const int Frames = 12;              // = FRAMES в wave_animate.py
-        private const int FrameTicks = 5;           // = FRAME_MS 83 там же: цикл в секунду
-        public const int BaseScale = 4;             // 1 пиксель арта = 4x4 в мире: волна ~4 роста короля
+        public const int Frames = 12;               // = FRAMES в king_wave.py
+        public const int SheetColumns = 2;          // = SheetColumns в CrabFinale.fx
+        private const int PixelPx = 2;              // пиксель листа в мире, как у всех спрайтов
+        private const int FrameTicks = 5;           // цикл в секунду
+        public const int BaseScale = 4;             // клетка сетки = 4x4 в мире: волна ~4 роста короля
         public const int MaxScale = 5;
         private const int ScaleCode = 1000;         // в ai[1]: тики подъёма + ScaleCode на ступень размера
 
         // Ориентиры на арте (пиксели от левого верхнего угла) — откуда летят брызги
-        private static readonly Rectangle ArtCrest = new(150, 3, 60, 10);   // верх гребня
-        private static readonly Rectangle ArtLipTip = new(226, 72, 16, 14); // кончик завитка, капли
-        private static readonly Rectangle ArtFoot = new(205, 132, 45, 12);  // обрушение у подножия
-        // Где на гребне стоит король, когда едет на волне: верх гребня за завитком (рисунок: верх
-        // столбца 180 — строка 10), стопы на 2 пикселя в пене
-        private const float RideArtX = 180f;
-        private const float RideArtY = 12f;
+        private static readonly Rectangle ArtCrest = new(122, 3, 66, 10);   // верх гребня
+        private static readonly Rectangle ArtLipTip = new(220, 72, 14, 14); // кончик завитка, капли
+        private static readonly Rectangle ArtFoot = new(212, 132, 34, 12);  // обрушение у подножия
 
         public const int DefaultRiseTicks = 110;    // встаёт из моря: время добежать до купола
         public const int SinkTicks = 50;
         public const float Speed = 9f;
         public const float DomeRadius = 130f;
+        public const float NoDome = -1000f;         // ai[0]: за краем мира грунта нет — и купола нет
         public const float DomeProbeUp = 500f;      // грунт под куполом ищем с этой высоты над основанием волны
         private const float DomeSafeInset = 12f;    // в куполе надо стоять, а не касаться кромки
         private const float CarrySpeed = 1.3f;      // накрытого волна уносит быстрее себя
@@ -79,18 +78,13 @@ namespace SoA.Content.Projectiles
         private const int ProfileSmooth = 48;
         private const float ShiftMax = 96f;
         private const int LiquidGround = 100;
-        private const int SkirtBottom = 4;         // = SkirtBottom в CrabFinale.fx: нижние строки рисунка пусты
-        // Хвост: задний край сходит к грунту клином (= TailCols, TailSlope, TailFloor в CrabFinale.fx).
-        // Клин и рисуется, и бьёт: над ним воды нет
-        private const int TailCols = 22;
-        private const float TailSlope = 1.6f;
-        private const float TailFloor = 4f;
+        private const int FoamAhead = 72;          // px мира: клубы пены перед передним краем, не ранят
 
         // Обломки в толще волны: ракушки, звёзды, рыба, коряги кувыркаются по кругу вместе с водой.
         // Мелочь рядом с огромной волной — по ней и читается, насколько волна огромна
         private const int TumblerCount = 12;
-        private static readonly Vector2 TumbleCenter = new(132f, 80f); // арт: середина толщи лица волны
-        private static readonly Vector2 TumbleRadius = new(44f, 26f);
+        private static readonly Vector2 TumbleCenter = new(104f, 88f); // арт: середина толщи лица волны
+        private static readonly Vector2 TumbleRadius = new(34f, 30f);
         private static readonly Color UnderwaterTint = new(120, 185, 215);
         private static readonly int[] TumbleItems =
         {
@@ -109,22 +103,18 @@ namespace SoA.Content.Projectiles
         };
 
         private static readonly Color MistColor = new(214, 232, 242);
+        private static readonly Color FoamDrop = new(190, 238, 250);
         // Муть — цвет грунта, приглушённый серо-лиловым: синий Tidesand иначе сливается с водой
         private static readonly Vector3 SiltGrey = new(0.55f, 0.52f, 0.62f);
 
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabTidalWall";
+        public const string SheetPath = "SoA/Content/Projectiles/KingCrab/KingCrabTidalWall";
+        public override string Texture => SheetPath;
+        private static Asset<Texture2D> _hugeSheet;
 
         // Маска «здесь вода» по пикселям спрайта, только на клиентах (на сервере игроков не бьют:
         // попадание по игроку считает его машина). Одиночные капли и брызги не ранят
         private static bool[] _mask;
         private const int MaskMinNeighbours = 4;
-
-        // Карта толщи для шейдера: сколько арт-пикселей от пикселя воды до ближайшего воздуха
-        // (труба под завитком — тоже воздух). По ней вода темнеет вглубь и светится на просвет у кромок.
-        // Считается раз, из первого кадра, вместе с маской
-        private static Color[] _depthPixels;
-        private static Texture2D _depthTexture;
-        private const float DepthCode = 4f;         // = 255 / 63.75 в CrabFinale.fx: шаг в четверть арт-пикселя
 
         private float DomeX => Projectile.ai[0];
         private int Dir => Projectile.ai[1] >= 0f ? 1 : -1;
@@ -182,10 +172,12 @@ namespace SoA.Content.Projectiles
             return rise >= 1 ? rise : DefaultRiseTicks;
         }
 
-        public static float CrestHeightOf(Projectile p) => ArtHeight * ScaleOf(p);
-
-        // От переднего края волны назад до места короля на гребне
-        public static float RideBack(int scale) => (ArtWidth - RideArtX) * scale;
+        // Начать оседать сейчас, не докатившись до конца пути
+        public static void SettleNow(Projectile p)
+        {
+            p.ai[2] = Math.Clamp((int)p.localAI[0] - RiseTicksOf(p), 0, (int)p.ai[2]);
+            p.netUpdate = true;
+        }
 
         // Высота подъёма 0..1 у волны с этим возрастом
         private static float RiseAt(int age, int riseTicks, int travelTicks)
@@ -199,31 +191,11 @@ namespace SoA.Content.Projectiles
             return sinkAge <= 0 ? 1f : MathHelper.Clamp(1f - sinkAge / (float)SinkTicks, 0f, 1f);
         }
 
-        // Точка на гребне, где стоит король: сейчас (ahead = false) или после ближайшего хода волны
-        // (ahead = true — AI короля идёт раньше снарядов, к концу тика волна сдвинется).
-        // Пока гребень не вышел из моря, король стоит на основании — волна поднимает его,
-        // а не выдёргивает из-под земли
-        public static Vector2 RidePoint(Projectile wave, bool ahead = false)
-        {
-            int scale = ScaleOf(wave);
-            int dir = wave.ai[1] >= 0f ? 1 : -1;
-            int age = (int)wave.localAI[0] + (ahead ? 1 : 0);
-            int rise = RiseTicksOf(wave);
-            int travel = (int)wave.ai[2];
-            float x = wave.Center.X - dir * RideBack(scale);
-            if (ahead && age >= rise && age < rise + travel)
-                x += dir * Speed;
-            float shown = ArtHeight * RiseAt(age, rise, travel) * scale;
-            float baseY = wave.Center.Y + (wave.ModProjectile is KingCrabTidalWall wall ? wall._shift[(int)RideArtX] : 0f);
-            float y = Math.Min(baseY, baseY - shown + RideArtY * scale);
-            return new Vector2(x, y);
-        }
-
         // Купол под водой прямо сейчас: игрок в нём — внутри волны (клиент: маска только там)
         public static bool DomeSubmerged(Projectile wave)
             => wave.ModProjectile is KingCrabTidalWall wall && wall.DomeUnderWater();
 
-        // Грунт под куполом: король ставит купол только на твёрдый песок
+        // Твёрдый грунт под точкой: на нём стоит и волна, и купол
         public static float GroundBelow(float worldX, float fromY, float depth = 1000f)
         {
             int x = (int)(worldX / 16f);
@@ -309,7 +281,7 @@ namespace SoA.Content.Projectiles
         }
 
         // Профиль рельефа под каждым столбцом арта. Каждый тик на всех машинах: по нему и бьёт,
-        // и рисуется, и король стоит на гребне
+        // и рисуется
         private void UpdateProfile()
         {
             int land = 0, front = ArtWidth * 2 / 5;   // суша — по передним 60% столбцов
@@ -370,95 +342,42 @@ namespace SoA.Content.Projectiles
         {
             if (_mask != null || Main.dedServ)
                 return _mask;
-            Texture2D tex = ModContent.Request<Texture2D>("SoA/Content/Projectiles/KingCrab/KingCrabTidalWall",
-                ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
-            if (tex.Width != ArtWidth || tex.Height != ArtHeight * Frames)
-                ModContent.GetInstance<SoA>().Logger.Warn($"KingCrabTidalWall.png is {tex.Width}x{tex.Height}, expected {ArtWidth}x{ArtHeight * Frames}: update ArtWidth/ArtHeight/Frames");
-            int w = tex.Width, h = tex.Height;
-            Color[] data = new Color[w * h];
-            tex.GetData(data);
-            var mask = new bool[ArtWidth * ArtHeight];
-            // Маска — по первому кадру: силуэт от кадра к кадру гуляет на 1-2 пикселя
-            for (int y = 0; y < Math.Min(h, ArtHeight); y++)
+            // Маска — по первому кадру листа 4x: силуэт от кадра к кадру гуляет на 1-2 клетки
+            Texture2D tex = ModContent.Request<Texture2D>(SheetPath, AssetRequestMode.ImmediateLoad).Value;
+            const int cell = BaseScale / PixelPx;
+            if (tex.Width != ArtWidth * cell * SheetColumns || tex.Height != ArtHeight * cell * Frames / SheetColumns)
             {
-                for (int x = 0; x < Math.Min(w, ArtWidth); x++)
+                ModContent.GetInstance<SoA>().Logger.Warn($"KingCrabTidalWall.png is {tex.Width}x{tex.Height}, expected {ArtWidth * cell * SheetColumns}x{ArtHeight * cell * Frames / SheetColumns}");
+                return _mask = new bool[ArtWidth * ArtHeight];
+            }
+            var data = new Color[ArtWidth * cell * ArtHeight * cell];
+            tex.GetData(0, new Rectangle(0, 0, ArtWidth * cell, ArtHeight * cell), data, 0, data.Length);
+            bool Solid(int x, int y) => x >= 0 && y >= 0 && x < ArtWidth && y < ArtHeight && data[(y * ArtWidth * cell + x) * cell].A > 0;
+            var mask = new bool[ArtWidth * ArtHeight];
+            for (int y = 0; y < ArtHeight; y++)
+            {
+                for (int x = 0; x < ArtWidth; x++)
                 {
-                    if (data[y * w + x].A == 0)
+                    if (!Solid(x, y))
                         continue;
-                    int n = 0;
+                    int n = -1; // без самой клетки
                     for (int dy = -1; dy <= 1; dy++)
                         for (int dx = -1; dx <= 1; dx++)
-                        {
-                            int nx = x + dx, ny = y + dy;
-                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < w && ny < h && data[ny * w + nx].A > 0)
-                                n++;
-                        }
+                            n += Solid(x + dx, y + dy) ? 1 : 0;
                     mask[y * ArtWidth + x] = n >= MaskMinNeighbours;
                 }
             }
-            _depthPixels = DepthMap(data, w);
             return _mask = mask;
-        }
-
-        // Расстояние до воздуха двумя проходами (chamfer 1 / 1.41). За верхним, передним и задним краем
-        // кадра — воздух, под нижним — вода: основание уходит в грунт, там самая глубь
-        private static Color[] DepthMap(Color[] sheet, int sheetWidth)
-        {
-            const float diagonal = 1.41421f;
-            var dist = new float[ArtWidth * ArtHeight];
-            float At(int x, int y) => y >= ArtHeight ? 1e6f : x < 0 || x >= ArtWidth || y < 0 ? 0f : dist[y * ArtWidth + x];
-            // Нижние SkirtBottom строк рисунка пусты или полупрозрачны, но шейдер заливает их толщей —
-            // для карты это вода. Иначе низ рисунка светлел к основанию, а под ним начиналась
-            // полная глубина: тёмное и светлое разделяла ровная линия
-            for (int i = 0; i < dist.Length; i++)
-                dist[i] = i / ArtWidth >= ArtHeight - SkirtBottom || sheet[i / ArtWidth * sheetWidth + i % ArtWidth].A > 0 ? 1e6f : 0f;
-            for (int y = 0; y < ArtHeight; y++)
-                for (int x = 0; x < ArtWidth; x++)
-                {
-                    float d = dist[y * ArtWidth + x];
-                    d = Math.Min(d, Math.Min(At(x - 1, y), At(x, y - 1)) + 1f);
-                    d = Math.Min(d, Math.Min(At(x - 1, y - 1), At(x + 1, y - 1)) + diagonal);
-                    dist[y * ArtWidth + x] = d;
-                }
-            for (int y = ArtHeight - 1; y >= 0; y--)
-                for (int x = ArtWidth - 1; x >= 0; x--)
-                {
-                    float d = dist[y * ArtWidth + x];
-                    d = Math.Min(d, Math.Min(At(x + 1, y), At(x, y + 1)) + 1f);
-                    d = Math.Min(d, Math.Min(At(x + 1, y + 1), At(x - 1, y + 1)) + diagonal);
-                    dist[y * ArtWidth + x] = d;
-                }
-            var pixels = new Color[dist.Length];
-            for (int i = 0; i < dist.Length; i++)
-            {
-                int code = (int)Math.Clamp(dist[i] * DepthCode, 0f, 255f);
-                pixels[i] = new Color(code, code, code, 255);
-            }
-            return pixels;
-        }
-
-        private static Texture2D DepthTexture()
-        {
-            if ((_depthTexture == null || _depthTexture.IsDisposed) && Mask() != null && _depthPixels != null)
-            {
-                _depthTexture = new Texture2D(Main.graphics.GraphicsDevice, ArtWidth, ArtHeight);
-                _depthTexture.SetData(_depthPixels);
-            }
-            return _depthTexture;
         }
 
         public override void Unload()
         {
             _mask = null;
-            _depthPixels = null;
+            _hugeSheet = null;
             Texture2D profile = _profileTexture;
-            Texture2D depth = _depthTexture;
             _profileTexture = null;
-            _depthTexture = null;
             if (profile != null)
                 Main.QueueMainThreadAction(profile.Dispose);
-            if (depth != null)
-                Main.QueueMainThreadAction(depth.Dispose);
         }
 
         // Оси волны → пиксель арта. x вперёд от переднего края (≤ 0), y вверх от основания столбца.
@@ -471,10 +390,8 @@ namespace SoA.Content.Projectiles
             int ax = (int)MathF.Floor((local.X + TailLength) / Scale);
             if (ax < 0 || ax >= ArtWidth || local.Y < _shift[ax] - _groundOff[ax])
                 return false;
-            if (ax < TailCols && local.Y > (TailFloor + ax * TailSlope) * Scale)
-                return false;
-            // Юбка и пустые нижние строки рисунка (см. SkirtBottom в шейдере) — вода по сплошной строке
-            int ay = local.Y < SkirtBottom * Scale ? ArtHeight - SkirtBottom - 2 : (int)MathF.Floor(ArtHeight - local.Y / Scale);
+            // Под рисунком вода до грунта — по его нижней строке, как в шейдере
+            int ay = local.Y < Scale * 2 ? ArtHeight - 2 : (int)MathF.Floor(ArtHeight - local.Y / Scale);
             return ay >= 0 && ay < ArtHeight && mask[ay * ArtWidth + ax];
         }
 
@@ -535,11 +452,12 @@ namespace SoA.Content.Projectiles
         private void OnRiseStart()
         {
             SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.8f }, Projectile.Center);
-            for (int i = 0; i < 24; i++)
+            // Вода вздымается столбами вдоль всей будущей волны, от середины к краям
+            for (int i = 0; i < 5; i++)
             {
-                Vector2 at = ToWorld(-Main.rand.NextFloat(TailLength), 4f);
-                SoAParticles.SpawnPuff(at, new Vector2(Main.rand.NextFloatDirection() * 2f, -Main.rand.NextFloat(1f, 3f)),
-                    MistColor, 6, 0.5f, 60);
+                float along = (i + 0.5f) / 5f;
+                SoAImpactFx.Plume(ToWorld(-TailLength * along, 0f), Main.rand.NextFloat(120f, 170f), Main.rand.NextFloat(150f, 260f),
+                    King_crab.FoamCore, King_crab.FoamRim, 44, lit: false, delay: (int)(Math.Abs(along - 0.5f) * 40f));
             }
         }
 
@@ -553,8 +471,8 @@ namespace SoA.Content.Projectiles
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -1f, Volume = 0.6f }, Projectile.Center);
             for (int i = 0; i < 40; i++)
             {
-                SoAParticles.SpawnStreak(ArtPoint(ArtCrest), new Vector2(-Dir * Main.rand.NextFloat(2f, 9f), -Main.rand.NextFloat(4f, 12f)),
-                    new Color(220, 245, 255) * 0.75f, Main.rand.NextFloat(2f, 4f), gravity: 0.32f, life: Main.rand.Next(30, 50));
+                SoAParticles.SpawnDroplet(ArtPoint(ArtCrest), new Vector2(-Dir * Main.rand.NextFloat(2f, 9f), -Main.rand.NextFloat(4f, 12f)),
+                    FoamDrop, Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(30, 50));
             }
         }
 
@@ -586,8 +504,8 @@ namespace SoA.Content.Projectiles
             }
             if (Age % 3 == 0)
             {
-                Vector2 foot = ToWorld(-Main.rand.NextFloat(TailLength), 6f);
-                SoAParticles.SpawnPuff(foot, new Vector2(Main.rand.NextFloatDirection() * 1.5f, -Main.rand.NextFloat(0.5f, 2f)),
+                Vector2 foot = ToWorld(-Main.rand.NextFloat(TailLength), 4f * SoAParticles.PuffLift);
+                SoAParticles.SpawnCloud(foot, new Vector2(Main.rand.NextFloatDirection() * 1.5f, -Main.rand.NextFloat(0.5f, 2f)),
                     MistColor, 4, 0.45f, 50);
             }
         }
@@ -613,25 +531,16 @@ namespace SoA.Content.Projectiles
                 drip.scale = Main.rand.NextFloat(1.4f, 2f);
             }
 
-            // Завиток обрушивается у подножия — брызги веером вперёд и вверх, белая пена
+            // Подножие рвётся вперёд: брызги веером. Клубы пены рисует сам шейдер — туман частицами
+            // закрывал игрока в куполе ровно тогда, когда на него смотрят
             for (int k = 0; k < 3; k++)
             {
-                SoAParticles.SpawnStreak(ArtPoint(ArtFoot),
-                    new Vector2(Dir * Main.rand.NextFloat(3f, 10f), -Main.rand.NextFloat(4f, 13f)),
-                    new Color(220, 245, 255) * 0.7f, Main.rand.NextFloat(2f, 3.5f), gravity: 0.3f, life: 32);
+                SoAParticles.SpawnDroplet(ArtPoint(ArtFoot),
+                    new Vector2(Dir * Main.rand.NextFloat(5f, 13f), -Main.rand.NextFloat(4f, 13f)),
+                    FoamDrop, Main.rand.NextBool(3) ? 4f : 2f, 32);
             }
             if (Travelling)
-            {
-                // Стена брызг перед обрушающимся завитком — клубами в пиксель, а не мыльным пятном
-                if (Age % 2 == 0)
-                    SoAParticles.SpawnPuff(ArtPoint(ArtFoot), new Vector2(Dir * Main.rand.NextFloat(4f, 9f), -Main.rand.NextFloat(0.5f, 2.5f)),
-                        MistColor, Scale > BaseScale ? 6 : 4, 0.55f, 40);
                 SpawnBedload();
-                // Пенный вал катится впереди подножия по грунту
-                if (Age % 2 == 0)
-                    SoAParticles.SpawnStreak(ToWorld(Main.rand.NextFloat(0f, 40f), 4f), new Vector2(Dir * Main.rand.NextFloat(9f, 13f), 0f),
-                        new Color(225, 245, 255) * 0.6f, 3f, gravity: 0f, life: 18, lengthPerSpeed: 4f);
-            }
 
             // Купол внутри волны: по кромке пузыри
             if (DomeCenter() is Vector2 dome && IsWater(ToLocal(dome - new Vector2(0f, DomeRadius))))
@@ -685,7 +594,12 @@ namespace SoA.Content.Projectiles
             }
         }
 
-        public override bool CanHitPlayer(Player target) => Travelling;
+        // Волна без купола: укрыться негде, поэтому бьёт каждого один раз.
+        // Попадание считает машина самого игрока — одного флага хватает
+        private bool _struck;
+
+        public override bool CanHitPlayer(Player target)
+            => Travelling && !_struck && !King_crab.TideSparesPlayers();
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
         {
@@ -706,21 +620,24 @@ namespace SoA.Content.Projectiles
         public override void OnHitPlayer(Player target, Player.HurtInfo info)
         {
             target.velocity = new Vector2(Dir * Speed * CarrySpeed, -5f);
+            _struck = Projectile.ai[0] == NoDome;
         }
 
         public override bool PreDraw(ref Color lightColor)
         {
             float rise = Rise();
-            Texture2D tex = TextureAssets.Projectile[Type].Value;
-            int frameHeight = tex.Height / Frames;
+            Texture2D tex = Scale == BaseScale
+                ? TextureAssets.Projectile[Type].Value
+                : (_hugeSheet ??= ModContent.Request<Texture2D>(SheetPath + "Huge", AssetRequestMode.ImmediateLoad)).Value;
+            int frameHeight = tex.Height * SheetColumns / Frames;
             int frame = Age / FrameTicks % Frames;
             // Встаёт из моря: видна только верхняя часть кадра, низом на основании
             int rows = (int)Math.Ceiling(frameHeight * rise);
             if (rows <= 0)
                 return false;
-            float width = tex.Width * Scale;
-            float shown = rows * Scale;
-            float left = Dir > 0 ? FootX - width : FootX;
+            float width = TailLength + FoamAhead;
+            float shown = rows * PixelPx;
+            float left = Dir > 0 ? FootX - TailLength : FootX - FoamAhead;
 
             // Запас квада под рельеф: вверх — насколько столбцы подняты, вниз — до самого низкого грунта
             float up = 0f, down = 0f;
@@ -732,7 +649,7 @@ namespace SoA.Content.Projectiles
             // По сетке мира в 2 px: иначе пиксели арта дрожат на ходу
             Vector2 topLeft = new(MathF.Floor(left / 2f) * 2f, MathF.Floor((BaseY - shown - up) / 2f) * 2f);
             float quadTop = BaseY - topLeft.Y;
-            Vector2 size = new(width, quadTop + down + 2f);
+            Vector2 size = new(width, MathF.Ceiling((quadTop + down + 2f) / 2f) * 2f);
 
             Color world = Lighting.GetColor((int)((left + width / 2f) / 16f), (int)((BaseY - CrestHeight * 0.4f) / 16f));
             Vector3 light = Vector3.Min(Vector3.Max(world.ToVector3() * 1.15f, new Vector3(0.35f)), Vector3.One);
@@ -743,7 +660,6 @@ namespace SoA.Content.Projectiles
                 hole = new Vector4((dome.X - FootX) * Dir, BaseY - dome.Y, DomeRadius, 1f);
 
             Texture2D profile = ProfileTexture();
-            Texture2D depth = DepthTexture();
             SpriteBatch sb = Main.spriteBatch;
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             Texture2D quad = SoAVfx.Quad;
@@ -761,6 +677,7 @@ namespace SoA.Content.Projectiles
                 shader.Shader.Parameters["uHole"]?.SetValue(hole);
                 shader.Shader.Parameters["uLight"]?.SetValue(light);
                 shader.Shader.Parameters["uVeil"]?.SetValue(veil);
+                shader.Shader.Parameters["uWave"]?.SetValue(new Vector4(TailLength, 0f, 0f, 0f));
                 shader.Shader.Parameters["uAge"]?.SetValue(Age / 60f);
                 shader.Shader.Parameters["uSilt"]?.SetValue(new Vector4(_silt, _land));
                 shader.Apply();
@@ -768,8 +685,6 @@ namespace SoA.Content.Projectiles
                 device.SamplerStates[1] = SamplerState.PointClamp;
                 device.Textures[2] = profile;
                 device.SamplerStates[2] = SamplerState.PointClamp;
-                device.Textures[3] = depth;
-                device.SamplerStates[3] = SamplerState.LinearClamp;
                 device.Textures[4] = SoAVfx.Noise;
                 device.SamplerStates[4] = SamplerState.LinearWrap;
                 // Передний край — справа у квада (uv.x = 1); волна влево — зеркалим
@@ -778,7 +693,6 @@ namespace SoA.Content.Projectiles
                 SoAVfx.EndPixelBatch(sb);
                 device.Textures[1] = null; // чужим батчам эти слоты не нужны
                 device.Textures[2] = null;
-                device.Textures[3] = null;
                 device.Textures[4] = null;
             }
 

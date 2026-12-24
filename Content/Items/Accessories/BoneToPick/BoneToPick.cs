@@ -9,7 +9,9 @@ using SoA.Common.Players;
 namespace SoA.Content.Items.Accessories
 {
     // Кость в горле. Механика — в BoneToPickPlayer. Спрайт — арт пользователя; поверх него в глазницах
-    // горят те же пиксельные искры, что у героя под бонусом, а лежащий череп выпускает души (BoneToPickSouls)
+    // горят те же пиксельные искры, что у героя под бонусом, а лежащий череп выпускает души (BoneToPickSouls).
+    // На персонаже — череп на поясе (BoneToPick_Waist.png)
+    [AutoloadEquip(EquipType.Waist)]
     public class BoneToPick : ModItem
     {
         public override string Texture => "SoA/Content/Items/Accessories/BoneToPick/BoneToPick";

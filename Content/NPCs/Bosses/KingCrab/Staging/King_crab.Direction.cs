@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using SoA.Common.UI;
 using SoA.Common.Graphics;
 
 namespace SoA.Content.NPCs.Bosses.KingCrab
@@ -9,9 +10,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     //   • кадрирование — камера всегда немного тянется к королю, в постановочных моментах сильнее;
     //   • план — общий на широких атаках (волны), крупный на рёве, смене фазы и смерти;
     //   • толчок зума — на тяжёлых ударах, в такт стоп-кадру (HitStop);
-    //   • шторм — растёт с фазами, «Последний прилив» — пик, смерть — тучи расходятся, луч на ключ.
+    //   • шторм — растёт с фазами, борьба за корону — пик, смерть — тучи расходятся, луч на ключ.
     // Чистая косметика клиента по синхронизированному State/SubState; оба слоя игрок
-    // выключает в настройках. «Последний прилив» ведёт камеру сам (UpdateLastTideFx).
+    // выключает в настройках.
     public partial class King_crab
     {
         private const float FightFrameRange = 2400f;   // дальше этого игрок не в бою: камеру не трогаем
@@ -22,12 +23,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private const float StormPhase2 = 0.55f;       // тучи, ветер, дождь
         private const float StormDesperate = 0.8f;     // шторм, молнии над морем
-        private const float StormLastTide = 1f;
-        private const float StormCollapsed = 0.5f;
+        private const float StormFinale = 1f;
+        private const float StormDying = 0.5f;
 
-        // Повержен и лежит — мир чуть теряет цвет; последний удар — время будто встаёт, до кульминации.
+        // Последний удар — мир теряет цвет, время будто встаёт, до кульминации.
         // Только насыщенность: яркость кадра та же (FinaleScreenFx)
-        private const float SpentDesaturate = 0.22f;
         private const float DeathDesaturate = 0.5f;    // золото короны и свет ключа должны читаться
 
         private bool LocalPlayerInFight()
@@ -41,6 +41,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             UpdateStormRequest();
             if (!LocalPlayerInFight())
+                return;
+
+            if (DirectCrownCall())
                 return;
 
             switch (State)
@@ -58,6 +61,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                         CameraFocusFx.HoldZoom(1.06f);
                     else if (SubState >= IntroSubRoar)
                         CameraFocusFx.HoldZoom(1.1f);
+                    if (SubState == IntroSubRoar)
+                        BossIntro.Prepare(IntroCard, IntroShort);
+                    return;
+
+                // Король уже выпущен, но на экране его имя — кадр ещё его
+                case CrabState.Scuttle when BossIntro.Holding && !IntroShort:
+                    CameraFocusFx.Frame(NPC.Center, FrameIntro);
+                    CameraFocusFx.HoldZoom(1.16f);
                     return;
 
                 case CrabState.Phase2Transition:
@@ -67,9 +78,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
                 case CrabState.Dying:
                     DirectDeathCamera();
-                    return;
-
-                case CrabState.LastTide:
                     return;
             }
 
@@ -129,9 +137,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.LocalPlayer.DistanceSQ(NPC.Center) > 4000f * 4000f)
                 return;
 
-            // Рухнул после волны, лежит, умирает: фоновых молний над морем больше нет — следующая
-            // молния та, что его добьёт
-            if (State == CrabState.Dying || LastTideCollapsed)
+            // Умирает: фоновых молний над морем больше нет — следующая молния та, что его добьёт
+            if (State == CrabState.Dying)
                 KingCrabStorm.HoldLightning();
 
             if (State == CrabState.Dying)
@@ -139,7 +146,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 // Шторм держится, пока король жив; упал — тучи расходятся, луч на выплюнутый ключ.
                 // Цвет возвращается в кадр, когда панцирь лопается
                 if (DeathElapsed < DeathSunbeamTick)
-                    KingCrabStorm.Request(StormCollapsed);
+                    KingCrabStorm.Request(StormDying);
                 else
                     KingCrabStorm.ShineSunbeam(KeyRestCenter);
                 if (DeathElapsed < DeathBurstTick && LocalPlayerInFight())
@@ -147,18 +154,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
-            // Повержен: фильтр уже прогрет к последнему удару (ваниль разгоняет его секунду)
-            if (LastTideSpentNow && LocalPlayerInFight())
-                FinaleScreenFx.Desaturate(SpentDesaturate);
+            if (InCrownWar)
+            {
+                RequestWarStorm();
+                return;
+            }
 
-            // Король повержен и лежит — шторм стихает вместе с ним
             // Свет арены по фазам: каждая — своё небо, а не только сильнее дождь.
             //   свита — король под песком: шторм ещё собирается, над ареной тёплая пыль;
-            //   фаза 2 — шторм; агония — шторм и красный горизонт; финал — пик шторма, свет от купола
+            //   фаза 2 — шторм; агония — шторм и красный горизонт; финал — RequestWarStorm
             bool court = State is CrabState.Phase2Transition or CrabState.CourtDuel;
-            float storm = LastTideSpentNow ? StormCollapsed
-                : InLastTide ? StormLastTide
-                : Desperate ? StormDesperate
+            float storm = Desperate ? StormDesperate
                 : court ? StormPhase2 * CourtStormShare
                 : Phase2 ? StormPhase2
                 : 0f;
@@ -167,7 +173,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (court)
                 KingCrabStorm.RequestMood(CourtDustSky, CourtDustAmount);
-            else if (Desperate && !InLastTide && !LastTideSpentNow)
+            else if (Desperate)
                 KingCrabStorm.RequestMood(AgonySky, AgonySkyAmount);
         }
     }

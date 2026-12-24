@@ -48,7 +48,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int GripSmashTicks = 40;   // = клип grip_smash
         private const int GripEscapeTicks = 34;  // = клип grip_escape
         private const int GripPullTicks = 5;     // игрок втягивается в пинцер, а не телепортируется
-        private const int GripCatchLateTicks = 8; // пакет хвата опоздал в отход — ещё принимаем
+        // Хват ловит машина игрока, и её пакет идёт до сервера, а картинка до неё — столько же: на обычных
+        // 100–150 мс он приходит уже в отход или в оглушение. С прежними 8 тиками сервер его отбрасывал:
+        // игрока хватало на экране и тут же отпускало
+        private const int GripCatchLateTicks = 36;
+        private int _gripSnapAge = GripCatchLateTicks; // только сервер: тиков с конца выпада
 
         // Сколько раз бьёт об землю: фаза 1 — раз, фаза 2 — два, агония — три. Чем больше ударов,
         // тем каждый слабее (за всю атаку выходит больнее, но и вырваться между ударами успеваешь)
@@ -96,6 +100,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // телеграфа, а окно на вырывание обязано быть одинаковым весь бой
         private bool IsGripRealtime => State == CrabState.CrushingGrip && SubState >= GripSubHold;
 
+        private const int GripClaimTicks = 60; // столько ждём, пока сервер подтвердит хват или вырывание
+
         #region Хват
 
         // Из ClawStrikeTick: пинцер достал игрока этой машины. true — хват (урона здесь нет)
@@ -127,18 +133,35 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (npcIndex < 0 || npcIndex >= Main.maxNPCs || Main.npc[npcIndex].ModNPC is not King_crab king)
                 return;
-            bool lunging = king.State == CrabState.CrushingGrip
-                && (king.SubState == 1f || king.SubState == 2f && king.Timer > RecoverTicks - GripCatchLateTicks);
-            if (lunging && !king._swimming)
-                king.BeginGripHold(player);
+            bool lunging = king.State == CrabState.CrushingGrip && king.SubState == 1f;
+            bool justSnapped = king._gripSnapAge < GripCatchLateTicks
+                && (king.State == CrabState.CrushingGrip && king.SubState == 2f || king.State is CrabState.Stagger or CrabState.Scuttle);
+            if ((!lunging && !justSnapped) || king._swimming)
+                return;
+            // Уже решил, что промахнулся: возвращается в хват, окно удара снимаем вместе с оглушением
+            if (king.State != CrabState.CrushingGrip)
+            {
+                king.State = CrabState.CrushingGrip;
+                king._vulnerableTimer = 0;
+            }
+            king.BeginGripHold(player);
+        }
+
+        private void TickGripSnapAge()
+        {
+            if (State == CrabState.CrushingGrip && SubState == 1f)
+                _gripSnapAge = 0;
+            else if (_gripSnapAge < GripCatchLateTicks)
+                _gripSnapAge++;
         }
 
         private void BeginGripHold(int player)
         {
             _attackConnected = true; // достал: оглушения не будет
             NPC.velocity.X = 0f;
-            EnterSubState(GripSubHold, GripHoldTicks);
             StateData = player;
+            Sync.Claim(GripClaimTicks); // хват уже случился на экране игрока — до ответа сервера верим ему
+            EnterSubState(GripSubHold, GripHoldTicks);
         }
 
         #endregion
@@ -241,6 +264,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 packet.Write((byte)NPC.whoAmI);
                 packet.Send();
             }
+            Sync.Claim(GripClaimTicks);
             EnterSubState(GripSubEscape, GripEscapeTicks);
         }
 
@@ -372,8 +396,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoundEngine.PlaySound(CrabSounds.GripSignalBody, at);
             HitStop(3);
             ScreenPunch(2f, 8, new Vector2(-NPC.spriteDirection, 0f));
-            SoAImpactFx.Arc(at, 230f, PearlCore, PearlPink, 16, reverse: true);
-            ScheduleFx(4, () => SoAImpactFx.Arc(GripSignalPoint(), 150f, PearlCore, PearlBlue, 12, reverse: true));
+            SoAImpactFx.Shock(at, 230f, PearlCore, PearlPink, 16, reverse: true);
+            ScheduleFx(4, () => SoAImpactFx.Shock(GripSignalPoint(), 150f, PearlCore, PearlBlue, 12, reverse: true));
             SoAParticles.AddLight(at, new Color(255, 200, 235), 1.6f, 18);
             // Перламутровая пыльца срывается с пинцера и тянется прочь
             for (int i = 0; i < 12; i++)
@@ -436,7 +460,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ChitinImpact(bite, Tier.Heavy);
             SoAParticles.SpawnGlint(bite, Color.White, 190f, 10);
             SpawnFlash(bite, 170f, Color.Lerp(ChitinCore, Color.White, 0.5f), 3);
-            ScheduleFx(2, () => SoAImpactFx.Arc(GripBitePoint(), 260f, ChitinCore, ChitinRim, 14));
+            ScheduleFx(2, () => SoAImpactFx.Shock(GripBitePoint(), 260f, ChitinCore, ChitinRim, 14));
             ImpactLight(bite, SparkColor, 1.8f, 12);
             ShockBody(new Vector2(NPC.spriteDirection * 3f, 1f), 1.4f);
             // С игрока сбивает песок и брызги — его встряхнуло
@@ -480,7 +504,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 foreach (Leg leg in _legs)
                 {
                     Color dust = DustTone(leg.Foot);
-                    SoAParticles.SpawnPuff(leg.Foot - new Vector2(0f, 10f), new Vector2(Main.rand.NextFloatDirection() * 1.2f, -0.4f), dust, 2, 0.8f, 26);
+                    SoAParticles.SpawnCloud(leg.Foot - new Vector2(0f, 10f), new Vector2(Main.rand.NextFloatDirection() * 1.2f, -0.4f), dust, 2, 0.8f, 26);
                     for (int i = 0; i < 3; i++)
                         SoAParticles.SpawnGrain(leg.Foot - new Vector2(0f, 2f),
                             new Vector2(Main.rand.NextFloatDirection() * 2.5f, -Main.rand.NextFloat(0.5f, 2.5f)), dust, Main.rand.Next(16, 26));
@@ -507,7 +531,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             Vector2 bite = GripBitePoint();
             SoAParticles.SpawnGlint(_clawFrame[0].Spike, new Color(255, 226, 170), 170f, 12);
-            SoAImpactFx.Arc(bite, 200f, ChitinCore, HotCore, 14, reverse: true);
+            SoAImpactFx.Shock(bite, 200f, ChitinCore, HotCore, 14, reverse: true);
             ScreenPunch(2f, 10, -Vector2.UnitY);
             SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = -0.2f, Volume = 0.6f }, NPC.Center);
             // Грунт под точкой удара отзывается заранее
@@ -568,7 +592,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     ScheduleFx(2 + step * 3, () =>
                     {
                         Vector2 at = impact + new Vector2(s * (50f + step * 55f), 0f);
-                        SoAParticles.SpawnPuff(at - new Vector2(0f, 12f), new Vector2(s * (2.2f - step * 0.3f), -0.6f),
+                        SoAParticles.SpawnCloud(at - new Vector2(0f, 12f), new Vector2(s * (2.2f - step * 0.3f), -0.6f),
                             DustTone(at), 2, 1.1f - step * 0.12f, 40 - step * 4, drag: 0.94f);
                     });
                 }
@@ -607,7 +631,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
             Color pale = Color.Lerp(DustTone(NPC.Bottom), Color.White, 0.35f);
             for (int i = 0; i < 6; i++)
-                SoAParticles.SpawnPuff(bite + Main.rand.NextVector2Circular(10f, 10f), Main.rand.NextVector2Unit() * 1.4f, pale, 2, 0.6f, 22, drag: 0.92f);
+                SoAParticles.SpawnCloud(bite + Main.rand.NextVector2Circular(10f, 10f), Main.rand.NextVector2Unit() * 1.4f, pale, 2, 0.6f, 22, drag: 0.92f);
             ShockBody(new Vector2(-NPC.spriteDirection * 5f, 0f), 1.6f);
             SoundEngine.PlaySound(CrabSounds.GripEscape, bite);
             ScheduleFx(8, () => SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Pitch = 0.1f, Volume = 0.5f }, GripBitePoint()));

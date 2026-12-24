@@ -123,9 +123,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Попадание толкает тушу ПО НАПРАВЛЕНИЮ УДАРА, а не всегда «назад от морды»
         private void ApplyHitImpulse(Vector2 direction, float power)
         {
-            if (LastTideCollapsed)
-                power *= 0.4f; // лежащий только вздрагивает
-
             _chassis.Velocity += direction * power * 2.6f;
             _roll.Velocity += direction.X * power * 0.016f;
             _shellWobble.Velocity += power * 1.6f;
@@ -327,19 +324,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             int width = tex.Width;
             int height = tex.Height / Math.Max(1, Main.npcFrameCount[Type]);
-            float shear = -_chassis.Value.X * ShellShearPerLag;
-            float wobble = _shellWobble.Value;
-            float breath = _breathBody * 0.012f + _rageHeat * 0.016f * _breathBody;
             bool opaque = !_bodyOverlayPass;
 
             Vector2 origin = new(width / 2f, 0f);
             for (int y = 0; y < height; y += ShellStripPx)
             {
                 float v = (y + ShellStripPx * 0.5f) / height;
-                float reach = 1f - Math.Min(1f, Math.Abs(v - _shellHitV) * 1.5f);
-                float wave = (float)Math.Sin(v * ShellWaveFreq - _shellPhase) * wobble * (0.35f + 0.65f * reach);
-                float dx = (0.5f - v) * shear + wave;
-                float bulge = 1f + breath * (float)Math.Sin(v * MathHelper.Pi);
+                ShellRow(v, out float dx, out float bulge);
 
                 // Перекрытие в 1 px закрывает щели при повороте; в аддитивном проходе оно дало бы полосы
                 int rows = Math.Min(ShellStripPx + (opaque ? 1 : 0), height - y);
@@ -348,6 +339,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 Main.EntitySpriteDraw(tex, worldCenter + local.RotatedBy(rotation) - screenPos, src, color, rotation, origin,
                     new Vector2(scale.X * bulge, scale.Y), BodyFlip, 0);
             }
+        }
+
+        // Куда дрожь и инерция уводят строку панциря на высоте v (0 — макушка, 1 — низ)
+        private void ShellRow(float v, out float dx, out float bulge)
+        {
+            float shear = -_chassis.Value.X * ShellShearPerLag;
+            float breath = _breathBody * 0.012f + _rageHeat * 0.016f * _breathBody;
+            float reach = 1f - Math.Min(1f, Math.Abs(v - _shellHitV) * 1.5f);
+            float wave = (float)Math.Sin(v * ShellWaveFreq - _shellPhase) * _shellWobble.Value * (0.35f + 0.65f * reach);
+            dx = (0.5f - v) * shear + wave;
+            bulge = 1f + breath * (float)Math.Sin(v * MathHelper.Pi);
         }
 
         // ---------- УСИКИ И ВОДОРОСЛИ ----------
@@ -434,58 +436,72 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // ---------- РОСЧЕРК КЛЕШНИ ----------
 
-        private const int ClawTrailPoints = 12;
-        private const float ClawTrailMinSpeed = 13f;  // медленные движения следа не оставляют
-        private const float ClawTrailHalfWidth = 16f;
+        // Полоса воды, которую остриё клешни вырезает на взмахе. Скорость — относительно туши:
+        // на рывке клешня не машет, там след оставляет сама туша (DrawWake).
+        // В ярости — раскалённая. Затормозила — полоса рвётся на пряди и пропадает, а не втягивается
+        private const int ClawTrailPoints = 9;
+        private const float ClawTrailMinSpeed = 9f;   // медленные движения следа не оставляют
+        private const float ClawTrailMaxStep = 170f;  // дальше за тик — это телепорт позы, а не взмах
+        private const float ClawTrailDepth = 0.62f;   // какую долю клешни от острия к запястью занимает полоса
+        private const int ClawTrailFadeTicks = 9;
 
-        private readonly Vector2[,] _clawTrail = new Vector2[2, ClawTrailPoints];
+        private readonly Vector2[,] _clawTrailLead = new Vector2[2, ClawTrailPoints];
+        private readonly Vector2[,] _clawTrailRear = new Vector2[2, ClawTrailPoints];
         private readonly int[] _clawTrailCount = new int[2];
-        private readonly Vector2[] _clawTrailTip = new Vector2[2];
-        private readonly Vector2[] _trailBuffer = new Vector2[ClawTrailPoints];
-        private SoATrail.ColorFunction _trailColor;
-        private Color _trailTint;
-
-        private static readonly SoATrail.WidthFunction TrailWidth = p => ClawTrailHalfWidth * (1f - p) * (1f - p * 0.4f);
+        private readonly float[] _clawTrailFade = new float[2];
+        private readonly float[] _clawTrailSeed = new float[2];
+        private readonly Vector2[] _clawTrailAt = new Vector2[2];
 
         private void UpdateClawTrails()
         {
             for (int i = 0; i < 2; i++)
             {
                 Vector2 tip = _clawFrame[i].Spike;
-                float speed = Vector2.Distance(tip, _clawTrailTip[i]);
-                _clawTrailTip[i] = tip;
+                Vector2 local = tip - AnimatedBodyCenter();
+                float speed = Vector2.Distance(local, _clawTrailAt[i]);
+                _clawTrailAt[i] = local;
 
-                if (speed >= ClawTrailMinSpeed && !BurrowBuried && speed < 90f)
+                if (speed >= ClawTrailMinSpeed && speed < ClawTrailMaxStep && !BurrowBuried)
                 {
+                    if (_clawTrailFade[i] > 0.4f || _clawTrailCount[i] == 0)
+                    {
+                        _clawTrailCount[i] = 0; // новый взмах — новая полоса, не продолжение старой
+                        _clawTrailSeed[i] = Main.rand.NextFloat(10f);
+                    }
+                    _clawTrailFade[i] = 0f;
                     int count = Math.Min(_clawTrailCount[i] + 1, ClawTrailPoints);
                     for (int p = count - 1; p > 0; p--)
-                        _clawTrail[i, p] = _clawTrail[i, p - 1];
-                    _clawTrail[i, 0] = tip;
+                    {
+                        _clawTrailLead[i, p] = _clawTrailLead[i, p - 1];
+                        _clawTrailRear[i, p] = _clawTrailRear[i, p - 1];
+                    }
+                    _clawTrailLead[i, 0] = tip;
+                    _clawTrailRear[i, 0] = Vector2.Lerp(tip, _clawFrame[i].Wrist, ClawTrailDepth);
                     _clawTrailCount[i] = count;
                 }
                 else if (_clawTrailCount[i] > 0)
                 {
-                    _clawTrailCount[i] = Math.Max(0, _clawTrailCount[i] - 2); // след тает с хвоста
+                    _clawTrailFade[i] += 1f / ClawTrailFadeTicks;
+                    if (_clawTrailFade[i] >= 1f || BurrowBuried)
+                        _clawTrailCount[i] = 0;
                 }
             }
         }
 
-        private void DrawClawTrails()
+        private void DrawClawTrail(int i)
         {
-            _trailColor ??= p => _trailTint * ((1f - p) * (1f - p));
-            bool magma = _rageHeat > 0.3f;
-            _trailTint = magma ? new Color(255, 120, 60) : new Color(180, 225, 255);
-            TrailStyle style = magma ? TrailStyle.Magma : TrailStyle.Tide;
-
-            for (int i = 0; i < 2; i++)
+            int count = _clawTrailCount[i];
+            if (count < 3)
+                return;
+            Span<Vector2> lead = stackalloc Vector2[ClawTrailPoints];
+            Span<Vector2> rear = stackalloc Vector2[ClawTrailPoints];
+            for (int p = 0; p < count; p++)
             {
-                int count = _clawTrailCount[i];
-                if (count < 3)
-                    continue;
-                for (int p = 0; p < count; p++)
-                    _trailBuffer[p] = _clawTrail[i, p];
-                SoATrail.Draw(_trailBuffer.AsSpan(0, count), TrailWidth, _trailColor, style);
+                lead[p] = _clawTrailLead[i, p];
+                rear[p] = _clawTrailRear[i, p];
             }
+            SoASurge.Ramp ramp = _rageHeat > 0.3f ? SoASurge.Ramp.From(RageCore, RageRim) : SoASurge.Ramp.Tide;
+            SoASurge.DrawRibbon(lead[..count], rear[..count], ramp, Vector3.One, _clawTrailSeed[i], _clawTrailFade[i], 0.55f);
         }
     }
 }

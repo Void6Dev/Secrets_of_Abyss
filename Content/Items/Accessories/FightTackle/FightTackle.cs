@@ -51,8 +51,8 @@ namespace SoA.Content.Items.Accessories
             => combo.ModItem is FightTackle tackle && System.Array.IndexOf(tackle.ExcludedWith, part.type) >= 0;
     }
 
-    // Сторожок: пружинка на кончике, по которой видна поклёвка. Манёвры рыбы видно раньше,
-    // а тяга шире попадает в стрелку
+    // Сторожок: пружинка на кончике, по которой видна поклёвка. На ответ рыбе
+    // больше времени
     public class QuiverTip : FightTackle
     {
         protected override FishingRodStats Bonus => new(LineStrength: 1f, ReelSpeed: 1f, Sensitivity: 1.25f);
@@ -61,6 +61,7 @@ namespace SoA.Content.Items.Accessories
     }
 
     // Смоляная рукавица: в ней тянут горячую леску, не обжигая пальцы
+    [AutoloadEquip(EquipType.HandsOn, EquipType.HandsOff)]
     public class TarredMitt : FightTackle
     {
         protected override FishingRodStats Bonus => new(LineStrength: 1.25f, ReelSpeed: 1.1f, Sensitivity: 1f);
@@ -68,6 +69,7 @@ namespace SoA.Content.Items.Accessories
         protected override int SellGold => 3;
     }
 
+    [AutoloadEquip(EquipType.HandsOn, EquipType.HandsOff)]
     public class DeftMitt : FightTackle
     {
         protected override FishingRodStats Bonus => new(LineStrength: 1.25f, ReelSpeed: 1.1f, Sensitivity: 1.25f);

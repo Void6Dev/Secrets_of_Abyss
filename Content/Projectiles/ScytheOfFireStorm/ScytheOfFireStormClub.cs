@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
@@ -13,7 +15,8 @@ using SoA.Content.Items.Weapons;
 namespace SoA.Content.Projectiles
 {
     // Коса огненной бури в руке. Цикл замах → зарядка → взмах — в ClubProjectile; здесь:
-    //  - нагрев лезвия по трём ступеням: тёмно-красный → оранжевый → бело-жёлтый, угли и марево;
+    //  - жар ползёт по лезвию от древка к кончику, за ним поднимаются языки пламени (ScytheFireFx);
+    //  - взмах тянет за лезвием огненный серп, после удара он догорает в воздухе;
     //  - на середине взмаха с кончика лезвия срывается то, на что хватило заряда и маны:
     //    без ступени — огненный серп, дальше торнадо всё крупнее;
     //  - лезвие, прошедшее сквозь своё торнадо, подпитывает его и разворачивает к курсору
@@ -37,11 +40,23 @@ namespace SoA.Content.Projectiles
         private static readonly Color Ember = new(150, 35, 10);
         private static readonly Color Flame = new(255, 120, 25);
         private static readonly Color WhiteHot = new(255, 235, 170);
-        private static readonly Color HazeColor = new(70, 55, 50);
+        private static readonly Color AshColor = new(74, 52, 46);
+
+        // Серп взмаха: за сколько тиков собирается хвост и до какой длины
+        private const int SweepTicks = 11;
+        private const float MaxSweep = 2.5f;
+        // Языки на лезвии: длина без заряда, на полном заряде и во взмахе
+        private const float IdleReach = 5f;
+        private const float ChargeReach = 26f;
+        private const float SwingReach = 30f;
+        private const float WindTurn = 0.35f;    // как быстро языки ложатся по ветру
+        private const float StrainMotion = 5f;   // сдвиг лезвия за тик, который ещё дрожь от натуги, а не ход
 
         private int _releaseStage;
         private bool _released;
         private readonly HashSet<int> _fedThisSwing = new();
+        private Vector2 _wind = -Vector2.UnitY;
+        private Vector2 _lastBlade;
 
         public override string Texture => "SoA/Content/Items/Weapons/ScytheOfFireStorm";
 
@@ -52,6 +67,8 @@ namespace SoA.Content.Projectiles
         protected override float DrawScale => 0.85f;
         protected override float HitWidth => 30f;
         protected override bool SmashesGround => false;
+        // Слабее, чем у дубин: крупная дрожь рябит в огне на лезвии
+        protected override float StrainShake => 0.01f;
 
         protected override int WindupTicks => 14;
         protected override int ChargeTicks => 60;
@@ -61,10 +78,10 @@ namespace SoA.Content.Projectiles
         protected override float FullDamageMult => 1f;
 
         protected override Color ChargeColor => HeatColor(Charge);
-        protected override float RimStrength => State == ClubState.Charging ? Charge * Charge : 0f;
-        protected override float OverlayStrength => State == ClubState.Smashed ? 0f : 0.15f + 0.6f * Charge;
-        protected override TrailStyle? SwingTrailStyle => TrailStyle.Magma;
-        protected override float SwingTrailWidth => 26f;
+        // Накал и вспышку ступени рисует свой шейдер: ровная засветка съедала рисунок лезвия
+        protected override float RimStrength => 0f;
+        protected override float FlashStrength => 0f;
+        protected override Color SmashDustColor => AshColor;
         protected override SoundStyle SwingSound => SoundID.Item71 with { Pitch = -0.2f };
 
         protected override void SafeSetDefaults() => Projectile.DamageType = DamageClass.Magic;
@@ -73,14 +90,20 @@ namespace SoA.Content.Projectiles
         protected override Texture2D GlowMask(Texture2D texture)
             => SilhouetteCache.Get(texture, "ScytheBlade", static c => c.R > 150);
 
-        protected override Color SwingTrailColorAt(float progress) => TrailStyle.MagmaBody(progress, Charge);
-
         private static Color HeatColor(float heat)
             => heat < 0.5f
                 ? Color.Lerp(Ember, Flame, heat * 2f)
                 : Color.Lerp(Flame, WhiteHot, (heat - 0.5f) * 2f);
 
-        private Vector2 RandomBladePoint() => PixelToWorld(Vector2.Lerp(HeadPixel, TipPixel, Main.rand.NextFloat()));
+        // Только на той части лезвия, до которой дошёл жар
+        private Vector2 RandomBladePoint()
+            => PixelToWorld(Vector2.Lerp(HeadPixel, TipPixel, Main.rand.NextFloat() * MathHelper.Clamp(Charge * 1.5f, 0.1f, 1f)));
+
+        // Земля под ногами; в прыжке её нет — огонь взмаха идёт целиком
+        private float FireFloor
+            => Collision.SolidCollision(Owner.BottomLeft, Owner.width, 6, true) ? Owner.Bottom.Y : Owner.Bottom.Y + 1000f;
+
+        private float FireSeed => Projectile.identity * 0.137f % 1f;
 
         #region Зарядка
 
@@ -93,17 +116,10 @@ namespace SoA.Content.Projectiles
             Lighting.AddLight(blade, HeatColor(Charge).ToVector3() * (0.4f + 0.8f * Charge));
 
             // Угли срываются с лезвия и уходят вверх
-            if (Main.rand.NextFloat() < 0.25f + 0.6f * Charge)
+            if (Main.rand.NextFloat() < 0.08f + 0.27f * Charge)
             {
-                var velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -Main.rand.NextFloat(1.5f, 3.5f));
-                SoAParticles.SpawnStreak(blade, velocity, SoAVfx.Additive(HeatColor(Charge)), 1.5f, -0.02f, 24, 2f);
-            }
-
-            // Марево: редкие прозрачные клубы над раскалённым лезвием
-            if (Main.rand.NextFloat() < 0.3f * Charge)
-            {
-                SoAParticles.SpawnSmoke(blade, new Vector2(0f, -Main.rand.NextFloat(0.6f, 1.2f)),
-                    HazeColor, 8f, 26f, 0.12f + 0.1f * Charge, 40);
+                var velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -Main.rand.NextFloat(1.2f, 2.8f));
+                SoAParticles.SpawnEmber(blade, velocity, HeatColor(Charge * 0.7f), Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(26, 44));
             }
         }
 
@@ -113,12 +129,16 @@ namespace SoA.Content.Projectiles
                 return;
 
             SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.6f, Pitch = -0.3f + 0.2f * stage }, Projectile.Center);
-            for (int i = 0; i < 8 + 5 * stage; i++)
+            for (int i = 0; i < 5 + 4 * stage; i++)
             {
-                Dust d = Dust.NewDustPerfect(RandomBladePoint(), stage == ChargeStages ? DustID.InfernoFork : DustID.Torch,
-                    Main.rand.NextVector2Circular(3f, 3f) - Vector2.UnitY);
+                Dust d = Dust.NewDustPerfect(RandomBladePoint(), DustID.Torch, Main.rand.NextVector2Circular(2.5f, 2.5f) - Vector2.UnitY);
                 d.noGravity = true;
-                d.scale = 1f + 0.3f * stage;
+                d.scale = 1f + 0.2f * stage;
+            }
+            for (int i = 0; i < 2 + 2 * stage; i++)
+            {
+                SoAParticles.SpawnEmber(RandomBladePoint(), Main.rand.NextVector2Circular(3f, 2f) - Vector2.UnitY * 1.5f,
+                    HeatColor(0.6f), 4f, Main.rand.Next(30, 50));
             }
         }
 
@@ -141,6 +161,7 @@ namespace SoA.Content.Projectiles
 
         protected override void OnSwingTick(Player owner, float progress)
         {
+            SwingEffects(progress);
             if (Projectile.owner != Main.myPlayer)
                 return;
 
@@ -171,6 +192,41 @@ namespace SoA.Content.Projectiles
                 clear = point;
             }
             return clear;
+        }
+
+        private void SwingEffects(float progress)
+        {
+            if (Main.dedServ || !TryGetArc(Vector2.Zero, out ScytheArc arc))
+                return;
+
+            // Искры срываются по касательной с последних тиков дуги
+            float angle = arc.Angle - Main.rand.NextFloat(0.1f, 0.5f);
+            Vector2 radial = new(MathF.Sin(angle) * arc.Direction, -MathF.Cos(angle));
+            Vector2 tangent = new(-radial.Y * arc.Direction, radial.X * arc.Direction);
+            Vector2 at = arc.Center + radial * (arc.Radius - Main.rand.NextFloat(0f, 16f));
+            Lighting.AddLight(at, HeatColor(Charge).ToVector3() * (0.5f + 0.7f * Charge));
+            if (progress < 0.9f && Main.rand.NextFloat() < 0.35f + 0.65f * Charge)
+            {
+                Dust d = Dust.NewDustPerfect(at, DustID.Torch, tangent * Main.rand.NextFloat(2f, 5f) + radial);
+                d.noGravity = true;
+                d.scale = Main.rand.NextFloat(1f, 1.5f);
+                SoAParticles.SpawnEmber(at, tangent * Main.rand.NextFloat(3f, 7f) + radial * 1.5f, HeatColor(0.3f + 0.4f * Charge),
+                    Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(24, 44));
+            }
+
+            if (progress >= 1f)
+                ScytheFireFx.Linger(arc);
+        }
+
+        protected override void OnClubHit(NPC target)
+        {
+            for (int i = 0; i < 6 + 8 * Charge; i++)
+            {
+                Dust d = Dust.NewDustPerfect(target.Center + Main.rand.NextVector2Circular(12f, 12f), DustID.Torch,
+                    new Vector2(Direction * Main.rand.NextFloat(1f, 5f), -Main.rand.NextFloat(0f, 3f)));
+                d.noGravity = Main.rand.NextBool(3);
+                d.scale = Main.rand.NextFloat(1f, 1.6f);
+            }
         }
 
         private void Release(Player owner)
@@ -247,6 +303,86 @@ namespace SoA.Content.Projectiles
                 _fedThisSwing.Add(proj.identity);
                 tornado.Feed(Main.MouseWorld - area.Center.ToVector2());
             }
+        }
+
+        #endregion
+
+        #region Огонь
+
+        private bool TryGetArc(Vector2 gfxOffset, out ScytheArc arc)
+        {
+            arc = default;
+            if (!TryGetSwingArc(SweepTicks, out Vector2 shoulder, out Vector2 tip, out float span, fullSize: true))
+                return false;
+            Vector2 arm = tip - shoulder;
+            arc = new ScytheArc
+            {
+                Center = shoulder + gfxOffset,
+                Angle = MathF.Atan2(arm.X * Direction, -arm.Y),
+                Span = Math.Min(span, MaxSweep),
+                Radius = arm.Length(),
+                Charge = Charge,
+                Direction = Direction,
+                Seed = FireSeed,
+                Floor = FireFloor,
+            };
+            return true;
+        }
+
+        protected override void DrawSwingFx(Vector2 gfxOffset, float fade)
+        {
+            if (!TryGetArc(gfxOffset, out ScytheArc arc))
+                return;
+            SoAVfx.BeginPixelImmediate(Main.spriteBatch);
+            ScytheFireFx.DrawArc(Main.spriteBatch, arc, 0f);
+            SoAVfx.EndPixelBatch(Main.spriteBatch, insidePlayer: true);
+        }
+
+        private ScytheSprite SpriteAt(in ClubPose pose, Vector2 gfxOffset)
+        {
+            Texture2D texture = TextureAssets.Projectile[Type].Value;
+            return new ScytheSprite
+            {
+                Texture = texture,
+                BladeMask = GlowMask(texture),
+                Grip = pose.Grip + gfxOffset,
+                Origin = GripPixel,
+                BladeFrom = HeadPixel,
+                BladeTo = TipPixel,
+                Rotation = pose.Rotation,
+                Scale = pose.Scale,
+                Direction = pose.Direction,
+                Floor = FireFloor,
+            };
+        }
+
+        protected override void DrawUnderWeapon(in ClubPose pose, Vector2 gfxOffset, Color light)
+        {
+            bool swinging = State == ClubState.Swinging;
+            float reach = (swinging ? MathHelper.Lerp(IdleReach, SwingReach, Charge) : MathHelper.Lerp(IdleReach, ChargeReach, Charge))
+                + 8f * StageFlash;
+            SoAVfx.BeginPixelImmediate(Main.spriteBatch);
+            ScytheFireFx.DrawBladeFlames(Main.spriteBatch, SpriteAt(pose, gfxOffset), _wind, reach, swinging ? 1f : Charge, FireSeed);
+            SoAVfx.EndPixelBatch(Main.spriteBatch, insidePlayer: true);
+        }
+
+        protected override void DrawOverWeapon(in ClubPose pose, Vector2 gfxOffset, Color light)
+        {
+            SoAVfx.BeginPixelImmediate(Main.spriteBatch);
+            ScytheFireFx.DrawBladeHeat(Main.spriteBatch, SpriteAt(pose, gfxOffset), light, Charge, StageFlash);
+            SoAVfx.EndPixelBatch(Main.spriteBatch, insidePlayer: true);
+        }
+
+        // Огонь тянется вверх, а от быстрого лезвия отстаёт
+        public override void PostAI()
+        {
+            Vector2 blade = PixelToWorld(HeadPixel) - Owner.MountedCenter;
+            Vector2 motion = _lastBlade == Vector2.Zero ? Vector2.Zero : blade - _lastBlade;
+            _lastBlade = blade;
+            // Дрожь заряда ветра не делает: иначе языки каждый тик перекладываются и пламя мигает
+            motion -= motion.SafeNormalize(Vector2.Zero) * Math.Min(motion.Length(), StrainMotion);
+            Vector2 target = (-Vector2.UnitY * 3f - motion).SafeNormalize(-Vector2.UnitY);
+            _wind = Vector2.Lerp(_wind, target, WindTurn).SafeNormalize(target);
         }
 
         #endregion

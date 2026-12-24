@@ -12,7 +12,7 @@ using SoA.Content.Items.Weapons;
 namespace SoA.Content.Items.Consumables
 {
     // Улов старосты: сетчатый узел с его горба, вылетает из взрыва (DrownedElder.Swell.cs).
-    // Все три награды сразу, в каждом мешке. Ключ от его дома падает отдельно, мимо мешка.
+    // Все четыре награды сразу, в каждом мешке. Ключ от его дома падает отдельно, мимо мешка.
     // Исходник — Docs/art_sources/ElderCatch.aseprite
     public class ElderCatch : MiniBossBag
     {
@@ -22,6 +22,7 @@ namespace SoA.Content.Items.Consumables
         public override void ModifyItemLoot(ItemLoot itemLoot)
         {
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<MooringPost>()));
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<HandBell>()));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<WarmShard>()));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<BloodBell>()));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<SunkenTackle>(), 1, 4, 8));

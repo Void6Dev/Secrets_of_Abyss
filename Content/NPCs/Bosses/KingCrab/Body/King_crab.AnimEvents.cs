@@ -53,6 +53,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case "jump_impact": OnJumpImpactFrame(); break;
 
                 // ---------- Захлоп ----------
+                case "grip_test": OnGripTest(); break;
                 case "grip_snap": OnGripSnap(); break;
                 case "grip_catch": OnGripCatch(); break;
                 case "grip_squeeze": OnGripSqueeze(); break;
@@ -115,6 +116,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case "p2_ignite": OnPhase2Ignite(); break;
                 case "p2_hush": OnPhase2Hush(); break;
                 case "p2_roar": OnPhase2Roar(); break;
+
+                // ---------- Вступление борьбы за корону ----------
+                case "call_slump": OnCallSlump(); break;
+                case "call_pulse": OnCallPulse(); break;
+                case "call_hush": OnCallHush(); break;
             }
         }
 
@@ -162,7 +168,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             for (int s = 0; s < 2; s++)
             {
                 Vector2 foot = _legs[s].Foot;
-                SoAParticles.SpawnPuff(foot - new Vector2(0f, 12f), new Vector2((s == 0 ? -1f : 1f) * 1.4f, -0.2f), GroundColor(foot), 2, 0.85f, 26);
+                SoAParticles.SpawnCloud(foot - new Vector2(0f, 12f), new Vector2((s == 0 ? -1f : 1f) * 1.4f, -0.2f), GroundColor(foot), 2, 0.85f, 26);
                 SpawnSandBurst(foot - new Vector2(24f, 8f), 48, 10, 3, 2.5f, 1f, 4f);
             }
         }
@@ -192,7 +198,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 });
             }
             // Кольцо сжатия: стягивается к острию и белеет
-            SoAImpactFx.Arc(claw, 190f, ChitinCore, HotCore, 16, reverse: true);
+            SoAImpactFx.Shock(claw, 190f, ChitinCore, HotCore, 16, reverse: true);
             ScheduleFx(13, () =>
             {
                 Vector2 tip = _clawFrame[0].Spike;
@@ -218,7 +224,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ScreenWave(impact, 0.35f, 26f);
 
             // Второй фронт с задержкой: удар отдаётся в грунте
-            ScheduleFx(4, () => SoAImpactFx.Arc(impact, 520f, HotCore, HotRim, 16, half: true));
+            ScheduleFx(4, () => SoAImpactFx.Shock(impact, 520f, HotCore, HotRim, 16, half: true));
             // Звук слоями: удар → треск камня → шорох осыпающегося песка
             ScheduleFx(4, () => SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.8f, Volume = 0.7f }, impact));
             ScheduleFx(8, () => SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.4f, Volume = 0.45f }, impact));
@@ -258,13 +264,21 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 for (int i = 0; i < 3; i++)
                     SoAParticles.SpawnGrain(leg.Foot + new Vector2(0f, -2f), new Vector2(-NPC.spriteDirection * Main.rand.NextFloat(1f, 3.5f), -Main.rand.NextFloat(0.4f, 2.4f)), dust, Main.rand.Next(16, 28));
                 if (Main.rand.NextBool())
-                    SoAParticles.SpawnPuff(leg.Foot - new Vector2(0f, 10f), new Vector2(-NPC.spriteDirection * 1.2f, -0.2f), dust, 2, 0.85f, 24);
+                    SoAParticles.SpawnCloud(leg.Foot - new Vector2(0f, 10f), new Vector2(-NPC.spriteDirection * 1.2f, -0.2f), dust, 2, 0.85f, 24);
             }
             // Зафиксировал направление: блик на когте и кольцо стягивается к клешне
             Vector2 tip = _clawFrame[0].Tip;
             SoAParticles.SpawnGlint(tip, new Color(210, 235, 255), 130f, 12);
-            SoAImpactFx.Arc(tip, 150f, ChitinCore, FoamRim, 12, reverse: true);
+            SoAImpactFx.Shock(tip, 150f, ChitinCore, FoamRim, 12, reverse: true);
             SoundEngine.PlaySound(SoundID.Item13 with { Volume = 0.4f, Pitch = -0.6f }, NPC.Center);
+        }
+
+        // Пробует пинцер вхолостую: два щелчка — и ясно, что сейчас будет хватать, а не бить
+        private void OnGripTest()
+        {
+            Vector2 tip = _clawFrame[0].Tip;
+            SoAParticles.SpawnGlint(tip, new Color(255, 200, 235), 70f, 8);
+            SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.35f, Pitch = 0.35f }, tip);
         }
 
         private void OnSweepRelease()
@@ -324,7 +338,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             Feel(last ? Tier.Light : Tier.Tap, -forward);
             SoAImpactFx.Burst(muzzle + forward * 10f, last ? 124f : 84f, FoamCore, FoamRim, last ? 9 : 7);
-            SoAImpactFx.Arc(muzzle, last ? 190f : 110f, FoamCore, FoamRim, last ? 14 : 10, velocity: forward * 1.5f);
+            SoAImpactFx.Shock(muzzle, last ? 190f : 110f, FoamCore, FoamRim, last ? 14 : 10, velocity: forward * 1.5f);
             WaterImpact(muzzle, Tier.Light, forward, 0.42f);
             // Отдача: брызги веером назад, от дула к туше
             for (int i = 0; i < (last ? 12 : 6); i++)
@@ -381,7 +395,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 {
                     SoAParticles.SpawnGrain(at, new Vector2(side * Main.rand.NextFloat(1.5f, 5.5f), -Main.rand.NextFloat(0.3f, 2f)), dust, Main.rand.Next(20, 34));
                 }
-                SoAParticles.SpawnPuff(at - new Vector2(0f, 12f), new Vector2(side * 2f, -0.2f), dust, 2, 0.85f, 28);
+                SoAParticles.SpawnCloud(at - new Vector2(0f, 12f), new Vector2(side * 2f, -0.2f), dust, 2, 0.85f, 28);
             }
             // Туша проседает: воздух из-под неё выдавливает низкий вал пыли
             SoAImpactFx.Dust(NPC.Bottom, 380f, 30f, dust, DustShade(NPC.Bottom), 34);
@@ -410,7 +424,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SoAParticles.SpawnGrain(at, new Vector2(side * Main.rand.NextFloat(2f, 4f + 6f * near), -Main.rand.NextFloat(0.2f, 1.6f)), dust, Main.rand.Next(12, 22));
             }
             if (near > 0.5f && EveryTicks(4))
-                SoAParticles.SpawnPuff(new Vector2(landX + Main.rand.NextFloatDirection() * 110f, ground - 12f),
+                SoAParticles.SpawnCloud(new Vector2(landX + Main.rand.NextFloatDirection() * 110f, ground - 12f),
                     new Vector2(Main.rand.NextFloatDirection() * 2.4f, -0.2f), dust, 2, 0.7f, 20);
         }
 
@@ -428,10 +442,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Color dust = DustTone(at);
             Color shade = DustShade(at);
             for (int side = -1; side <= 1; side += 2)
-                SoAImpactFx.Pillar(at + new Vector2(side * 118f, 0f), 120f, 210f, dust, shade, 40);
+                SoAImpactFx.Plume(at + new Vector2(side * 118f, 0f), 120f, 210f, dust, shade, 40);
             ScheduleFx(3, () => SoAImpactFx.Dust(at, 1050f, 74f, dust, shade, 96));
             // Второе кольцо с задержкой: удар отдаётся
-            ScheduleFx(4, () => SoAImpactFx.Arc(at, 760f, HotCore, HotRim, 20, half: true));
+            ScheduleFx(4, () => SoAImpactFx.Shock(at, 760f, HotCore, HotRim, 20, half: true));
             ScheduleFx(6, () => SoundEngine.PlaySound(SoundID.Item13 with { Pitch = -0.5f }, at));
             for (int i = 1; i <= 6; i++)
             {
@@ -456,7 +470,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ChitinImpact(grip, Tier.Heavy);
             // Сомкнулся: белая искра крест-накрест и второе кольцо вдогонку
             SoAParticles.SpawnGlint(grip, Color.White, 230f, 12);
-            ScheduleFx(3, () => SoAImpactFx.Arc(grip, 300f, ChitinCore, ChitinRim, 16));
+            ScheduleFx(3, () => SoAImpactFx.Shock(grip, 300f, ChitinCore, ChitinRim, 16));
             ImpactLight(grip, SparkColor, 2f, 12);
             // Крошка хитина и песок с клешни летят вперёд, по ходу выпада
             Color pale = Color.Lerp(DustTone(NPC.Bottom), Color.White, 0.3f);
@@ -497,8 +511,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 });
             }
             // Воздух стягивается к пасти: два кольца одно за другим
-            SoAImpactFx.Arc(mouth, 520f, RoyalCore, RoyalRim, 22, reverse: true);
-            ScheduleFx(10, () => SoAImpactFx.Arc(FacingToWorld(new Vector2(90f, -20f)), 360f, RoyalCore, RoyalRim, 18, reverse: true));
+            SoAImpactFx.Shock(mouth, 520f, RoyalCore, RoyalRim, 22, reverse: true);
+            ScheduleFx(10, () => SoAImpactFx.Shock(FacingToWorld(new Vector2(90f, -20f)), 360f, RoyalCore, RoyalRim, 18, reverse: true));
             SoundEngine.PlaySound(CrabSounds.KingInhale, NPC.Center);
         }
 
@@ -510,22 +524,18 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoAImpactFx.Burst(mouth, 250f, RoyalCore, RoyalRim, 11);
             ImpactLight(mouth, RoyalLightColor, 2.6f, 20);
             ScreenWaveFollow(0.9f, 45f);
-            if (LastTideRiding)
-                WaterImpact(NPC.Bottom, Tier.Heavy, -Vector2.UnitY, 1.2f); // на гребне под лапами вода, а не песок
-            else
-            {
-                // Рёв сдувает песок из-под лап: широкий холодный вал, без удара
-                Vector2 ground = NPC.Bottom;
-                SandImpact(ground, Tier.Light, hot: false);
-                SoAImpactFx.Dust(ground, 900f, 52f, DustTone(ground), DustShade(ground), 70);
-            }
+            // Рёв сдувает песок из-под лап: широкий холодный вал, без удара
+            Vector2 ground = NPC.Bottom;
+            SandImpact(ground, Tier.Light, hot: false);
+            SoAImpactFx.Dust(ground, 900f, 52f, DustTone(ground), DustShade(ground), 70);
 
-            // Звуковые кольца: четыре волны, каждая шире и тоньше предыдущей
+            // Звук бьёт из пасти вперёд и вверх: четыре серпа, каждый шире и тоньше предыдущего
+            Vector2 roarAxis = Vector2.Normalize(new Vector2(VisualDir, -0.35f));
             for (int i = 0; i < 4; i++)
             {
                 int delay = i * 5;
                 float size = 420f + i * 300f;
-                SoAImpactFx.Arc(mouth, size, RoyalCore, RoyalRim, 20 + i * 4, delay: delay);
+                SoAImpactFx.Roar(mouth, size * 1.4f, roarAxis, 1.2f, RoyalCore, RoyalRim, 20 + i * 4, delay: delay);
             }
             for (int i = 1; i <= 5; i++)
             {
@@ -544,19 +554,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void OnClapReleaseFrame()
         {
-            Vector2 mid = (_clawFrame[0].Tip + _clawFrame[1].Tip) * 0.5f;
+            // Клешни сошлись перед мордой: вспышка между их нижними половинами, а не над короной
+            Vector2 mid = (ClawFixedTip(0) + ClawFixedTip(1)) * 0.5f;
             Feel(Tier.Heavy, Vector2.UnitY);
             ChitinImpact(mid, Tier.Heavy);
             // Ударная волна воздуха между клешнями: пенные кольца расходятся и уходят в стороны
             SoAImpactFx.Burst(mid, 320f, FoamCore, FoamRim, 10);
-            SoAImpactFx.Arc(mid, 560f, FoamCore, FoamRim, 18, delay: 1);
-            ScheduleFx(4, () => SoAImpactFx.Arc(mid, 860f, FoamCore, FoamRim, 22));
+            SoAImpactFx.Shock(mid, 560f, FoamCore, FoamRim, 18, delay: 1);
+            ScheduleFx(4, () => SoAImpactFx.Shock(mid, 860f, FoamCore, FoamRim, 22));
             for (int side = -1; side <= 1; side += 2)
             {
                 WaterImpact(mid, Tier.Light, new Vector2(side, -0.25f), 0.35f); // хлопок бьёт вбок
                 // Волны рождаются у грунта: всплеск по бокам туши, там, откуда пойдут валы
                 Vector2 foot = NPC.Bottom + new Vector2(side * (NPC.width * 0.5f + 20f), -6f);
-                SoAImpactFx.Pillar(foot, 110f, 190f, FoamCore, FoamRim, 38, lit: false);
+                SoAImpactFx.Plume(foot, 110f, 190f, FoamCore, FoamRim, 38, lit: false);
                 for (int i = 0; i < 14; i++)
                     SoAParticles.SpawnDroplet(foot, new Vector2(side * Main.rand.NextFloat(2f, 9f), -Main.rand.NextFloat(3f, 11f)),
                         FoamRim * Main.rand.NextFloat(0.6f, 1f), Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(26, 44));
@@ -606,7 +617,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 else
                     SoAParticles.SpawnGrain(at, velocity, ground, Main.rand.Next(26, 44));
             }
-            SoAParticles.SpawnPuff(at - new Vector2(0f, 14f), new Vector2(-NPC.spriteDirection * 1.4f, -0.2f), ground, 2, 0.85f, 32);
+            SoAParticles.SpawnCloud(at - new Vector2(0f, 14f), new Vector2(-NPC.spriteDirection * 1.4f, -0.2f), ground, 2, 0.85f, 32);
             ScreenRumble(0.9f);
             SoundEngine.PlaySound(CrabSounds.KingBurrow with { Volume = 0.3f, Pitch = 0.2f }, at);
         }
@@ -706,7 +717,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Вспышка от короны: с неё начинается вторая фаза
             Vector2 crown = CrownSeatWorld(out _);
             SoAImpactFx.Burst(crown, 300f, RoyalCore, RoyalRim, 12);
-            SoAImpactFx.Arc(crown, 520f, RoyalCore, RoyalRim, 20, delay: 1);
+            SoAImpactFx.Shock(crown, 520f, RoyalCore, RoyalRim, 20, delay: 1);
             SpawnFlash(FacingToWorld(new Vector2(0f, -15f)), 300f, new Color(255, 120, 60), 4);
             SpawnWaterColumn(25);
             ImpactLight(FacingToWorld(new Vector2(0f, -15f)), new Color(255, 120, 60), 2.5f, 20);
@@ -724,9 +735,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Vector2 heart = NPC.Center - new Vector2(0f, 20f);
             SoAImpactFx.Burst(heart, 520f, RoyalCore, RoyalRim, 13);
             for (int i = 0; i < 3; i++)
-                SoAImpactFx.Arc(heart, 900f + i * 650f, i == 0 ? RoyalCore : FoamCore, i == 0 ? RoyalRim : FoamRim, 26 + i * 8, delay: 1 + i * 5);
+                SoAImpactFx.Shock(heart, 900f + i * 650f, i == 0 ? RoyalCore : FoamCore, i == 0 ? RoyalRim : FoamRim, 26 + i * 8, delay: 1 + i * 5);
             SoAImpactFx.Dust(NPC.Bottom, 1300f, 70f, DustTone(NPC.Bottom), DustShade(NPC.Bottom), 100, delay: 2);
-            SoAImpactFx.Pillar(NPC.Bottom, 200f, 460f, FoamCore, FoamRim, 54, lit: false);
+            SoAImpactFx.Plume(NPC.Bottom, 200f, 460f, FoamCore, FoamRim, 54, lit: false);
             SpawnFlash(NPC.Center, 700f, Color.White, 5);
             SandImpact(NPC.Bottom, Tier.Heavy, hot: false);
             EmitEmbers(34, 5f);
@@ -764,35 +775,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             HeartBeat(1f); // сердце срывается: дальше оно уже не успокоится (DesperateHeat)
             // Корона вспыхивает, и от неё по арене идёт красная волна: дальше — агония
             SoAImpactFx.Burst(crown, 340f, RoyalCore, RageRim, 12);
-            SoAImpactFx.Arc(crown, 1000f, RageCore, RageRim, 28, delay: 2);
-            SoAImpactFx.Arc(crown, 1700f, RageCore, RageRim, 36, delay: 8);
+            SoAImpactFx.Shock(crown, 1000f, RageCore, RageRim, 28, delay: 2);
+            SoAImpactFx.Shock(crown, 1700f, RageCore, RageRim, 36, delay: 8);
             SpawnFlash(crown, 360f, new Color(255, 205, 110), 4);
             RoyalBurst(crown, 14, 5f);
             ImpactLight(crown, RoyalLightColor, 2.4f, 22);
             KingCrabStorm.StrikeAt(NPC.Top - new Vector2(NPC.spriteDirection * 80f, 40f));
             SoundEngine.PlaySound(CrabSounds.KingRoar with { Pitch = -0.1f }, NPC.Center);
-        }
-
-        // ------------------------------------------------------------------------------------
-        //  ОБЩИЕ ЭМИТТЕРЫ
-        // ------------------------------------------------------------------------------------
-
-        // Вертикальный выброс грунта — в дополнение к горизонтальному разлёту
-        private void SpawnGroundColumn(Vector2 at, int count, float speed)
-        {
-            if (Main.dedServ)
-                return;
-            Vector3 tint = GetGroundTint(at);
-            int type = GroundDustType(at);
-            for (int i = 0; i < count; i++)
-            {
-                Dust d = Dust.NewDustPerfect(at + new Vector2(Main.rand.NextFloat(-30f, 30f), 0f), type,
-                    new Vector2(Main.rand.NextFloatDirection() * 1.5f, -Main.rand.NextFloat(speed * 0.5f, speed)));
-                d.scale = Main.rand.NextFloat(1.1f, 2f);
-                d.color = new Color(tint.X, tint.Y, tint.Z);
-                if (Main.rand.NextBool(3))
-                    d.noGravity = true;
-            }
         }
     }
 }

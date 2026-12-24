@@ -132,8 +132,9 @@ namespace SoA.Common.Graphics.Atmosphere
             if (Visible)
                 DrawBackdrop(Main.spriteBatch);
             orig(self);
-            OpenWaterBlack.Draw(Main.spriteBatch);
-            if (_presence > 0.001f && SunkenPortBackdrop.Ready)
+            OpenWaterBlack.Draw(Main.spriteBatch, _presence);
+            // Ванильную черноту воды убрать не вышло (без кэшей кадра) — порт ложится поверх неё ещё раз
+            if (!OpenWaterBlack.Live && _presence > 0.001f && SunkenPortBackdrop.Ready)
                 DrawDarkPort(Main.spriteBatch);
         }
 

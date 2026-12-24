@@ -21,6 +21,15 @@ Mods: {
 				Tooltip: An open cask with a little wine on top
 			}
 
+			NobodysShorePylon: {
+				DisplayName: Nobody's Shore Pylon
+				Tooltip:
+					'''
+					Teleport to another pylon when 2 villagers are nearby
+					Only one can be placed, works on Nobody's Shore
+					'''
+			}
+
 			LighthouseChain: {
 				DisplayName: Lighthouse Chain
 				Tooltip: Hold right click to turn the beam of a wired Lighthouse Lamp
@@ -127,7 +136,7 @@ Mods: {
 					'''
 					The Angler gave it for 10 clean catches in a row
 					+{0} fishing power
-					Line is {1}% tougher and pulling {2}% more forgiving when fighting a fish
+					Line is {1}% tougher and you have {2}% more time to jerk the rod when fighting a fish
 					Only one tag can be worn
 					'''
 			}
@@ -138,7 +147,7 @@ Mods: {
 					'''
 					The Angler gave it for 20 clean catches in a row
 					+{0} fishing power
-					Line is {1}% tougher and pulling {2}% more forgiving when fighting a fish
+					Line is {1}% tougher and you have {2}% more time to jerk the rod when fighting a fish
 					Reels in {3}% faster
 					Only one tag can be worn
 					'''
@@ -156,7 +165,7 @@ Mods: {
 
 			GripPotion: {
 				DisplayName: Grip Potion
-				Tooltip: Your line heats up slower and fish moves are easier to read
+				Tooltip: Your line heats up slower and you have more time to jerk the rod when fighting a fish
 			}
 
 			DeepBreathPotion: {
@@ -166,7 +175,7 @@ Mods: {
 
 			QuiverTip: {
 				DisplayName: Quiver Tip
-				Tooltip: Fish moves show earlier and pulling is {1}% more forgiving when fighting a fish
+				Tooltip: You have {1}% more time to jerk the rod when fighting a fish
 			}
 
 			TarredMitt: {
@@ -183,7 +192,7 @@ Mods: {
 				Tooltip:
 					'''
 					+{3} fishing power
-					Line is {0}% tougher, pulling {1}% more forgiving and reeling {2}% faster when fighting a fish
+					Line is {0}% tougher, reeling {2}% faster and you have {1}% more time to jerk the rod when fighting a fish
 					Cannot be worn with its parts
 					'''
 			}
@@ -372,6 +381,16 @@ Mods: {
 				DisplayName: Hell Star
 			}
 
+			Rubber: {
+				Tooltip: ""
+				DisplayName: Rubber
+			}
+
+			RubberGlove: {
+				DisplayName: Rubber Glove
+				Tooltip: Immunity to Electrified
+			}
+
 			BalloonWings: {
 				DisplayName: Balloon Wings
 				Tooltip:
@@ -454,6 +473,11 @@ Mods: {
 				Tooltip: Opens the diver's house in the lake village
 			}
 
+			AetherKey: {
+				DisplayName: Aether Key
+				Tooltip: Opens the gate under Nobody's Shore
+			}
+
 			CaptainsKey: {
 				DisplayName: Captain's Cabin Key
 				Tooltip: Opens the hatch to the captain's cabin of the sunken ship
@@ -467,6 +491,16 @@ Mods: {
 			KingCrabRelicAlt: {
 				DisplayName: King Crab Relic (Alt)
 				Tooltip: My friends liked it so i kept it as a easter egg
+			}
+
+			DrownedElderRelic: {
+				DisplayName: Drowned Elder Relic
+				Tooltip: ""
+			}
+
+			VoidWandererRelic: {
+				DisplayName: Void Wanderer Relic
+				Tooltip: ""
 			}
 
 			KingCrabMask: {
@@ -576,10 +610,23 @@ Mods: {
 					'''
 					4% increased damage and 3% increased critical strike chance
 					Press %KEY% to stop time and bet on one of twelve pockets
-					The closer the ball lands to your bet, the harder and more often you crit
-					Win and you can bet again right away, lose and your pockets are empty for 35 seconds
-					Miss by a mile and the glove takes the reins
+					The closer the ball lands to your bet, the more aces you hold, up to four
+					Red aces make you crit harder and more often, black ones make you faster and tougher
+					Bet again to add more, or click the middle of the wheel to throw them at an enemy
+					Scroll to put your own health on the table
+					Lose and the aces burn, miss by a mile and the glove drags you into a fight
+					Hit back while it pulls to break its strings
 					'''
+			}
+
+			CinderCrystal: {
+				DisplayName: Cinder Crystal
+				Tooltip: Permanently increases maximum mana by 10 (up to 5)
+			}
+
+			OnyxDye: {
+				DisplayName: Onyx Dye
+				Tooltip: ""
 			}
 
 			DepthPearl: {
@@ -655,6 +702,11 @@ Mods: {
 					'''
 			}
 
+			KeepersLogbook: {
+				DisplayName: Keeper's Logbook
+				Tooltip: What bites where, and how often
+			}
+
 			PocketVoid: {
 				DisplayName: Pocket Void
 				Tooltip:
@@ -675,6 +727,16 @@ Mods: {
 					Right-click to place the Deadweight on the ground: a wave that reaches it spreads both ways
 					Right-click again to recover it
 					"Listen carefully, and you may hear a faint chime"
+					'''
+			}
+
+			HandBell: {
+				DisplayName: Mother Tongue
+				Tooltip:
+					'''
+					Each toll calls a fanged bowl out of the ground at the cursor
+					Its tongue drags prey in
+					Hold right-click to drain blood from everything nearby and heal a little
 					'''
 			}
 
@@ -701,8 +763,16 @@ Mods: {
 					Works as an endless Wormhole Potion
 					Works from your inventory, Piggy Bank, Safe, Defender's Forge or Void Vault
 					Open the map and click a teammate to teleport to them
+					Right-click to open a portal where you stand
+					Left-click, or click the portal on the map, to return to it
+					You can only have one portal at a time
 					'''
 			}
+		}
+
+		Conditions: {
+			KeeperOrHappySeller: Sold by the Lighthouse Keeper or a happy enough NPC
+			InNobodysShore: On Nobody's Shore
 		}
 
 		Projectiles: {
@@ -714,6 +784,7 @@ Mods: {
 			LiveBaitHook.DisplayName: Live Bait Hook
 			PocketVoidHoldout.DisplayName: Pocket Void
 			EvilEyeBite.DisplayName: Deep Beast
+			GloveAce.DisplayName: Ace
 			PelagiumBobber.DisplayName: Pelagium Bobber
 			ConchSoundWave.DisplayName: Sound Wave
 			KeeperBellChime.DisplayName: Bell Chime
@@ -736,7 +807,7 @@ Mods: {
 			RoyalSpearProjectile.DisplayName: Royal Regalia
 			RoyalSpearThrown.DisplayName: Royal Regalia
 			KingCrabWave.DisplayName: King Crab Wave
-			KingCrabTidalWall.DisplayName: Last Tide
+			KingCrabTidalWall.DisplayName: Great Wave
 			TideBobber.DisplayName: Tidecaller Bobber
 			RoyalSpearCharge.DisplayName: Royal Regalia
 			RoyalSpearReforge.DisplayName: Royal Regalia
@@ -776,6 +847,9 @@ Mods: {
 			MooringPostClub.DisplayName: Mooring Post
 			MooringPostWave.DisplayName: Mooring Post Wave
 			MooringPostPlanted.DisplayName: Planted Mooring Post
+			HandBellHoldout.DisplayName: Mother Tongue
+			FallingHellStar.DisplayName: Hell Star
+			HandBellMaw.DisplayName: Maw
 			VillagerNet.DisplayName: Fishing Net
 			HarpoonHookProjectile.DisplayName: Harpoon Hook
 			LimeShellProjectile.DisplayName: Lime Shell
@@ -847,7 +921,7 @@ Mods: {
 
 			GripBuff: {
 				DisplayName: Grip
-				Description: Your line is {0}% tougher, and reeling in fish is {1}% easier
+				Description: Your line is {0}% tougher, and you have {1}% more time to jerk the rod when fighting a fish
 			}
 
 			DeepBreathBuff: {
@@ -867,12 +941,12 @@ Mods: {
 
 			HotHandBuff: {
 				DisplayName: Hot Hand
-				Description: Critical strikes hit harder and more often
+				Description: Red aces for critical strikes, black aces for speed and defense
 			}
 
 			TiltDebuff: {
 				DisplayName: On Tilt
-				Description: The glove wants its money back and drags you along
+				Description: The glove wants its money back and drags you into a fight
 			}
 
 			EmptyPocketsDebuff: {
@@ -896,6 +970,7 @@ Mods: {
 			Sealstone_tile.MapEntry: Sealstone
 			Flotsam_tile.MapEntry: Washed Ashore
 			Driftwood_tile.MapEntry: Driftwood
+			NobodysShorePylon_tile.MapEntry: Nobody's Shore Pylon
 			LighthouseLamp_tile.MapEntry: Lighthouse Lamp
 			LighthouseChain_tile.MapEntry: Lighthouse Chain
 			BloodBell_tile.MapEntry: Blood Bell
@@ -912,11 +987,14 @@ Mods: {
 			WineCask_tile.MapEntry: Wine Cask
 			TideSeal_tile.MapEntry: Tide Seal
 			TideSealBarrier_tile.MapEntry: Sealed Passage
+			AetherGate_tile.MapEntry: Aether Gate
 			DepthPearlShrine_tile.MapEntry: Pearl Shrine
 		}
 
 		Misc: {
+			IdeaItem: Idea item
 			CaptainsKeyDrop: Carried by the Thieving Crab while the captain's cabin is locked
+			AetherKeyDrop: While the Aether Gate is locked
 			ResidentKeyDrop: While its owner's house is locked
 			AnyWings: Any Wings
 
@@ -926,11 +1004,9 @@ Mods: {
 			}
 
 			KingCrabTitle: King Crab
-			KingCrabSubtitle: Lord of Nobody's Shore
-			KingCrabLastTideTitle: The Last Tide
-			KingCrabLastTideSubtitle: The sea answers its king
-			KingCrabFallenTitle: The King Has Fallen
-			KingCrabFallenSubtitle: The sea grows calm
+			KingCrabSubtitle: Lord of the Seas
+			DrownedElderSubtitle: Strongest in the Village
+			VoidWandererSubtitle: Creature from the Other World
 			PressureDeath: "{0} was crushed by the weight of the deep"
 			DeepBeastDeath: Something saw {0}
 			RespawnSkip: "{0} to skip"
@@ -1149,6 +1225,12 @@ Mods: {
 				SpawnInfo: Use Royal Bait on the Royal Tide Altar in the sunken galleon.
 				Despawn: The King Crab sinks back beneath the tide...
 			}
+
+			VoidWanderer: {
+				SpawnInfo: In hardmode, look through a Telescope at midnight on a clear night and find the walking constellation at the very top of the sky.
+				Despawn: The Void Wanderer fades back into the night sky...
+				Found: New entry in Boss Checklist
+			}
 		}
 
 		Configs: {
@@ -1215,7 +1297,7 @@ Mods: {
 
 				FishingFights: {
 					Label: Fish fight back
-					Tooltip: A "!" pops up over your head when a fish bites. After the hook it has to be reeled in (15-20 seconds): hold the use button and keep the cursor on the arrow circling around the bobber - on the arrow you pull at full strength, closer to the bobber softer. The fish turns (the arrow drifts to the faded target, follow it; clever fish feint first), dashes (the arrow is outlined orange - ease off, the line heats up) and swims toward the shore (a "||" sign - let go, or you tear the hook out). Pulling off the arrow heats the line fast; a red-hot line snaps. Near the end the fish makes a last run. A clean fight can bring more than one item. Off: catches come in instantly, as in vanilla.
+					Tooltip: A "!" pops up over your head when a fish bites. After the hook it has to be fought in (5-30 seconds): when it bolts to one side, jerk the mouse the other way; when it dives, jerk up. The sooner you answer, the faster it tires. Once it is worn out, hold the use button to reel it in. Reeling while it still fights heats the line, and a red-hot line snaps. At the shore it leaps - jerk up to pull it out of the air. Now and then something else turns up on the line. Bigger and rarer fish are stronger, and they learn new tricks as the world progresses. Clean fights can bring extra catch. Off - the hook gives the catch at once, like in vanilla.
 				}
 
 				ChargedCasts: {
@@ -1460,6 +1542,47 @@ Mods: {
 			Praise0: "{0} in a row and not one got away? Hmph. Fine, take this copper tag. Don't let it go to your head."
 			Praise1: "{0} in a row! Okay, okay, you're not totally useless. Here's an iron tag."
 			Praise2: "{0} in a row?! Are you talking to the fish or something? Take the gold tag. It was mine, but whatever. I didn't even like it. Much."
+		}
+
+		Logbook: {
+			Shore: Nobody's Shore
+			World: Other waters
+
+			Waters: {
+				Port: Sunken Port
+				BlackForest: Black Forest
+				City: City
+				Rift: Rift
+				Bottom: Seabed
+				VillageLake: Village Lake
+				Forest: Forest
+				Caverns: Caverns
+				Sky: Sky
+				Ocean: Ocean
+				Jungle: Jungle
+				Snow: Snow
+				Desert: Desert
+				Corruption: Corruption
+				Crimson: Crimson
+				Hallow: Hallow
+				Dungeon: Dungeon
+				Mushroom: Glowing Mushroom
+				Honey: Honey
+				Lava: Lava
+			}
+
+			Depths: {
+				Surface: Surface
+				Cavern: Caverns
+				Ice: Ice caves
+			}
+
+			Groups: {
+				Crate: Crates
+				Quest: Angler's quests
+				SmallPond: Small ponds
+				BloodMoon: Blood Moon
+			}
 		}
 
 		Fishing.StreakTooltip: Clean catches in a row: {0} (best: {1})

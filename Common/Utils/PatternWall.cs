@@ -39,6 +39,13 @@ namespace SoA.Common.Utils
 
         private static int Phase(int i, int j) => (i + RowShift * j) % Phases;
 
+        // Номер вставки в клетке (их три, каждая в два тайла) или -1
+        public static int AccentAt(Tile tile)
+        {
+            int index = tile.WallFrameY / Cell * Columns + tile.WallFrameX / Cell - AccentStart;
+            return index >= 0 && index < AccentPhases ? index / 2 : -1;
+        }
+
         // Вставка живёт только целиком: игра обновляет кадр соседа не всегда, поэтому меняем обе половины сразу
         private static void PickAccent(int x, int j, int self, bool selfInner, int blendWith)
         {

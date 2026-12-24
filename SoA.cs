@@ -45,10 +45,19 @@ namespace SoA
         WandererFed,       // клиент -> сервер: мешок Скитальца проглотил снаряды этого игрока
         WandererFreed,     // клиент -> сервер: игрок распустил узлы и вырвался из петли Скитальца
         GloveBet,          // клиент -> сервер -> клиенты: ставка Перчатки азарта открыта, сделана, снята или сорвана
+        RodWindUp,         // клиент -> сервер -> клиенты: замах удочкой начался, сменил сторону, кончился броском или сорвался
+        StonePortal,       // клиент -> сервер -> клиенты: игрок открыл портал Портального камня
+        StonePortalReturn, // клиент -> сервер: перенести игрока к его порталу
+        CinderCrystals,    // клиент -> сервер -> клиенты: сколько Тлеющих кристаллов съел игрок
+        AetherGateOpen,    // клиент -> сервер: игрок отпер ключом врата камеры с мерцанием
+        CrabCrownThrow,    // клиент -> сервер: игрок с короной Короля-краба бросил её к курсору
     }
 
     public class SoA : Mod
     {
+        // Горы лежат атласами, их режет и регистрирует GoreAtlases
+        public SoA() => GoreAutoloadingEnabled = false;
+
         public override void HandlePacket(BinaryReader reader, int whoAmI)
         {
             var type = (SoAPacketType)reader.ReadByte();
@@ -102,6 +111,9 @@ namespace SoA
                 case SoAPacketType.CabinUnlock:
                     SunkenShipSystem.ReceiveUnlock(whoAmI);
                     break;
+                case SoAPacketType.AetherGateOpen:
+                    ShimmerVaultSystem.ReceiveOpen(whoAmI);
+                    break;
                 case SoAPacketType.HouseUnlock:
                     VillageLockSystem.ReceiveUnlock(reader, whoAmI);
                     break;
@@ -124,6 +136,21 @@ namespace SoA
                     break;
                 case SoAPacketType.GloveBet:
                     GamblingGlovePlayer.ReceivePacket(reader, whoAmI);
+                    break;
+                case SoAPacketType.RodWindUp:
+                    FishingCastPlayer.ReceiveWindUp(reader, whoAmI);
+                    break;
+                case SoAPacketType.StonePortal:
+                    PortalStonePlayer.ReceivePortal(reader, whoAmI);
+                    break;
+                case SoAPacketType.StonePortalReturn:
+                    PortalStonePlayer.ReceiveReturn(whoAmI);
+                    break;
+                case SoAPacketType.CinderCrystals:
+                    CinderCrystalPlayer.ReceiveCrystals(reader, whoAmI);
+                    break;
+                case SoAPacketType.CrabCrownThrow:
+                    King_crab.ReceiveCrownThrow(reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

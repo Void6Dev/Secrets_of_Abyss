@@ -38,91 +38,22 @@ namespace SoA.Common.Systems.TideOcean
         // Площадка затонувшего галеона: пасс корабля берёт её вместо своего сканирования
         public static int ShipAnchorX { get; private set; }
         public static int ShipAnchorFloorY { get; private set; }
-        // Площадка ориентира зоны 1. Раньше на ней стояла рыбацкая деревня, теперь
-        // деревня уехала на озеро в джунглях, а здесь встаёт коралловая арка
-        public static int LandmarkAnchorX { get; private set; }
-        public static int LandmarkWaterTopY { get; private set; }
+        // Открытое море I зоны от рифа у края мира до уреза воды: здесь встают каменные арки
+        public static int SeaEdgeX { get; private set; }
+        public static int SeaShoreX { get; private set; }
+        public static int SeaWaterTopY { get; private set; }
 
-        private static void ResetShipAnchor()
+        private static void ResetAnchors()
         {
             ShipAnchorX = 0;
             ShipAnchorFloorY = 0;
-            LandmarkAnchorX = 0;
-            LandmarkWaterTopY = 0;
-        }
-
-        // Ориентир встаёт на ровное мелководье шельфа: там читается силуэт и хватает
-        // толщи воды на арку. Целимся в глубину около 26 тайлов — ниже арка тонет,
-        // выше пробивает зеркало воды и превращается в мост
-        private void ChooseLandmarkSite()
-        {
-            // Целимся глубже, чем при деревне на сваях: арке нужна толща воды над пятой,
-            // а на 17 тайлах шельфа она выходит приплюснутой и не читается
-            const int PreferredDepth = 38;
-            const int MinDepth = 14;
-            const int KeepClearOfLandmarks = 50;
-
-            int best = -1, bestScore = int.MaxValue;
-            int fallback = -1, fallbackScore = int.MaxValue;
-
-            // Верхнего предела глубины нет намеренно: на большом мире открытая вода
-            // уходит на две-три сотни тайлов, и любой потолок отсекал все площадки
-            // сразу. Глубокая арка хуже мелкой, но лучше отсутствующей
-            var depths = new List<string>();
-
-            foreach (int terraceGx in _terraceGx)
-            {
-                if (terraceGx < 8 || terraceGx >= _seaFloorGy.Length)
-                    continue;
-
-                int depth = _seaFloorGy[terraceGx] - _gWater;
-                depths.Add($"gx={terraceGx}:{depth}");
-
-                // Мелкие площадки не отбрасываются, а получают штраф: настоящую глубину
-                // всё равно промеряет пасс арки по готовому миру, а здешние _seaFloorGy —
-                // это профиль до вырезания, и доверять ему как последнему слову нельзя
-                int score = Math.Abs(depth - PreferredDepth) + (depth < MinDepth ? 1000 : 0);
-
-                // Площадка, занятая ареной или террасой галеона, идёт в запас:
-                // лучше поставить ориентир рядом с ними, чем не поставить вовсе
-                bool crowded = Math.Abs(terraceGx - _arenaShaftGx) < KeepClearOfLandmarks
-                    || Math.Abs(terraceGx - _shipTerraceGx) < KeepClearOfLandmarks;
-
-                if (crowded)
-                {
-                    if (score < fallbackScore)
-                    {
-                        fallbackScore = score;
-                        fallback = terraceGx;
-                    }
-                    continue;
-                }
-
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    best = terraceGx;
-                }
-            }
-
-            if (best == -1)
-                best = fallback;
-
-            if (best == -1)
-            {
-                SoALog.Info("TideOcean",
-                    $"площадка ориентира не найдена, глубины площадок: {string.Join(", ", depths)}");
-                return;
-            }
-
-            LandmarkAnchorX = _grid.ToWorldX(best);
-            LandmarkWaterTopY = _waterTopY;
-            SoALog.Info("TideOcean",
-                $"площадка ориентира: x={LandmarkAnchorX}, глубина={_seaFloorGy[best] - _gWater}");
+            SeaEdgeX = 0;
+            SeaShoreX = 0;
+            SeaWaterTopY = 0;
         }
 
         private readonly List<(int Gx, int Gy, int Width, int Height)> _sealRects = new();
-        private int _arenaShaftGx, _shipTerraceGx;
+        private int _arenaShaftGx;
 
         // Отладочный снимок биома целиком. Выключить перед релизом:
         // на генерацию мира он добавляет файл в папку сохранений
@@ -157,7 +88,9 @@ namespace SoA.Common.Systems.TideOcean
             RecordTrenchPinch();
             ShapeHeartShaft();
             ShapeShipTerrace();
-            ChooseLandmarkSite();
+            SeaEdgeX = _grid.ToWorldX(ShellThickness);
+            SeaShoreX = _grid.ToWorldX(_shoreGx - BeachWidth);
+            SeaWaterTopY = _waterTopY;
         }
 
         // Арена Королевского Краба на террасе зоны 2 и шахта под ней.
@@ -254,7 +187,6 @@ namespace SoA.Common.Systems.TideOcean
             if (gxCenter < 0)
                 return;   // подходящей глубины нет — пусть пасс корабля ищет сам
 
-            _shipTerraceGx = gxCenter;
             int floorGy = _seaFloorGy[Math.Clamp(gxCenter, 0, _seaFloorGy.Length - 1)];
 
             // Полка врезана в склон: в середине ровно, по краям скаты к настоящему дну.

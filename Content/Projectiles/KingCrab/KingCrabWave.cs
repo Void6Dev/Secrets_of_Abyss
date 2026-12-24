@@ -15,21 +15,25 @@ namespace SoA.Content.Projectiles
 {
     // Водяной вал Короля-краба. Режимы через ai[0]:
     //   0 — бежит по земле (Tsunami Clap): прижат к полу, гаснет об стены. Рисуется спрайтом
+    //   Tamed — та же волна, но слушается игрока с короной (King_crab.CrownWar.cs): бьёт короля
     //   ≥ 1 — кусок приливной стены (Tide Call): летит по прямой сквозь тайлы. Код из WallCode:
-    //       номер вала снизу и есть ли над/под ним брешь. Стену рисует шейдер SoA:TideCurtain —
-    //       каждый вал свой кусок одной сплошной завесы, спрайт не нужен
+    //       номер вала снизу, есть ли над/под ним брешь и где она. Волну рисует шейдер SoA:TideCurtain
+    //       одним квадом от верхнего вала, спрайт не нужен
     // ai[1] > 0 — сколько тиков вал идёт, потом оседает (вал за рывком — короче, стена прилива —
     // длиннее, через всю арену); 0 — стандартная жизнь Lifetime
     public class KingCrabWave : ModProjectile
     {
-        private const int FrameTicks = 5;
+        public const float Tamed = -1f;
+        private const int TamedHitCooldown = 60;
+        private static readonly Vector3 TamedTint = new(1.25f, 1.1f, 0.6f); // черновик: золото короны
+
+        private const int FrameCount = 16;    // лист KingCrabWave.png, кадры друг под другом
+        private const int FrameTicks = 6;
         private const float MaxStepUp = 36f; // вал по грунту взбирается на уступ до двух блоков
         private const int Lifetime = 240;
         private const int RiseTicks = 10;     // вал вырастает из грунта, а не появляется готовым
         private const int SinkTicks = 16;     // и оседает в конце, а не исчезает
-        private const int TrailCopies = 2;
-
-        private static readonly Color FoamColor = new(190, 240, 255);
+        private const int HitCenterArtX = 104; // px кадра над центром хитбокса: гребень, волна смотрит вправо
 
         // Приливная стена. Верхний вал отстаёт от нижнего на WallLag px — передний край наклонён;
         // шейдер продолжает этот наклон внутри куска, и ступенек между валами нет
@@ -39,15 +43,20 @@ namespace SoA.Content.Projectiles
         private const int WallRiseTicks = 30;      // стена встаёт из грунта снизу вверх
         private const int WallSinkTicks = 24;      // и оседает сверху вниз
         private const float WallCrestPx = 30f;     // гребень и брызги над верхним валом
-        private const float WallGapGlowPx = 56f;   // подсветка бреши от кромки внутрь
-        private const float WallWakePx = 124f;      // = WakePx в TideCurtain.fx: шлейф брызг за спиной
+        private const float WallBackPx = 210f;     // = BackPx в TideCurtain.fx: спина волны за толщей
+        private const float WallLipPx = 110f;      // насколько губа гребня выходит вперёд кромки
+        private const int WallDrawFluff = 1200;    // гребень за краем экрана всё равно рисует волну целиком
 
-        public static float WallCode(int index, bool openAbove, bool openBelow)
-            => 1 + index * 4 + (openAbove ? 1 : 0) + (openBelow ? 2 : 0);
+        // gap — нижний вал бреши: волну целиком рисует гребень, и он обязан знать, где в ней проход
+        private const int WallGapShift = 5; // младшие биты: 2 на соседство с брешью, 3 на номер вала
+        public static float WallCode(int index, bool openAbove, bool openBelow, int gap)
+            => 1 + (openAbove ? 1 : 0) + (openBelow ? 2 : 0) + (index << 2) + (gap << WallGapShift);
 
         private bool IsWall => Projectile.ai[0] >= 1f;
+        private bool IsTamed => Projectile.ai[0] == Tamed;
         private int WallBits => (int)Projectile.ai[0] - 1;
-        private int WallIndex => WallBits >> 2;
+        private int WallIndex => (WallBits >> 2) & 7;
+        private int WallGap => WallBits >> WallGapShift;
         private bool OpenAbove => (WallBits & 1) != 0;
         private bool OpenBelow => (WallBits & 2) != 0;
         private bool IsCrest => WallIndex == King_crab.TideWallCount - 1;
@@ -61,9 +70,8 @@ namespace SoA.Content.Projectiles
 
         public override void SetStaticDefaults()
         {
-            Main.projFrames[Type] = 4;
-            ProjectileID.Sets.TrailCacheLength[Type] = 6;
-            ProjectileID.Sets.TrailingMode[Type] = 0;
+            Main.projFrames[Type] = FrameCount;
+            ProjectileID.Sets.DrawScreenCheckFluff[Type] = WallDrawFluff;
         }
 
         public override void SetDefaults()
@@ -75,6 +83,8 @@ namespace SoA.Content.Projectiles
             Projectile.tileCollide = true;
             Projectile.penetrate = -1;
             Projectile.timeLeft = Lifetime;
+            Projectile.usesLocalNPCImmunity = true;
+            Projectile.localNPCHitCooldown = TamedHitCooldown;
         }
 
         public override void AI()
@@ -83,6 +93,8 @@ namespace SoA.Content.Projectiles
             if (Age == 0f && Projectile.ai[1] > 0f)
                 Projectile.timeLeft = (int)Projectile.ai[1] + Sink;
             Projectile.localAI[0]++;
+            Projectile.hostile = !IsTamed;
+            Projectile.friendly = IsTamed;
 
             if (IsWall)
             {
@@ -128,8 +140,16 @@ namespace SoA.Content.Projectiles
         {
             if (IsWall)
                 return WallWaterTopY() < Projectile.Center.Y;
-            return Age >= RiseTicks / 2 && Projectile.timeLeft > SinkTicks / 2;
+            return GroundWaveHurts;
         }
+
+        private bool GroundWaveHurts => Age >= RiseTicks / 2 && Projectile.timeLeft > SinkTicks / 2;
+
+        public override bool? CanHitNPC(NPC target)
+            => IsTamed && GroundWaveHurts && target.ModNPC is King_crab ? null : false;
+
+        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+            => (target.ModNPC as King_crab)?.OnTamedWaveHit(Projectile.spriteDirection);
 
         // Грунт, из которого встала стена: центр нижнего вала. Его знает каждый вал по своему номеру
         private float WallGroundY => Projectile.Center.Y + WallIndex * King_crab.TideWallSpacing;
@@ -180,7 +200,7 @@ namespace SoA.Content.Projectiles
                         King_crab.FoamCore * Main.rand.NextFloat(0.7f, 1f), Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(22, 40));
                 }
                 if (Main.rand.NextBool(5))
-                    SoAParticles.SpawnPuff(new Vector2(frontX - dir * 30f, top - 14f), new Vector2(-dir * 1.2f, -0.6f), new Color(214, 240, 255), 2, 0.7f, 30);
+                    SoAParticles.SpawnCloud(new Vector2(frontX - dir * 30f, top - 14f), new Vector2(-dir * 1.2f, -0.6f), new Color(214, 240, 255), 2, 0.7f, 30);
             }
 
             // Брешь — воздушный карман: из кромок выбиваются пузыри, кромки светятся
@@ -208,8 +228,9 @@ namespace SoA.Content.Projectiles
             // Белая вода у подножия: пенный бурун катится перед стеной и остаётся за ней
             if (OnGround && Projectile.timeLeft % 3 == 0)
             {
-                SoAParticles.SpawnPuff(new Vector2(frontX + dir * Main.rand.NextFloat(-6f, 18f), ChunkBottom - 14f),
-                    new Vector2(dir * Main.rand.NextFloat(1.5f, 4f), -Main.rand.NextFloat(0.2f, 1f)), new Color(222, 244, 255), Main.rand.NextBool(3) ? 4 : 2, 0.85f, 26, drag: 0.92f);
+                int cell = Main.rand.NextBool(3) ? 4 : 2;
+                SoAParticles.SpawnCloud(new Vector2(frontX + dir * Main.rand.NextFloat(-6f, 18f), ChunkBottom - cell * SoAParticles.PuffLift),
+                    new Vector2(dir * Main.rand.NextFloat(1.5f, 4f), -Main.rand.NextFloat(0.2f, 1f)), new Color(222, 244, 255), cell, 0.85f, 26, drag: 0.92f);
                 for (int i = 0; i < 2; i++)
                     SoAParticles.SpawnDroplet(new Vector2(frontX, ChunkBottom - 6f), new Vector2(dir * Main.rand.NextFloat(2f, 7f), -Main.rand.NextFloat(2f, 7f)),
                         King_crab.FoamCore * Main.rand.NextFloat(0.7f, 1f), 2f, Main.rand.Next(16, 28));
@@ -243,14 +264,15 @@ namespace SoA.Content.Projectiles
             }
         }
 
-        public override Color? GetAlpha(Color lightColor)
+        // Вода темнеет вместе с миром, но на тёмном небе шторма обязана читаться
+        private Vector3 WaterLight()
         {
-            return new Color(200, 230, 255, 180);
+            Color world = Lighting.GetColor((int)(Projectile.Center.X / 16f), (int)(Projectile.Center.Y / 16f));
+            return Vector3.Min(Vector3.Max(world.ToVector3() * 1.15f, new Vector3(0.35f)), Vector3.One);
         }
 
-        // Низ спрайта на низ хитбокса: гребень возвышается над «телом» волны.
-        // Кадры спрайта пока одинаковые, поэтому жизнь вала даёт отрисовка: растёт из грунта,
-        // дышит гребнем, клонится вперёд по ходу, тянет за собой след и пену, оседает в конце
+        // Вал-клешня: губа волны и нижний гребень смыкаются клешнёй. Ранит гребень, хвост и пена шире хитбокса.
+        // Из грунта встаёт и в него оседает срезом по линии земли — пиксели 2x2 не тянутся
         public override bool PreDraw(ref Color lightColor)
         {
             if (IsWall)
@@ -262,72 +284,45 @@ namespace SoA.Content.Projectiles
             Texture2D tex = TextureAssets.Projectile[Type].Value;
             int frameHeight = tex.Height / Main.projFrames[Type];
             Rectangle frame = new(0, frameHeight * Projectile.frame, tex.Width, frameHeight);
-            SpriteEffects fx = Projectile.spriteDirection >= 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
-            Vector2 origin = new(tex.Width / 2f, frameHeight);
+            bool right = Projectile.spriteDirection >= 0;
 
-            float age = Age;
-            float rise = MathHelper.Clamp(age / RiseTicks, 0f, 1f);
+            float rise = MathHelper.Clamp(Age / RiseTicks, 0f, 1f);
             float sink = MathHelper.Clamp(Projectile.timeLeft / (float)SinkTicks, 0f, 1f);
             float height = (1f - (1f - rise) * (1f - rise)) * sink;
-            float breathe = 1f + 0.06f * (float)Math.Sin(age * 0.35f);
-            Vector2 scale = new Vector2(1.08f - 0.08f * height, height * breathe); // низкий вал шире
-            float lean = Projectile.spriteDirection * 0.07f * (float)Math.Sin(age * 0.2f + 1f);
-            Color body = Projectile.GetAlpha(lightColor);
+            int shown = (int)(frameHeight * height / 2f) * 2;
+            if (shown <= 0)
+                return false;
+            frame.Height = shown;
 
-            // След: вал оставляет за собой гаснущие копии — скорость читается без пыли
-            for (int i = TrailCopies; i >= 1; i--)
-            {
-                Vector2 old = Projectile.oldPos[i * 2];
-                if (old == Vector2.Zero)
-                    continue;
-                Vector2 oldBase = new Vector2(old.X + Projectile.width / 2f, old.Y + Projectile.height + 2f);
-                Main.EntitySpriteDraw(tex, oldBase - Main.screenPosition, frame, body * (0.25f / i),
-                    lean, origin, scale * (1f - 0.08f * i), fx, 0);
-            }
-
-            Vector2 basePos = new Vector2(Projectile.Center.X, Projectile.position.Y + Projectile.height + 2f);
-            Main.EntitySpriteDraw(tex, basePos - Main.screenPosition, frame, body, lean, origin, scale, fx, 0);
-
-            // Пена: свечение на гребне (передняя кромка) и полоса у подножия
-            SoAVfx.BeginAdditive(Main.spriteBatch);
-            float foamPulse = 0.75f + 0.25f * (float)Math.Sin(age * 0.5f);
-            Color crest = FoamColor * (0.45f * foamPulse * height);
-            crest.A = 0;
-            Vector2 crestPos = basePos + new Vector2(Projectile.spriteDirection * tex.Width * 0.18f, -frameHeight * 0.8f * scale.Y);
-            SoAVfx.DrawTintedGlow(Main.spriteBatch, crestPos, new Vector2(34f, 24f) * scale.Y, crest);
-            Color foot = FoamColor * (0.35f * height);
-            foot.A = 0;
-            SoAVfx.DrawTintedGlow(Main.spriteBatch, basePos - new Vector2(0f, 4f), new Vector2(tex.Width * 1.3f, 14f), foot);
-            SoAVfx.EndAdditive(Main.spriteBatch);
+            Vector2 ground = new(Projectile.Center.X, Projectile.position.Y + Projectile.height + 2f);
+            Vector2 origin = new(right ? HitCenterArtX : tex.Width - HitCenterArtX, shown);
+            Main.EntitySpriteDraw(tex, (ground - Main.screenPosition).Floor(), frame, new Color(IsTamed ? WaterLight() * TamedTint : WaterLight()), 0f, origin, 1f,
+                right ? SpriteEffects.None : SpriteEffects.FlipHorizontally, 0);
             return false;
         }
 
-        // Кусок завесы: от верха до низа своего шага стены (верхний — с гребнем, нижний — до грунта),
-        // по ширине — с запасом под наклон, рваную спину и брызги
+        // Вся волна одним квадом: рисует её верхний вал, остальные только ранят. Так у гребня, спины
+        // и бреши общий силуэт, а между валами нет стыков
         private void DrawWall()
         {
-            float waterTop = WallWaterTopY();
-            float chunkTop = ChunkTop, chunkBottom = ChunkBottom;
-            if (waterTop >= chunkBottom)
+            if (!IsCrest)
+                return;
+            float ground = WallGroundY + 2f;
+            float height = ground - WallWaterTopY();
+            if (height < 8f)
                 return;
 
             int dir = WallDir;
-            float frontX = WallFrontX;
-            float quadTop = chunkTop - (IsCrest ? WallCrestPx + 20f : 8f);
-            float quadBottom = chunkBottom + (OpenBelow ? 22f : 6f);
-            float f1 = frontX + dir * (quadTop - Projectile.Center.Y) * WallSlant;
-            float f2 = frontX + dir * (quadBottom - Projectile.Center.Y) * WallSlant;
-            float behind = WallThickness + WallWakePx + 16f;
-            float ahead = IsCrest ? 24f : 10f; // гребень нависает вперёд
-            float left = dir > 0 ? Math.Min(f1, f2) - behind : Math.Min(f1, f2) - ahead;
-            float right = dir > 0 ? Math.Max(f1, f2) + ahead : Math.Max(f1, f2) + behind;
+            float groundFrontX = WallFrontX + dir * WallIndex * WallLag; // верхние валы отстают — кромка у грунта впереди
+            float behind = WallThickness + WallBackPx + height * WallSlant + 30f;
+            float left = groundFrontX - (dir > 0 ? behind : WallLipPx);
+            float right = groundFrontX + (dir > 0 ? WallLipPx : behind);
+            float top = ground - height - WallCrestPx - 24f;
 
-            // По сетке мира в 2 px: иначе пиксели завесы дрожат на ходу
-            Vector2 topLeft = new(MathF.Floor(left / 2f) * 2f, MathF.Floor(quadTop / 2f) * 2f);
-            Vector2 size = new(MathF.Ceiling((right - topLeft.X) / 2f) * 2f, MathF.Ceiling((quadBottom - topLeft.Y) / 2f) * 2f);
-
-            Color world = Lighting.GetColor((int)(Projectile.Center.X / 16f), (int)(Projectile.Center.Y / 16f));
-            Vector3 light = Vector3.Min(Vector3.Max(world.ToVector3() * 1.15f, new Vector3(0.35f)), Vector3.One);
+            // По сетке мира в 2 px: иначе пиксели волны дрожат на ходу
+            Vector2 topLeft = new(MathF.Floor(left / 2f) * 2f, MathF.Floor(top / 2f) * 2f);
+            Vector2 size = new(MathF.Ceiling((right - topLeft.X) / 2f) * 2f, MathF.Ceiling((ground - topLeft.Y) / 2f) * 2f);
+            float spacing = King_crab.TideWallSpacing;
 
             SpriteBatch sb = Main.spriteBatch;
             SoAVfx.BeginPixelImmediate(sb);
@@ -335,11 +330,10 @@ namespace SoA.Content.Projectiles
             shader.UseOpacity(1f);
             shader.Shader.Parameters["uSizePx"]?.SetValue(size);
             shader.Shader.Parameters["uWorldTL"]?.SetValue(topLeft);
-            shader.Shader.Parameters["uFront"]?.SetValue(new Vector4(frontX, Projectile.Center.Y, dir, WallSlant));
-            shader.Shader.Parameters["uSpan"]?.SetValue(new Vector4(chunkTop, chunkBottom, WallThickness, waterTop));
-            shader.Shader.Parameters["uEdges"]?.SetValue(new Vector4(OpenAbove ? 1f : 0f, OpenBelow ? 1f : 0f,
-                IsCrest ? 1f : 0f, OnGround ? 1f : 0f));
-            shader.Shader.Parameters["uLight"]?.SetValue(light);
+            shader.Shader.Parameters["uFront"]?.SetValue(new Vector4(groundFrontX, ground, dir, WallSlant));
+            shader.Shader.Parameters["uSpan"]?.SetValue(new Vector4(height,
+                (WallGap - 0.5f) * spacing, (WallGap + King_crab.TideGapWidth - 0.5f) * spacing, WallThickness));
+            shader.Shader.Parameters["uLight"]?.SetValue(WaterLight());
             shader.Apply();
             SoAVfx.BindNoise();
             Texture2D quad = SoAVfx.Quad;
@@ -347,23 +341,6 @@ namespace SoA.Content.Projectiles
                 size / quad.Size(), SpriteEffects.None, 0);
             SoAVfx.EndPixelBatch(sb);
             Main.graphics.GraphicsDevice.Textures[1] = null;
-
-            // Брешь светится изнутри: воздух в толще воды — единственный просвет, его видно издалека
-            bool gapAbove = OpenAbove && !IsCrest;
-            if (!gapAbove && !OpenBelow)
-                return;
-            float pulse = 0.8f + 0.2f * MathF.Sin(Age * 0.15f);
-            Color glow = new Color(150, 235, 255) * (0.32f * pulse);
-            glow.A = 0;
-            // Середина толщи на высоте y — вдоль наклона переднего края
-            Vector2 Mid(float y) => new(frontX + dir * ((y - Projectile.Center.Y) * WallSlant - WallThickness * 0.5f), y);
-            Vector2 glowSize = new(WallThickness * 1.8f, WallGapGlowPx);
-            SoAVfx.BeginAdditive(sb);
-            if (gapAbove && waterTop < chunkTop)
-                SoAVfx.DrawTintedGlow(sb, Mid(chunkTop - WallGapGlowPx * 0.4f), glowSize, glow);
-            if (OpenBelow)
-                SoAVfx.DrawTintedGlow(sb, Mid(chunkBottom + WallGapGlowPx * 0.4f), glowSize, glow);
-            SoAVfx.EndAdditive(sb);
         }
     }
 }

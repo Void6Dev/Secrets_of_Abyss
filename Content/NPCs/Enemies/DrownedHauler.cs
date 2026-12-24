@@ -97,6 +97,8 @@ namespace SoA.Content.NPCs.Enemies
         // Верёвка в руках в кадрах 8–9
         public Vector2 LineHand => BodyPoint(new Vector2(14f, -32f));
 
+        protected override float VoicePitch => -0.25f;
+
         public override void Load() => _glow = ModContent.Request<Texture2D>(Texture + "_Glow");
         public override void Unload() => _glow = null;
 
@@ -256,6 +258,7 @@ namespace SoA.Content.NPCs.Enemies
             if (Main.netMode != NetmodeID.Server)
             {
                 SoundEngine.PlaySound(SoundID.NPCHit18 with { Pitch = -0.5f, Volume = 0.5f }, NPC.Center);
+                SoundEngine.PlaySound(MoanSound with { Pitch = VoicePitch, Volume = 0.65f }, NPC.Top);  // выбрался — рык
                 for (int i = 0; i < 8; i++)
                     SoAParticles.SpawnDroplet(NPC.Bottom, new Vector2(Main.rand.NextFloat(-2.5f, 2.5f), -Main.rand.NextFloat(0.5f, 2.5f)), BloodWater);
             }

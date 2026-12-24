@@ -11,7 +11,7 @@ namespace SoA.Content.Items.Accessories
     // Выдаёт рыбак, когда к нему подходишь с рекордом (AnglerTagGifts). Медная — за 5,
     // железная — за 10, золотая — за 20. Носится одна: следующая заменяет прошлую.
     // Сила ловли и снасть в схватке: леска греется медленнее, манёвры видно раньше,
-    // подмотка быстрее (FishingRodStats)
+    // подмотка быстрее (FishingRodStats). На персонаже — три пикселя на груди (*_Neck.png)
     public abstract class AnglerTag : ModItem
     {
         public override string Texture => "SoA/Content/Items/Accessories/AnglerTags/" + Name;
@@ -47,6 +47,7 @@ namespace SoA.Content.Items.Accessories
             => equippedItem.ModItem is not AnglerTag || incomingItem.ModItem is not AnglerTag;
     }
 
+    [AutoloadEquip(EquipType.Neck)]
     public class CopperAnglerTag : AnglerTag
     {
         public override int Streak => 5;
@@ -55,6 +56,7 @@ namespace SoA.Content.Items.Accessories
         protected override int Rarity => ItemRarityID.Blue;
     }
 
+    [AutoloadEquip(EquipType.Neck)]
     public class IronAnglerTag : AnglerTag
     {
         public override int Streak => 10;
@@ -63,6 +65,7 @@ namespace SoA.Content.Items.Accessories
         protected override int Rarity => ItemRarityID.Orange;
     }
 
+    [AutoloadEquip(EquipType.Neck)]
     public class GoldAnglerTag : AnglerTag
     {
         public override int Streak => 20;

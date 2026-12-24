@@ -31,10 +31,10 @@
 
 	<!--
 		Шейдеры собираются сами при каждой сборке мода (кнопка «Собрать» в игре, Visual Studio, dotnet build):
-		каждый .fx, который новее своего .xnb, пересобирается в .xnb рядом с ним. Руками ничего запускать не надо.
+		каждый .fx, который новее своего .fxc, пересобирается в .fxc рядом с ним (его tML грузит напрямую). Руками ничего запускать не надо.
 		Windows — fxc.exe из Assets/Effects/Compiler через build_fx.ps1 (PowerShell есть в любой Windows).
 		Linux — build_fx.py через wine из Proton, если есть префикс с нативным d3dcompiler (~/.cache/soa-fxc/pfx
-		или SOA_FX_PREFIX); без префикса шаг пропускается и игра грузит уже собранные .xnb.
+		или SOA_FX_PREFIX); без префикса шаг пропускается и игра грузит уже собранные .fxc.
 		Ошибка в шейдере роняет сборку с текстом fxc — видно, что и где сломано.
 	-->
 	<ItemGroup>
@@ -48,13 +48,13 @@
 		<SoaCanBuildShaders Condition="'$(OS)' != 'Windows_NT' And Exists('$(SoaFxPrefix)')">true</SoaCanBuildShaders>
 	</PropertyGroup>
 
-	<!-- Inputs/Outputs один к одному: MSBuild отдаёт в Exec только те .fx, что новее своего .xnb -->
+	<!-- Inputs/Outputs один к одному: MSBuild отдаёт в Exec только те .fx, что новее своего .fxc. Linux собирает их одним запуском, параллельно -->
 	<Target Name="SoaBuildShaders" BeforeTargets="BeforeBuild" Condition="'$(SoaCanBuildShaders)' == 'true'"
-			Inputs="@(SoaShader)" Outputs="@(SoaShader->'%(RootDir)%(Directory)%(Filename).xnb')">
+			Inputs="@(SoaShader)" Outputs="@(SoaShader->'%(RootDir)%(Directory)%(Filename).fxc')">
 		<Exec Condition="'$(OS)' == 'Windows_NT'"
 			  Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Assets\Effects\Compiler\build_fx.ps1&quot; &quot;%(SoaShader.FullPath)&quot;" />
 		<Exec Condition="'$(OS)' != 'Windows_NT'"
-			  Command="python3 &quot;$(MSBuildProjectDirectory)/Assets/Effects/Compiler/build_fx.py&quot; &quot;%(SoaShader.FullPath)&quot;"
+			  Command="python3 &quot;$(MSBuildProjectDirectory)/Assets/Effects/Compiler/build_fx.py&quot; @(SoaShader->'&quot;%(FullPath)&quot;', ' ')"
 			  EnvironmentVariables="SOA_FX_PREFIX=$(SoaFxPrefix)" />
 	</Target>
 

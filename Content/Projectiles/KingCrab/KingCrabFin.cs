@@ -184,7 +184,7 @@ namespace SoA.Content.Projectiles
             for (int i = 0; i < 3; i++)
                 SoAParticles.SpawnGrain(front, new Vector2(Dir * Main.rand.NextFloat(4f, 9f), -Main.rand.NextFloat(2f, 7f)), pale, Main.rand.Next(20, 34));
             if (Age % 3 == 0)
-                SoAParticles.SpawnPuff(front - new Vector2(Dir * 26f, 14f), new Vector2(-Dir * 1.2f, -0.3f), ground, 2, 0.7f, 26);
+                SoAParticles.SpawnCloud(front - new Vector2(Dir * 26f, 14f), new Vector2(-Dir * 1.2f, -0.3f), ground, 2, 0.7f, 26);
             if (Age % 4 == 0)
                 SoAParticles.SpawnClod(front, new Vector2(Dir * Main.rand.NextFloat(3f, 7f), -Main.rand.NextFloat(3f, 7f)),
                     new Color(ground.ToVector3() * 0.8f), Main.rand.NextFloat(4f, 8f), Main.rand.Next(34, 60));
@@ -209,7 +209,7 @@ namespace SoA.Content.Projectiles
             Vector2 at = new(Projectile.Center.X, _groundY);
             SoundEngine.PlaySound(CrabSounds.FinSnap, at);
             for (int side = -1; side <= 1; side += 2)
-                SoAParticles.SpawnPuff(at + new Vector2(side * 24f, -12f), new Vector2(side * 1.6f, -0.1f), ground, 2, 0.8f, 30, drag: 0.94f);
+                SoAParticles.SpawnCloud(at + new Vector2(side * 24f, -12f), new Vector2(side * 1.6f, -0.1f), ground, 2, 0.8f, 30, drag: 0.94f);
             for (int i = 0; i < 8; i++)
                 SoAParticles.SpawnGrain(at + new Vector2(Main.rand.NextFloatDirection() * 18f, -4f),
                     new Vector2(Main.rand.NextFloatDirection() * 2f, -Main.rand.NextFloat(2f, 5f)), Color.Lerp(ground, Color.White, 0.2f), Main.rand.Next(20, 34));

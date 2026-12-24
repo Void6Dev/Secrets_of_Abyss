@@ -109,7 +109,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.damage = 0;
             NPC.defense = 2;
             NPC.lifeMax = 30;
-            NPC.HitSound = SoundID.NPCHit4;
+            NPC.HitSound = CrabSounds.KingHit with { Pitch = 0.8f, Volume = 0.35f };
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.value = 0f;
             NPC.knockBackResist = 0.7f;
@@ -146,6 +146,10 @@ namespace SoA.Content.NPCs.Enemies
 
         private bool Underground => State == ThiefState.Tunnel || State == ThiefState.Sink && Timer > SinkTicks / 2;
 
+        private ThiefState _heardState;
+        // Ключ в клешне позвякивает на бегу — вора слышно, даже когда он за краем экрана
+        private static readonly SoundStyle KeyJingle = SoundID.CoinPickup with { Pitch = -0.4f, Volume = 0.18f, PitchVariance = 0.15f, MaxInstances = 2 };
+
         private void SetState(ThiefState state, float param = 0f)
         {
             State = state;
@@ -174,6 +178,13 @@ namespace SoA.Content.NPCs.Enemies
             NPC.noTileCollide = hidden;
             NPC.dontTakeDamage = hidden;
             Timer++;
+            if (_heardState != State)
+            {
+                // Загнан и сел — ключ звякнул громче, как и блестит
+                if (State == ThiefState.Cower)
+                    SoundEngine.PlaySound(KeyJingle with { Pitch = -0.2f, Volume = 0.35f }, NPC.Center);
+                _heardState = State;
+            }
 
             switch (State)
             {
@@ -248,7 +259,10 @@ namespace SoA.Content.NPCs.Enemies
             }
 
             if (Timer == 1 && Main.netMode != NetmodeID.Server)
+            {
                 SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.5f, Pitch = 0.8f }, NPC.Center);
+                SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.3f, Pitch = 0.9f }, NPC.Center);
+            }
 
             int away = target.Center.X > NPC.Center.X ? -1 : 1;
             NPC.direction = away;
@@ -259,6 +273,8 @@ namespace SoA.Content.NPCs.Enemies
             }
             bool darting = Timer % (DartTicks + DartPause) < DartTicks;
             Run(darting ? away * FleeSpeed : 0f);
+            if (darting && Grounded && Timer % 14 == 2)
+                SoundEngine.PlaySound(KeyJingle, NPC.Center);
 
             if (Grounded && NPC.collideX)
                 NPC.velocity.Y = HopVelocity;
@@ -360,6 +376,11 @@ namespace SoA.Content.NPCs.Enemies
                 int count = NPC.life <= 0 ? 12 : 3;
                 for (int i = 0; i < count; i++)
                     Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.PurpleTorch, hit.HitDirection, -1f, 0, default, 0.9f);
+                if (NPC.life <= 0)
+                {
+                    TideCrab.SpawnGores(NPC, hit, BodyCenterFrameX);
+                    SoundEngine.PlaySound(CrabSounds.KingHit with { Pitch = 0.4f, Volume = 0.5f }, NPC.Center);
+                }
             }
             if (Server && NPC.life > 0 && State is ThiefState.Idle or ThiefState.Flee or ThiefState.Cower)
             {

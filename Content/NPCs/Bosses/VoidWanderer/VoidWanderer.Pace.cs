@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using SoA.Common.UI;
 
 namespace SoA.Content.NPCs.Bosses
 {
@@ -16,7 +17,7 @@ namespace SoA.Content.NPCs.Bosses
     {
         private const float BreathRoad = 56f, BreathRoadHot = 32f;
         private const float BreathCloak = 46f, BreathCloakHot = 26f;
-        private const int BreathFirst = 30;         // только что появился
+        private const int BreathFirst = 12;         // только что появился, и имя уже ушло с экрана (.Intro.cs)
         private const int BreathRest = 64;          // после солнца: дух переводят оба
         private const int BreathSpent = 20;         // под конец: полюс и лестница идут друг за другом
         private const int BreathNone = 6;           // с ходу
@@ -48,7 +49,7 @@ namespace SoA.Content.NPCs.Bosses
             if (Stage == EStage.Spent)
                 _breath = BreathSpent;
             else if (after == EState.Arrive)
-                _breath = BreathFirst;
+                _breath = IntroSlam + BossIntro.LengthTicks(IntroBrief) - ArriveTicks + BreathFirst;
             else if (after == EState.Sun)
                 _breath = BreathRest;
             else if (_dashNext || after is EState.Dazed or EState.Swallow || Main.rand.NextFloat() > Heat * 0.6f)

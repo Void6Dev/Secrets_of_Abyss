@@ -120,6 +120,10 @@ namespace SoA.Content.Items.Accessories
                 if (again || inventoryKey && !_eatInventoryKey)
                     glove.TryCancel();
                 _eatInventoryKey |= inventoryKey;
+                // Колесо мыши меняет ставку, а не предмет в руке
+                if (PlayerInput.ScrollWheelDelta != 0)
+                    glove.ChangeStake(Math.Sign(PlayerInput.ScrollWheelDelta));
+                PlayerInput.ScrollWheelDelta = 0;
             }
             _eatInventoryKey &= inventoryKey;
             if (_eatInventoryKey)
@@ -131,7 +135,7 @@ namespace SoA.Content.Items.Accessories
         // У своего колеса лишнее с экрана уходит
         private static bool Keeps(string layer)
             => layer.StartsWith("Vanilla: Interface Logic") || layer.StartsWith("SoA: Glove")
-                || layer is "Vanilla: Cursor" or "Vanilla: Player Chat" or "Vanilla: Ingame Options" or "Vanilla: Fancy UI"
+                || layer is "Vanilla: Cursor" or "Vanilla: Player Chat" or "Vanilla: Resource Bars" or "Vanilla: Ingame Options" or "Vanilla: Fancy UI"
                     or "Vanilla: Hide UI Toggle" or "Vanilla: Capture Manager Check";
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
@@ -154,16 +158,16 @@ namespace SoA.Content.Items.Accessories
             }, InterfaceScaleType.Game));
         }
 
-        // Тикает и на паузе: монеты летят, пока время стоит
+        // Тикает и на паузе: монеты и осколки летят, пока время стоит
         public override void UpdateUI(GameTime gameTime)
         {
-            GloveRouletteDraw.UpdateCoins();
+            GloveParticles.Update();
             GloveTimeFx.Update();
         }
 
         public override void ClearWorld()
         {
-            GloveRouletteDraw.ClearCoins();
+            GloveParticles.Clear();
             GloveTimeFx.Reset();
         }
     }

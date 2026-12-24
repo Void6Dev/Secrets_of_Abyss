@@ -8,6 +8,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using SoA.Common.Graphics;
 using SoA.Common.Systems.PocketRoom;
 using SoA.Content.Projectiles;
 
@@ -214,5 +215,9 @@ namespace SoA.Content.Items.Tools
                     OverrideColor = new Color(190, 150, 255)
                 });
         }
+
+        // Название — окно в тот же космос, что внутри мешка
+        public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset)
+            => line.Mod != "Terraria" || line.Name != "ItemName" || !SpaceText.DrawLine(line);
     }
 }

@@ -6,7 +6,10 @@ using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems;
 using SoA.Common.Systems.CloakArena;
+using SoA.Content.Items.Consumables.Keys;
+using SoA.Content.Items.Placeables;
 using SoA.Content.Items.Tools;
 
 namespace SoA.Content.NPCs.Bosses
@@ -26,6 +29,9 @@ namespace SoA.Content.NPCs.Bosses
     //   Leave   — некого ждать: гаснет, добычи нет.
     // Темп — передышки и связки — .Pace.cs, смена частей под музыку — .Turn.cs. Атаки: какие и когда — .Attacks.cs. Дорога до мешка — .Sack.cs, .Road.cs, .Comet.cs, .Cord.cs; внутри —
     // .Three.cs, .Cloak.cs, .Sun.cs; после — .Pole.cs, .Ladder.cs и .LadderStops.cs. Чем он занят телом в каждый миг — .Acts.cs.
+    // Вознесение: порядок шести атак — .LadderStops.cs, «Балласт» — .Ballast.cs, «Звери неба» — .Beasts.cs (рисует SkyBeast),
+    // удары по кругу — .Blows.cs, небо и врата — AscensionSky. Прорехи за ним — NightRifts, звезда фигуры — ConstellationStar.
+    // Солнце — Projectiles/VoidWanderer/StolenSun*.cs (шейдеры StolenSun.fx, StarDeath.fx).
     // Игрока в атаке держит WandererHoldPlayer (клетка, петля, полюс, лестница).
     // Призыв — поймать его созвездие в телескоп в полночь (Common/Systems/Telescope), рисунок на небе — .Sky.cs.
     // Музыка — WandererMusic, одна песня на весь бой.
@@ -486,6 +492,13 @@ namespace SoA.Content.NPCs.Bosses
         public override void BossLoot(ref int potionType) => potionType = ItemID.GreaterHealingPotion;
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
-            => npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<PocketVoid>()));
+        {
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<PocketVoid>()));
+            npcLoot.Add(ItemDropRule.ByCondition(new AetherKeyDrop(), ModContent.ItemType<AetherKey>()));
+            npcLoot.Add(ItemDropRule.MasterModeCommonDrop(ModContent.ItemType<VoidWandererRelic>()));
+        }
+
+        public override void OnKill()
+            => NPC.SetEventFlagCleared(ref DownedBossSystem.downedVoidWanderer, -1);
     }
 }

@@ -162,6 +162,85 @@ namespace SoA.Common.Graphics
             return atlas;
         }
 
+        // Клуб из круглых комьев: ком растёт, отплывает от середины и тает сам по себе. Два размера
+        // с одним пикселем — крупный клуб не превращается в крупные квадраты
+        public const int CloudVariants = 4;
+        private const int CloudBlobs = 12;
+        private static readonly Texture2D[] _clouds = new Texture2D[2];
+
+        public static int CloudCell(bool large) => large ? PuffCell * 2 : PuffCell;
+
+        public static Texture2D CloudAtlas(bool large)
+        {
+            ref Texture2D atlas = ref _clouds[large ? 1 : 0];
+            if (atlas == null || atlas.IsDisposed)
+                atlas = BuildCloudAtlas(CloudCell(large));
+            return atlas;
+        }
+
+        private static Texture2D BuildCloudAtlas(int cell)
+        {
+            int width = cell * PuffFrames;
+            int height = cell * CloudVariants;
+            Color[] pixels = new Color[width * height];
+            System.Random random = new(20261224);
+            float middle = (cell - 1) * 0.5f;
+
+            for (int variant = 0; variant < CloudVariants; variant++)
+            {
+                Vector2[] centers = new Vector2[CloudBlobs];
+                float[] radii = new float[CloudBlobs];
+                float[] lives = new float[CloudBlobs];
+                for (int i = 0; i < CloudBlobs; i++)
+                {
+                    float angle = (i + (float)random.NextDouble() * 0.8f) / CloudBlobs * MathHelper.TwoPi;
+                    float away = i == 0 ? 0f : 0.35f + 0.5f * (float)random.NextDouble();
+                    centers[i] = new Vector2((float)System.Math.Cos(angle), (float)System.Math.Sin(angle) * 0.72f) * away;
+                    radii[i] = i == 0 ? 0.36f : 0.15f + 0.19f * (float)random.NextDouble();
+                    lives[i] = i == 0 ? 0.6f : 0.35f + 0.7f * (float)random.NextDouble();
+                }
+
+                for (int frame = 0; frame < PuffFrames; frame++)
+                {
+                    float age = (frame + 0.35f) / PuffFrames;
+                    for (int i = CloudBlobs - 1; i >= 0; i--)
+                    {
+                        float own = age / lives[i];
+                        if (own >= 1f)
+                            continue;
+                        float radius = radii[i] * middle * (0.7f + 0.55f * (float)System.Math.Sqrt(own)) * (float)System.Math.Sqrt(1f - own * own);
+                        Vector2 center = new Vector2(middle) + centers[i] * middle * (0.5f + 0.42f * age);
+                        center.Y -= age * middle * 0.12f;
+                        StampBlob(pixels, width, new Rectangle(frame * cell, variant * cell, cell, cell), center, radius);
+                    }
+                }
+            }
+
+            Texture2D atlas = new(Main.graphics.GraphicsDevice, width, height);
+            atlas.SetData(pixels);
+            return atlas;
+        }
+
+        // Свет сверху слева, тень снизу справа — три тона, без полутонов
+        private static void StampBlob(Color[] pixels, int width, Rectangle cell, Vector2 center, float radius)
+        {
+            if (radius < 0.8f)
+                return;
+            for (int y = 0; y < cell.Height; y++)
+            {
+                for (int x = 0; x < cell.Width; x++)
+                {
+                    float dx = (x - center.X) / radius;
+                    float dy = (y - center.Y) / radius;
+                    if (dx * dx + dy * dy > 1f)
+                        continue;
+                    float light = -dx * 0.45f - dy * 0.9f;
+                    byte tone = (byte)(light > 0.42f ? 255 : light > -0.4f ? 208 : 158);
+                    pixels[(cell.Y + y) * width + cell.X + x] = new Color(tone, tone, tone, (byte)255);
+                }
+            }
+        }
+
         private static void SmoothNoise(float[] field, int size, int passes)
         {
             float[] copy = new float[field.Length];
@@ -257,7 +336,7 @@ namespace SoA.Common.Graphics
         // BeginLocalTransform / EndLocalTransform
         private static Matrix _localTransform = Matrix.Identity;
 
-        private static Matrix WorldTransform => _localTransform * Main.GameViewMatrix.TransformationMatrix;
+        internal static Matrix WorldTransform => _localTransform * Main.GameViewMatrix.TransformationMatrix;
 
         public static void BeginLocalTransform(SpriteBatch sb, Matrix screenSpaceTransform)
         {
@@ -307,7 +386,7 @@ namespace SoA.Common.Graphics
         private static bool _clipActive;
         // Без обрезки — ванильный: когда гравитация игрока перевёрнута, он отсекает другую сторону квадов, и с
         // обычным CullCounterClockwise эффекты пропадали
-        private static RasterizerState ClipAwareRasterizer => _clipActive ? ScissorRasterizer : Main.Rasterizer;
+        internal static RasterizerState ClipAwareRasterizer => _clipActive ? ScissorRasterizer : Main.Rasterizer;
 
         // Свап в Immediate + обычный AlphaBlend — для шейдеров непрозрачной пыли/дыма,
         // где аддитив дал бы «свечение». Закрывать тем же EndAdditive (он восстанавливает Deferred).

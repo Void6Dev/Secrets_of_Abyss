@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
+using SoA.Common.Utils;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -173,7 +174,7 @@ namespace SoA.Content.NPCs.Enemies
             NPC.damage = ContactDamage;
             NPC.defense = 8;
             NPC.lifeMax = 55;
-            NPC.HitSound = SoundID.NPCHit4;
+            NPC.HitSound = CrabSounds.KingHit with { Pitch = 0.55f, Volume = 0.4f };   // хитин, а не металл
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.value = 40f;
             NPC.knockBackResist = 0.5f;
@@ -203,6 +204,8 @@ namespace SoA.Content.NPCs.Enemies
 
         private bool Grounded => NPC.velocity.Y == 0f || NPC.collideY && NPC.oldVelocity.Y > 0f;
 
+        private CrabState _heardState;     // состояние прошлого тика: звук «заметил» на каждом клиенте
+
         private void SetState(CrabState state, float duration = 0f)
         {
             State = state;
@@ -231,6 +234,13 @@ namespace SoA.Content.NPCs.Enemies
                 or CrabState.Counter or CrabState.Crouch or CrabState.Leap ? 0f : 0.5f;
 
             Timer++;
+            if (_heardState != State)
+            {
+                // Заметил игрока — щёлкнул клешнёй
+                if (_heardState == CrabState.Wander && State == CrabState.Approach)
+                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.35f, Pitch = 0.75f }, NPC.Center);
+                _heardState = State;
+            }
             if (counterCooldown > 0)
                 counterCooldown--;
             if (leapCooldown > 0)
@@ -412,6 +422,7 @@ namespace SoA.Content.NPCs.Enemies
 
             NPC.velocity = new Vector2(NPC.direction * LungeSpeed, LungeHop);
             SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.4f }, NPC.Center);
+            SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.55f, Pitch = 0.5f }, NPC.Center);
             SetState(CrabState.Lunge);
         }
 
@@ -541,7 +552,10 @@ namespace SoA.Content.NPCs.Enemies
             {
                 NPC.velocity = new Vector2(NPC.direction * CounterSpeed, -1.5f);
                 if (Main.netMode != NetmodeID.Server)
+                {
                     SoundEngine.PlaySound(SoundID.Item1 with { Pitch = 0.6f }, NPC.Center);
+                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.7f, Pitch = 0.6f }, NPC.Center);
+                }
             }
             NPC.velocity.X *= 0.9f;
 
@@ -841,12 +855,22 @@ namespace SoA.Content.NPCs.Enemies
                 return;
             }
 
+            if (NPC.life <= 0)
+                SoundEngine.PlaySound(CrabSounds.KingHit with { Pitch = 0.15f, Volume = 0.6f }, NPC.Center);   // панцирь лопнул
             int count = NPC.life <= 0 ? 12 : 3;
             for (int i = 0; i < count; i++)
             {
                 Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.PurpleTorch,
                     hit.HitDirection, -1f, 0, default, 0.9f);
             }
+
+            if (NPC.life <= 0)
+                SpawnGores(NPC, hit, BodyCenterFrameX);
         }
+
+        // Панцирь, клешня и лапы — с того места кадра, где были. Краб-вор носит тот же спрайт
+        internal static void SpawnGores(NPC npc, NPC.HitInfo hit, float bodyCenterFrameX)
+            => BodyGores.Burst(npc, "TideCrab", BodyGores.TideCrab, npc.Bottom + new Vector2(0f, npc.gfxOffY),
+                new Vector2(bodyCenterFrameX, 44f), 68, npc.spriteDirection == -1, hit);
     }
 }

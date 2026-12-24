@@ -17,7 +17,7 @@ namespace SoA.Common.Graphics.Particles
     // Чистая косметика на клиенте: живёт сама, владельца не помнит.
     public class SoAImpactFx : ModSystem
     {
-        public enum Kind : byte { Burst, Dust, Arc, Pillar, Smear, Horn, Crown }
+        public enum Kind : byte { Burst, Dust, Arc, Pillar, Smear, Horn, Crown, Shock, Plume }
 
         private struct Fx
         {
@@ -38,6 +38,7 @@ namespace SoA.Common.Graphics.Particles
             public Vector2 Axis;      // Horn: ось звука в мире (y вниз)
             public bool Clear;        // Crown: чистая вода
             public float Spread;      // Horn: полуугол конуса, рад
+            public float Floor;       // Shock: px от центра до грунта под ним
         }
 
         private const int MaxFx = 96;
@@ -109,6 +110,89 @@ namespace SoA.Common.Graphics.Particles
             f.Velocity = velocity;
             f.Reverse = reverse;
             f.Life = f.MaxLife = life;
+        }
+
+        // Рваный ударный фронт короля (CrabSurge.fx): те же параметры, что у Arc. В воздухе фронт полный,
+        // но под грунт не заходит: ниже поверхности под центром он не рисуется
+        public static void Shock(Vector2 at, float size, Color core, Color rim, int life = 18, bool half = false, int delay = 0, Vector2 velocity = default, bool reverse = false)
+        {
+            ref Fx f = ref Allocate(out bool ok);
+            if (!ok)
+                return;
+            f.Kind = Kind.Shock;
+            f.Position = at;
+            f.Size = half ? new Vector2(size, size * 0.5f) : new Vector2(size);
+            f.Main = core;
+            f.Second = rim;
+            f.Half = half;
+            f.Delay = delay;
+            f.Velocity = velocity;
+            f.Reverse = reverse;
+            f.Floor = half ? 0f : FloorBelow(at, size * 0.5f);
+            f.Life = f.MaxLife = life;
+        }
+
+        // Звук пасти: тот же рваный фронт, но серпом в конусе. axis и spread — как у Horn
+        public static void Roar(Vector2 at, float size, Vector2 axis, float spread, Color core, Color rim, int life = 20, int delay = 0)
+        {
+            int index = _count;
+            Shock(at, size, core, rim, life, delay: delay);
+            if (_count == index)
+                return;
+            _fx[index].Axis = axis;
+            _fx[index].Spread = spread;
+        }
+
+        // Выброс грунта круглыми комьями, а без освещения (lit: false) — всплеск воды языками
+        // (CrabSurge.fx). Параметры — как у Pillar
+        public static void Plume(Vector2 ground, float width, float height, Color body, Color shade, int life = 46, bool lit = true, int delay = 0)
+        {
+            ref Fx f = ref Allocate(out bool ok);
+            if (!ok)
+                return;
+            f.Kind = Kind.Plume;
+            f.Position = lit ? SnapToSurface(ground) : SplashSurface(ground);
+            f.Size = new Vector2(width * PlumeWidth, height * PlumeHeight);
+            f.Main = body;
+            f.Second = shade;
+            f.Half = true;
+            f.Lit = lit;
+            f.Delay = delay;
+            f.Life = f.MaxLife = life;
+        }
+
+        // Вода бьёт с поверхности воды, её не ищем. На суше основание ставим на грунт, если он совсем
+        // рядом: иначе пена висит полоской над песком
+        private static Vector2 SplashSurface(Vector2 at)
+        {
+            Point tile = at.ToTileCoordinates();
+            if (!WorldGen.InWorld(tile.X, tile.Y, 4) || Main.tile[tile.X, tile.Y].LiquidAmount > 0)
+                return at;
+            float drop = FloorBelow(at, SplashSnapRange);
+            return Math.Abs(drop) <= SplashSnapRange ? at + new Vector2(0f, drop) : at;
+        }
+
+        private const float SplashSnapRange = 24f;
+        private const float PlumeWidth = 1.25f;  // у выброса есть шапка и юбка: ему нужен запас по краям
+        private const float PlumeHeight = 1.1f;
+        private const float NoFloor = 100000f;
+
+        private static float FloorBelow(Vector2 at, float radius)
+        {
+            int x = (int)(at.X / 16f);
+            int start = (int)(at.Y / 16f);
+            // Центр ушёл в грунт (туша наполовину под землёй): поверхность выше него
+            for (int y = start; y > start - 8 && WorldGen.InWorld(x, y, 2) && IsGround(x, y); y--)
+            {
+                if (!IsGround(x, y - 1))
+                    return y * 16f - at.Y;
+            }
+            for (int y = Math.Max(start, 1); y <= start + (int)(radius / 16f) + 1; y++)
+            {
+                if (WorldGen.InWorld(x, y, 2) && IsGround(x, y) && !IsGround(x, y - 1))
+                    return y * 16f - at.Y;
+            }
+            return NoFloor;
         }
 
         // Столб грунта или воды из точки на поверхности. lit — освещать миром (грунт), вода светится сама
@@ -239,8 +323,9 @@ namespace SoA.Common.Graphics.Particles
         private static readonly string[] ShaderKeys =
         {
             "SoA:ImpactBurst", "SoA:ImpactDust", "SoA:ImpactArc", "SoA:ImpactPillar", "SoA:ImpactSmear", "SoA:ImpactHorn",
-            "SoA:BloodCrown",
+            "SoA:BloodCrown", "SoA:CrabShock", "SoA:CrabPlume",
         };
+        private const string SplashKey = "SoA:CrabSplash"; // Plume без освещения — вода, у неё своя форма
 
         // Всплеск рисуется полосами по тайлу, каждая стоит на своей поверхности: у ступеньки и у кромки
         // воды он не висит в воздухе плоским дном. Где в пределах CrownStepTiles опоры нет, воды нет
@@ -326,7 +411,7 @@ namespace SoA.Common.Graphics.Particles
                         light = new Vector3(Math.Max(light.X, Math.Max(light.Y, light.Z)));
                 }
 
-                MiscShaderData shader = GameShaders.Misc[ShaderKeys[(int)f.Kind]];
+                MiscShaderData shader = GameShaders.Misc[f.Kind == Kind.Plume && !f.Lit ? SplashKey : ShaderKeys[(int)f.Kind]];
                 // Крупная звезда удара — вспышка на пол-экрана: слушается ползунка силы вспышек
                 float opacity = f.Kind == Kind.Burst && f.Size.X >= 280f ? 0.4f + 0.6f * Config.SoAClientConfig.FlashScale : 1f;
                 shader.UseOpacity(opacity);
@@ -339,6 +424,12 @@ namespace SoA.Common.Graphics.Particles
                 parameters["uSeed"]?.SetValue(f.Seed);
                 parameters["uHalf"]?.SetValue(f.Half ? 1f : 0f);
                 parameters["uDir"]?.SetValue(f.Dir);
+                if (f.Kind is Kind.Shock or Kind.Plume)
+                {
+                    SoASurge.SetRamp(shader.Shader, SoASurge.Ramp.From(f.Main, f.Second, f.Lit), light);
+                    parameters["uFloor"]?.SetValue(f.Floor);
+                    parameters["uCone"]?.SetValue(new Vector4(f.Axis.X, -f.Axis.Y, f.Spread, f.Reverse ? 1f : 0f));
+                }
                 if (f.Kind == Kind.Horn)
                 {
                     parameters["uAxis"]?.SetValue(new Vector2(f.Axis.X, -f.Axis.Y)); // в шейдере y вверх
@@ -351,6 +442,8 @@ namespace SoA.Common.Graphics.Particles
                     continue;
                 }
                 shader.Apply();
+                if (f.Kind is Kind.Shock or Kind.Plume)
+                    SoAVfx.BindNoise();
                 sb.Draw(quad, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
                     f.Size / quad.Size(), SpriteEffects.None, 0f);
             }

@@ -72,7 +72,7 @@ namespace SoA.Content.NPCs.Enemies
         private const int LightEveryNthPoint = 4;
 
         private static readonly Color GlowColor = new(110, 215, 255);
-        private static readonly string[] GoreNames = ["EelGoreHead", "EelGoreBody", "EelGoreTail"];
+        private static readonly string[] GoreNames = ["EelHead", "EelBody", "EelTail"];
         private static Asset<Texture2D> glowTexture;
 
         // Состояние, таймер и сторона облёта в NPC.ai — ваниль сама синхронизирует их в мультиплеере
@@ -176,7 +176,7 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Ichthyofang>(), 4, 1, 3));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Ichthyofang>(), 2, 1, 3));
         }
 
         public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)

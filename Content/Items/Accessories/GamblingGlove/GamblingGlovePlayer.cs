@@ -8,10 +8,12 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Content.Buffs;
+using SoA.Content.Projectiles;
 
 namespace SoA.Content.Items.Accessories
 {
-    // Ставка игрока и её последствия. Колесо тикает: в одиночной — пока время стоит (UpdateAutopause),
+    // Ставка игрока и её последствия. Выигрыши копят тузов (GloveHand): рискнуть ими ещё раз, держать или сбросить во врага
+    // щелчком по середине колеса. Проигрыш сжигает серию, а с перчаткой на тильте можно отыграться. Колесо тикает: в одиночной — пока время стоит (UpdateAutopause),
     // в сети — обычным PostUpdate у всех клиентов и сервера по событиям владельца (GlovePacket)
     public class GamblingGlovePlayer : ModPlayer
     {
@@ -21,6 +23,16 @@ namespace SoA.Content.Items.Accessories
         private const int CanceledCooldown = 60 * 3;    // в сети остановку нельзя мигать туда-сюда
         private const int NetChoiceTicks = 60 * 8;      // в сети мир ждёт недолго: потом ставит сама перчатка
 
+        private const int FoldCooldown = 60 * 12;       // тузы сброшены
+        private const float StakePart = 0.15f;          // цена одной фишки здоровья, доля от полного
+
+        // Сброс: чем больше тузов, тем больнее каждый
+        private const float ThrowRange = 1000f;
+        private const float ThrowKnockback = 6f;
+        private static readonly int[] AceDamage = { 0, 150, 230, 330, 450 };
+
+        private const int AceDefense = 6;
+        private const float AceMoveSpeed = 0.08f;
         private const float LuckyCritChance = 25f;
         private const float LuckyCritDamage = 2f;
 
@@ -30,6 +42,13 @@ namespace SoA.Content.Items.Accessories
         private const int PullWarnTicks = 18;
         private const int PullTicks = 12;
         private const float PullSpeed = 9.5f;
+        private const float PullSpeedPerAce = 0.9f;     // чем длиннее была серия, тем злее
+        private const float PullHastePerAce = 0.1f;
+        private const float PullRange = 640f;
+        private const int PaybackTicks = 20;            // после рывка ещё можно успеть
+        public const int PaybacksNeeded = 3;
+
+        private const int StrikeWait = 9;               // туз на крите — не чаще
 
         public bool Equipped;
 
@@ -41,31 +60,41 @@ namespace SoA.Content.Items.Accessories
         private bool _wasBroke;
         private int _pullClock;
         private Vector2 _pullDirection;
+        private int _strikeWait;
+        private int _strikes;
+        private bool _wasLucky;
+        private bool _folding;
+        private int _acesLost;
+        private int _payClock;
+        private bool _paid;
+        private int _paybacks;
 
         public GloveRoulette Roulette => _roulette ??= new GloveRoulette(Player);
         public bool Betting => _roulette?.Active == true;
 
-        // Расстояние последней ставки: сила удачи и сколько тузов кружит вокруг героя
-        public int LuckDistance { get; private set; } = -1;
+        public GloveHand Hand { get; } = new();
+        public int Stake { get; private set; }          // сколько фишек здоровья поверх обычной
+        public int StringsLeft => PaybacksNeeded - _paybacks;
+        // Тузы полетят только в кого-то: без цели сбросить их нельзя
+        public NPC ThrowTarget => Hand.Count > 0 && Lucky ? FindTarget(Player.Center, ThrowRange) : null;
         public bool Lucky => Player.HasBuff<HotHandBuff>();
         public bool Tilted => Player.HasBuff<TiltDebuff>();
         public float CardFlash { get; private set; }    // крит в ударе: карты вспыхивают
         public int CardAge { get; private set; }
 
+        // Доля времени на раздумья: в одиночной игре спешить некуда. По ней гаснут засечки вокруг колеса
+        public float ChoiceLeft => Main.netMode == NetmodeID.SinglePlayer ? 1f : MathHelper.Clamp(1f - _choiceTicks / (float)NetChoiceTicks, 0f, 1f);
+
+        // Нити тильта: 0..1 натяжение перед рывком, 1 — тянет (GloveStringsLayer)
+        public float PullTaut => !Tilted || _pullClock > PullWarnTicks ? 0f : Pulling ? 1f : 1f - _pullClock / (float)PullWarnTicks;
+        public Vector2 PullDirection => _pullDirection;
+
         private bool IsLocal => Player.whoAmI == Main.myPlayer;
         private bool Pulling => _pullClock < 0;
 
-        // Чем дальше выпал сектор, тем слабее награда
-        public static float LuckAt(int distance) => distance switch
-        {
-            0 => 1f,
-            1 => 0.5f,
-            2 => 0.35f,
-            3 => 0.25f,
-            _ => 0f,
-        };
-
-        private float Luck => Lucky ? LuckAt(LuckDistance) : 0f;
+        private float Luck => Lucky ? Hand.Luck : 0f;
+        private float RedLuck => Lucky ? Hand.RedLuck : 0f;
+        private int StakeLife(int stake) => (int)(Player.statLifeMax2 * StakePart * stake);
 
         public override void ResetEffects() => Equipped = false;
 
@@ -106,6 +135,8 @@ namespace SoA.Content.Items.Accessories
             _choiceTicks = 0;
             _hoverBefore = -1;
             _directionBefore = Player.direction;
+            _folding = false;
+            Stake = 0;
             Roulette.Open();
             if (IsLocal)
                 GloveTimeFx.Stop();
@@ -126,6 +157,18 @@ namespace SoA.Content.Items.Accessories
             if (CardFlash > 0f)
                 CardFlash = Math.Max(0f, CardFlash - 0.07f);
             CardAge = Lucky ? CardAge + 1 : 0;
+            if (_wasLucky && !Lucky)
+                Hand.Clear();
+            _wasLucky = Lucky;
+            if (_strikeWait > 0)
+                _strikeWait--;
+            // С карт осыпается золото
+            if (Luck > 0f && CardAge % 5 == 0 && !Main.dedServ)
+            {
+                int cards = Hand.Count;
+                Vector2 card = GloveCardsLayer.Orbit(CardAge, Main.rand.Next(cards), cards, 1f);
+                GloveParticles.Sparks(Player.Center + card, Vector2.UnitY, 1, 0.9f, GloveParticles.Gold, 1f);
+            }
             if (Lucky)
                 Lighting.AddLight(Player.Center, new Vector3(0.55f, 0.36f, 0.12f) * (0.4f + 0.6f * Luck + CardFlash));
             else if (Tilted)
@@ -171,17 +214,23 @@ namespace SoA.Content.Items.Accessories
                 case GloveStage.Opening:
                 case GloveStage.Choosing:
                     Roulette.Hovered = GloveRouletteDraw.SectorAtMouse(Player, Roulette);
+                    bool overHub = Roulette.Stage == GloveStage.Choosing && GloveRouletteDraw.MouseOverHub(Player) && ThrowTarget != null;
+                    if (overHub && !Roulette.HubHovered)
+                        SoundEngine.PlaySound(GloveSounds.Ready with { Volume = 0.35f, Pitch = 0.3f });
+                    Roulette.HubHovered = overHub;
                     if (Roulette.Hovered != _hoverBefore)
                     {
                         _hoverBefore = Roulette.Hovered;
                         if (Roulette.Hovered >= 0)
-                            SoundEngine.PlaySound(SoundID.MenuTick with { Pitch = 0.15f });
+                            SoundEngine.PlaySound(GloveSounds.Tick);
                     }
                     bool late = Main.netMode != NetmodeID.SinglePlayer && ++_choiceTicks > NetChoiceTicks;
                     if (clicked && Roulette.Hovered >= 0)
                         PlaceBet(Roulette.Hovered);
+                    else if (clicked && overHub)
+                        Fold();
                     else if (late)
-                        PlaceBet(Main.rand.Next(GloveRoulette.Sectors));
+                        PlaceBet(Hand.RandomOpenSector());
                     else if (Main.mouseRight)
                         TryCancel();
                     break;
@@ -195,13 +244,52 @@ namespace SoA.Content.Items.Accessories
             }
         }
 
-        public void PlaceBet(int sector) => PlaceBet(sector, Main.rand.Next(GloveRoulette.Sectors));
-
         // Исход решает владелец в миг ставки; колесо только доигрывает его
-        internal void PlaceBet(int sector, int result)
+        public void PlaceBet(int sector)
         {
-            Roulette.Place(sector, result);
+            int result = Hand.Roll(out int bounce);
+            PlaceBet(sector, result, bounce);
+        }
+
+        internal void PlaceBet(int sector, int result) => PlaceBet(sector, result, 0);
+
+        private void PlaceBet(int sector, int result, int bounce)
+        {
+            Roulette.Place(sector, result, bounce);
             Send(GlovePacket.Place);
+        }
+
+        // Колесо мыши: добавить к фишке здоровья или забрать. На последние жизни играть нельзя
+        public void ChangeStake(int by)
+        {
+            if (Roulette.Stage is not (GloveStage.Opening or GloveStage.Choosing))
+                return;
+            int stake = Math.Clamp(Stake + by, 0, GloveHand.MaxStake);
+            if (stake == Stake || stake > Stake && Player.statLife <= StakeLife(stake))
+            {
+                SoundEngine.PlaySound(GloveSounds.Tick with { Pitch = -0.5f });
+                return;
+            }
+            Stake = stake;
+            SoundEngine.PlaySound(GloveSounds.Chip with { Volume = 0.45f, Pitch = -0.1f + stake * 0.15f });
+        }
+
+        // Забрать выигрыш: колесо складывается, и тузы летят во врага
+        public void Fold()
+        {
+            if (Roulette.Stage != GloveStage.Choosing || Hand.Count == 0)
+                return;
+            StartFold();
+            Send(GlovePacket.Fold);
+        }
+
+        private void StartFold()
+        {
+            _folding = true;
+            CardFlash = 1f;
+            Roulette.Cancel();
+            if (IsLocal)
+                GloveTimeFx.Resume(GloveTimeFx.NoOutcome);
         }
 
         public void TryCancel()
@@ -233,19 +321,30 @@ namespace SoA.Content.Items.Accessories
         private void Finish()
         {
             Player.ChangeDir(_directionBefore);
+            if (IsLocal && Main.mouseLeft)
+                Player.delayUseItem = true;
+            if (_folding)
+            {
+                _folding = false;
+                ThrowAces();
+                return;
+            }
             int distance = Roulette.Distance;
             if (distance < 0)
                 return;
 
-            LuckDistance = distance;
             CardAge = 0;
             _pullClock = PullWarnTicks + 20;
+            _payClock = _paybacks = 0;
+            bool won = GloveHand.Worth(distance, 0) > 0;
+            if (won)
+                Hand.Win(Roulette.Bet, Roulette.Result, Stake);
+            else
+                BurnHand();
             if (!IsLocal)
                 return;
 
-            if (Main.mouseLeft)
-                Player.delayUseItem = true;
-            if (LuckAt(distance) > 0f)
+            if (won)
             {
                 // Выигрыш карманы не опустошает: можно сразу рискнуть текущей удачей ещё раз
                 Player.AddBuff(ModContent.BuffType<HotHandBuff>(), ResultDuration);
@@ -256,19 +355,104 @@ namespace SoA.Content.Items.Accessories
             Player.AddBuff(ModContent.BuffType<EmptyPocketsDebuff>(), CooldownDuration);
             if (distance >= 5)
             {
+                PayStake();
                 Player.AddBuff(ModContent.BuffType<TiltDebuff>(), ResultDuration);
                 ScreenShake.Punch(Player.Center, Vector2.UnitY, 7f, 9f, 18);
             }
         }
 
-        // Смена стадии: фонтан монет в миг исхода, волна возвращает цвет, когда колесо складывается
+        // Серия сгорела: карты осыпаются с героя, а перчатка запоминает, сколько потеряла
+        private void BurnHand()
+        {
+            _acesLost = Hand.Count;
+            if (!Main.dedServ)
+            {
+                for (int i = 0; i < Hand.Count; i++)
+                    GloveParticles.Card(Player.Center + GloveCardsLayer.Orbit(CardAge, i, Hand.Count, 1f), Main.rand.NextVector2Circular(3f, 2f) - Vector2.UnitY * 2f, Hand.Suit(i));
+            }
+            Hand.Clear();
+        }
+
+        // Поставленное здоровье проиграно, но не до смерти
+        private void PayStake()
+        {
+            int life = Math.Min(StakeLife(Stake), Player.statLife - 1);
+            if (life <= 0)
+                return;
+            Player.statLife -= life;
+            CombatText.NewText(Player.Hitbox, CombatText.DamagedFriendly, life);
+            SoundEngine.PlaySound(Player.Male ? SoundID.PlayerHit : SoundID.FemaleHit, Player.Center);
+            GloveParticles.Sparks(Player.Center, -Vector2.UnitY, 10 + 8 * Stake, 5f, GloveParticles.Ruby, 1.2f);
+        }
+
+        private void ThrowAces()
+        {
+            int count = Hand.Count;
+            NPC target = ThrowTarget;
+            if (IsLocal && count > 0)
+            {
+                int damage = (int)Player.GetTotalDamage(DamageClass.Generic).ApplyTo(AceDamage[count]);
+                for (int i = 0; i < count; i++)
+                {
+                    float fan = count == 1 ? 0f : MathHelper.Lerp(-0.7f, 0.7f, i / (count - 1f));
+                    Vector2 velocity = (-Vector2.UnitY).RotatedBy(fan) * 6f;
+                    Projectile.NewProjectile(Player.GetSource_FromThis(), Player.Center, velocity, ModContent.ProjectileType<GloveAce>(),
+                        damage, ThrowKnockback, Player.whoAmI, Hand.Suit(i), i, target == null ? 0f : target.whoAmI + 1);
+                }
+                Player.ClearBuff(ModContent.BuffType<HotHandBuff>());
+                Player.AddBuff(ModContent.BuffType<EmptyPocketsDebuff>(), FoldCooldown);
+                SoundEngine.PlaySound(GloveSounds.Deal with { Volume = 0.8f, Pitch = 0.15f }, Player.Center);
+            }
+            Hand.Clear();
+        }
+
+        // Ближайший враг, но босс важнее свиты
+        public static NPC FindTarget(Vector2 from, float range)
+        {
+            NPC best = null;
+            float bestScore = float.MaxValue;
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                float distance = npc.Distance(from);
+                if (distance > range || !npc.CanBeChasedBy())
+                    continue;
+                float score = npc.boss ? distance - range : distance;
+                if (score >= bestScore)
+                    continue;
+                bestScore = score;
+                best = npc;
+            }
+            return best;
+        }
+
+        // События колеса: искры от шарика, фонтан монет в миг исхода; когда колесо складывается или рассыпается,
+        // волна возвращает миру цвет
         private void Celebrate(GloveStage before)
         {
-            if (Roulette.Stage == before || Roulette.Canceled)
+            if (Roulette.Age == GloveRoulette.RimClosedAt)
+                GloveParticles.RimClosed(Player);
+            if (Roulette.Canceled)
                 return;
-            if (Roulette.Stage == GloveStage.Reveal)
-                GloveRouletteDraw.Payout(Player, Roulette);
-            else if (Roulette.Stage == GloveStage.Closing && IsLocal)
+            if (Roulette.Stage == GloveStage.Spinning && Roulette.Timer == GloveRoulette.ChipTicks)
+                GloveParticles.ChipLanded(Player, Roulette);
+            if (Roulette.JustHopped || Roulette.JustDeflected)
+                GloveParticles.BallHit(Player, Roulette, Roulette.JustHopped);
+            if (Roulette.JustBurned)
+                GloveParticles.SectorBurned(Player, Roulette);
+            if (Roulette.Burst)
+            {
+                GloveParticles.Payout(Player, Roulette);
+                if (IsLocal)
+                    GloveTimeFx.Outcome(Roulette.Distance);
+            }
+            if (Roulette.Stage == before || Roulette.Stage != GloveStage.Closing)
+                return;
+            if (Roulette.Broken)
+            {
+                GloveParticles.Shatter(Player, Roulette);
+                SoundEngine.PlaySound(GloveSounds.Shatter, Player.Center);
+            }
+            if (IsLocal)
                 GloveTimeFx.Resume(Roulette.Distance);
         }
 
@@ -310,7 +494,7 @@ namespace SoA.Content.Items.Accessories
 
         private void ShowReady()
         {
-            SoundEngine.PlaySound(SoundID.CoinPickup with { Pitch = 0.2f });
+            SoundEngine.PlaySound(GloveSounds.Ready, Player.Center);
             Vector2 hand = Player.Center + new Vector2(Player.direction * 8f, 4f);
             for (int i = 0; i < 8; i++)
             {
@@ -322,23 +506,51 @@ namespace SoA.Content.Items.Accessories
 
         // ---------- удар ----------
 
-        public override void ModifyWeaponCrit(Item item, ref float crit) => crit += LuckyCritChance * Luck;
+        public override void ModifyWeaponCrit(Item item, ref float crit) => crit += LuckyCritChance * RedLuck;
 
-        public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers) => modifiers.CritDamage += LuckyCritDamage * Luck;
+        public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+        {
+            modifiers.CritDamage += LuckyCritDamage * RedLuck;
+            if (_payClock > 0)
+                modifiers.SetCrit();
+        }
+
+        public override void PostUpdateEquips()
+        {
+            if (Lucky)
+                Player.statDefense += AceDefense * Hand.Black;
+        }
+
+        public override void PostUpdateRunSpeeds()
+        {
+            if (!Lucky || Hand.Black == 0)
+                return;
+            float faster = 1f + AceMoveSpeed * Hand.Black;
+            Player.maxRunSpeed *= faster;
+            Player.accRunSpeed *= faster;
+            Player.runAcceleration *= faster;
+        }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (!hit.Crit || Luck <= 0f)
+            PayBack(target);
+            if (!hit.Crit || RedLuck <= 0f)
                 return;
             CardFlash = 1f;
-            int coins = (int)MathHelper.Lerp(3f, 11f, Luck);
+            int coins = (int)MathHelper.Lerp(3f, 11f, RedLuck);
             for (int i = 0; i < coins; i++)
             {
                 Vector2 velocity = new(Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-5f, -1.5f));
                 Dust.NewDustPerfect(target.Center + Main.rand.NextVector2Circular(target.width, target.height) * 0.25f,
                     DustID.GoldCoin, velocity, 0, default, Main.rand.NextFloat(0.9f, 1.3f));
             }
-            SoundEngine.PlaySound(SoundID.CoinPickup with { Volume = 0.35f, PitchVariance = 0.3f, MaxInstances = 2 }, target.Center);
+
+            // Быстрое оружие критует чаще, чем карта успевает долететь
+            if (_strikeWait > 0)
+                return;
+            _strikeWait = StrikeWait;
+            GloveParticles.Strike(Player, target, 1 + _strikes++ % 2);   // бьют красные
+            SoundEngine.PlaySound(GloveSounds.CritCard, target.Center);
         }
 
         // Удар срывает ставку: колесо не укрытие (в одиночной игре бить некому — время стоит)
@@ -351,7 +563,7 @@ namespace SoA.Content.Items.Accessories
         public override void UpdateDead()
         {
             BreakBet(0);
-            LuckDistance = -1;
+            Hand.Clear();
         }
 
         // ---------- тильт ----------
@@ -385,15 +597,17 @@ namespace SoA.Content.Items.Accessories
             if (!Tilted || Player.dead || held)
             {
                 _pullClock = PullWarnTicks + 10;
+                _payClock = 0;
                 return;
             }
 
+            if (_payClock > 0)
+                _payClock--;
             _pullClock--;
             if (_pullClock == PullWarnTicks)
             {
-                float side = Main.rand.NextBool() ? 1f : -1f;
-                _pullDirection = new Vector2(side, 0f).RotatedBy(-side * Main.rand.NextFloat(0f, 0.85f));
-                SoundEngine.PlaySound(SoundID.Item152 with { Pitch = -0.4f, Volume = 0.5f }, Player.Center);
+                _pullDirection = PullAim();
+                SoundEngine.PlaySound(GloveSounds.Creak, Player.Center);
             }
             if (_pullClock > PullWarnTicks)
                 return;
@@ -409,19 +623,49 @@ namespace SoA.Content.Items.Accessories
             spark.noGravity = true;
 
             if (_pullClock == 0)
-                SoundEngine.PlaySound(SoundID.Item152 with { Pitch = 0.1f }, Player.Center);
+            {
+                SoundEngine.PlaySound(GloveSounds.Yank, Player.Center);
+                _payClock = PullTicks + PaybackTicks;
+                _paid = false;
+            }
             if (Pulling)
             {
-                Player.velocity = Vector2.Lerp(Player.velocity, _pullDirection * PullSpeed, 0.5f);
+                Player.velocity = Vector2.Lerp(Player.velocity, _pullDirection * (PullSpeed + PullSpeedPerAce * _acesLost), 0.5f);
                 Player.fallStart = (int)(Player.position.Y / 16f);
                 if (_pullClock <= -PullTicks)
-                    _pullClock = Main.rand.Next(PullWaitMin, PullWaitMax) + PullWarnTicks;
+                    _pullClock = (int)(Main.rand.Next(PullWaitMin, PullWaitMax) * (1f - PullHastePerAce * _acesLost)) + PullWarnTicks;
             }
+        }
+
+        // Тянет в драку: к ближайшему врагу, а если никого не видно — куда попало
+        private Vector2 PullAim()
+        {
+            NPC prey = FindTarget(Player.Center, PullRange);
+            if (prey != null && Collision.CanHitLine(Player.position, Player.width, Player.height, prey.position, prey.width, prey.height))
+                return Player.DirectionTo(prey.Center).SafeNormalize(Vector2.UnitX);
+            float side = Main.rand.NextBool() ? 1f : -1f;
+            return new Vector2(side, 0f).RotatedBy(-side * Main.rand.NextFloat(0f, 0.85f));
+        }
+
+        // Удар на рывке рвёт одну нить. Порвались все — перчатка отыгралась и отпускает
+        private void PayBack(NPC target)
+        {
+            if (_payClock <= 0 || _paid || !IsLocal || target.immortal || target.SpawnedFromStatue)
+                return;
+            _paid = true;
+            _paybacks++;
+            GloveParticles.Sparks(Player.Center + _pullDirection * 16f, _pullDirection, 14, 6f, GloveParticles.Ruby, 0.9f);
+            SoundEngine.PlaySound(GloveSounds.Hop with { Pitch = -0.2f + 0.25f * _paybacks }, Player.Center);
+            if (_paybacks < PaybacksNeeded)
+                return;
+            _payClock = 0;
+            Player.ClearBuff(ModContent.BuffType<TiltDebuff>());
+            Player.ClearBuff(ModContent.BuffType<EmptyPocketsDebuff>());
         }
 
         // ---------- сеть ----------
 
-        private enum GlovePacket : byte { Open, Place, Cancel, Abort }
+        private enum GlovePacket : byte { Open, Place, Cancel, Abort, Fold }
 
         private void Send(GlovePacket action, int ignoreClient = -1)
         {
@@ -433,6 +677,9 @@ namespace SoA.Content.Items.Accessories
             packet.Write((byte)action);
             packet.Write((sbyte)Roulette.Bet);
             packet.Write((sbyte)Roulette.Result);
+            packet.Write((sbyte)Roulette.Bounce);
+            packet.Write((byte)Stake);
+            Hand.Write(packet);
             packet.Send(-1, ignoreClient);
         }
 
@@ -442,9 +689,13 @@ namespace SoA.Content.Items.Accessories
             var action = (GlovePacket)reader.ReadByte();
             int bet = reader.ReadSByte();
             int result = reader.ReadSByte();
+            int bounce = Math.Clamp((int)reader.ReadSByte(), -GloveRoulette.Sectors, GloveRoulette.Sectors);
+            int stake = Math.Min((int)reader.ReadByte(), GloveHand.MaxStake);
             if (Main.netMode == NetmodeID.Server)
                 index = whoAmI;
             bool placeable = bet is >= 0 and < GloveRoulette.Sectors && result is >= 0 and < GloveRoulette.Sectors;
+            GloveHand hand = index < Main.maxPlayers ? Main.player[index].GetModPlayer<GamblingGlovePlayer>().Hand : new GloveHand();
+            hand.Read(reader);
             if (index >= Main.maxPlayers || action == GlovePacket.Place && !placeable)
                 return;
 
@@ -455,10 +706,14 @@ namespace SoA.Content.Items.Accessories
                     glove.StartBet();
                     break;
                 case GlovePacket.Place:
-                    glove.Roulette.Place(bet, result);
+                    glove.Stake = stake;
+                    glove.Roulette.Place(bet, result, bounce);
                     break;
                 case GlovePacket.Cancel:
                     glove.Roulette.Cancel();
+                    break;
+                case GlovePacket.Fold:
+                    glove.StartFold();
                     break;
                 case GlovePacket.Abort:
                     glove.BreakBet(0);

@@ -21,7 +21,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // по сети ничего не шлём. Вызывается из PreDraw (King_crab.Legs.cs).
     public partial class King_crab
     {
-        private const int AfterimageMax = 4;       // длина шлейфа: 3–4 копии силуэта, не рой панцирей
         private const int MaxRings = 6;            // одновременных колец удара
         private const int MaxBursts = 4;           // одновременных пылевых всплесков
         private const int MaxFlashes = 6;
@@ -32,19 +31,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int WetTicks = 180;          // сколько с панциря капает вода
         private const int ShellGrainLife = 200;    // сколько песчинки держатся на панцире
 
-        // Снимок позы для шлейфа: тело + мировые точки запястий. Раньше писались только
-        // NPC.Center и NPC.rotation, а рисовался один панцирь — за крабом летел рой
-        // одиноких панцирей, оторванных от анимированного тела.
-        private struct Ghost
-        {
-            public Vector2 Center;
-            public float Rot;
-            public Vector2 Scale;
-            public Vector2 Wrist0;
-            public Vector2 Wrist1;
-        }
-
-        private readonly List<Ghost> _afterimages = new();
         private readonly List<BurrowBurst> _bursts = new();
 
         private struct BurrowBurst
@@ -72,7 +58,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return true;
             if (State == CrabState.SandVolley && SubState >= SandSubErupt)
                 return true;
-            if (State == CrabState.RoyalAscent && SubState is AscentSubLaunch or AscentSubFall)
+            if (State == CrabState.RoyalAscent && SubState == AscentSubFall) // на взлёте под тушей уже бьёт струя
                 return true;
             if (State == CrabState.CourtDuel && SubState >= 2f)
                 return true;
@@ -98,7 +84,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             bool wet = blend < 0.3f && (!onGround || WaterAt(pos - new Vector2(0f, 8f)));
             Color core = wet ? FoamCore : ChitinCore;
             Color rim = wet ? FoamRim : blend > 0.75f ? RoyalRim : HotCore;
-            SoAImpactFx.Arc(pos, maxSize * (onGround ? 1.5f : 1.1f), core, rim, (int)(duration * 0.8f), half: onGround);
+            SoAImpactFx.Shock(pos, maxSize * (onGround ? 1.5f : 1.1f), core, rim, (int)(duration * 0.8f), half: onGround);
         }
 
         // --- Пылевые всплески закапывания/выныривания (шейдер SoA:BurrowBurst) ---
@@ -238,87 +224,94 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        // --- Афтеримиджи (шлейф тела) ---
+        // --- След туши (рывок, прыжок, вылет) ---
 
-        private void RecordAfterimage()
+        // Туша тащит за собой воду или песок: струи по пройденному пути, шириной все вместе с панцирь.
+        // Копии силуэта на рывке слипались в бледное облако, сплошная лента за прыжком стояла айсбергом
+        private const int WakePoints = 30;
+        private const float WakeHalfX = 96f;      // полуширина ленты, когда туша летит вверх или вниз
+        private const float WakeHalfY = 66f;      // и когда несётся вбок
+        private const float WakeTaper = 0.35f;    // насколько лента сужается к хвосту
+        private const float WakeBareX = 120f;     // столько ленты закрыто тушей на рывке вбок
+        private const float WakeBareY = 50f;      // и на вертикальном полёте
+        private const float WakeMinStep = 5f;
+        private const int WakeFadeTicks = 11;
+        private const float WakeFall = 7f;        // px/тик к концу: так опадает след, когда туша остановилась
+
+        private readonly Vector2[] _wake = new Vector2[WakePoints];
+        private int _wakeCount;
+        private float _wakeFade;
+        private float _wakeSeed;
+        private SoASurge.Ramp _wakeRamp;
+
+        private void RecordWake()
         {
-            // Скрылся под грунтом — шлейф гасим ЦЕЛИКОМ и сразу. Иначе уже записанные копии
-            // продолжают рисоваться: тело — сквозь землю, а клешни — по последним точкам
-            // запястий, оставшимся на поверхности, и в воздухе висят две оторванные клешни
+            // Скрылся под грунтом — следа нет сразу: он рисовался бы сквозь землю
             if (BurrowBuried)
             {
-                _afterimages.Clear();
+                _wakeCount = 0;
                 return;
             }
 
-            if (IsFastState())
+            Vector2 center = AnimatedBodyCenter();
+            bool moved = _wakeCount == 0 || Vector2.DistanceSquared(center, _wake[0]) > WakeMinStep * WakeMinStep;
+            if (IsFastState() && moved)
             {
-                // Копия раз в GhostStride тиков: соседние копии на 8 px друг от друга сливались
-                // в мутный ореол, а три силуэта через 25–30 px читаются как скорость
-                if (_ghostClock++ % GhostStride != 0)
-                    return;
-                float sx = 1f + _bodySquash * BodySquashAmount;
-                float sy = 1f - _bodySquash * BodySquashAmount;
-
-                // На рывке копии РАСТЯГИВАЮТСЯ по ходу движения. Настоящий smear-кадр в
-                // пиксель-арте требует отдельного спрайта, растянутая копия даёт 80% эффекта.
-                float smear = State == CrabState.ClawSweep && SubState != 0f ? 1.25f : 1f;
-
-                _afterimages.Insert(0, new Ghost
+                if (_wakeCount == 0 || _wakeFade > 0.5f || Vector2.DistanceSquared(center, _wake[0]) > 200f * 200f)
                 {
-                    Center = AnimatedBodyCenter(),
-                    Rot = AnimatedBodyRotation(),
-                    Scale = new Vector2(NPC.scale * sx * smear, NPC.scale * sy),
-                    Wrist0 = _clawWristWorld[0],
-                    Wrist1 = _clawWristWorld[1],
-                });
-                if (_afterimages.Count > AfterimageMax)
-                    _afterimages.RemoveAt(_afterimages.Count - 1);
+                    _wakeCount = 0; // новый рывок — новый след
+                    _wakeSeed = Main.rand.NextFloat(10f);
+                    _wakeRamp = WakeRamp();
+                }
+                _wakeFade = 0f;
+                _wakeCount = Math.Min(_wakeCount + 1, WakePoints);
+                for (int i = _wakeCount - 1; i > 0; i--)
+                    _wake[i] = _wake[i - 1];
+                _wake[0] = center;
             }
-            else if (_afterimages.Count > 0)
+            else if (_wakeCount > 0)
             {
-                _ghostClock = 0;
-                if (_aiTicks % 2 == 0)
-                    _afterimages.RemoveAt(_afterimages.Count - 1); // плавно тают, когда затормозил
+                _wakeFade += 1f / WakeFadeTicks;
+                for (int i = 0; i < _wakeCount; i++) // туша встала — вода больше не тянется за ней и падает
+                    _wake[i].Y += WakeFall * _wakeFade;
+                if (_wakeFade >= 1f)
+                    _wakeCount = 0;
             }
         }
 
-        private const int GhostStride = 3;
-        private int _ghostClock;
-
-        // Цвет шлейфа — ОТ СОСТОЯНИЯ: холодный синий на красном боссе в ярости был прямым
-        // конфликтом, а из-под земли краб обязан вылетать в песке, а не в воде.
-        private Color AfterimageTint()
+        // Из-под земли король вылетает в песке, в ярости след раскалён, иначе — вода
+        private SoASurge.Ramp WakeRamp()
         {
             if (InOceanRage)
-                return new Color(255, 70, 40);
+                return SoASurge.Ramp.From(RageCore, RageRim);
             if ((State == CrabState.Burrow || State == CrabState.CourtDuel || State == CrabState.SandVolley) && SubState >= 2f
                 || State == CrabState.Intro && SubState == IntroSubErupt)
-                return DustTone(NPC.Bottom);
-            return new Color(170, 226, 255);
+                return SoASurge.Ramp.From(DustTone(NPC.Bottom), DustShade(NPC.Bottom), ground: true);
+            return SoASurge.Ramp.Tide;
         }
 
-        // Копии — чистым силуэтом своего цвета: тинт поверх красного спрайта давал тёмно-бурое
-        // пятно, которого на фоне не видно. Ближняя к туше — плотнее, дальняя — прозрачнее
-        private void DrawAfterimages(SpriteBatch sb, Vector2 screenPos)
+        private void DrawWake()
         {
-            if (_afterimages.Count == 0 || BurrowBuried)
+            if (_wakeCount < 3 || BurrowBuried)
                 return;
-
-            Color tint = AfterimageTint();
-            Texture2D body = SilhouetteCache.Get(TextureAssets.Npc[Type].Value);
-            Texture2D claw = _clawBase?.Value == null ? null : SilhouetteCache.Get(_clawBase.Value);
-            // Хвост рисуем первым (тусклее), голова ложится поверх
-            for (int i = _afterimages.Count - 1; i >= 0; i--)
+            Span<Vector2> top = stackalloc Vector2[WakePoints];
+            Span<Vector2> bottom = stackalloc Vector2[WakePoints];
+            for (int i = 0; i < _wakeCount; i++)
             {
-                Ghost g = _afterimages[i];
-                float t = 1f - i / (float)AfterimageMax; // ближе к голове — ярче
-                Color c = tint * (0.16f + 0.4f * t);
-                c.A = (byte)(c.A * 0.55f); // наполовину свечение: видно и на светлом небе, и на тёмном
-                DrawBodySprite(g.Center, g.Rot, g.Scale, c, screenPos, texture: body);
-                DrawClawGhost(sb, 1, g.Wrist1, g.Rot, screenPos, c, claw);
-                DrawClawGhost(sb, 0, g.Wrist0, g.Rot, screenPos, c, claw);
+                Vector2 along = _wake[Math.Max(i - 1, 0)] - _wake[Math.Min(i + 1, _wakeCount - 1)];
+                Vector2 normal = new Vector2(-along.Y, along.X).SafeNormalize(Vector2.UnitY);
+                // Ведущий край (пена) — верхний: свет сверху. На вертикальном полёте — передний
+                if (Math.Abs(normal.Y) > 0.25f ? normal.Y > 0f : normal.X * VisualDir < 0f)
+                    normal = -normal;
+                float half = Math.Abs(normal.X) * WakeHalfX + Math.Abs(normal.Y) * WakeHalfY;
+                half *= NPC.scale * (1f - WakeTaper * i / (WakePoints - 1f));
+                top[i] = _wake[i] + normal * half;
+                bottom[i] = _wake[i] - normal * half;
             }
+            Vector3 light = Vector3.Max(Lighting.GetColor(NPC.Center.ToTileCoordinates()).ToVector3(), new Vector3(0.75f));
+            Vector2 heading = (_wake[0] - _wake[_wakeCount - 1]).SafeNormalize(Vector2.UnitX);
+            float bare = Math.Abs(heading.X) * WakeBareX + Math.Abs(heading.Y) * WakeBareY;
+            SoASurge.DrawRibbon(top[.._wakeCount], bottom[.._wakeCount], _wakeRamp, light, _wakeSeed, _wakeFade, 0.8f, bare, strands: true);
         }
 
         // --- Ауры ---
@@ -508,12 +501,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void DrawDangerZones(SpriteBatch sb)
         {
             // Рамки — только у прыжка и рывков (решение пользователя 2026-11-22): остальные удары
-            // читаются по телу короля, сигналам и частицам. Безопасные зоны (брешь, купол) — не удары
+            // читаются по телу короля, сигналам и частицам. Безопасная зона (брешь) — не удары
             DrawLandingZone(sb);
             DrawAscentZones(sb); // взлёт — тоже прыжок: полоса вверх и зона посадки (King_crab.Ascent.cs)
             DrawSweepZone(sb);
             DrawTideGapZone(sb);
-            DrawLastTideDomeZone(sb);
         }
 
         private const float ZoneGroundProbe = 400f;

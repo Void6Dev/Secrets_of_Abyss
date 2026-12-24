@@ -13,6 +13,7 @@ using SoA.Common.Utils;
 using SoA.Content.Buffs;
 using SoA.Content.Items.Consumables;
 using SoA.Content.Items.Consumables.Keys;
+using SoA.Content.Items.Placeables;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Projectiles;
 
@@ -144,6 +145,8 @@ namespace SoA.Content.NPCs.Bosses
             // Мешок — на любой сложности, каждому участнику свой; его подбрасывает взрывом
             npcLoot.Add(new DropPerPlayerRule(ModContent.ItemType<ElderCatch>(),
                 setup: (_, item) => item.velocity = new Vector2(Main.rand.NextFloat(-1.5f, 1.5f), CatchToss)));
+            // Реликвия — в Master с него самого, не из мешка
+            npcLoot.Add(ItemDropRule.MasterModeCommonDrop(ModContent.ItemType<DrownedElderRelic>()));
             // Ключ от его собственного дома в деревне; потерял — уронит снова
             npcLoot.Add(ItemDropRule.ByCondition(new ResidentKeyDrop(VillageResident.Elder), ModContent.ItemType<ElderKey>()));
         }
@@ -153,6 +156,9 @@ namespace SoA.Content.NPCs.Bosses
             ReleaseHaulers();
             BloodTideSystem.CloseEye();
             NPC.SetEventFlagCleared(ref DownedBossSystem.downedDrownedElder, -1);
+            // Он не NPC.boss: сама игра флаг клиентам не разошлёт
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
         }
 
         public override bool CheckActive() => false;   // уходит сам (Leave)

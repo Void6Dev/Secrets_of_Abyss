@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using SoA.Common.Systems;
+using SoA.Common.Systems.Fishing;
 using SoA.Common.Systems.JungleLake;
 using SoA.Content.Items.Consumables.Food;
 using SoA.Content.Items.Consumables.Keys;
@@ -61,33 +62,36 @@ namespace SoA.Common.Players
         public override void CatchFish(FishingAttempt attempt, ref int itemDrop, ref int npcSpawn,
             ref AdvancedPopupRequest sonar, ref Vector2 sonarPosition)
         {
-            if (attempt.inLava || attempt.inHoney)
+            // Журнал бросает сам и зону называет сам
+            if (CatchOdds.Rolling || attempt.inLava || attempt.inHoney)
                 return;
 
-            // Ключ рыбака лежит в озере у его же деревни
-            if (JungleLakeWorldData.IsNear(attempt.X, attempt.Y, 0) && !attempt.crate
-                && VillageLockSystem.KeyWanted(VillageResident.Fisherman) && Main.rand.NextBool(FishermanKeyDenominator))
+            if (JungleLakeWorldData.IsNear(attempt.X, attempt.Y, 0) && VillageKeyBites(attempt))
             {
                 itemDrop = ModContent.ItemType<FishermanKey>();
                 npcSpawn = 0;
                 return;
             }
 
-            int zone = TideZoneAt(attempt.X, attempt.Y);
+            itemDrop = ZoneCatch(TideZoneAt(Player, attempt.X, attempt.Y), attempt, itemDrop);
+        }
+
+        // Ключ рыбака лежит в озере у его же деревни
+        public static bool VillageKeyBites(in FishingAttempt attempt)
+            => !attempt.crate && VillageLockSystem.KeyWanted(VillageResident.Fisherman) && Main.rand.NextBool(FishermanKeyDenominator);
+
+        // Улов зоны вместо ванильного; своего не выпало — остаётся ванильный. Отсюда же
+        // берёт шансы журнал смотрительницы (CatchOdds)
+        public static int ZoneCatch(int zone, in FishingAttempt attempt, int vanillaCatch)
+        {
             if (zone == 0)
-                return;
+                return vanillaCatch;
 
             if (attempt.questFish == ModContent.ItemType<LanternfishQuestFish>() && attempt.uncommon)
-            {
-                itemDrop = ModContent.ItemType<LanternfishQuestFish>();
-                return;
-            }
+                return ModContent.ItemType<LanternfishQuestFish>();
 
             if (attempt.crate)
-            {
-                itemDrop = CrateForZone(zone);
-                return;
-            }
+                return CrateForZone(zone);
 
             int catchType = zone switch
             {
@@ -97,8 +101,7 @@ namespace SoA.Common.Players
                 4 => DeepCatch(attempt, signature: ModContent.ItemType<Archerfish>()),
                 _ => BottomCatch(attempt),
             };
-            if (catchType > 0)
-                itemDrop = catchType;
+            return catchType > 0 ? catchType : vanillaCatch;
         }
 
         // Тёмный люминофор капает пучком, одна капля за подсечку выглядела бы издевательством
@@ -110,13 +113,13 @@ namespace SoA.Common.Players
 
         // Зона по обмерам генерации; в водоёмах, построенных руками, границ нет,
         // поэтому там биом определяется по тайлам и считается Прибрежьем
-        private int TideZoneAt(int tileX, int tileY)
+        public static int TideZoneAt(Player player, int tileX, int tileY)
         {
             int zone = NobodysShoreWorldData.ZoneAt(tileX, tileY);
             if (zone != 0)
                 return zone;
 
-            return Player.InModBiome<NobodysShoreBiome>() ? 1 : 0;
+            return player.InModBiome<NobodysShoreBiome>() ? 1 : 0;
         }
 
         // Зоны открываются печатями по ступеням мира, поэтому у каждой свой улов:

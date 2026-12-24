@@ -19,7 +19,7 @@ namespace SoA.Common.Systems.Telescope
         private const int RimWidth = 17, RimMargin = 9;
 
         private static Asset<Effect> _effect;
-        private static Asset<Texture2D> _noise;
+        private static Asset<Texture2D> _noise, _lanternSheet;
 
         private static readonly Color LinkColor = new(112, 138, 214);
         private static readonly Color MarkColor = new(206, 232, 255);
@@ -37,13 +37,15 @@ namespace SoA.Common.Systems.Telescope
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/TelescopeSky");
             _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _lanternSheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SkyLantern");
         }
 
         public override void Unload()
         {
             _effect = null;
-            _noise = null;
+            _noise = _lanternSheet = null;
             _stars = null;
+            _lanterns = null;
         }
 
         private static void Layout()
@@ -93,7 +95,13 @@ namespace SoA.Common.Systems.Telescope
 
             // Из раскрытого мешка он уже стоит перед картинкой, а не в ней
             if (hole.Z <= 0f)
+            {
                 DrawWanderer(sb, picture);
+                sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
+                    RasterizerState.CullCounterClockwise, null, arts);
+                DrawLanterns(sb, picture);
+                sb.End();
+            }
             DrawPass(sb, "RimPass");
             if (hole.Z > 0f)
                 DrawWanderer(sb, picture);
@@ -123,22 +131,23 @@ namespace SoA.Common.Systems.Telescope
             p["uPole"]?.SetValue(Pole);
             p["uTurn"]?.SetValue(new Vector2(MathF.Cos(turn), MathF.Sin(turn)));
             p["uTime"]?.SetValue(Main.GlobalTimeWrappedHourly);
-            p["uSky"]?.SetValue(Main.ColorOfTheSkies.ToVector3());
-            p["uAir"]?.SetValue(new Vector4(NightShare, _overcast, Main.bloodMoon ? 1f : 0f, Darkness));
+            p["uSky"]?.SetValue(_sky);
+            p["uAir"]?.SetValue(new Vector4(NightShare, _overcast, _blood, Darkness));
             p["uHole"]?.SetValue(hole);
 
             float day = (float)(Main.time / Main.dayLength);
-            Vector2 sun = OnArc((day - 0.5f) * 1.8f, SunArc);
-            p["uSun"]?.SetValue(new Vector4(sun, SunRadius, Main.dayTime ? 1f : 0f));
-            float glare = Main.dayTime ? Ramp(95f - Vector2.Distance(sun, _aim), 0f, 80f) * (1f - _overcast) : 0f;
+            Vector2 sun = SunAt;
+            p["uSun"]?.SetValue(new Vector4(Snapped(sun), SunRadius, Main.dayTime ? Ramp(MathF.Min(day, 1f - day), 0f, 0.03f) : 0f));
+            p["uEclipse"]?.SetValue(Ease(_eclipse));
+            SetMeteor(p);
+            float glare = Main.dayTime ? Ramp(95f - Vector2.Distance(sun, _aim), 0f, 80f) * (1f - _overcast) * (1f - _eclipse) : 0f;
             p["uGlare"]?.SetValue(glare * glare * 0.92f);
 
-            bool ball = !Main.dayTime && !BloodMoonEye.Watches;
-            p["uMoon"]?.SetValue(new Vector4(Snapped(MoonAt), ball ? MoonRadius : 0f, -Main.moonPhase * MathHelper.PiOver4));
-            p["uMoonTint"]?.SetValue(MoonTint);
+            p["uMoon"]?.SetValue(new Vector4(Snapped(MoonAt), Main.dayTime ? 0f : MoonRadius, -Main.moonPhase * MathHelper.PiOver4));
+            p["uMoonShow"]?.SetValue(Ramp(460f - MoonAt.Y, 0f, 18f) * (1f - BloodMoonEye.Share));
+            p["uMoonTint"]?.SetValue(_moonNow);
         }
 
-        private static Vector2 MoonAt => OnArc(Turn * 0.94f, MoonArc);
         private static Vector2 Snapped(Vector2 v) => new(MathF.Round(v.X), MathF.Round(v.Y));
 
         private static void DrawPass(SpriteBatch sb, string pass)
@@ -176,19 +185,22 @@ namespace SoA.Common.Systems.Telescope
 
         private static void DrawStars(SpriteBatch sb, float alpha)
         {
-            if (BloodMoonEye.Watches)
-                BloodMoonEye.DrawInTelescope(sb, ToScreen(MoonAt) * 2f, 2f, Ease(Ramp(_show, 0.6f, 1f)));
+            // Глаз рисуется поверх холмов, поэтому проступает, только поднявшись над ними
+            float eye = BloodMoonEye.Share * Ramp(400f - MoonAt.Y, 0f, 90f);
+            if (eye > 0f)
+                BloodMoonEye.DrawInTelescope(sb, ToScreen(MoonAt) * 2f, 2f, eye * Ease(Ramp(_show, 0.6f, 1f)));
             if (alpha <= 0.01f)
                 return;
 
             float time = Main.GlobalTimeWrappedHourly, turn = Turn;
             float edge = _lens * _lens;
-            Vector2 moon = MoonAt;
+            Vector2 disc = Main.dayTime ? SunAt : MoonAt;
+            float hides = (Main.dayTime ? SunRadius : MoonRadius) + 3f;
             foreach (SkyStar star in Stars)
             {
                 Vector2 sky = OnArc(star.Angle + turn, star.Arc);
                 Vector2 at = ToScreen(sky);
-                if (Vector2.DistanceSquared(at, _middle) > edge || Vector2.DistanceSquared(sky, moon) < (MoonRadius + 3f) * (MoonRadius + 3f) || sky.Y > 330f)
+                if (Vector2.DistanceSquared(at, _middle) > edge || Vector2.DistanceSquared(sky, disc) < hides * hides || sky.Y > 330f)
                     continue;
                 float alive = Alive(sky, star.Phase);
                 if (alive <= 0f)
@@ -285,10 +297,10 @@ namespace SoA.Common.Systems.Telescope
             }
             else
             {
-                if (!TelescopeSummon.InSky)
+                if (WandererShown <= 0f)
                     return;
                 float wait = WandererStands && Main.hardMode ? 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.2f) : 0f;
-                pose = new VoidWanderer.SkyPose { Alpha = StarsShown, Frame = WandererFrame, Lines = Ease(_near), Lit = -99f, Face = wait * 0.45f };
+                pose = new VoidWanderer.SkyPose { Alpha = StarsShown * WandererShown, Frame = WandererFrame, Lines = Ease(_near), Lit = -99f, Face = wait * 0.45f };
             }
             pose.Alpha *= picture;
             Vector2 at = ToScreen(WandererAt);

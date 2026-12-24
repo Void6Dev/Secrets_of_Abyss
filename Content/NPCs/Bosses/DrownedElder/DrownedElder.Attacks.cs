@@ -7,6 +7,7 @@ using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Screen;
 using SoA.Common.Systems;
+using SoA.Common.UI;
 using SoA.Common.Utils;
 using SoA.Content.NPCs.Enemies;
 using SoA.Content.Projectiles;
@@ -69,6 +70,7 @@ namespace SoA.Content.NPCs.Bosses
         private const int DiveWarnTicks = 34;       // последние тики под водой: бурун на месте, зона видна
 
         private const int RoarTicks = 60;
+        private const int RoarAt = 14;              // замах кончился, рёв
 
         private void UpdateRise()
         {
@@ -94,7 +96,7 @@ namespace SoA.Content.NPCs.Bosses
             Land();
             Impact(NPC.Bottom, waves: false);
             if (Server)
-                SetState(EState.Roar);
+                SetState(EState.Roar, 1f);
         }
 
         private void Land()
@@ -104,12 +106,14 @@ namespace SoA.Content.NPCs.Bosses
             NPC.noGravity = NPC.noTileCollide = false;
         }
 
+        // Param: 1 — первый рёв, с именем на экране: пока оно не ушло, староста стоит
         private void UpdateRoar()
         {
             NPC.velocity.X *= 0.8f;
-            if (Timer == 14f)
+            if (Timer == RoarAt)
                 RoarEffects();
-            if (Server && Timer >= RoarTicks)
+            int ticks = Param > 0f ? RoarAt + BossIntro.LengthTicks(IntroBrief) : RoarTicks;
+            if (Server && Timer >= ticks)
                 EndAttack(30);
         }
 

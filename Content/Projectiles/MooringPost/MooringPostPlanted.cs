@@ -36,7 +36,7 @@ namespace SoA.Content.Projectiles
         private const int SearchUp = 3;           // тайлов от ног, где ищем землю
         private const int SearchDown = 4;
         private const int HeadroomTiles = 4;
-        private const float Buried = 26f;         // столько пикселей сваи в земле
+        private const float Buried = 32f;         // столько пикселей сваи в земле
         private const float RaiseHeight = 26f;
         private const float HeldCloser = 24f;     // на замахе свая ближе к игроку: древко идёт через кисти
         private const float StandHeight = 84f;
@@ -52,11 +52,11 @@ namespace SoA.Content.Projectiles
         // Отдача столба вся идёт вверх; у кого отдачи нет (боссы), тот остаётся на месте
         private const float TossKnockbackMult = 1.5f;
 
-        // Точки спрайта 76×76: низ рукояти и боёк. Спрайт лежит по диагонали, стоймя — поворот на -45°
-        private static readonly Vector2 FootPixel = new(4f, 72f);
-        private static readonly Vector2 HeadPixel = new(59f, 17f);
+        // Точки спрайта 96×96: низ рукояти и боёк. Спрайт лежит по диагонали, стоймя — поворот на -45°
+        private static readonly Vector2 FootPixel = new(4f, 91f);
+        private static readonly Vector2 HeadPixel = new(66f, 29f);
         private const float Upright = -MathHelper.PiOver4;
-        private const float DrawScale = 1.1f;
+        private const float DrawScale = 1f;
 
         private static readonly Color Glow = new(255, 70, 50, 0);
         private static readonly Color MudDust = new(96, 74, 62);
@@ -66,6 +66,7 @@ namespace SoA.Content.Projectiles
         private int _timer;
         private int _seenRings;
         private int _sinceRing = SwayTicks;
+        private readonly MooringPostTackle _tackle = new();
 
         private PostState State => (PostState)Projectile.ai[0];
         private Player Owner => Main.player[Projectile.owner];
@@ -75,7 +76,7 @@ namespace SoA.Content.Projectiles
         private static Color Spray => Main.rand.NextBool(3) ? DrownedHauler.BloodFoam : DrownedHauler.BloodWater;
         private static float SprayStep => Main.rand.NextBool(3) ? 4f : 2f;
 
-        public override string Texture => MooringPost.TexturePath;
+        public override string Texture => MooringPost.HeldTexturePath;
 
         public override void SetDefaults()
         {
@@ -182,6 +183,7 @@ namespace SoA.Content.Projectiles
                 _seenRings = (int)Projectile.ai[1];
                 _sinceRing = 0;
                 RingEffects();
+                _tackle.Push(new Vector2(Main.rand.NextBool() ? 5f : -5f, -4f));
             }
 
             switch (State)
@@ -209,6 +211,12 @@ namespace SoA.Content.Projectiles
                     if (mine && _timer >= SinkTicks)
                         Projectile.Kill();
                     break;
+            }
+
+            if (!Main.dedServ)
+            {
+                Pose(out Vector2 foot, out float rotation, out float scale);
+                _tackle.Step(foot + (MooringPostTackle.HookPixel - FootPixel).RotatedBy(rotation) * scale, scale, onGround: false);
             }
         }
 
@@ -324,9 +332,11 @@ namespace SoA.Content.Projectiles
             List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI)
             => behindNPCsAndTiles.Add(index);
 
-        public override bool PreDraw(ref Color lightColor)
+        // Где низ сваи, как она наклонена и насколько выросла в этом тике
+        private void Pose(out Vector2 foot, out float rotation, out float scale)
         {
-            float lift = 0f, closer = 0f, tilt = 0f, scale = 1f;
+            float lift = 0f, closer = 0f, tilt = 0f;
+            scale = 1f;
             switch (State)
             {
                 case PostState.Planting:
@@ -350,16 +360,27 @@ namespace SoA.Content.Projectiles
                     break;
             }
 
-            float ring = 1f - Math.Min(_sinceRing / (float)SwayTicks, 1f);
+            float ring = RingFade;
             tilt += (float)Math.Sin(_sinceRing * 0.9f) * 0.07f * ring * ring;
+            foot = Ground + new Vector2(closer, Buried - lift);
+            rotation = Upright + tilt;
+            scale *= DrawScale;
+        }
 
+        private float RingFade => 1f - Math.Min(_sinceRing / (float)SwayTicks, 1f);
+
+        public override bool PreDraw(ref Color lightColor)
+        {
+            Pose(out Vector2 foot, out float rotation, out float scale);
             Texture2D tex = TextureAssets.Projectile[Type].Value;
-            Vector2 position = Ground + new Vector2(closer, Buried - lift) - Main.screenPosition;
-            Main.EntitySpriteDraw(tex, position, null, Lighting.GetColor(Head.ToTileCoordinates()), Upright + tilt, FootPixel,
-                DrawScale * scale, SpriteEffects.None, 0);
+            Vector2 position = foot - Main.screenPosition;
+            Color light = Lighting.GetColor(Head.ToTileCoordinates());
+            Main.EntitySpriteDraw(tex, position, null, light, rotation, FootPixel, scale, SpriteEffects.None, 0);
+            float ring = RingFade;
             if (ring > 0f)
-                Main.EntitySpriteDraw(SilhouetteCache.Get(tex), position, null, Glow * (0.6f * ring * ring), Upright + tilt, FootPixel,
-                    DrawScale * scale, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(SilhouetteCache.Get(tex), position, null, Glow * (0.6f * ring * ring), rotation, FootPixel,
+                    scale, SpriteEffects.None, 0);
+            _tackle.Draw(light, scale, Vector2.Zero);
             return false;
         }
     }

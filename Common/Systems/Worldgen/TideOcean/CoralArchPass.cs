@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
@@ -10,36 +12,61 @@ using SoA.Content.Walls;
 
 namespace SoA.Common.Systems.TideOcean
 {
-    // Коралловая арка — ориентир зоны 1 на месте, откуда уехала рыбацкая деревня.
-    // Сделана рельефом, а не постройкой: своих спрайтов не требует, а силуэт читается
-    // издалека, потому что стоит поперёк открытой воды и подсвечен ракушками.
+    // Коралловые арки I зоны — ориентиры открытой воды. На большом и среднем мире между рифом
+    // и галеоном помещается одна огромная, во всю котловину с ареной; на малом, где море мелкое,
+    // встают две-три поменьше. Сделаны рельефом, а не постройкой: своих спрайтов не требуют.
     //
-    // Пролёт вырезается насквозь: сквозь арку надо проплывать, иначе это просто скала
-    // с горбом. Поэтому пасс идёт после лепки биома, по готовому рельефу
+    // Арка набрана из СТЕН, а не из блоков: читается силуэтом, но воду не перегораживает.
+    // Пасс только дорисовывает стену в пустой воде и НИЧЕГО не вырезает. Раньше он заливал пролёт
+    // водой, а место искал по первому твёрдому тайлу сверху — ровной «площадкой» на нужной
+    // глубине оказывалась палуба галеона, и пята арки сносила каюту капитана
     public class CoralArchPass : GenPass
     {
-        private const int MinSpan = 30;
-        private const int MaxSpan = 74;
-        private const int MinThickness = 4;
-        private const int MaxThickness = 8;
-        private const float HeightToSpan = 0.62f;
-        private const int MinArchHeight = 10;
-        private const int WaterSurfaceMargin = 4;   // верхушка не пробивает зеркало воды
-        private const int SeabedScanDepth = 240;
+        private const int MaxArches = 3;
+        private const int MinHalfSpan = 18;
+        private const int MaxHalfSpan = 62;
+        private const int HalfSpanStep = 2;
+        private const int CenterStep = 3;
+        private const float MaxHeightToHalfSpan = 1.45f;
+        private const float MinHeightToHalfSpan = 0.95f;   // ниже арка читается горбом
+        private const float CompanionScale = 0.72f;        // каждая следующая не больше этой доли предыдущей
+        private const float CompanionGap = 1.08f;          // арки не ближе суммы полупролётов на столько
+        private const float ThicknessToHalfSpan = 0.21f;   // толщина дуги растёт вместе с пролётом
+        private const int MinThickness = 5;
+        private const int MaxThickness = 13;
 
-        // Поиск места по готовому миру
-        private const int SiteSearchRadius = 520;
-        private const int SiteSearchStep = 4;
-        private const int PreferredSiteDepth = 40;
-        private const int MinSiteDepth = 20;
-        private const int FlatSampleSpan = 24;   // на сколько тайлов в стороны проверяем ровность дна
-        private const int FootFlareHeight = 9;      // на сколько тайлов расширяются пяты
+        // Верхушка не подходит к зеркалу воды. Запас большой: после генерации море садится
+        // тайлов на десять — вода стекает в пустой корпус галеона
+        private const int WaterSurfaceMargin = 15;
+        private const int RoofMargin = 5;            // и к навесу мыса маяка
+        private const int ShipMargin = 7;            // вокруг галеона пусто
+        private const int SeabedScanDepth = 260;
+        private const int MaxFootStep = 9;           // перепад дна под самой пятой
+        private const int MaxFootDrop = 5;           // и на соседний столбец: нога не встаёт в шахту печати
+        private const float MaxFootTilt = 0.5f;      // разница высот двух пят к полупролёту
+        private const float TiltPenalty = 0.4f;
+        private const float FlareHeightShare = 0.3f; // нижняя доля дуги, где нога раздаётся к дну
+        private const float FlareWidthShare = 0.9f;  // и на сколько толщин
+        private const float ShapePower = 2.25f;      // плечи полнее, чем у эллипса
+        private const int FootSink = 3;              // стена заходит за верхний слой дна
         private const int NoiseChannel = 91;
 
-        // Арка набрана растрескавшимся приливным камнем: она рукотворная и старая,
-        // и должна отличаться от свежей породы вокруг. Своей коралловой стены нет —
-        // если появится, меняется эта одна строка
-        private static ushort ArchWallType => (ushort)ModContent.WallType<Tidestone_wall_cracked>();
+        private static ushort ArchWallType => (ushort)ModContent.WallType<ReefCoral_wall>();
+
+        private struct Arch
+        {
+            public int CenterX, HalfSpan, Height, Thickness;
+            public int LeftFloor, RightFloor;   // первый твёрдый тайл под пятами
+            public int Channel;
+
+            // Линия, соединяющая пяты: на склоне одна нога длиннее другой
+            public readonly float BaseY(float x)
+                => TideNoise.Lerp(LeftFloor, RightFloor, TideNoise.Clamp01((x - (CenterX - HalfSpan)) / (HalfSpan * 2f)));
+        }
+
+        // Столбцы моря: навес сверху и дно под ним, в тайлах мира
+        private int _left, _waterTop;
+        private int[] _roof, _floor;
 
         public CoralArchPass(string name, float loadWeight) : base(name, loadWeight)
         {
@@ -49,182 +76,245 @@ namespace SoA.Common.Systems.TideOcean
         {
             progress.Message = "Coral bends into an arch";
 
-            int centerX = TideOceanPass.LandmarkAnchorX;
-            int waterTop = TideOceanPass.LandmarkWaterTopY;
-            if (centerX <= 0 || waterTop <= 0)
+            if (TideOceanPass.SeaEdgeX <= 0 || TideOceanPass.SeaShoreX <= 0)
             {
-                SoALog.Info("CoralArch", "площадки ориентира нет, арка не ставится");
+                SoALog.Info("CoralArch", "моря нет, арки не ставятся");
                 return;
             }
 
-            int scanBottom = Math.Min(Main.maxTilesY - 40, waterTop + SeabedScanDepth);
+            _waterTop = TideOceanPass.SeaWaterTopY;
+            MeasureSea();
 
-            // Площадка от биома — только подсказка. Настоящее место ищем сами по готовому
-            // рельефу: профиль, из которого биом выбирает площадки, не знает ни песчаной
-            // гряды шельфа, ни последующего сглаживания, и отдаёт глубину в один тайл
-            if (!TryFindSite(centerX, waterTop, scanBottom, out int siteX, out int floorY))
+            Rectangle ship = SunkenShipSystem.Area;
+            if (!ship.IsEmpty)
+                ship.Inflate(ShipMargin, ShipMargin);
+
+            var arches = new List<Arch>();
+            int limit = MaxHalfSpan;
+            while (arches.Count < MaxArches && limit >= MinHalfSpan && TryFindSite(limit, ship, arches, out Arch arch))
             {
-                SoALog.Info("CoralArch", $"глубокой ровной воды рядом с x={centerX} не нашлось");
-                return;
+                arches.Add(arch);
+                limit = Math.Min(limit, (int)(arch.HalfSpan * CompanionScale));
             }
 
-            centerX = siteX;
+            if (arches.Count == 0)
+                SoALog.Info("CoralArch", "свободной глубокой воды под арку не нашлось");
 
-            // Высота ограничена сверху толщей воды: арка над водой читалась бы мостом
-            int headroom = floorY - waterTop - WaterSurfaceMargin;
-            if (headroom < MinArchHeight)
+            foreach (Arch arch in arches)
             {
-                SoALog.Info("CoralArch",
-                    $"мало толщи воды: x={centerX}, дно={floorY}, зеркало={waterTop}, запас={headroom}");
-                return;
+                BuildArch(arch, ship);
+                Decorate(arch, ship);
+                SoALog.Info("CoralArch", $"арка: x={arch.CenterX}, пяты={arch.LeftFloor}/{arch.RightFloor}, "
+                    + $"пролёт={arch.HalfSpan * 2}, высота={arch.Height}, толщина={arch.Thickness}");
             }
-
-            int span = WorldGen.genRand.Next(MinSpan, MaxSpan + 1);
-            int height = (int)(span * HeightToSpan);
-
-            // Не режем только высоту: приплюснутая арка читается горбом, а не аркой.
-            // Если толщи воды мало, вместе с высотой сужается и пролёт
-            if (height > headroom)
-            {
-                height = headroom;
-                span = Math.Clamp((int)(height / HeightToSpan), MinSpan, span);
-            }
-
-            int halfSpan = span / 2;
-            SoALog.Info("CoralArch", $"арка: x={centerX}, дно={floorY}, пролёт={span}, высота={height}");
-
-            BuildArch(centerX, floorY, halfSpan, height, waterTop);
-            Decorate(centerX, floorY, halfSpan, height);
-
-            WorldGen.RangeFrame(centerX - halfSpan - MaxThickness - 4, floorY - height - MaxThickness - 4,
-                centerX + halfSpan + MaxThickness + 4, floorY + 6);
         }
 
-        // Место под арку: глубокая и ровная открытая вода недалеко от подсказки.
-        // Ровность считается по двум пробам в стороны — пята арки не должна висеть
-        // над обрывом уступа, иначе дуга садится вкось
-        private static bool TryFindSite(int hintX, int waterTop, int scanBottom,
-            out int centerX, out int floorY)
+        // Под маяком столбец начинается с породы мыса: вода и дно ищутся уже под ней
+        private void MeasureSea()
         {
-            centerX = -1;
-            floorY = -1;
+            _left = Math.Min(TideOceanPass.SeaEdgeX, TideOceanPass.SeaShoreX);
+            int count = Math.Abs(TideOceanPass.SeaShoreX - TideOceanPass.SeaEdgeX) + 1;
+            int bottom = Math.Min(Main.maxTilesY - 40, _waterTop + SeabedScanDepth);
+            _roof = new int[count];
+            _floor = new int[count];
 
-            float bestScore = float.MaxValue;
-            int deepestFound = 0;
-
-            for (int x = hintX - SiteSearchRadius; x <= hintX + SiteSearchRadius; x += SiteSearchStep)
+            for (int i = 0; i < count; i++)
             {
-                if (x < 40 || x >= Main.maxTilesX - 40)
-                    continue;
+                int x = _left + i;
+                int y = _waterTop + 1;
+                while (y < bottom && GenTiles.IsSolid(x, y))
+                    y++;
+                _roof[i] = y == _waterTop + 1 ? _waterTop - RoofMargin + WaterSurfaceMargin : y;
 
-                // Под зеркалом должна быть вода, а не берег и не суша
-                Tile underSurface = Main.tile[x, waterTop + 2];
-                if (underSurface.HasTile || underSurface.LiquidAmount < 200)
-                    continue;
-
-                int candidateFloor = GenTiles.FindFloor(x, waterTop, scanBottom);
-                if (candidateFloor == -1)
-                    continue;
-
-                int depth = candidateFloor - waterTop;
-                deepestFound = Math.Max(deepestFound, depth);
-                if (depth < MinSiteDepth)
-                    continue;
-
-                int leftFloor = GenTiles.FindFloor(x - FlatSampleSpan, waterTop, scanBottom);
-                int rightFloor = GenTiles.FindFloor(x + FlatSampleSpan, waterTop, scanBottom);
-                if (leftFloor == -1 || rightFloor == -1)
-                    continue;
-
-                int unevenness = Math.Abs(leftFloor - candidateFloor) + Math.Abs(rightFloor - candidateFloor);
-                float score = Math.Abs(depth - PreferredSiteDepth) + unevenness * 1.5f;
-                if (score >= bestScore)
-                    continue;
-
-                bestScore = score;
-                centerX = x;
-                floorY = candidateFloor;
+                while (y < bottom && !GenTiles.IsSolid(x, y))
+                    y++;
+                _floor[i] = y < bottom ? y : -1;
             }
-
-            if (centerX == -1)
-                SoALog.Info("CoralArch", $"самая большая найденная глубина={deepestFound}, нужно от {MinSiteDepth}");
-
-            return centerX != -1;
         }
 
-        // Тело арки — эллиптическая полоса из СТЕН, а не из блоков: арка читается
-        // силуэтом на фоне, но не перегораживает воду, и сквозь неё плывут где угодно,
-        // а не только через проём. Толщина гуляет по шуму, иначе дуга выходит чертёжной
-        private static void BuildArch(int centerX, int floorY, int halfSpan, int height, int waterTop)
-        {
-            int reach = halfSpan + MaxThickness + 2;
-            for (int dx = -reach; dx <= reach; dx++)
-            {
-                int x = centerX + dx;
-                float noise = TideNoise.Fbm(dx * 0.055f, NoiseChannel, 3);
-                int thickness = MinThickness + (int)MathF.Round((MaxThickness - MinThickness) * noise);
+        private bool InSea(int x) => x >= _left && x < _left + _floor.Length && _floor[x - _left] > 0;
 
-                for (int dy = 0; dy <= height + thickness + FootFlareHeight; dy++)
+        // Самая большая арка, которая помещается целиком. Из одинаковых выбирается
+        // та, у которой пяты стоят ровнее
+        private bool TryFindSite(int maxHalfSpan, Rectangle ship, List<Arch> placed, out Arch best)
+        {
+            best = default;
+            float bestScore = float.MinValue;
+            int channel = NoiseChannel + placed.Count * 17;
+
+            for (int half = maxHalfSpan; half >= MinHalfSpan; half -= HalfSpanStep)
+            {
+                // Меньшие пролёты уже не обгонят найденное даже на идеально ровном дне
+                if (half < bestScore)
+                    break;
+
+                for (int x = _left + WorldGen.genRand.Next(CenterStep); x < _left + _floor.Length; x += CenterStep)
                 {
-                    int y = floorY - dy;
-                    if (y <= waterTop)
-                        break;
-
-                    // Пяты расширяются к дну: без этого арка стоит на двух карандашах
-                    float flare = dy < FootFlareHeight ? (FootFlareHeight - dy) / (float)FootFlareHeight * 3f : 0f;
-
-                    float radius = EllipseRadius(dx, dy, halfSpan, height);
-                    float outer = 1f + (thickness + flare) / halfSpan;
-
-                    if (radius > outer)
+                    if (!TryFit(x, half, channel, ship, placed, out Arch arch))
                         continue;
 
-                    // И проём, и тело арки — вода: разница только в фоне. Породу под
-                    // аркой снимаем, иначе на месте проёма остаётся горб дна
-                    GenTiles.Flood(x, y);
-
-                    if (radius >= 1f)
-                        GenTiles.SetWall(x, y, ArchWallType);
+                    float score = half - Math.Abs(arch.LeftFloor - arch.RightFloor) * TiltPenalty;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = arch;
+                    }
                 }
             }
+            return bestScore > float.MinValue;
         }
 
-        private static float EllipseRadius(int dx, int dy, int halfSpan, int height)
+        private bool TryFit(int centerX, int half, int channel, Rectangle ship, List<Arch> placed, out Arch arch)
         {
-            float rx = dx / (float)halfSpan;
-            float ry = dy / (float)height;
-            return MathF.Sqrt(rx * rx + ry * ry);
+            arch = default;
+            foreach (Arch other in placed)
+                if (Math.Abs(other.CenterX - centerX) < (other.HalfSpan + half) * CompanionGap)
+                    return false;
+
+            int thickness = Math.Clamp((int)(half * ThicknessToHalfSpan), MinThickness, MaxThickness);
+            int left = centerX - half - thickness / 2, right = centerX + half + thickness / 2;
+            if (!TryFoot(left, thickness, out int leftFloor) || !TryFoot(right, thickness, out int rightFloor)
+                || Math.Abs(leftFloor - rightFloor) > half * MaxFootTilt)
+                return false;
+
+            arch = new Arch
+            {
+                CenterX = centerX, HalfSpan = half, Thickness = thickness,
+                LeftFloor = leftFloor, RightFloor = rightFloor, Channel = channel
+            };
+
+            float middle = (leftFloor + rightFloor) * 0.5f;
+            int height = (int)Math.Min(half * MaxHeightToHalfSpan, middle - _waterTop - WaterSurfaceMargin - thickness);
+            if (height < half * MinHeightToHalfSpan)
+                return false;
+            arch.Height = height;
+
+            // Пролёт должен быть открыт: бугор дна посередине закрыл бы его
+            if (!InSea(centerX) || _floor[centerX - _left] < middle - height * 0.4f)
+                return false;
+
+            return OutlineFits(arch, ship);
         }
 
-        // Стены декор не держат — сажать кораллы и ракушки можно только на дно.
-        // Поэтому светящаяся кайма идёт по грунту под пролётом и гуще к середине:
-        // с верхних уступов виден светлый овал, а в нём тёмная дуга арки
-        private static void Decorate(int centerX, int floorY, int halfSpan, int height)
+        private bool TryFoot(int x, int thickness, out int floor)
+        {
+            floor = 0;
+            int highest = int.MaxValue, lowest = 0;
+            for (int k = x - thickness; k <= x + thickness; k++)
+            {
+                if (!InSea(k))
+                    return false;
+                if (k > x - thickness && Math.Abs(_floor[k - _left] - _floor[k - 1 - _left]) > MaxFootDrop)
+                    return false;
+                highest = Math.Min(highest, _floor[k - _left]);
+                lowest = Math.Max(lowest, _floor[k - _left]);
+            }
+            floor = _floor[x - _left];
+            return lowest - highest <= MaxFootStep * 2 && Math.Abs(floor - highest) <= MaxFootStep;
+        }
+
+        // Наружный край дуги столбец за столбцом: не задевает галеон и не упирается в навес
+        private bool OutlineFits(in Arch arch, Rectangle ship)
+        {
+            int reach = OuterReach(arch);
+            for (int x = arch.CenterX - reach; x <= arch.CenterX + reach; x++)
+            {
+                if (!InSea(x))
+                    return false;
+
+                int top = int.MaxValue;
+                for (int y = (int)arch.BaseY(x) - arch.Height - arch.Thickness * 2; y < _floor[x - _left]; y++)
+                {
+                    if (!InBand(arch, x, y))
+                        continue;
+                    if (top == int.MaxValue)
+                        top = y;
+                    if (ship.Contains(x, y))
+                        return false;
+                }
+
+                if (top != int.MaxValue && top < _roof[x - _left] + RoofMargin)
+                    return false;
+            }
+            return true;
+        }
+
+        private static int OuterReach(in Arch arch)
+            => arch.HalfSpan + (int)(arch.Thickness * (1.35f + FlareWidthShare)) + 2;
+
+        // Клетка внутри дуги. Толщина гуляет по шуму вдоль дуги, внутренний край рваный,
+        // нога к дну раздаётся — иначе дуга выходит чертёжной и стоит на двух карандашах
+        private static bool InBand(in Arch arch, int x, int y)
+        {
+            float dy = arch.BaseY(x) - y;
+            float bend = TideNoise.Signed(y * 0.045f, arch.Channel + 5, 2) * arch.Thickness * 0.45f;
+            float dx = x - arch.CenterX + bend;
+            float rise = MathF.Max(0f, dy);
+
+            float along = dx * 0.06f + (dx < 0f ? -rise : rise) * 0.05f;
+            float thickness = arch.Thickness * (0.75f + 0.6f * TideNoise.Fbm(along, arch.Channel, 3));
+            float foot = 1f - TideNoise.Clamp01(rise / (arch.Height * FlareHeightShare));
+            thickness += arch.Thickness * FlareWidthShare * foot * foot;
+
+            float bite = (TideNoise.Fbm(x * 0.11f, y * 0.11f, arch.Channel + 9, 2) - 0.5f) * arch.Thickness * 0.7f;
+            float half = arch.HalfSpan + bite;
+            float height = arch.Height + bite;
+            return Radius(dx, rise, half, height) >= 1f
+                && Radius(dx, rise, half + thickness, height + thickness) <= 1f;
+        }
+
+        private static float Radius(float dx, float dy, float half, float height)
+            => MathF.Pow(MathF.Pow(MathF.Abs(dx) / half, ShapePower) + MathF.Pow(dy / height, ShapePower), 1f / ShapePower);
+
+        private void BuildArch(in Arch arch, Rectangle ship)
+        {
+            ushort wall = ArchWallType;
+            int reach = OuterReach(arch);
+            int top = int.MaxValue, bottom = 0;
+
+            for (int x = arch.CenterX - reach; x <= arch.CenterX + reach; x++)
+            {
+                int floor = _floor[x - _left];
+                for (int y = _waterTop + WaterSurfaceMargin / 2; y < floor + FootSink; y++)
+                {
+                    if (ship.Contains(x, y) || !InBand(arch, x, y))
+                        continue;
+
+                    Tile tile = Main.tile[x, y];
+                    if (tile.WallType != WallID.None || !tile.HasTile && tile.LiquidAmount == 0)
+                        continue;
+                    GenTiles.SetWall(x, y, wall);
+                    top = Math.Min(top, y);
+                    bottom = Math.Max(bottom, y);
+                }
+            }
+
+            if (bottom > 0)
+                WorldGen.RangeFrame(arch.CenterX - reach - 1, top - 1, arch.CenterX + reach + 1, bottom + 1);
+        }
+
+        // Стены декор не держат — кораллы и ракушки садятся на дно. Светящаяся кайма
+        // идёт под пролётом и гуще к середине: сверху виден светлый овал и дуга рифа над ним
+        private void Decorate(in Arch arch, Rectangle ship)
         {
             int glowShellType = ModContent.TileType<GlowShell_tile>();
             ushort stoneType = (ushort)ModContent.TileType<Tidestone_tile>();
             ushort sandType = (ushort)ModContent.TileType<Tidesand_tile>();
 
-            int reach = halfSpan + MaxThickness + 2;
-            int scanBottom = Math.Min(Main.maxTilesY - 30, floorY + 30);
-
-            for (int dx = -reach; dx <= reach; dx++)
+            for (int dx = -arch.HalfSpan; dx <= arch.HalfSpan; dx += 3)
             {
-                int x = centerX + dx;
-                int groundY = GenTiles.FindFloor(x, floorY - height, scanBottom);
-                if (groundY == -1)
+                int x = arch.CenterX + dx;
+                if (!InSea(x))
                     continue;
 
+                int groundY = _floor[x - _left] - 1;
                 Tile ground = Main.tile[x, groundY + 1];
-                if (!ground.HasTile || (ground.TileType != stoneType && ground.TileType != sandType))
+                if (ship.Contains(x, groundY) || ground.TileType != stoneType && ground.TileType != sandType
+                    || Main.tile[x, groundY].HasTile || Main.tile[x, groundY].LiquidAmount < 200)
                     continue;
 
-                if (Main.tile[x, groundY].LiquidAmount < 200)
-                    continue;
-
-                // К середине пролёта свечения больше
-                float centerShare = 1f - TideNoise.Clamp01(Math.Abs(dx) / (float)Math.Max(1, halfSpan));
-                float shellChance = 0.08f + 0.42f * centerShare;
+                float centerShare = 1f - Math.Abs(dx) / (float)arch.HalfSpan;
+                float shellChance = 0.08f + 0.34f * centerShare;
                 float coralChance = 0.2f * (1f - centerShare);
 
                 float roll = WorldGen.genRand.NextFloat();
@@ -232,8 +322,6 @@ namespace SoA.Common.Systems.TideOcean
                     WorldGen.PlaceObject(x, groundY, glowShellType, true, WorldGen.genRand.Next(3));
                 else if (roll < shellChance + coralChance)
                     ReefDecor.PlaceCoral(x, groundY);
-
-                dx += 2;   // не облепляем каждый столбец подряд
             }
         }
     }

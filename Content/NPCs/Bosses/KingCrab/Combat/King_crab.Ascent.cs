@@ -371,7 +371,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                         new Vector2(Main.rand.NextFloatDirection() * 3.5f, -Main.rand.NextFloat(3f, 9f)), JetWater,
                         Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(24, 40));
                 if (EveryTicks(3))
-                    SoAParticles.SpawnPuff(mouth + new Vector2(Main.rand.NextFloatDirection() * 50f, -10f),
+                    SoAParticles.SpawnCloud(mouth + new Vector2(Main.rand.NextFloatDirection() * 50f, -10f),
                         new Vector2(Main.rand.NextFloatDirection() * 1.6f, -0.6f), new Color(215, 240, 255), 2, 0.75f, 30, drag: 0.92f);
             }
 
@@ -406,7 +406,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.2f, Volume = 0.6f }, crown);
             SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = 0.1f }, NPC.Center);
             RoyalBurst(crown, 10, 4f);
-            SoAImpactFx.Arc(crown, 140f, RoyalCore, RoyalRim, 14);
+            SoAImpactFx.Shock(crown, 140f, RoyalCore, RoyalRim, 14);
         }
 
         // Метка ascent_launch: струя бьёт из-под туши
@@ -417,7 +417,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Feel(Tier.Heavy, -Vector2.UnitY);
             WaterImpact(at, Tier.Climax, -Vector2.UnitY, 0.35f);
             SoAImpactFx.Burst(at, 200f, FoamCore, FoamRim, 10, half: true);
-            SoAImpactFx.Arc(at, 420f, FoamCore, FoamRim, 18, half: true, delay: 1);
+            SoAImpactFx.Shock(at, 420f, FoamCore, FoamRim, 18, half: true, delay: 1);
             ImpactLight(at, JetWater, 2f, 18);
             ScreenWave(at, 0.5f, 26f);
             SandImpact(at, Tier.Medium, hot: false);
@@ -429,7 +429,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Vector2 at = NPC.Center + new Vector2(0f, 46f);
             HitStop(3);
             SoAImpactFx.Burst(at, 120f, FoamCore, FoamRim, 8);
-            SoAImpactFx.Arc(at, 260f, FoamCore, FoamRim, 14);
+            SoAImpactFx.Shock(at, 260f, FoamCore, FoamRim, 14);
             ImpactLight(at, JetWater, 1.6f, 12);
             for (int i = 0; i < 16; i++)
             {

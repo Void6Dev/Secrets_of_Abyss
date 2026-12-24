@@ -86,7 +86,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Подкоп, гвардия, свита и сцены сами ведут столкновения — плавание туда не лезет
             bool ownState = State is CrabState.Burrow or CrabState.CourtDuel
                 or CrabState.Dying or CrabState.Intro or CrabState.SandVolley or CrabState.RoyalAscent
-                || LastTideScripted; // прибой и гребень волны — траектория «Последнего прилива», не плавание
+                or CrabState.CrownTaken;
             if (ownState || (!_swimming && NPC.noTileCollide))
             {
                 _swimming = false;
@@ -162,10 +162,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         // Стойка в воде: толчок к игроку → скольжение → толчок. Не всплывает выше «по шею»
-        private void SwimToward(Player target)
+        private void SwimToward(Vector2 goal, float goalBottomY)
         {
             float surface = WaterSurfaceY(NPC.Center);
-            Vector2 goal = target.Center;
+            Vector2 land = goal;
             goal.Y = Math.Max(goal.Y, surface + SwimRideDepth);
             Vector2 to = goal - NPC.Center;
 
@@ -178,10 +178,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SwimKick(to);
 
             // Игрок рядом на берегу, король у поверхности — выпрыгивает к нему
-            bool targetAshore = target.Bottom.Y < surface - 8f;
+            bool targetAshore = goalBottomY < surface - 8f;
             bool atSurface = NPC.Center.Y < surface + SwimRideDepth + 40f;
             if (targetAshore && atSurface && Math.Abs(to.X) < SwimLeapRange && Main.netMode != NetmodeID.MultiplayerClient)
-                StartSwimLeap(target.Center.X, target.Bottom.Y);
+                StartSwimLeap(land.X, goalBottomY);
         }
 
         // Прыжок из воды на берег: вбок — ровно столько, чтобы сесть в точку landX
@@ -203,8 +203,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         // ---------- К БЕРЕГУ ПЕРЕД ФИНАЛОМ ----------
-        // «Последний прилив» идёт с моря на берег, и начаться он может только на суше. Раньше
-        // король на 5% HP продолжал плавать за игроком, финал не начинался, а умереть без него
+        // Борьба за корону начинается только на суше. Раньше у порога финала
+        // король продолжал плавать за игроком, финал не начинался, а умереть без него
         // король не может — бой застревал на 1 HP навсегда. Теперь он плывёт к берегу и выпрыгивает
         private const float ShoreSearchRange = 2400f;
         private const float ShoreInland = 160f;       // садится чуть вглубь суши, а не на самую кромку

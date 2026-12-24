@@ -9,8 +9,8 @@ using SoA.Common.Graphics.Particles;
 
 namespace SoA.Content.Projectiles
 {
-    // Вода Королевского копья (TideSpear.fx): лезвие выпада со спиралью и кольцом пробоя,
-    // серп волны взмаха, всплеск попадания, водоворот замаха, кильватер броска, рукав
+    // Вода Королевского копья (TideSpear.fx): лезвие выпада с лентой и кольцом пробоя, серп
+    // волны взмаха, всплеск попадания, водяной бур замаха и полёта, хвост броска, волна
     // приливного рывка. Цвета — палитра прилива, как у короля и его волн.
     // Draw* звать внутри SoAVfx.BeginPixelImmediate / EndPixelBatch. Всплески попаданий живут
     // дольше самого удара, поэтому идут очередью и рисуются после ванильной пыли.
@@ -62,25 +62,26 @@ namespace SoA.Content.Projectiles
         // pivot — кисть, aim — середина дуги, side — куда идёт взмах (±1), arc — полураствор,
         // head — где древко на дуге (0..1), cool — 0 пока бьёт, 1 — волна опала
         public static void DrawSweep(Vector2 pivot, float aim, float side, float arc, float head, float cool,
-            float reach, float width, bool heavy, float seed)
+            float reach, float width, float seed)
         {
-            float extent = reach + width * 1.5f + 30f;
+            float extent = reach + width * 0.8f + 16f;
             MiscShaderData shader = GameShaders.Misc["SoA:SpearSweep"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(side, arc, head, cool));
-            shader.Shader.Parameters["uB"]?.SetValue(new Vector4(reach, width, heavy ? 1f : 0f, 0f));
+            shader.Shader.Parameters["uB"]?.SetValue(new Vector4(reach, width, 0f, 0f));
             DrawRegion(shader, pivot - new Vector2(extent), new Vector2(extent * 2f), pivot, aim, seed);
         }
 
         // ---------- ВСПЛЕСК ПОПАДАНИЯ ----------
-        public static void DrawImpact(Vector2 center, float angle, float progress, float size, bool heavy, float seed)
+        // staff — старый рисунок, им пользуется посох краба-мага
+        public static void DrawImpact(Vector2 center, float angle, float progress, float size, bool heavy, bool staff, float seed)
         {
             float extent = size * 1.5f + 8f;
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearImpact"];
+            MiscShaderData shader = GameShaders.Misc[staff ? "SoA:SpearImpact" : "SoA:SpearHit"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, size, heavy ? 1f : 0f, 0f));
             DrawRegion(shader, center - new Vector2(extent), new Vector2(extent * 2f), center, angle, seed);
         }
 
-        // ---------- ВОДОВОРОТ ЗАМАХА ----------
+        // ---------- ВОДОВОРОТ ПОСОХА КРАБА-МАГА ----------
         // tip — острие, angle — ось копья, spin — фаза в оборотах, full — замах набит
         public static void DrawVortex(Vector2 tip, float angle, float power, float radius, float spin, bool full, float seed)
         {
@@ -90,37 +91,82 @@ namespace SoA.Content.Projectiles
             DrawRegion(shader, tip - new Vector2(extent), new Vector2(extent * 2f), tip, angle, seed);
         }
 
-        // ---------- КИЛЬВАТЕР БРОСКА ----------
-        // tip — острие, angle — направление полёта, ring — фаза последнего кольца разгона
-        public static void DrawWake(Vector2 tip, float angle, float length, float spearLength, float power, float ring, float seed)
+        // ---------- ВОДЯНОЙ БУР ----------
+        // Ленты воды вокруг наконечника: замах и разогнанное копьё. Размеры растут с power,
+        // spin — обороты. front: false — дальняя половина витков (до спрайта), true — ближняя
+        private const float SheathLength = 34f;
+        private const float SheathLengthFull = 92f;
+        private const float SheathRadius = 15f;
+        private const float SheathRadiusFull = 21f;
+        private const float SheathNose = 4f;
+        private const float SheathNoseFull = 22f;
+
+        public static void DrawSheath(Vector2 tip, float angle, float power, float spin, bool full, bool front, float seed)
+        {
+            float length = MathHelper.Lerp(SheathLength, SheathLengthFull, power);
+            float radius = MathHelper.Lerp(SheathRadius, SheathRadiusFull, power);
+            float nose = MathHelper.Lerp(SheathNose, SheathNoseFull, power);
+
+            MiscShaderData shader = GameShaders.Misc["SoA:SpearSheath"];
+            shader.Shader.Parameters["uA"]?.SetValue(new Vector4(power, length, radius, spin));
+            shader.Shader.Parameters["uB"]?.SetValue(new Vector4(nose, front ? 1f : 0f, full ? 1f : 0f, 0f));
+            DrawAlongAxis(shader, tip, angle, nose + 4f, length + 4f, radius * 1.3f, seed);
+        }
+
+        // ---------- ХВОСТ БРОСКА ----------
+        // tip — острие, angle — направление полёта
+        public static void DrawWake(Vector2 tip, float angle, float length, float halfWidth, float power, float seed)
+        {
+            MiscShaderData shader = GameShaders.Misc["SoA:SpearWake"];
+            shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, halfWidth, power, 0f));
+            DrawAlongAxis(shader, tip, angle, 10f, length + 4f, halfWidth * 2.4f, seed);
+        }
+
+        // Квад вокруг полосы вдоль оси: ahead px впереди опоры, behind позади, side в стороны
+        private static void DrawAlongAxis(MiscShaderData shader, Vector2 pivot, float angle, float ahead, float behind,
+            float side, float seed)
         {
             Vector2 axis = angle.ToRotationVector2();
-            Vector2 normal = axis.RotatedBy(MathHelper.PiOver2);
-            float side = length * 0.3f + 30f;
-            Vector2 a = tip + axis * 8f + normal * side;
-            Vector2 b = tip + axis * 8f - normal * side;
-            Vector2 c = tip - axis * (length + 8f) + normal * side;
-            Vector2 d = tip - axis * (length + 8f) - normal * side;
-            Vector2 min = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
-            Vector2 max = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
-
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearWake"];
-            shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, spearLength, power, ring));
-            DrawRegion(shader, min, max - min, tip, angle, seed);
+            Vector2 normal = axis.RotatedBy(MathHelper.PiOver2) * side;
+            Vector2 head = pivot + axis * ahead;
+            Vector2 tail = pivot - axis * behind;
+            Vector2 min = Vector2.Min(Vector2.Min(head + normal, head - normal), Vector2.Min(tail + normal, tail - normal));
+            Vector2 max = Vector2.Max(Vector2.Max(head + normal, head - normal), Vector2.Max(tail + normal, tail - normal));
+            DrawRegion(shader, min, max - min, pivot, angle, seed);
         }
 
         // ---------- ПРИЛИВНЫЙ РЫВОК ----------
-        // Квад охватывает весь путь: от него шейдер меряет расстояния в своих осях
-        public static void DrawDash(Vector2 start, Vector2 end, float head, float cool, float halfWidth, float seed)
+        // points — ломаная пути, первые count точек. Шейдер принимает ровно DashPoints:
+        // недостающие повторяют последнюю
+        public const int DashPoints = 5;
+        private const float DashFall = 90f;   // насколько куски опавшей волны проваливаются вниз
+        private static readonly Vector4[] _dashPath = new Vector4[3];
+
+        public static void DrawDash(Vector2[] points, int count, float cool, float halfWidth, float seed)
         {
-            float margin = halfWidth * 2f + 24f;
-            float length = Math.Max(Vector2.Distance(start, end), 1f);
-            float angle = (end - start).ToRotation();
-            Vector2 min = Vector2.Min(start, end) - new Vector2(margin);
-            Vector2 max = Vector2.Max(start, end) + new Vector2(margin);
+            Vector2 start = points[0];
+            Vector2 min = start;
+            Vector2 max = start;
+            for (int i = 1; i < count; i++)
+            {
+                min = Vector2.Min(min, points[i]);
+                max = Vector2.Max(max, points[i]);
+            }
+            Vector2 At(int i) => points[Math.Min(i, count - 1)] - start;
+            for (int i = 0; i < _dashPath.Length; i++)
+            {
+                Vector2 a = At(i * 2);
+                Vector2 b = At(i * 2 + 1);
+                _dashPath[i] = new Vector4(a.X, a.Y, b.X, b.Y);
+            }
+
+            Vector2 margin = new(halfWidth * 3.2f + 4f);
+            min -= margin;
+            max += margin + new Vector2(0f, cool > 0f ? DashFall : 0f);
             MiscShaderData shader = GameShaders.Misc["SoA:SpearDash"];
-            shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, head, cool, halfWidth));
-            DrawRegion(shader, min, max - min, start, angle, seed);
+            shader.Shader.Parameters["uPath"]?.SetValue(_dashPath);
+            shader.Shader.Parameters["uA"]?.SetValue(new Vector4(cool, halfWidth, 0f, 0f));
+            DrawRegion(shader, min, max - min, start, 0f, seed);
         }
 
         // Капля пиксель-артом: квадрат на сетке 2 px с кромкой. Без смены батча — для
@@ -164,6 +210,7 @@ namespace SoA.Content.Projectiles
             public float Size;
             public float Seed;
             public bool Heavy;
+            public bool Staff;
             public int Life;
             public int MaxLife;
         }
@@ -172,7 +219,15 @@ namespace SoA.Content.Projectiles
         private static readonly Splash[] _splashes = new Splash[MaxSplashes];
         private static int _count;
 
+        // Попадание копья
+        public static void Hit(Vector2 at, float angle, float size, bool heavy, int life = 14)
+            => Queue(at, angle, size, heavy, false, life);
+
+        // Попадание посоха краба-мага
         public static void Impact(Vector2 at, float angle, float size, bool heavy, int life = 14)
+            => Queue(at, angle, size, heavy, true, life);
+
+        private static void Queue(Vector2 at, float angle, float size, bool heavy, bool staff, int life)
         {
             if (Main.dedServ || _count >= MaxSplashes)
                 return;
@@ -183,6 +238,7 @@ namespace SoA.Content.Projectiles
                 Size = size,
                 Seed = Main.rand.NextFloat(),
                 Heavy = heavy,
+                Staff = staff,
                 Life = life,
                 MaxLife = life,
             };
@@ -229,7 +285,7 @@ namespace SoA.Content.Projectiles
                 {
                     ref Splash s = ref _splashes[i];
                     float progress = 1f - s.Life / (float)s.MaxLife;
-                    DrawImpact(s.Position, s.Angle, progress, s.Size, s.Heavy, s.Seed);
+                    DrawImpact(s.Position, s.Angle, progress, s.Size, s.Heavy, s.Staff, s.Seed);
                 }
                 sb.End();
             }

@@ -310,13 +310,19 @@ namespace SoA.Content.Biomes
         // слышна только глубина (AmbientSoundscape). Музыку боссов это не трогает — приоритет выше
         public const string MusicPath = "Assets/Music/DuskResolve";
 
-        public override int Music => TideAtmosphere.MusicSilent ? 0 : MusicLoader.GetMusicSlot(Mod, MusicPath);
+        // В камере с мерцанием играет ванильная тема Эфира
+        public override int Music => Main.LocalPlayer.ZoneShimmer ? -1 : TideAtmosphere.MusicSilent ? 0 : MusicLoader.GetMusicSlot(Mod, MusicPath);
 
         public override bool IsBiomeActive(Player player)
         {
-            int tileX = (int)(player.Center.X / 16f);
-            int tileY = (int)(player.Center.Y / 16f);
+            var counts = ModContent.GetInstance<NobodysShoreTileCount>();
+            return IsInBiome((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f),
+                counts.TidesandCount + counts.TidestoneCount);
+        }
 
+        // То же для любой точки (по ней проверяется пилон); shoreTiles — сколько вокруг Tidesand и Tidestone
+        public static bool IsInBiome(int tileX, int tileY, int shoreTiles)
+        {
             // Основной путь: точные границы, снятые при генерации. Проверка по слою
             // здесь недопустима — зоны 3-5 лежат ниже поверхности, и биом бы гас
             if (NobodysShoreWorldData.ZoneAt(tileX, tileY) != 0)
@@ -325,11 +331,7 @@ namespace SoA.Content.Biomes
             // Запасной путь для построек руками: много Tidesand/Tidestone у любого океана
             bool nearLeftEdge = tileX < OceanEdgeTiles;
             bool nearRightEdge = tileX > Main.maxTilesX - OceanEdgeTiles;
-            if (!nearLeftEdge && !nearRightEdge)
-                return false;
-
-            var counts = ModContent.GetInstance<NobodysShoreTileCount>();
-            return counts.TidesandCount + counts.TidestoneCount >= RequiredTidesand;
+            return (nearLeftEdge || nearRightEdge) && shoreTiles >= RequiredTidesand;
         }
 
         // SpecialVisuals нет намеренно: сумрак над Ничьим берегом (NobodysShoreSky) убран —

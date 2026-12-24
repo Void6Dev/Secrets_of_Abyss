@@ -9,7 +9,8 @@ namespace SoA.Content.Items.Accessories.GamblingGlove
     // «Перчатка азарта»: по клавише останавливает время и раскрывает вокруг игрока рулетку. Игрок ставит на один
     // из 12 секторов; чем ближе к ставке лёг шарик, тем сильнее удача, а на дальней половине колеса
     // верх берёт сама перчатка. Ход ставки — GloveRoulette, последствия — GamblingGlovePlayer,
-    // остановка времени и ввод — GloveRouletteSystem, рисунок — GloveRouletteDraw, GloveTimeFx.
+    // остановка времени и ввод — GloveRouletteSystem, рисунок — GloveRouletteDraw, GloveTimeFx, GloveParticles,
+    // место на экране и мышь — GloveView, звуки — GloveSounds, карты и нити на герое — GloveCardsLayer, GloveStringsLayer.
     // На руке видна через слот HandsOn (GamblingGlove_HandsOn.png)
     [AutoloadEquip(EquipType.HandsOn)]
     public class GamblingGlove : ModItem
@@ -20,7 +21,7 @@ namespace SoA.Content.Items.Accessories.GamblingGlove
 
         public override void SetDefaults()
         {
-            Item.width = 32;
+            Item.width = 36;
             Item.height = 40;
             Item.accessory = true;
             Item.defense = 2;

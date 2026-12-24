@@ -132,7 +132,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // сидя под песком, король не дал бы им начаться никогда
         private bool SandKeepGoing(Player target)
         {
-            if ((Phase2 && !_phase2Announced) || LastTidePending)
+            if ((Phase2 && !_phase2Announced) || FinalePending)
                 return false;
             bool high = PlayerHighAbove(target);
             if (high && Main.expertMode && Phase2 && _ascentCooldown <= 0)
@@ -197,7 +197,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Куда выглянет в следующий раз. Только сервер: StateData уходит клиентам с ai[3]
         private void BeginSandLurk(Player target)
         {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
+            if (Sync.AwaitServer())
                 return;
             StateData = PickPeekX(target);
             EnterSubState(SandSubLurk, SandLurkTicks);
@@ -346,8 +346,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float depth = Math.Max(0f, NPC.Bottom.Y - surfaceY);
             float vy = (float)Math.Sqrt(2f * Gravity * EruptGravityShare * (depth + SandEruptClearance));
             NPC.velocity = new Vector2(Math.Sign(target.Center.X - NPC.Center.X) * SandEruptHop, -vy);
-            EruptFromGround(new Vector2(NPC.Center.X, surfaceY), breach: true);
-            EnterSubState(SandSubErupt, BurrowMaxAir);
+            EnterSubState(SandSubErupt, BurrowMaxAir); // сам разрыв — OnStageEntered (King_crab.Net.cs)
         }
 
         private void SandEruptFlight()
@@ -403,7 +402,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SoAParticles.SpawnClod(rim, new Vector2(side * Main.rand.NextFloat(1.5f, 3.5f), -Main.rand.NextFloat(3f, 6f)),
                     new Color(ground.ToVector3() * 0.8f), Main.rand.NextFloat(4f, 7f), Main.rand.Next(40, 60));
                 SoAParticles.SpawnHeave(surface.X + side * 118f, surface.Y, 64f, 10f, ground, SandPeekTicks + 30, 0.15f);
-                SoAParticles.SpawnPuff(rim - new Vector2(0f, 8f), new Vector2(side * 1.4f, -0.5f), dust, 2, 0.8f, 26, drag: 0.92f);
+                SoAParticles.SpawnCloud(rim - new Vector2(0f, 8f), new Vector2(side * 1.4f, -0.5f), dust, 2, 0.8f, 26, drag: 0.92f);
             }
             for (int tx = -7; tx <= 7; tx += 2)
                 CrackSurface(surface + new Vector2(tx * 16f, 0f), Math.Abs(tx) > 4 ? 0 : 1, WarnCrackLife, 30);

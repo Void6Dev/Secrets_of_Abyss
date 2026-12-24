@@ -24,15 +24,14 @@ namespace SoA.Content.Projectiles
 
         private static readonly SoundStyle Toll = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.45f, Pitch = 0.15f, MaxInstances = 2 };
 
-        public override string Texture => MooringPost.TexturePath;
+        public override string Texture => MooringPost.HeldTexturePath;
 
-        // Точки спрайта 76×76, ось рукояти — диагональ
-        protected override Vector2 GripPixel => new(15f, 61f);
-        protected override Vector2 HeadPixel => new(59f, 17f);
-        protected override Vector2 FacePixel => new(69f, 27f);
-        protected override Vector2 TipPixel => new(68f, 8f);
-        protected override float DrawScale => 1.1f;
-        protected override float HitWidth => 34f;
+        // Точки спрайта 96×96, ось рукояти — диагональ
+        protected override Vector2 GripPixel => new(27f, 68f);
+        protected override Vector2 HeadPixel => new(66f, 29f);
+        protected override Vector2 FacePixel => new(80f, 38f);
+        protected override Vector2 TipPixel => new(88f, 7f);
+        protected override float HitWidth => 37f;
 
         protected override int WindupTicks => 18;
         protected override int ChargeTicks => 34;
@@ -52,6 +51,22 @@ namespace SoA.Content.Projectiles
             Foam = new Color(255, 182, 153), Light = new Color(224, 92, 78), Body = new Color(177, 44, 54),
             Dark = new Color(110, 22, 42), Deep = new Color(43, 9, 28), Width = 46f, Reach = 4f,
         };
+
+        private readonly MooringPostTackle _tackle = new();
+
+        public override void AI()
+        {
+            base.AI();
+            if (!Main.dedServ && Projectile.active)
+                _tackle.Step(PixelToWorld(MooringPostTackle.HookPixel), ShownScale, onGround: true);
+        }
+
+        public override bool PreDraw(ref Color lightColor)
+        {
+            base.PreDraw(ref lightColor);
+            _tackle.Draw(lightColor, ShownScale, new Vector2(0f, Main.player[Projectile.owner].gfxOffY));
+            return false;
+        }
 
         private static Color Spray => Main.rand.NextBool(3) ? DrownedHauler.BloodFoam : DrownedHauler.BloodWater;
         private static float SprayStep => Main.rand.NextBool(3) ? 4f : 2f;

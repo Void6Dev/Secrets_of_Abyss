@@ -83,7 +83,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     new Vector2(Main.rand.NextFloatDirection() * 0.9f, -Main.rand.NextFloat(0.55f, 1f) * height),
                     Color.Lerp(dust, Color.White, 0.3f), Main.rand.Next(26, 40));
             }
-            SoAParticles.SpawnPuff(at - new Vector2(0f, 10f), new Vector2(0f, -1.1f), dust, 2, 0.8f, 26, drag: 0.94f);
+            SoAParticles.SpawnCloud(at - new Vector2(0f, 10f), new Vector2(0f, -1.1f), dust, 2, 0.8f, 26, drag: 0.94f);
         }
 
         // Нырок и вылет: всё, что ниже этой линии, не рисуется — туша уходит ЗА поверхность

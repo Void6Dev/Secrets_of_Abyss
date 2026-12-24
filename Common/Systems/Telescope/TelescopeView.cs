@@ -32,6 +32,8 @@ namespace SoA.Common.Systems.Telescope
         // Игрок у окуляра: мышь и клавиши заняты
         internal static bool Busy => _open || SceneHush;
 
+        internal static bool Showing => _show > 0f || SceneHush;
+
         internal static void Look()
         {
             if (Main.dedServ || Busy || _show > 0f)
@@ -60,6 +62,7 @@ namespace SoA.Common.Systems.Telescope
             _show = 0f;
             _scene = -1;
             _caught = 0;
+            _gazed = 0;
         }
 
         // Край экрана — край неба
@@ -128,6 +131,13 @@ namespace SoA.Common.Systems.Telescope
                 Draw(Main.spriteBatch);
                 return true;
             }, InterfaceScaleType.None));
+            // Свой слой достижений скрыт вместе с остальным интерфейсом, а о находке надо сказать сразу
+            if (!SceneHush)
+                layers.Insert(Math.Max(index, 0) + 1, new LegacyGameInterfaceLayer("SoA: Telescope Notices", () =>
+                {
+                    InGameNotificationsTracker.DrawInGame(Main.spriteBatch);
+                    return true;
+                }, InterfaceScaleType.UI));
         }
 
         // ---------- игрок ----------

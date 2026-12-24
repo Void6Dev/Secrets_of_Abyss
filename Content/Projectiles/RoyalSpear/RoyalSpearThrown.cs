@@ -58,13 +58,19 @@ namespace SoA.Content.Projectiles
         // Насколько скорость выпрямляет дугу: на пороге шлейфа гравитация уже вдвое слабее
         private const float SpeedGravityRelief = 0.55f;
 
-        // Порог шлейфа разгона: обычный бросок сюда не дотягивает, заряженный — да
+        // Порог разгона: обычный бросок сюда не дотягивает, заряженный — да. За ним вокруг
+        // наконечника держится водяной бур замаха, ниже — только короткий хвост воды
         private const float SpeedFxThreshold = 15f;
         private const float SpeedFxFull = 27f;
 
-        // Кильватер разгона: длина клина и как часто копьё сбрасывает кольцо
+        // Хвост: длина и полуширина на пороге и на пределе разгона. Растёт из копья первые тики
         private const float WakeLength = 170f;
-        private const int WakeRingTicks = 12;
+        private const float WakeLengthFull = 290f;
+        private const float WakeWidth = 14f;
+        private const float WakeWidthFull = 23f;
+        private const float WakeMinSpeed = 7f;
+        private const int WakeGrowTicks = 6;
+        private const float SheathSpinPerTick = 0.055f;
         private const float SpriteHalfLength = RoyalSpearProjectile.SpriteLength * 0.5f;
 
         // Возврат в руку быстрый: копьё уже у игрока под рукой, ждать нечего
@@ -97,6 +103,10 @@ namespace SoA.Content.Projectiles
 
         // Скорость в последнем тике полёта: от неё сила всплеска, когда копьё воткнётся
         private float lastFlightSpeed;
+
+        // Тики текущего полёта; dropped — копьё сорвалось с цели и просто падает, рука ни при чём
+        private int flightTicks;
+        private bool dropped;
 
         // Где копьё в руке хозяина во время пересборки (смещение от него — едет с ним)
         private bool hasHandPose;
@@ -305,6 +315,8 @@ namespace SoA.Content.Projectiles
         private void UpdateFlight()
         {
             lastFlightSpeed = Projectile.velocity.Length();
+            flightTicks++;
+            PoseOwner();
 
             // Дуга: копьё теряет высоту, а не летит по линейке. Разогнанное копьё
             // просаживается медленнее — заряд читается как настильная траектория
@@ -330,6 +342,20 @@ namespace SoA.Content.Projectiles
                 SoAParticles.SpawnStreak(Projectile.Center - dir * 20f + Main.rand.NextVector2Circular(8f, 8f),
                     -Projectile.velocity * 0.15f, TideSpearFx.Crest, 2f, gravity: 0f, life: 10, lengthPerSpeed: 3f);
             }
+        }
+
+        // Рука хозяина: бросок доводит движение, в пике держится за древко
+        private void PoseOwner()
+        {
+            Player owner = Main.player[Projectile.owner];
+            if (dropped || owner.HeldItem.type != ModContent.ItemType<Items.Weapons.RoyalSpear>())
+                return;
+
+            Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitY);
+            if (slam)
+                RoyalSpearPlayer.ReachAlong(owner, direction);
+            else if (flightTicks <= RoyalSpearPlayer.ThrowFollowTicks && direction.X * owner.direction >= 0f)
+                RoyalSpearPlayer.FollowThrow(owner, direction, flightTicks);
         }
 
         // Воткнутое копьё стоит на месте, едет на цели и продолжает резать её:
@@ -439,6 +465,7 @@ namespace SoA.Content.Projectiles
             Projectile.friendly = true;
             Projectile.tileCollide = true;
             Projectile.velocity = new Vector2(0f, 1f);
+            dropped = true;
             Array.Clear(Projectile.localNPCImmunity);
             Projectile.netUpdate = true;
         }
@@ -475,7 +502,7 @@ namespace SoA.Content.Projectiles
             Vector2 dir = impactAngle.ToRotationVector2();
             Vector2 tip = Projectile.Center + dir * 26f;
             float power = slam ? 1f : 0.5f + 0.5f * SpeedIntensityAt(lastFlightSpeed);
-            TideSpearFx.Impact(tip, impactAngle, 46f + 40f * power, slam, slam ? 20 : 14);
+            TideSpearFx.Hit(tip, impactAngle, 46f + 40f * power, slam, slam ? 20 : 14);
             TideSpearFx.SpraySplash(tip, -dir, (int)(8 + 12 * power), (int)(6 + 10 * power), 5f + 4f * power, 0.9f);
             SoAParticles.SpawnGlow(tip, Vector2.Zero, TideSpearFx.Crest * 0.55f, 20f, 60f + 50f * power, 10);
             SoAParticles.AddLight(tip, TideSpearFx.Crest, 1f + power, 10);
@@ -550,7 +577,7 @@ namespace SoA.Content.Projectiles
                 if (!Main.dedServ)
                 {
                     float angle = Phase == PhaseReturn ? Projectile.velocity.ToRotation() : Projectile.rotation - MathHelper.PiOver2;
-                    TideSpearFx.Impact(Projectile.Center, angle, Phase == PhaseReturn ? 40f : 26f, false, 10);
+                    TideSpearFx.Hit(Projectile.Center, angle, Phase == PhaseReturn ? 40f : 26f, false, 10);
                     TideSpearFx.SpraySplash(Projectile.Center, angle.ToRotationVector2(), 3, 3, 5f, 0.9f);
                 }
                 return;
@@ -586,8 +613,8 @@ namespace SoA.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
-            if (SpeedFxActive)
-                DrawSpeedFx();
+            if (Phase == PhaseFlight)
+                DrawFlightWater(front: false);
 
             Texture2D tex = TextureAssets.Projectile[Type].Value;
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
@@ -601,24 +628,37 @@ namespace SoA.Content.Projectiles
 
             Main.EntitySpriteDraw(tex, drawPos, null, Projectile.GetAlpha(lightColor),
                 Projectile.rotation, tex.Size() / 2f, Projectile.scale, SpriteEffects.None, 0);
+            if (Phase == PhaseFlight)
+                DrawFlightWater(front: true);
             return false;
         }
 
-        // Разгон за порогом: кильватер (TideSpear.fx, WakePass) — пенный клин от острия,
-        // струи внутри и кольца разгона, которые копьё сбрасывает каждые WakeRingTicks.
-        // Всё держится на фактической скорости: к концу дуги кильватер гаснет сам
-        private void DrawSpeedFx()
+        // Вода летящего копья: хвост позади (WakePass) и, на разгоне, бур вокруг наконечника
+        // (SheathPass). Всё держится на фактической скорости: теряет её копьё — опадает и вода
+        private void DrawFlightWater(bool front)
         {
+            float speed = Projectile.velocity.Length();
+            bool sheath = SpeedFxActive;
+            if (speed < WakeMinSpeed || (front && !sheath))
+                return;
+
             float intensity = SpeedIntensity;
-            float aim = Projectile.velocity.ToRotation();
+            float angle = Projectile.velocity.ToRotation();
             Vector2 tip = Projectile.Center + Projectile.velocity.SafeNormalize(Vector2.UnitX)
                 * (SpriteHalfLength * Projectile.scale);
-            float ring = (Main.GameUpdateCount + Projectile.identity * 5) % WakeRingTicks / (float)WakeRingTicks;
+            float seed = Projectile.identity * 0.6180339f % 1f;
 
             SpriteBatch sb = Main.spriteBatch;
             SoAVfx.BeginPixelImmediate(sb);
-            TideSpearFx.DrawWake(tip, aim, WakeLength * (0.6f + 0.4f * intensity), SpriteHalfLength * 2f * Projectile.scale,
-                0.45f + 0.55f * intensity, ring, Projectile.identity * 0.6180339f % 1f);
+            if (!front)
+            {
+                float grow = MathHelper.Clamp(flightTicks / (float)WakeGrowTicks, 0f, 1f)
+                    * MathHelper.Clamp(speed / SpeedFxThreshold, 0f, 1f);
+                TideSpearFx.DrawWake(tip, angle, MathHelper.Lerp(WakeLength, WakeLengthFull, intensity) * grow,
+                    MathHelper.Lerp(WakeWidth, WakeWidthFull, intensity), intensity, seed);
+            }
+            if (sheath)
+                TideSpearFx.DrawSheath(tip, angle, 0.45f + 0.55f * intensity, flightTicks * SheathSpinPerTick, intensity >= 0.9f, front, seed);
             SoAVfx.EndPixelBatch(sb);
         }
     }

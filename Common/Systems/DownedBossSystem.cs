@@ -9,6 +9,7 @@ namespace SoA.Common.Systems
     {
         public static bool downedKingCrab;
         public static bool downedDrownedElder;
+        public static bool downedVoidWanderer;
         // Полное появление короля уже показано в этом мире: дальше — короткая версия,
         // даже если победы ещё не было (иначе каждая попытка начиналась с 10 с сцены)
         public static bool seenKingCrabIntro;
@@ -17,6 +18,7 @@ namespace SoA.Common.Systems
         {
             downedKingCrab = false;
             downedDrownedElder = false;
+            downedVoidWanderer = false;
             seenKingCrabIntro = false;
         }
 
@@ -26,6 +28,8 @@ namespace SoA.Common.Systems
                 tag["downedKingCrab"] = true;
             if (downedDrownedElder)
                 tag["downedDrownedElder"] = true;
+            if (downedVoidWanderer)
+                tag["downedVoidWanderer"] = true;
             if (seenKingCrabIntro)
                 tag["seenKingCrabIntro"] = true;
         }
@@ -34,6 +38,7 @@ namespace SoA.Common.Systems
         {
             downedKingCrab = tag.ContainsKey("downedKingCrab");
             downedDrownedElder = tag.ContainsKey("downedDrownedElder");
+            downedVoidWanderer = tag.ContainsKey("downedVoidWanderer");
             seenKingCrabIntro = tag.ContainsKey("seenKingCrabIntro");
         }
 
@@ -42,6 +47,7 @@ namespace SoA.Common.Systems
             writer.Write(downedKingCrab);
             writer.Write(seenKingCrabIntro);
             writer.Write(downedDrownedElder);
+            writer.Write(downedVoidWanderer);
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -49,6 +55,7 @@ namespace SoA.Common.Systems
             downedKingCrab = reader.ReadBoolean();
             seenKingCrabIntro = reader.ReadBoolean();
             downedDrownedElder = reader.ReadBoolean();
+            downedVoidWanderer = reader.ReadBoolean();
         }
     }
 }

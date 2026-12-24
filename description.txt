@@ -1,14 +1,17 @@
 Secrets of Abyss — a mod about the ocean, its depths and vanilla qol.
 
 Features:
-- 1 new biome and 1 mini-biome 
-- 2 pre-Hardmode bosses(kinda one, because the second one is a miniboss)
-- 1 secret Hardmode boss(Really secret)
-- 1 sick secret monster(not that secret, but still cool)
-- around 80 items(15+ weapons, 10+ accesories, 1 armor piece)
-- 11 new enemies and a critter
+- 1 new biome (Nobody's Shore) and 1 mini-biome (a fishing village by a jungle lake)
+- 2 pre-Hardmode bosses (kinda one, because the second one is a miniboss)
+- 1 secret Hardmode boss (Really secret)
+- 1 sick secret monster (not that secret, but still cool)
+- A Blood Moon of its own: the drowned rise from the water
+- A sunken ship to loot, locked until someone is beaten
+- A NPC: the Lighthouse Keeper
+- Around 90 items (16 weapons, 15 accessories, 1 armor piece)
+- 10 new enemies and 3 critters
 - New fishes, crates, rods and 2 potions
-- Reworked fishing system, to be a bit more fun and brainlive(opposite to braindead)
+- Reworked fishing system, to be a bit more fun and brainlive (opposite to braindead)
 - Quality of life (each can be switched off):
   - Skip the respawn timer (1.4.5 backport)
   - One kill fully unlocks an enemy's Bestiary entry

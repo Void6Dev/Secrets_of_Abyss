@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Animation;
 using SoA.Common.Graphics.Particles;
@@ -16,7 +17,7 @@ using SoA.Content.Projectiles;
 namespace SoA.Content.NPCs.Bosses.KingCrab
 {
 
-    public class CrabKnight : ModNPC, IStunReactive
+    public class CrabKnight : ModNPC, IStunReactive, IStagedNpc
     {
         // Спрайт лежит в Court/ рядом с кодом, а неймспейс общий с королём — см. STRUCTURE.md
         public override string Texture => "SoA/Content/NPCs/Bosses/KingCrab/Court/CrabKnight";
@@ -265,8 +266,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.lavaImmune = true;
         }
 
+        public override void OnSpawn(Terraria.DataStructures.IEntitySource source) => CrabPlayerScaling.Apply(NPC);
+
         public override void AI()
         {
+            Sync.Tick(); // стадия, которую прислал сервер
             // faceTarget: false обязателен. Ванильный TargetClosest() каждый тик ставит
             // spriteDirection = direction по своему правилу и затирает нашу инверсию —
             // паладин разворачивался лицом к игроку прямо посреди тарана
@@ -316,6 +320,19 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (GuardUp)
                 ReflectShots();
 
+            if (Sync.Awaiting)
+                Walk(0f); // клиент доиграл стадию и ждёт, что назовёт сервер
+            else
+                RunStage(target);
+
+            // Ступенька по ходу — шагом вверх, а не упором: иначе таран об один блок
+            // засчитывался как «влетел в стену» и паладин оглушался на три секунды
+            NPC.gfxOffY *= StepVisualDecay;
+            NPC.gfxOffY += SoAPhysics.TryStepUp(NPC, MaxStepUp);
+        }
+
+        private void RunStage(Player target)
+        {
             switch (State)
             {
                 case PaladinState.WarCry: AIWarCry(target); break;
@@ -327,12 +344,37 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case PaladinState.Brace: AIBrace(target); break;
                 default: AIMarch(target); break;
             }
-
-            // Ступенька по ходу — шагом вверх, а не упором: иначе таран об один блок
-            // засчитывался как «влетел в стену» и паладин оглушался на три секунды
-            NPC.gfxOffY *= StepVisualDecay;
-            NPC.gfxOffY += SoAPhysics.TryStepUp(NPC, MaxStepUp);
         }
+
+        // --- Мультиплеер (Common/Systems/StageSync.cs) ---
+
+        private StageSync _sync;
+        public StageSync Sync => _sync ??= new StageSync(NPC, this);
+
+        float IStagedNpc.StageRate { get => 1f; set { } }
+        float IStagedNpc.StageStep => 1f;
+        bool IStagedNpc.StageTimerLast => false;
+        bool IStagedNpc.StageHidden => false;
+        bool IStagedNpc.StageEndsByEvent => State == PaladinState.Charge || State == PaladinState.Slam && SubState == 1f;
+        bool IStagedNpc.StageNothingToFinish => State is PaladinState.March or PaladinState.Brace or PaladinState.Stagger;
+        bool IStagedNpc.StageInterrupts(float state, float subState) => false;
+
+        void IStagedNpc.FinishStage()
+        {
+            // Врезался в стену на сервере, а у нас ещё бежит: звон и искры всё равно нужны
+            if (State == PaladinState.Charge && Sync.NextState == (float)PaladinState.Stagger)
+            {
+                Stagger();
+                return;
+            }
+            Timer = 0f;
+            RunStage(Main.player[NPC.target]);
+        }
+
+        void IStagedNpc.StageAdopted() { }
+        void IStagedNpc.StageSkipped(float timer) { }
+        void IStagedNpc.VelocityCorrected(Vector2 delta) { }
+        float IStagedNpc.MergeStageData(float local, float server) => server;
 
         private void UpdatePoise()
         {
@@ -732,6 +774,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_launched)
             {
                 LaunchImpact();
+                if (Sync.AwaitServer())
+                    return; // раньше удар о грунт повторялся каждый тик, пока не придёт пакет
                 // Посадка со столба — окно: щит опущен, он приходит в себя
                 if (Server)
                 {
@@ -845,7 +889,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     SoAParticles.SpawnGrain(ground + new Vector2(spread * 24f, -4f), new Vector2(spread * 6f, -Main.rand.NextFloat(4f, 11f)), pale, Main.rand.Next(24, 42));
                 }
                 for (int side = -1; side <= 1; side += 2)
-                    SoAParticles.SpawnPuff(ground + new Vector2(side * 24f, -14f), new Vector2(side * 2.2f, -0.2f), sand, 4, 0.9f, 38, drag: 0.92f);
+                    SoAParticles.SpawnCloud(ground + new Vector2(side * 24f, -14f), new Vector2(side * 2.2f, -0.2f), sand, 4, 0.9f, 38, drag: 0.92f);
             }
 
             if (t == EntranceThumpTick)
@@ -855,7 +899,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 ScreenShake.Punch(ground, Vector2.UnitY, 4f, 8f, 12, 1100f);
                 GuardDust(12);
                 for (int side = -1; side <= 1; side += 2)
-                    SoAParticles.SpawnPuff(ground + new Vector2(side * 20f, -12f), new Vector2(side * 3f, -0.1f), sand, 2, 0.9f, 30, drag: 0.92f);
+                    SoAParticles.SpawnCloud(ground + new Vector2(side * 20f, -12f), new Vector2(side * 3f, -0.1f), sand, 2, 0.9f, 30, drag: 0.92f);
             }
 
             if (t == EntranceCryTick)
@@ -887,12 +931,28 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             return true;
         }
 
+        // Глаза и раскалённая клешня светятся сами: маска поверх кадра, без учёта освещения
+        private static Asset<Texture2D> _glow;
+
         public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
+            DrawGlow(spriteBatch, screenPos);
             if (!_clipDraw)
                 return;
             _clipDraw = false;
             SoAVfx.EndClipped(spriteBatch);
+        }
+
+        // Позиция и отражение — как у ванильной отрисовки кадра (низ кадра на Bottom + 4 + DrawOffsetY)
+        private void DrawGlow(SpriteBatch spriteBatch, Vector2 screenPos)
+        {
+            if (State == PaladinState.Entrance && EntranceElapsed < EntranceEruptTick)
+                return;
+            _glow ??= ModContent.Request<Texture2D>(Texture + "_Glow");
+            Rectangle frame = NPC.frame;
+            Vector2 at = new Vector2(NPC.Center.X - frame.Width / 2f, NPC.Bottom.Y - frame.Height + 4f + DrawOffsetY + NPC.gfxOffY) - screenPos;
+            SpriteEffects flip = NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            spriteBatch.Draw(_glow.Value, at, frame, Color.White * (1f - NPC.alpha / 255f), 0f, Vector2.Zero, NPC.scale, flip, 0f);
         }
 
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => State != PaladinState.Entrance;
@@ -1156,7 +1216,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Vector2 front = NPC.Bottom + new Vector2(NPC.direction * 26f, -4f);
             SoAParticles.SpawnGrain(front, new Vector2(NPC.direction * Main.rand.NextFloat(2f, 6f), -Main.rand.NextFloat(2f, 5.5f)), Color.Lerp(sand, Color.White, 0.2f), Main.rand.Next(16, 26));
             if (Timer % 3f == 0f)
-                SoAParticles.SpawnPuff(NPC.Bottom + new Vector2(-NPC.direction * 18f, -10f), new Vector2(-NPC.direction * 1.2f, -0.2f), sand, 2, 0.7f, 22);
+                SoAParticles.SpawnCloud(NPC.Bottom + new Vector2(-NPC.direction * 18f, -10f), new Vector2(-NPC.direction * 1.2f, -0.2f), sand, 2, 0.7f, 22);
             if (_blessed || Timer % 2f == 0f)
                 SoAParticles.SpawnStreak(NPC.Center + new Vector2(NPC.direction * 28f, Main.rand.NextFloat(-16f, 14f)), new Vector2(NPC.direction * Main.rand.NextFloat(9f, 13f), 0f),
                     _blessed ? new Color(150, 220, 255) : new Color(255, 215, 130), 2.4f, gravity: 0f, life: Main.rand.Next(6, 10), lengthPerSpeed: 2.2f);
@@ -1193,7 +1253,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SoAParticles.SpawnGrain(NPC.Bottom + new Vector2(spread * 24f, -3f), new Vector2(spread * 6f, -Main.rand.NextFloat(1f, 6f)), pale, Main.rand.Next(20, 36));
             }
             for (int side = -1; side <= 1; side += 2)
-                SoAParticles.SpawnPuff(NPC.Bottom + new Vector2(side * 22f, -10f), new Vector2(side * 2.4f, -0.2f), sand, 2, 0.85f, 30, drag: 0.92f);
+                SoAParticles.SpawnCloud(NPC.Bottom + new Vector2(side * 22f, -10f), new Vector2(side * 2.4f, -0.2f), sand, 2, 0.85f, 30, drag: 0.92f);
         }
 
         // Снаряды, влетающие в щит спереди, рикошетят в стрелка. Снаряд считает попадания
@@ -1233,6 +1293,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void EnterState(PaladinState state, float duration)
         {
+            if (Sync.Intercept(decision: true))
+                return;
             // Приказ выполнен или сорван: таран и полёт несут флаги до своего конца
             if (state is PaladinState.March or PaladinState.Stagger or PaladinState.WarCry or PaladinState.ShieldBash)
             {
@@ -1244,14 +1306,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             State = state;
             Timer = duration;
             SubState = 0f;
-            NPC.netUpdate = true;
+            Sync.Changed();
         }
 
         private void EnterSubState(float subState, float duration)
         {
+            if (Sync.Intercept(decision: false))
+                return;
             SubState = subState;
             Timer = duration;
-            NPC.netUpdate = true;
+            Sync.Changed();
         }
 
         private void GuardDust(int count)
@@ -1453,10 +1517,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 d.velocity = new Vector2(Main.rand.NextFloatDirection() * 4f, -Main.rand.NextFloat(1f, 4f));
                 d.noGravity = true;
             }
+
+            // Кадр рисует ваниль (DrawOffsetY -4: низ кадра на ступнях), PNG смотрит вправо, отражён при spriteDirection 1
+            BodyGores.Burst(NPC, "CrabKnight", BodyGores.CrabKnight, NPC.Bottom + new Vector2(0f, NPC.gfxOffY),
+                new Vector2(34f, 48f), 68, NPC.spriteDirection == 1, hit);
         }
 
         public override void SendExtraAI(System.IO.BinaryWriter writer)
         {
+            Sync.Write(writer);
+            CrabPlayerScaling.Write(NPC, writer);
             writer.Write((byte)_lastAction);
             writer.Write((byte)((_enraged ? 1 : 0) | (_followUp ? 2 : 0) | (_riposting ? 4 : 0) | (_guardBroken ? 8 : 0)
                 | (_ordered ? 16 : 0) | (_blessed ? 32 : 0) | (_launched ? 64 : 0) | (_bereft ? 128 : 0)));
@@ -1466,6 +1536,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         public override void ReceiveExtraAI(System.IO.BinaryReader reader)
         {
+            Sync.Read(reader);
+            CrabPlayerScaling.Read(NPC, reader);
             _lastAction = (PaladinState)reader.ReadByte();
             byte flags = reader.ReadByte();
             _enraged = (flags & 1) != 0;
@@ -1478,6 +1550,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _bereft = (flags & 128) != 0;
             _landingX = reader.ReadSingle();
             _landingY = reader.ReadSingle();
+            Sync.Resolve();
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -28,7 +29,10 @@ namespace SoA.Common.Players
     // Кнопку перехватываем в SetControls: пока идёт замах, игра её не видит, а в кадр
     // отпускания мы сами «нажимаем» её — дальше ванильный заброс как обычно, только
     // скорость поплавка FishingRodPose.ModifyShootStats домножает на силу шкалы.
-    // Замах видно только своему клиенту: ввод локальный, синхронизировать нечего
+    //
+    // Ввод локальный, поэтому замах ведёт владелец, а остальным шлёт только перемены
+    // (RodWindUp): начался, сменил сторону, кончился броском, сорвался. Стрелка и раскрутка
+    // считаются от числа тиков замаха, так что у каждого клиента они идут сами
     public class FishingCastPlayer : ModPlayer
     {
         // Стрелка шкалы идёт 0 → 1 за SwingTicks и обратно
@@ -61,6 +65,14 @@ namespace SoA.Common.Players
         private const float WindUpMax = 0.7f;
         private const float WindUpShake = 0.04f;
 
+        // Что видят остальные клиенты
+        private enum WindUp : byte
+        {
+            None,
+            Spinning,
+            Thrown,
+        }
+
         public bool Charging { get; private set; }
         public float Power { get; private set; }
         public float ZoneCenter { get; private set; }
@@ -76,6 +88,9 @@ namespace SoA.Common.Players
 
         private int _chargeTicks;
         private float _spinTravel;
+        private int _direction = 1;
+        private WindUp _sentWindUp;
+        private int _sentDirection;
         private bool _heldLastFrame;
         private bool _swallowUntilRelease;
         private float _throwScale = 1f;
@@ -164,14 +179,19 @@ namespace SoA.Common.Players
         private void StartCharge()
         {
             float sensitivity = FishingRodStats.For(Player).Sensitivity;
-            Charging = true;
+            StartSpin();
             Quality = CastQuality.None;
-            Power = 0f;
-            Spin = 0f;
-            SpinAngle = MathHelper.PiOver2;
             ZoneCenter = Main.rand.NextFloat(ZoneCenterMin, ZoneCenterMax);
             GoodHalf = GoodHalfWidth * sensitivity;
             PerfectHalf = PerfectHalfWidth * sensitivity;
+        }
+
+        private void StartSpin()
+        {
+            Charging = true;
+            Power = 0f;
+            Spin = 0f;
+            SpinAngle = MathHelper.PiOver2;
             _chargeTicks = 0;
             _spinTravel = 0f;
         }
@@ -220,9 +240,30 @@ namespace SoA.Common.Players
         public override void PostUpdate()
         {
             ForgetBonusWithoutBobber();
+            if (Player.whoAmI == Main.myPlayer)
+            {
+                if (Charging)
+                    _direction = Main.MouseWorld.X >= Player.Center.X ? 1 : -1;
+                SyncWindUp();
+            }
+            else if (Player.itemAnimation > 0 || !FishingRodStats.IsRod(Player.HeldItem))
+                Charging = false; // чужой бросок или смена предмета пришли раньше пакета о замахе
+
+            if (Charging)
+                SpinBobber();
+        }
+
+        // Смерть обрывает замах: PostUpdate у мёртвых не идёт
+        public override void UpdateDead()
+        {
             if (!Charging)
                 return;
+            Charging = false;
+            _swallowUntilRelease = true;
+        }
 
+        private void SpinBobber()
+        {
             _chargeTicks++;
             int phase = _chargeTicks % (SwingTicks * 2);
             Power = phase <= SwingTicks ? phase / (float)SwingTicks : 2f - phase / (float)SwingTicks;
@@ -238,7 +279,77 @@ namespace SoA.Common.Players
                 SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.2f + 0.3f * Spin, Pitch = -0.3f + 0.6f * Spin }, Player.Center);
             }
 
-            Player.ChangeDir(Main.MouseWorld.X >= Player.Center.X ? 1 : -1);
+            Player.ChangeDir(_direction);
+        }
+
+        // Бросок видно по начатой анимации: отпустил кнопку без наживки или над интерфейсом —
+        // остальные видят, что замах просто сорвался
+        private void SyncWindUp()
+        {
+            WindUp now = Charging ? WindUp.Spinning
+                : _sentWindUp == WindUp.Spinning && Player.itemAnimation > 0 ? WindUp.Thrown
+                : WindUp.None;
+            bool changed = now == WindUp.Spinning
+                ? _sentWindUp != WindUp.Spinning || _sentDirection != _direction
+                : _sentWindUp == WindUp.Spinning;
+            if (!changed)
+                return;
+
+            _sentWindUp = now;
+            _sentDirection = _direction;
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                SendWindUp(Player.whoAmI, now, _direction, _chargeTicks);
+        }
+
+        private static void SendWindUp(int player, WindUp windUp, int direction, int ticks, int ignoreClient = -1)
+        {
+            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            packet.Write((byte)SoAPacketType.RodWindUp);
+            packet.Write((byte)player);
+            packet.Write((byte)windUp);
+            packet.Write(direction > 0);
+            packet.Write(ticks);
+            packet.Send(-1, ignoreClient);
+        }
+
+        internal static void ReceiveWindUp(BinaryReader reader, int whoAmI)
+        {
+            int index = reader.ReadByte();
+            var windUp = (WindUp)reader.ReadByte();
+            int direction = reader.ReadBoolean() ? 1 : -1;
+            int ticks = Math.Max(0, reader.ReadInt32());
+            if (Main.netMode == NetmodeID.Server)
+            {
+                SendWindUp(whoAmI, windUp, direction, ticks, whoAmI);
+                return;
+            }
+            if (index < Main.maxPlayers && index != Main.myPlayer)
+                Main.player[index].GetModPlayer<FishingCastPlayer>().ShowWindUp(windUp, direction, ticks);
+        }
+
+        private void ShowWindUp(WindUp windUp, int direction, int ticks)
+        {
+            _direction = direction;
+            if (windUp == WindUp.Spinning)
+            {
+                if (!Charging)
+                    StartSpin();
+                Player.itemAnimation = 0; // хвост прошлого взмаха у нас мог отстать на пару тиков
+                _chargeTicks = ticks;
+                return;
+            }
+
+            Charging = false;
+
+            // Кнопка броска нажата один тик, и пакет управления с ней легко теряется за
+            // следующим — взмах начинаем сами, если его ещё нет
+            Item rod = Player.HeldItem;
+            if (windUp != WindUp.Thrown || Player.itemAnimation > 0 || !FishingRodStats.IsRod(rod))
+                return;
+            Player.ChangeDir(direction);
+            Player.ApplyItemAnimation(rod);
+            if (rod.UseSound.HasValue)
+                SoundEngine.PlaySound(rod.UseSound.Value, Player.Center);
         }
 
         // Бонус живёт, пока в воде поплавок этого заброса. Бросок не состоялся (отпустил

@@ -198,7 +198,7 @@ namespace SoA.Content.Projectiles
             if (Main.netMode != NetmodeID.Server)
             {
                 SoAImpactFx.Burst(Projectile.Center, 60f, King_crab.RoyalCore, King_crab.FoamRim, 7);
-                SoAImpactFx.Arc(Projectile.Center, 96f, King_crab.RoyalCore, King_crab.FoamRim, 10);
+                SoAImpactFx.Shock(Projectile.Center, 96f, King_crab.RoyalCore, King_crab.FoamRim, 10);
             }
             if (Main.netMode != NetmodeID.Server)
                 SoundEngine.PlaySound(SoundID.Item54 with { Pitch = 0.6f, Volume = 0.35f, MaxInstances = 3 }, Projectile.Center);
@@ -235,7 +235,7 @@ namespace SoA.Content.Projectiles
             if (Main.netMode == NetmodeID.Server)
                 return;
             SoAImpactFx.Burst(center, 54f * scale, King_crab.FoamCore, King_crab.FoamRim, 7);
-            SoAImpactFx.Arc(center, 84f * scale, King_crab.FoamCore, King_crab.FoamRim, 12);
+            SoAImpactFx.Shock(center, 84f * scale, King_crab.FoamCore, King_crab.FoamRim, 12);
             int drops = (int)MathF.Round(9 * scale);
             for (int i = 0; i < drops; i++)
             {

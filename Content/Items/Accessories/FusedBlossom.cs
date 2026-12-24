@@ -5,8 +5,11 @@ using SoA.Content.Items.Materials.MonsterDrops;
 
 namespace SoA.Content.Items.Accessories
 {
-    // «Цветок слияния» — Небесная эмблема + Цветок-магнит + Душа слияния (верстак Тинкера).
-    // Эмблема: +15% магического урона и магнит звёзд маны; Цветок-магнит: −8% маны и автозелья маны
+    // «Цветок слияния» — Душа слияния (верстак Тинкера) и одна из пар:
+    // Небесная эмблема + Цветок маны или Магнитный цветок + Эмблема Уничтожителя.
+    // +15% магического урона, магнит звёзд маны, −8% маны и автозелья маны.
+    // На персонаже — медаль на груди (FusedBlossom_Neck.png)
+    [AutoloadEquip(EquipType.Neck)]
     public class FusedBlossom : ModItem
     {
         public override void SetDefaults()
@@ -28,9 +31,18 @@ namespace SoA.Content.Items.Accessories
 
         public override void AddRecipes()
         {
+            // Небесный магнит нужен один: он уже внутри эмблемы или внутри цветка.
+            // Мерцание разбирает предмет по первому рецепту, поэтому рецепт с Эмблемой Уничтожителя — второй:
+            // иначе её можно было бы получить до Голема
+            AddRecipe(ItemID.CelestialEmblem, ItemID.ManaFlower);
+            AddRecipe(ItemID.MagnetFlower, ItemID.DestroyerEmblem);
+        }
+
+        private void AddRecipe(int first, int second)
+        {
             CreateRecipe()
-                .AddIngredient(ItemID.CelestialEmblem)
-                .AddIngredient(ItemID.MagnetFlower)
+                .AddIngredient(first)
+                .AddIngredient(second)
                 .AddIngredient<SoulOfFusion>()
                 .AddTile(TileID.TinkerersWorkbench)
                 .Register();

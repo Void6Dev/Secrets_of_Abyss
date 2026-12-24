@@ -150,8 +150,8 @@ namespace SoA.Common.Graphics.Atmosphere
             return new Vector2((int)(way * (area.totalWidth + width * 2f) - width), (int)y) + area.SceneLocalScreenPositionOffset;
         }
 
-        // Глаз висит вместо луны — и в телескопе тоже
-        internal static bool Watches => !Main.dayTime && _show > 0.5f;
+        // Насколько глаз сменил луну — в телескопе тоже
+        internal static float Share => Main.dayTime ? 0f : _show;
 
         internal static void DrawInTelescope(SpriteBatch sb, Vector2 at, float scale, float alpha) => Draw(sb, at, scale, alpha);
 

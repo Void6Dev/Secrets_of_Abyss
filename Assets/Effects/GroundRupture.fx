@@ -19,7 +19,7 @@ float uDir;        // направление хода: +1 вправо, -1 вл�
 
 static const float PixelPx = 2.0;
 static const float MaxHeight = 64.0;  // высота самого высокого шипа, px
-static const float SpikeWidth = 11.0; // шаг шипов по мировой сетке, px
+static const float SpikeWidth = 20.0; // шаг шипов в ряду по мировой сетке, px; рядов два, второй сдвинут на полшага
 static const float HitDepth = 34.0;   // = ширина хитбокса KingCrabShockwave: столько px за фронтом ранит
 
 // Хеш без sin: на мировых координатах (десятки тысяч px) sin теряет точность
@@ -42,12 +42,28 @@ float4 RupturePS(float2 uv : TEXCOORD0) : COLOR0
     // Огибающая: впереди резкий подъём, позади — медленное оседание
     float envelope = smoothstep(-16.0, 2.0, behind) * exp(-max(behind - 6.0, 0.0) / 46.0);
 
-    // Шип: своя высота, заострённая макушка, теневая сторона
-    float spikeId = floor(worldX / SpikeWidth);
-    float rnd = Hash11(spikeId + 17.0);
-    float local = frac(worldX / SpikeWidth);
-    float tip = 1.0 - pow(abs(local * 2.0 - 1.0), 1.3) * 0.65;
-    float height = envelope * MaxHeight * (0.45 + 0.55 * rnd) * tip;
+    // Шип — каменный клык, наклонён по ходу волны: пологая спина, отвесный лоб. Ближний ряд
+    // перекрывает дальний, дальний темнее
+    float height = 0.0;
+    float rnd = 0.0;
+    float local = 0.0;
+    float row = 0.0;
+    for (int k = 0; k < 2; k++)
+    {
+        float x = worldX / SpikeWidth + 0.5 * k;
+        float r = Hash11(floor(x) + 17.0 + 91.0 * k);
+        float l = frac(x);
+        l = lerp(1.0 - l, l, step(0.0, uDir));              // 0 — задняя сторона шипа
+        float peak = 0.62 + 0.24 * r;
+        float side = l < peak ? pow(l / peak, 1.35) : 1.0 - pow((l - peak) / (1.0 - peak), 0.7);
+        float h = envelope * MaxHeight * (0.45 + 0.55 * r) * saturate(side) * (1.0 - 0.18 * k);
+        float take = step(up, h) * step(height, up) + step(height, h) * step(up, h) * (1.0 - k);
+        take = saturate(max(take, (1.0 - k)));
+        row = lerp(row, k, take * step(up, h));
+        rnd = lerp(rnd, r, take);
+        local = lerp(local, l / peak, take);
+        height = lerp(height, h, take);
+    }
 
     // Осевший шип ниже 3 px не рисуем: иначе за волной тянулась бы ниточка в пиксель
     float solid = step(up, height) * step(3.0, height);
@@ -58,7 +74,9 @@ float4 RupturePS(float2 uv : TEXCOORD0) : COLOR0
     float shade = 0.62 + 0.38 * saturate(up / max(height, 1.0)) + 0.12 * (rnd - 0.5);
     shade += step(height - up, PixelPx * 1.5) * 0.25 * (1.0 - rubble);
     shade -= step(up, 4.0) * 0.18;
-    shade -= step(local, 0.3) * 0.14;
+    shade -= step(1.0, local) * 0.2;                        // лоб шипа в тени
+    shade += step(0.72, local) * step(local, 1.0) * 0.1;    // светлая грань у ребра
+    shade -= row * 0.16;
     shade -= rubble * 0.3;
     shade = floor(saturate(shade) * 5.0 + 0.5) / 5.0 * 0.85 + 0.25;
 

@@ -324,7 +324,7 @@ namespace SoA.Content.Projectiles
             Vector2 axis = (hand.Rotation - MathHelper.PiOver2).ToRotationVector2();
             Vector2 tip = hand.Center + axis * ((RoyalSpearProjectile.SpriteLength - RoyalSpearProjectile.GripOffset) * hand.Scale);
             TideSpearFx.RingBurst(owner.MountedCenter, 14, 4.5f, 8f);
-            TideSpearFx.Impact(hand.Center + axis * 20f, axis.ToRotation(), 44f, false, 12);
+            TideSpearFx.Hit(hand.Center + axis * 20f, axis.ToRotation(), 44f, false, 12);
             SoAParticles.SpawnGlint(tip, TideSpearFx.Foam, 24f, 14);
             SoAParticles.SpawnGlow(hand.Center, Vector2.Zero, new Color(255, 236, 170) * 0.5f, 30f, 90f, 12);
             SoAParticles.AddLight(hand.Center, new Color(255, 236, 170), 1.6f, 14);

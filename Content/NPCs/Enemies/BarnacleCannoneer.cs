@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using SoA.Common.Utils;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -610,6 +611,16 @@ namespace SoA.Content.NPCs.Enemies
             {
                 for (int i = 0; i < (NPC.life <= 0 ? 6 : 2); i++)
                     Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Blood, hit.HitDirection, -1f);
+            }
+
+            // Раковина раскалывается надвое, крышка отлетает — от той же точки и под тем же углом, что в PreDraw
+            if (NPC.life <= 0)
+            {
+                bool onWall = Side != Surface.None;
+                Vector2 at = onWall ? NPC.Center - Normal * CenterOffset : NPC.Bottom + new Vector2(0f, BaseInset);
+                float rotation = onWall ? Normal.ToRotation() + MathHelper.PiOver2 : 0f;
+                BodyGores.Burst(NPC, "BarnacleCannoneer", BodyGores.BarnacleCannoneer, at, new Vector2(14f, 32f - BaseInset), 28,
+                    NPC.whoAmI % 2 != 0, hit, rotation);
             }
         }
 

@@ -15,13 +15,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Досягаемость ноги = (LegBoneUpperPx + LegBoneLowerPx) * LegScale и должна быть заметно
         // БОЛЬШЕ расстояния бедро→грунт, иначе IK клампится, колени распрямляются в спички и
         // стопы повисают над землёй. Сейчас задействовано ~0.88 длины (156 px): стойка широкая.
-        private const float LegScale = 1.5f;         // арт блоками 2x2 текселя → пиксель 3x3 в мире, ровная сетка
-        private const float LegBoneUpperPx = 60f;    // пивот→колено в KingCrabLegUpper.png (64x26)
-        private const float LegBoneLowerPx = 44f;    // колено→лапка в KingCrabLegLower.png (48x16)
+        private const float LegScale = 1.5f;         // мера всех чисел ног ниже (кости, раскоряка, гребок)
+        private const float LegArtScale = 1f;        // сами спрайты нарисованы в мировом размере: пиксель 2x2, как у туши
+        private const float LegBoneUpperPx = 60f;    // пивот→колено, до LegScale; на KingCrabLegUpper.png (96x40) это 90 px
+        private const float LegBoneLowerPx = 44f;    // колено→лапка; на KingCrabLegLower.png (72x24) это 66 px
 
         // Пивоты (сустав ВНУТРИ текстуры) — менять только при перерисовке спрайта
-        private static readonly Vector2 UpperPivot = new(2f, 14f);
-        private static readonly Vector2 LowerPivot = new(2f, 7f);
+        private static readonly Vector2 UpperPivot = new(3f, 21f);
+        private static readonly Vector2 LowerPivot = new(3f, 11f);
 
         // Бёдра относительно центра тела (правая сторона; левая зеркалится по X).
         // 4 ноги на бок, сверху вниз. Бедро УТОПЛЕНО под кромку панциря на ~12 px: острый

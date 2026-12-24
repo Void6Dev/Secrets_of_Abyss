@@ -1,4 +1,4 @@
-// Финал боя с Королём-крабом: «Последний прилив» и луч сквозь тучи над копьём.
+// Финал боя с Королём-крабом: большая волна и луч сквозь тучи над копьём.
 // Прототип формы и цвета снят в numpy, перед портом сюда сверен картинкой.
 // Пиксели 2x2, как у спрайтов: всё считается по центрам клеток.
 //
@@ -201,30 +201,20 @@ float4 RaysPS(float2 uv : TEXCOORD0) : COLOR0
     return float4((col * level * 0.85 + core * mote) * uOpacity, 1.0);
 }
 
-// SpritePass — нарисованная волна (KingCrabTidalWall.png), уложенная на рельеф, плюс воздушный купол.
-// Квад — прямоугольник вокруг всей волны вместе с запасом под сдвиги; сам лист кадров и профиль
-// грунта читаются вручную:
-//   • uImage1 — лист кадров (точечная выборка, s1);
-//   • uImage2 — профиль грунта, 2 строки, тексель на столбец арта. Строка 0: rg — на сколько px мира
-//     столбец опущен (сглаженный рельеф: волна ложится на берег), ba — где под столбцом грунт (px ниже
-//     основания). Строка 1: rg — дно для пены и мути (грунт без узких ям, px ниже основания).
-//     Все числа — 16 бит: старший байт, младший, +32768.
-// Ниже опущенного основания до грунта — та же толща: нижний ярус рисунка (тёмная вода и пенный
-// вал) повторяется вниз ярус за ярусом, каждый со сдвигом вбок, — волна продолжается до дна ямы,
-// а не висит над ней. Ниже грунта — пусто: бугор закрывает воду.
-// У самого грунта волна тащит дно с собой (всё — поверх арта, тайлы не трогаются):
-//   • муть цвета грунта (uSilt) клубами, гуще к земле, — только над сушей (uSilt.a);
-//   • песчинки в мути сносит назад и вверх; пузыри поднимаются до середины волны;
-//   • кипящий пенный вал по линии грунта, выше всего под передним краем;
-//   • задний край сходит на нет клином, а не обрублен по краю кадра.
-// uImage3 — карта толщи, uImage4 — WaveNoise (wrap), uAge — возраст волны в секундах.
-// uSprite: x, y — размер квада в мире, z — сторона арт-пикселя, w — кадр.
-// uSheet: x, y — размер листа, z — высота кадра, w — сколько верхних строк кадра видно (подъём).
+// SpritePass — большая волна-клешня (KingCrabTidalWall.png и KingCrabTidalWallHuge.png),
+// уложенная на рельеф. Пиксель листа — ровно 2 px мира; логическая клетка снаряда (uSprite.z px мира)
+// крупнее: по ней идут рельеф и урон.
+//   • ниже рисунка вода продолжается до грунта тем же цветом;
+//   • у дна — ступенями муть цвета грунта, песчинки и пузыри;
+//   • по линии грунта — клубы пены: под передним краем огромные, к хвосту мельче;
+//   • uHole — воздушный купол: в нём воды нет, по кромке пена.
+// uSprite: x, y — размер квада в мире, z — логическая клетка, w — кадр.
+// uSheet: x, y — размер листа, z — высота кадра (px листа), w — сколько верхних строк видно (подъём).
+// uWave.x — длина волны (px мира): квад выступает вперёд за передний край, там только пена.
 // uQuadTop — сколько px мира от верха квада до основания волны (без сдвига).
-// Купол (uHole) — в осях без сдвига: x вперёд от переднего края, y вверх от основания.
+// Купол — в осях без сдвига: x вперёд от переднего края, y вверх от основания.
 // Рисовать в Immediate + AlphaBlend
 sampler uImage2 : register(s2);
-sampler uImage3 : register(s3); // карта толщи: r — сколько арт-пикселей до ближайшего воздуха (x4), линейная выборка
 sampler uImage4 : register(s4); // WaveNoise.png, wrap, линейная выборка
 float4 uSprite;
 float4 uSheet;
@@ -233,27 +223,10 @@ float uVeil;      // 0 — сама вода; 1 — вуаль поверх об
 float uAge;       // возраст волны, с: течение, пузыри и вал идут от него (у всех игроков одинаково)
 float4 uSilt;     // rgb — цвет мути (грунт под волной), a — доля суши под волной: над морем мути нет
 
-// Толща. Арт залит ровно: низ той же яркости, что середина. Здесь вода темнеет с глубиной
-// (далеко от поверхности и ближе к грунту) и светится бирюзой на просвет там, где слой тонкий:
-// у гребня, на стенке трубы, по кромке спины. Тонкая вода ещё и чуть прозрачна.
-// Переходы — ступенями, между ними узкая полоса шахматки по клеткам 2 px
-static const float3 Abyss = float3(0.016, 0.075, 0.18);
-static const float3 Backlit = float3(0.14, 0.78, 0.74);
-static const float ThickPx = 22.0;    // арт-пикселей до воздуха, с которых вода — уже толща
-static const float ThinPx = 8.0;      // тоньше этого — на просвет
-static const float DepthSteps = 6.0;
-static const float ThinAlpha = 0.74;
+static const float SheetColumns = 2.0;  // кадры на листе — в два столбца
 static const float VeilAlpha = 0.5;
-
-static const float SkirtBottom = 4.0; // нижние строки рисунка пусты и полупрозрачны — их заменяет толща до грунта
-static const float3 FillDark = float3(0.004, 0.22, 0.44);   // самый тёмный цвет палитры арта: им закрыты дыры в ярусах
-static const float FillRows = 24.0;     // высота яруса: столько нижних сплошных строк рисунка повторяется вниз
-static const float FillStep = 61.0;     // сдвиг яруса вбок, столбцов: ярусы не стоят друг под другом
-static const float MudShare = 0.24;     // муть поднимается на эту долю высоты волны
+static const float MudShare = 0.17;     // муть поднимается на эту долю высоты волны
 static const float BubbleShare = 0.5;   // пузыри — до этой доли
-static const float TailCols = 22.0;     // = TailCols в KingCrabTidalWall.cs: столько столбцов арта занимает клин хвоста
-static const float TailSlope = 1.6;     // = TailSlope там же: арт-пикселей высоты на столбец
-static const float TailFloor = 4.0;     // = TailFloor там же
 
 // WaveNoise: пятно шума — около 1/16 текстуры, значения в основном 0.38..0.74 (середина 0.55).
 // Чтобы получить клубы размером F px, координату делят на ~16 F
@@ -275,54 +248,57 @@ float Decode16(float2 hl)
 
 float4 SheetTexel(float col, float row)
 {
-    return tex2Dlod(uImage1, float4((col + 0.5) / uSheet.x, (uSprite.w * uSheet.z + row + 0.5) / uSheet.y, 0, 0));
+    float fx = fmod(uSprite.w, SheetColumns);
+    float fy = floor(uSprite.w / SheetColumns);
+    return tex2Dlod(uImage1, float4((fx * uSheet.x / SheetColumns + col + 0.5) / uSheet.x, (fy * uSheet.z + row + 0.5) / uSheet.y, 0, 0));
 }
 
-// Тексель волны: кадр, под ним (у вставшей волны) — ярусы толщи до грунта; за краями — пусто.
-// uSheet.w — сколько верхних строк кадра видно на подъёме
-float4 ArtTexel(float col, float row)
+// Ступени листа KingCrabWave.png
+static const float3 Foam0 = float3(1.0, 1.0, 1.0);
+static const float3 Foam1 = float3(0.745, 0.933, 0.980);
+static const float3 Foam2 = float3(0.451, 0.820, 0.902);
+static const float3 Foam3 = float3(0.220, 0.620, 0.780);
+
+// Ряд клубов пены у грунта: клубы бугристые и сливаются, белый кант — только по общему краю ряда.
+// f — px вперёд от переднего края, h — px над дном. x — на пене ли, y — ступень (0 белый .. 3 тень)
+float2 SurfPuffs(float f, float h, float w, float size, float lift, float speed, float seed)
 {
-    if (col < 0.0 || col >= uSheet.x || row < 0.0)
-        return 0;
-    // Граница рисунка и первого яруса — не по линейке: гуляет на несколько строк от столбца к столбцу
-    float last = uSheet.z - SkirtBottom - floor(N4u(float2(col / 420.0, 0.11)) * 8.0);
-    if (uSheet.w >= uSheet.z && row >= last)
+    float deep = -99.0, lit = 9.0;
+    float g = f - uAge * speed;
+    float id0 = floor(g / w);
+    for (int j = -2; j <= 2; j++)
     {
-        float k = row - last;
-        float tier = floor(k / FillRows);
-        float4 fill = SheetTexel(fmod(col + (tier + 1.0) * FillStep, uSheet.x), last - FillRows + k - tier * FillRows);
-        return fill.a > 0.5 ? fill : float4(FillDark, 1.0);
+        float id = id0 + j;
+        float r1 = Hash21(float2(id, seed)), r2 = Hash21(float2(seed + 3.0, id));
+        float cx = (id + 0.5 + (r1 - 0.5) * 0.6) * w;
+        float at = cx + uAge * speed;                        // где клуб сейчас, от переднего края
+        float env = smoothstep(size * 0.9, -size * 0.2, at)  // впереди края — тает
+                  * (0.5 + 0.5 * smoothstep(-0.42 * uWave.x, 0.0, at))
+                  * smoothstep(-uWave.x, -0.86 * uWave.x, at);
+        float R = size * (0.6 + 0.55 * r2) * env;
+        float2 v = float2(g - cx, h - lift * env * (0.3 + 1.2 * r1));
+        float ang = atan2(v.y, v.x);
+        float r = length(v) * (1.0 + 0.06 * sin(ang * 4.0 + r1 * 40.0 + uAge * 2.0) + 0.03 * sin(ang * 7.0 - uAge * 3.0 + r2 * 20.0));
+        float d = R - r;
+        float l = length(v - float2(0.25, 0.45) * R) / max(R, 1.0);
+        lit = d > deep ? l : lit;
+        deep = max(deep, d);
     }
-    if (row >= uSheet.w)
-        return 0;
-    return SheetTexel(col, row);
-}
-
-// Шахматка по клеткам 2 px: -0.5 или 0.5. Между ступенями ложится узкая полоса шахматки,
-// а не россыпь одиночных точек (Байер 4x4 на широких плавных переходах читался сеткой)
-float Checker(float2 cell)
-{
-    return fmod(cell.x + cell.y, 2.0) - 0.5;
-}
-
-bool SameTexel(float4 a, float4 b)
-{
-    float4 d = abs(a - b);
-    return d.r + d.g + d.b + d.a < 0.02;
+    lit += (N4u(float2(g / 520.0, h / 420.0 - uAge * 0.05)) - 0.5) * 0.5;
+    float tone = deep < 4.0 ? 0.0 : lit < 0.42 ? 0.0 : lit < 0.86 ? 1.0 : lit < 1.22 ? 2.0 : 3.0;
+    return float2(step(0.0, deep), tone);
 }
 
 float4 SpritePS(float2 uv : TEXCOORD0) : COLOR0
 {
     float art = uSprite.z;
-    float cols = uSheet.x;
-    float rows = uSheet.w;
-    // Клетка мира 2x2 px: и по X, и по Y. Арт-пиксель — 4 или 5 px мира, так что в каждом
-    // по две клетки (при 5 — две или три): их и сглаживает EPX ниже
-    float wx = floor(uv.x * uSprite.x / 2.0) * 2.0 + 1.0;
-    float colF = wx / art;
-    float col = min(floor(colF), cols - 1.0);
-    float4 prof = tex2Dlod(uImage2, float4((col + 0.5) / cols, 0.25, 0, 0));
-    float bed = Decode16(tex2Dlod(uImage2, float4((col + 0.5) / cols, 0.75, 0, 0)).rg);
+    float cols = uSheet.x / SheetColumns;
+    // Клетка мира 2x2 px = пиксель листа
+    float col = floor(uv.x * uSprite.x / 2.0);
+    float wx = col * 2.0 + 1.0;
+    float u = saturate((floor(min(wx, uWave.x - 1.0) / art) + 0.5) * art / uWave.x);
+    float4 prof = tex2Dlod(uImage2, float4(u, 0.25, 0, 0));
+    float bed = Decode16(tex2Dlod(uImage2, float4(u, 0.75, 0, 0)).rg);
     float shift = Decode16(prof.rg);
     float ground = Decode16(prof.ba);
 
@@ -331,116 +307,117 @@ float4 SpritePS(float2 uv : TEXCOORD0) : COLOR0
     if (down > ground)
         return 0;
 
-    float d = down - shift;               // ниже опущенного основания
-    float rowF = rows + d / art;
-    float row = floor(rowF);
     float t = uAge;
+    // Купол — без ветвления: внутри if компилятор терял вырез целиком
+    float2 toDome = float2(wx - uWave.x, -down) - uHole.xy;
+    float hd = length(toDome);
+    float dry = 1.0 - uHole.w * step(hd, uHole.z);
+    float edgeN = (N4((toDome.x * float2(1.0, 0.7) + toDome.y * float2(-0.6, 1.0)) / 900.0 + t * 0.12) - 0.55) * 22.0;
     // px над дном: пена, муть, пузыри и песок идут по сглаженному дну, а не по ступеням тайлов.
     // Ниже дна (в узкой яме) hg < 0 — там мутная вода до самого грунта
     float hg = bed - down;
-    // Толща под рисунком — только у вставшей во весь рост волны. Нижние SkirtBottom строк рисунка
-    // пусты или полупрозрачны — их тоже заливает она, иначе даже на ровном песке волна висит над ним
-    bool skirt = rows >= uSheet.z && row >= rows - SkirtBottom;
+    float row = floor(uSheet.w + (down - shift) / 2.0);
+    float risen = step(uSheet.z, uSheet.w);
+    // Под рисунком (только у вставшей волны) — его нижняя строка до самого грунта
+    float below = step(uSheet.w, row);
     float4 c = 0;
-    if (row >= 0.0 && (row < rows || skirt))
-    {
-        // EPX (Scale2x): арт-пиксель делится на четверти, и четверть на углу лесенки берёт цвет
-        // двух соседей, если те совпали. Диагонали и дуги получают ступень в 2 px мира вместо 4-5:
-        // рисунок перестаёт читаться увеличенной картинкой. Цвета — только из палитры арта
-        c = ArtTexel(col, row);
-        float sx = colF - col < 0.5 ? -1.0 : 1.0;
-        float sy = rowF - row < 0.5 ? -1.0 : 1.0;
-        float4 h = ArtTexel(col + sx, row);
-        float4 v = ArtTexel(col, row + sy);
-        float4 ho = ArtTexel(col - sx, row);
-        float4 vo = ArtTexel(col, row - sy);
-        if (SameTexel(h, v) && !SameTexel(h, vo) && !SameTexel(v, ho))
-            c = h;
-    }
+    if (col < cols && row >= 0.0 && (below < 0.5 || risen > 0.5))
+        c = SheetTexel(col, min(row, uSheet.z - 1.0));
 
-    // Хвост: задний край сходит к грунту клином с рваной кромкой
-    float above = rows - rowF;            // арт-пикселей над основанием
-    float tailTop = TailFloor + colF * TailSlope + (N4(float2(colF / 60.0 - t * 0.2, 0.83)) - 0.5) * 6.0;
-    if (colF < TailCols && above > tailTop && !skirt)
-        c = 0;
-
-    // Толща и просвет
-    float2 cellId = float2(floor(uv.x * uSprite.x / 2.0), floor(uv.y * uSprite.y / 2.0));
-    float dither = Checker(cellId);
     float lum = dot(c.rgb, float3(0.3, 0.59, 0.11));
-    float foam = smoothstep(0.58, 0.72, lum);
-    float air = skirt ? ThickPx : tex2Dlod(uImage3, float4(colF / cols, rowF / uSheet.z, 0, 0)).r * 63.75;
-    float low = saturate((rowF / uSheet.z - 0.2) / 0.8);    // 0 — гребень, 1 — основание
-    float deep = saturate(air / ThickPx) * (0.3 + 0.85 * low);
-    deep = saturate(floor(deep * DepthSteps + dither * 0.22 + 0.5) / DepthSteps);
-    float thin = saturate(1.0 - air / ThinPx) * (1.0 - 0.75 * low);
-    thin = saturate(floor(thin * 3.0 + dither * 0.3 + 0.5) / 3.0) * (1.0 - foam);
-    float3 water = lerp(c.rgb * lerp(1.1, 0.52, deep), Abyss, deep * 0.42);
-    water = lerp(water, Backlit, thin * 0.55);
-    // Пена в глубине — в тени толщи: ярче всего гребень
-    float3 froth = c.rgb * lerp(1.0, float3(0.72, 0.82, 0.92), deep);
-    c.rgb = lerp(water, froth, foam);
+    float foam = step(0.62, lum);
+    float water = step(0.5, c.a);
+    float waveH = uSheet.z * 2.0;
+    float full = risen * water;
 
-    // Низ: волна тащит дно. Всё — только у вставшей волны и только там, где есть вода
-    float full = step(uSheet.z, rows) * step(0.01, c.a);
-    float waveH = uSheet.z * art;
+    // Низ: волна тащит дно. Муть — три ступени без растра, край клубами
     float billow = N4u(float2(wx / 1400.0 - t * 0.03, hg / 900.0 + t * 0.02)) * 0.65
                  + N4u(float2(wx / 560.0 + t * 0.04, hg / 380.0 - t * 0.06)) * 0.35;
-    float mudRaw = saturate(1.0 - hg / (waveH * MudShare * (0.4 + 1.2 * billow))) * uSilt.a * full;
-    float mud = floor(mudRaw * 4.0 + dither * 0.3 + 0.5) / 4.0;
-    // Муть темнее пены и лишь чуть светлее толщи: взвесь песка, а не туман
-    c.rgb = lerp(c.rgb, uSilt.rgb * lerp(0.62, 1.15, foam), mud * lerp(0.62, 0.4, foam));
+    float mudRaw = saturate(1.0 - hg / (waveH * MudShare * (0.35 + 1.3 * billow))) * uSilt.a * full;
+    float mud = ceil(mudRaw * 3.0) / 3.0;
+    c.rgb = lerp(c.rgb, uSilt.rgb * lerp(0.62, 1.1, foam), mud * 0.55);
 
     // Песчинки: клетка 2 px на ячейку 10 px, сносит назад и вверх. Гуще там, где гуще муть
     float2 gp = float2(wx + t * 46.0, hg - t * 22.0 + 4000.0);
     float2 gc = floor(gp / 10.0);
     float gh = Hash21(gc);
     float2 gd = floor((gp - gc * 10.0) / 2.0) - floor(float2(frac(gh * 7.3), frac(gh * 13.7)) * 5.0);
-    float grain = step(1.0 - 0.3 * mudRaw * mudRaw, gh) * step(abs(gd.x), 0.5) * step(abs(gd.y), 0.5);
+    float grain = step(1.0 - 0.22 * mudRaw * mudRaw, gh) * step(abs(gd.x), 0.5) * step(abs(gd.y), 0.5);
     c.rgb = lerp(c.rgb, uSilt.rgb * (frac(gh * 31.0) > 0.5 ? 1.3 : 0.45), grain);
 
     // Пузыри: поднимаются от грунта, выше — реже. Каждый — 2x2 клетки с бликом, редкие — клетка
     float2 bp = float2(wx + t * 14.0, hg - t * 48.0 + 8000.0);
-    float2 bc = floor(bp / 30.0);
+    float2 bc = floor(bp / 34.0);
     float bh = Hash21(bc + 17.0);
-    float2 bd = floor((bp - bc * 30.0) / 2.0) - 2.0 - floor(float2(frac(bh * 5.3), frac(bh * 11.9)) * 10.0);
+    float2 bd = floor((bp - bc * 34.0) / 2.0) - 2.0 - floor(float2(frac(bh * 5.3), frac(bh * 11.9)) * 12.0);
     float bsize = frac(bh * 23.0) > 0.25 ? 1.0 : 0.0;
-    float bubble = step(1.0 - 0.16 * saturate(1.0 - hg / (waveH * BubbleShare)), bh) * full
+    float bubble = step(1.0 - 0.14 * saturate(1.0 - hg / (waveH * BubbleShare)), bh) * full
                  * step(-0.5, bd.x) * step(bd.x, bsize + 0.5) * step(-0.5, bd.y) * step(bd.y, bsize + 0.5);
-    c.rgb = lerp(c.rgb, bd.x + bd.y < 0.5 ? Foam : Crest * 0.9, bubble);
+    c.rgb = lerp(c.rgb, bd.x + bd.y < 0.5 ? Foam1 : Foam3, bubble);
 
-    // Кипящий вал по линии грунта: клубы пены, под передним краем выше, к хвосту ниже.
-    // Три тона (свет, полутень, тень), у самой земли — грязная пена цвета грунта
-    float lead = smoothstep(-0.3 * cols * art, 0.0, wx - cols * art);
-    float boilMax = (16.0 + 40.0 * lead) * art / 4.0;
-    float churn = N4u(float2(wx / 420.0 - t * 0.13, hg / 300.0 + t * 0.10)) * 0.65
-                + N4u(float2(wx / 170.0 + t * 0.30, hg / 120.0 - t * 0.22)) * 0.35;
-    float boil = step(hg / boilMax, churn * 1.5 - 0.1) * step(-4.0, hg) * full;
-    float tone = N4u(float2(wx / 240.0 - t * 0.2, hg / 170.0 + t * 0.16)) + hg / boilMax * 0.3;
-    float3 boilCol = tone > 0.6 ? Foam : tone > 0.3 ? float3(0.66, 0.84, 0.94) : float3(0.40, 0.62, 0.84);
-    boilCol = lerp(boilCol, uSilt.rgb * 1.25, uSilt.a * 0.45 * step(tone, 0.42));
+    // Клубы пены по линии грунта: дальний ряд крупный, ближний мельче и быстрее.
+    // Пена есть и впереди края: волна гонит её перед собой
+    float f = wx - uWave.x;
+    float k = art / 4.0;
+    float grow = saturate(uSheet.w / uSheet.z * 1.2);
+    float2 p1 = SurfPuffs(f, hg, 40.0 * k, 54.0 * k * grow, 28.0 * k, 38.0, 1.0);
+    float2 p2 = SurfPuffs(f, hg, 24.0 * k, 26.0 * k * grow, 8.0 * k, 74.0, 5.0);
+    float2 pf = lerp(p1, p2, p2.x);
+    float boil = pf.x * step(-6.0, hg);
+    float3 boilCol = pf.y < 0.5 ? Foam0 : pf.y < 1.5 ? Foam1 : pf.y < 2.5 ? Foam2 : Foam3;
+    // Тень клубов на суше — грязная вода
+    boilCol = lerp(boilCol, uSilt.rgb * 1.3, uSilt.a * 0.4 * step(2.5, pf.y));
     c.rgb = lerp(c.rgb, boilCol, boil);
 
-    float cover = lerp(1.0, ThinAlpha, thin) * (1.0 - max(boil, max(bubble, grain)))
-                + max(boil, max(bubble, grain));
+    float bright = max(boil * step(pf.y, 1.5), max(foam, bubble)) ;
+    float cover = max(water, boil);
     if (uVeil > 0.5)
-        cover *= max(max(step(0.5, foam), boil), max(max(bubble, grain), VeilAlpha));
-    c *= step(0.01, c.a) * cover;
+        cover *= max(max(foam, boil), max(max(bubble, grain), VeilAlpha));
 
-    float2 p = float2(wx - cols * art, -down);
-    if (uHole.w > 0.5)
-    {
-        float hd = length(p - uHole.xy);
-        float inside = step(hd, uHole.z - art * 2.0);
-        float rim = step(uHole.z - art * 2.0, hd) * step(hd, uHole.z) * step(0.01, c.a);
-        c = lerp(c, float4(Foam, 1.0), rim);
-        c *= 1.0 - inside;
-    }
+    // Кромка купола — рваная пена; внутри воды нет
+    float rim = uHole.w * step(hd, uHole.z + 12.0 + edgeN) * step(0.5, cover);
+    c.rgb = lerp(c.rgb, step(hd, uHole.z + 6.0 + edgeN) > 0.5 ? Foam0 : Foam2, rim);
+    bright = max(bright, rim);
+    cover = max(cover, rim) * dry;
 
-    // Пена (светлое) почти не темнеет ночью, толща — вместе с миром
-    float bright = saturate((dot(c.rgb, float3(0.3, 0.59, 0.11)) / max(c.a, 0.001) - 0.55) * 2.5);
+    // Пена почти не темнеет ночью, толща — вместе с миром
     c.rgb *= lerp(uLight, 1.0, bright * 0.6);
-    return c * uOpacity;
+    return float4(c.rgb * cover, cover) * uOpacity;
+}
+
+// BeaconPass — маяк над куполом: столб пузырей и света, виден с края экрана. uSizePx — квад,
+// низ квада — на верхушке купола. Ступенями, гаснет кверху
+float4 BeaconPS(float2 uv : TEXCOORD0) : COLOR0
+{
+    float2 px = (floor(uv * uSizePx / 2.0) + 0.5) * 2.0;
+    float x = px.x - uSizePx.x * 0.5;
+    float y = uSizePx.y - px.y;
+    float t = uAge;
+    float up = floor((1.0 - y / uSizePx.y) * 6.0 + 0.5) / 6.0;
+    float half0 = (uSizePx.x * 0.5 - 14.0) * (1.0 - 0.6 * y / uSizePx.y); // кверху сужается
+    float sway = (N4(float2(0.3, y / 1500.0 - t * 0.10)) - 0.55) * 26.0;
+    float d = abs(x - sway);
+    float a = step(d, half0 * 0.72) * 0.30 + step(d, half0 * 0.36) * 0.34;
+    float3 col = Foam3;
+    col = lerp(col, Foam2, step(d, half0 * 0.36));
+    a *= min(1.0, up * 1.5);
+
+    // Кольца пузырей всплывают, наверху редеют
+    float cellH = 52.0;
+    float yy = y - t * 150.0;
+    float id = floor(yy / cellH);
+    float h1 = Hash21(float2(id, 11.0)), h2 = Hash21(float2(id, 23.0));
+    float2 c = float2((h1 - 0.5) * half0 * 1.3 + sway, (id + 0.5) * cellH);
+    float R = 8.0 + 11.0 * h2;
+    float br = length(float2(x, yy) - c);
+    float shell = step(br, R) * step(R - 4.0, br);
+    float shine = step(length(float2(x, yy) - c - float2(-0.35, 0.35) * R), 3.2);
+    float cy = saturate(1.0 - (c.y + t * 150.0) / uSizePx.y);   // пузырь гаснет целиком, а не по полосе
+    float on = max(shell, shine) * step(h2, cy * 1.6);
+    col = lerp(col, Foam1, on);
+    a = max(a, on * min(1.0, 0.45 + 0.9 * cy));
+    a *= uOpacity;
+    return float4(col * a, a);
 }
 
 // uArc: xy — центр дуги (px квада), z — внешний радиус, w — ширина одной полосы.
@@ -487,6 +464,10 @@ technique Technique1
     pass SpritePass
     {
         PixelShader = compile ps_3_0 SpritePS();
+    }
+    pass BeaconPass
+    {
+        PixelShader = compile ps_3_0 BeaconPS();
     }
     pass RainbowPass
     {

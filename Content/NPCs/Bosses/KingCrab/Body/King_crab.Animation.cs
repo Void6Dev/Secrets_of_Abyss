@@ -1,7 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
+using Terraria.ModLoader;
+using Terraria.GameContent;
 using ReLogic.Utilities;
 using Terraria.Audio;
 using Terraria.ID;
@@ -37,7 +40,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private const float AnimIntensity = 1f;   // общий множитель силы всех клипов (крути тут)
         private const int HurtClipCooldown = 20;  // не дёргаем «hurt» чаще, чем раз в треть секунды
-        private const float EyeGlowSize = 46f;    // диаметр глоу глаз (px мира до NPC.scale)
         // Итоговая поза догоняет цель с этой долей за тик: гасит скачки на стыках клипов,
         // которые не закрывает кроссфейд. 1 — выключено; меньше 0.4 — вялые удары
         private const float PoseSmoothing = 0.55f;
@@ -216,15 +218,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 CrabState.Burrow => SubState == BurrowSubPrep,
                 CrabState.SandVolley => SubState == 0f,
                 CrabState.RoyalAscent => SubState == AscentSubCrouch,
-                CrabState.LastTide => SubState is LastTideSubCall or LastTideSubSwell,
                 _ => false,
             };
 
             if (longTelegraph)
             {
-                float total = State != CrabState.LastTide ? AttackDuration(State)
-                    : SubState == LastTideSubCall ? TideTelegraphTicks : LastTideCurrent.Rise;
-                _humProgress = MathHelper.Clamp(1f - Timer / Math.Max(1f, total), 0f, 1f);
+                _humProgress = MathHelper.Clamp(1f - Timer / Math.Max(1f, AttackDuration(State)), 0f, 1f);
             }
             _humTarget = longTelegraph ? 0.25f + 0.75f * _humProgress : 0f;
             _humLevel = _humLevel < _humTarget ? Math.Min(_humLevel + HumFade, _humTarget)
@@ -313,11 +312,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 && State != CrabState.Dying && _rageTimer <= 0)
             {
                 int taken = Math.Max(_lastHurtAmount, _lastLife - NPC.life);
-                if (LastTideCollapsed)
-                {
-                    _anim.PlayOnce("hurt_light"); // лежащий только вздрагивает — тяжёлые реакции подняли бы тушу
-                }
-                else if (taken >= CrownCareDamage)
+                if (taken >= CrownCareDamage)
                 {
                     _anim.PlayOnce("hurt_heavy");
                     _hurtCrownTilt = HurtCrownTiltTicks;
@@ -427,7 +422,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (InGripHold && _anim.CurrentClip is "grip_hold" or "grip_reslam")
                 return MathHelper.Clamp(GripStageTicks - Timer - _anim.Time, 0f, 2.5f);
             if (_anim.CurrentClip != "walk")
-                return BaseClipRate;
+                return NetClipRate(BaseClipRate);
             return MathHelper.Lerp(0.45f, 1.5f, MathHelper.Clamp(Math.Abs(NPC.velocity.X) / FullSpeed, 0f, 1f));
         }
 
@@ -460,8 +455,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     return "phase2_transition";
                 case CrabState.Stagger:
                     return "stagger";
-                case CrabState.LastTide:
-                    return LastTideClip();
+                case CrabState.CrownCall:
+                case CrabState.CrownDon:
+                case CrabState.CrownTaken:
+                    return CrownWarClip();
                 case CrabState.ClawSlam:
                     return SubState == 0f ? "claw_slam" : "slam_recover";
                 case CrabState.ClawSweep:
@@ -663,25 +660,65 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             return AnimatedBodyCenter() + new Vector2(fx, forwardOffset.Y).RotatedBy(AnimatedBodyRotation());
         }
 
-        // Свечение глаз — слой eyes. Текстуры нет: мягкий глоу через SoAVfx поверх морды.
+        // Глаза: щели под бровями, открываются по мере угрозы (_eyesGlow), цвет — тип атаки. Горят сами,
+        // ночь их не гасит. KingCrabEyes.png — 3 раскрытия по 3 слоя: веко, цвет, раскалённая середина;
+        // лист вырезан из King_crab.png по кромке бровей, поэтому рисуется теми же строками, что панцирь
+        private const int EyesFrameHeight = 38;
+        private const int EyesTop = 34;           // верх листа на спрайте туши
+        private const int EyesHalfWidth = 60;
+        private const int EyesPupilRow = 18;      // где на листе зрачки: середины щелей
+        private static readonly float[] EyesPupilX = { -35f, 21f }; // от середины спрайта: морда на нём смещена влево
+        private static readonly Color EyesLid = new(28, 4, 6);
+        private Asset<Texture2D> _eyesSheet;
+
+        private int EyesOpen() => _eyesGlow < 0.12f ? 0 : _eyesGlow < 0.4f ? 1 : _eyesGlow < 0.75f ? 2 : 3;
+
         private void DrawEyesGlow(SpriteBatch spriteBatch)
         {
-            if (_eyesGlow <= 0.01f)
+            int open = EyesOpen();
+            if (open == 0)
                 return;
             if ((State == CrabState.Burrow || State == CrabState.CourtDuel) && SubState >= 1f && SubState < 2f)
                 return; // под землёй не видно
 
-            LayerPose p = AnimPose(LayerEyes);
-            Vector2 pos = AnimatedFacingToWorld((new Vector2(0f, -15f) + p.Offset) * NPC.scale) + _eyesLook * NPC.scale;
-            // Глаза рисуются поверх обрезки по грунту: ушли за кромку — не светят сквозь песок
-            if (GroundClipLine(out float clipY) && pos.Y > clipY - 4f)
-                return;
-            Color glow = _eyesColor * (_eyesGlow * 0.85f);
-            glow.A = 0;
+            _eyesSheet ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabEyes", AssetRequestMode.ImmediateLoad);
+            Texture2D sheet = _eyesSheet.Value;
+            BodySpriteTransform(out Vector2 center, out float rotation, out Vector2 scale);
+            float bodyHeight = TextureAssets.Npc[Type].Value.Height / (float)Math.Max(1, Main.npcFrameCount[Type]);
+            bool clip = GroundClipLine(out float clipY);
+            Color hot = Color.Lerp(_eyesColor, Color.White, 0.5f);
+            for (int layer = 0; layer < 3; layer++)
+            {
+                Color color = layer == 0 ? EyesLid : layer == 1 ? _eyesColor : hot;
+                int top = ((open - 1) * 3 + layer) * EyesFrameHeight;
+                for (int row = 0; row < EyesFrameHeight; row += ShellStripPx)
+                {
+                    float y = EyesTop + row;
+                    ShellRow((y + ShellStripPx * 0.5f) / bodyHeight, out float dx, out float bulge);
+                    Vector2 at = center + new Vector2(dx, (y - bodyHeight * 0.5f) * scale.Y).RotatedBy(rotation);
+                    if (clip && at.Y > clipY - 2f)
+                        break; // ушли за кромку грунта — не светят сквозь песок
+                    Rectangle src = new(0, top + row, sheet.Width, Math.Min(ShellStripPx, EyesFrameHeight - row));
+                    Main.EntitySpriteDraw(sheet, at - Main.screenPosition, src, color, rotation, new Vector2(EyesHalfWidth, 0f),
+                        new Vector2(scale.X * bulge, scale.Y), BodyFlip, 0);
+                }
+            }
 
-            SoAVfx.BeginAdditive(spriteBatch);
-            SoAVfx.DrawTintedGlow(spriteBatch, pos, new Vector2(EyeGlowSize * NPC.scale) * p.Scale, glow);
-            SoAVfx.EndAdditive(spriteBatch);
+            // Зрачки ходят за игроком: тёмная черта в арт-пиксель, поверх раскалённой середины
+            if (open < 2)
+                return;
+            Texture2D px = TextureAssets.MagicPixel.Value;
+            Vector2 look = new(MathF.Round(_eyesLook.X * 1.5f / 2f) * 2f, 0f);
+            float mirror = BodyFlip == SpriteEffects.None ? 1f : -1f;
+            foreach (float x in EyesPupilX)
+            {
+                float y = EyesTop + EyesPupilRow;
+                ShellRow(y / bodyHeight, out float dx, out _);
+                Vector2 local = new Vector2(mirror * x * scale.X + dx, (y - bodyHeight * 0.5f) * scale.Y) + look;
+                Vector2 at = center + local.RotatedBy(rotation) - Main.screenPosition;
+                spriteBatch.Draw(px, at, new Rectangle(0, 0, 1, 1), EyesLid, rotation, new Vector2(0.5f),
+                    new Vector2(2f, open == 3 ? 8f : 4f) * NPC.scale, SpriteEffects.None, 0f);
+            }
         }
     }
 }

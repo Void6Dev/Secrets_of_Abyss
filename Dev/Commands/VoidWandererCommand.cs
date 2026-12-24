@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems;
 using SoA.Common.Systems.PocketRoom;
 using SoA.Common.Systems.Telescope;
 using SoA.Content.Items.Placeables;
@@ -16,13 +17,15 @@ namespace SoA.Common.Commands
     // сначала сам туда затащит; pole, ladder — под конец), burn — украденное солнце; chime, ballast, slam, beasts, crumble,
     // rays — лестница, где на всех остановках эта атака, farewell — сразу прощание. /soavoid sun — солнце
     // сейчас же пролетит за стенами ближайшей развёрнутой Карманной пустоты. /soavoid sky — телескоп в
-    // руки и ясная ночь хардмода без пяти секунд полночь (мир станет хардмодным!)
+    // руки и ясная ночь хардмода без пяти секунд полночь (мир станет хардмодным!); /soavoid sky lanterns — ночь
+    // фонариков, sky meteor — метеорит вот-вот упадёт, sky eclipse — полдень, и начинается затмение.
+    // /soavoid forget — герой его не видел, а мир не побеждал: запись снова исчезает из Boss Checklist
     public class VoidWandererCommand : ModCommand
     {
         public override CommandType Type => CommandType.World;
         public override string Command => "soavoid";
-        public override string Usage => "/soavoid [2|3|sun|sky|dash|sack|stars|patches|comet|cord|three|flip|burn|cannons|pole|ladder|chime|ballast|slam|beasts|crumble|rays|farewell]";
-        public override string Description => "Summon the Void Wanderer; '2' jumps to the cloak phase, '3' ends it; an attack name makes it the next attack ('burn' is the stolen sun; 'chime', 'ballast', 'slam', 'beasts', 'crumble' and 'rays' are the final ascent with only that attack, 'farewell' is its ending); 'sun' sends the sun past the nearest Pocket Void room; 'sky' gives a telescope and sets a clear hardmode night just before midnight";
+        public override string Usage => "/soavoid [2|3|sun|sky|dash|sack|stars|patches|comet|cord|three|flip|burn|cannons|pole|ladder|chime|ballast|slam|beasts|crumble|rays|farewell|forget]";
+        public override string Description => "Summon the Void Wanderer; '2' jumps to the cloak phase, '3' ends it; an attack name makes it the next attack ('burn' is the stolen sun; 'chime', 'ballast', 'slam', 'beasts', 'crumble' and 'rays' are the final ascent with only that attack, 'farewell' is its ending); 'sun' sends the sun past the nearest Pocket Void room; 'sky' gives a telescope and sets a clear hardmode night just before midnight ('sky lanterns', 'sky meteor' and 'sky eclipse' start that event instead); 'forget' hides the Boss Checklist entry again until the next look at the night sky";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
@@ -51,8 +54,16 @@ namespace SoA.Common.Commands
 
             if (args.Length > 0 && args[0] == "sky")
             {
-                TelescopeSummon.ForceNight(TelescopeSummon.Midnight - 300.0);
+                TelescopeSummon.ForceSky(args.Length > 1 ? args[1] : "");
                 player.QuickSpawnItem(new EntitySource_DebugCommand("soavoid"), ModContent.ItemType<Telescope>());
+                return;
+            }
+
+            if (args.Length > 0 && args[0] == "forget")
+            {
+                WandererEntryPlayer hero = player.GetModPlayer<WandererEntryPlayer>();
+                hero.Seen = hero.Unveiled = false;
+                DownedBossSystem.downedVoidWanderer = false;
                 return;
             }
 

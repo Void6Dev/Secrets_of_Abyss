@@ -1,5 +1,7 @@
 displayName = Secrets of Abyss
 author = Void2
 version = 0.3
-# В .tmod не кладём документацию, исходники арта и шейдеров (игра грузит .xnb), компилятор шейдеров
-buildIgnore = Docs/*, Properties/*, Assets/Effects/Compiler/*, *.md, *.py, *.aseprite, *.wav, *.fx, *.fxo, *.user, Dev/ENABLED
+# Сцена записи Скитальца рисуется поверх окна чеклиста: наш слой должен вставать после его слоя
+sortAfter = BossChecklist
+# В .tmod не кладём документацию, исходники арта и шейдеров (игра грузит .fxc), компилятор шейдеров
+buildIgnore = Docs/*, Properties/*, Assets/Effects/Compiler/*, *.md, *.py, *.aseprite, *.wav, *.fx, *.user, Dev/ENABLED

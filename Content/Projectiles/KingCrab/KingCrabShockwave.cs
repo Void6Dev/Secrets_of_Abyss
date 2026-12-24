@@ -72,7 +72,7 @@ namespace SoA.Content.Projectiles
                 SoAParticles.SpawnGrain(front, new Vector2(Projectile.direction * Main.rand.NextFloat(2f, 6f), -Main.rand.NextFloat(2f, 6f)), pale, Main.rand.Next(18, 30));
             }
             if (Projectile.timeLeft % 9 == 0)
-                SoAParticles.SpawnPuff(front - new Vector2(Projectile.direction * 26f, 14f), new Vector2(-Projectile.direction * 0.6f, -0.3f),
+                SoAParticles.SpawnCloud(front - new Vector2(Projectile.direction * 26f, 14f), new Vector2(-Projectile.direction * 0.6f, -0.3f),
                     King_crab.DustTone(front), 2, 0.8f, 34);
         }
 

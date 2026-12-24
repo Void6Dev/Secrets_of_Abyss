@@ -96,6 +96,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             return new Vector2(contact.X, float.IsNaN(ground) ? contact.Y : ground);
         }
 
+        // Туша наполовину в земле — её низ под грунтом, и пыль со всплеском рисовались поверх песка.
+        // Точку под поверхностью поднимаем на поверхность
+        private const int BuriedSearchTiles = 14;
+
+        private static Vector2 OutOfGround(Vector2 at)
+        {
+            int x = (int)(at.X / 16f), y = (int)((at.Y - 2f) / 16f);
+            if (!WorldGen.InWorld(x, y, BuriedSearchTiles + 2) || !WorldGen.SolidTile(x, y))
+                return at;
+            for (int i = 1; i <= BuriedSearchTiles; i++)
+            {
+                if (!WorldGen.SolidTile(x, y - i))
+                    return new Vector2(at.X, (y - i + 1) * 16f);
+            }
+            return at;
+        }
+
         // Удар в грунт в три такта: кадр удара (2–3 тика белого) → выброс по баллистике и вал пыли →
         // взвесь, которая висит секунду-две. dirX ≠ 0 — выброс косой, по ходу удара.
         // hot: false — холодный удар (шаг, толчок лап): без оранжевой звезды, только грунт
@@ -103,6 +120,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (Main.dedServ)
                 return;
+            at = OutOfGround(at);
             TierFeel feel = Feels[(int)tier];
             int level = (int)tier;
             float power = 0.6f + level * 0.28f;
@@ -120,7 +138,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     SoAImpactFx.Burst(at, star, HotCore, HotRim, 9 + level, half: true);
                 else
                     SoAImpactFx.Burst(at, star * 0.8f, pale, dust, 8 + level, half: true);
-                SoAImpactFx.Arc(at, star * 1.7f, hot ? ChitinCore : pale, hot ? HotCore : dust, 14 + level * 2, half: true, delay: 1);
+                SoAImpactFx.Shock(at, star * 1.7f, hot ? ChitinCore : pale, hot ? HotCore : dust, 14 + level * 2, half: true, delay: 1);
                 if (hot)
                     SoAParticles.SpawnGlow(at - new Vector2(0f, 10f), Vector2.Zero, HotRim * 0.5f, star * 0.5f, star * 1.1f, 10 + level * 2);
             }
@@ -187,7 +205,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     for (int i = 0; i < haze; i++)
                     {
                         Vector2 p = at + new Vector2(Main.rand.NextFloat(-120f, 120f) * power, -Main.rand.NextFloat(18f, 52f));
-                        SoAParticles.SpawnPuff(p, new Vector2(Main.rand.NextFloatDirection() * 0.5f, -0.14f), dust, i % 2 == 0 ? 4 : 2, 0.62f, 80 + level * 8, drag: 0.97f);
+                        SoAParticles.SpawnCloud(p, new Vector2(Main.rand.NextFloatDirection() * 0.5f, -0.14f), dust, i % 2 == 0 ? 4 : 2, 0.62f, 80 + level * 8, drag: 0.97f);
                     }
                 });
                 ScheduleFx(26, () =>
@@ -212,18 +230,22 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (Main.dedServ)
                 return;
+            at = OutOfGround(at);
             TierFeel feel = Feels[(int)tier];
             direction = direction.SafeNormalize(-Vector2.UnitY);
             float power = 0.6f + (int)tier * 0.3f;
+            float surface = FindGroundY(at.X, at.Y - 20f, 60f, true);
+            bool low = !float.IsNaN(surface);
 
             // Контакт: пенная звезда и кольцо брызг; тяжёлый всплеск поднимает столб воды
             if (tier >= Tier.Medium)
             {
                 float star = 90f + 50f * (int)tier;
-                SoAImpactFx.Burst(at, star, FoamCore, FoamRim, 8 + (int)tier);
-                SoAImpactFx.Arc(at, star * 1.6f, FoamCore, FoamRim, 14 + (int)tier * 2, delay: 1);
+                // У самого грунта звезда раскрывается вверх: нижняя половина рисовалась поверх песка
+                SoAImpactFx.Burst(low ? new Vector2(at.X, surface) : at, low ? star * 1.4f : star, FoamCore, FoamRim, 8 + (int)tier, half: low);
+                SoAImpactFx.Shock(at, star * 1.6f, FoamCore, FoamRim, 14 + (int)tier * 2, delay: 1);
                 if (tier >= Tier.Heavy && direction.Y < -0.5f)
-                    SoAImpactFx.Pillar(at, 70f + 26f * (int)tier, 120f + 50f * (int)tier, FoamCore, FoamRim, 36 + (int)tier * 4, lit: false);
+                    SoAImpactFx.Plume(at, 70f + 26f * (int)tier, 120f + 50f * (int)tier, FoamCore, FoamRim, 36 + (int)tier * 4, lit: false);
             }
             else if (feel.Flash > 0f)
             {
@@ -239,8 +261,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             for (int i = 0; i < 2 + (int)tier; i++)
             {
                 Vector2 velocity = direction.RotatedBy(Main.rand.NextFloatDirection() * spread * 1.4f) * Main.rand.NextFloat(1f, 3f);
-                SoAParticles.SpawnPuff(at + Main.rand.NextVector2Circular(30f, 14f), velocity, new Color(215, 240, 255),
-                    (int)tier >= 3 && i == 0 ? 4 : 2, 0.7f, Main.rand.Next(24, 40), drag: 0.9f);
+                Vector2 p = at + Main.rand.NextVector2Circular(30f, 14f);
+                int cell = (int)tier >= 3 && i == 0 ? 4 : 2;
+                if (low)
+                {
+                    p.Y = Math.Min(p.Y, surface - cell * SoAParticles.PuffLift);
+                    velocity.Y = -Math.Abs(velocity.Y);
+                }
+                SoAParticles.SpawnCloud(p, velocity, new Color(215, 240, 255), cell, 0.7f, Main.rand.Next(24, 40), drag: 0.9f);
             }
         }
 
@@ -260,7 +288,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 float star = 56f + 34f * (int)tier;
                 SoAImpactFx.Burst(at, star, ChitinCore, ChitinRim, 7 + (int)tier);
                 if (tier >= Tier.Medium)
-                    SoAImpactFx.Arc(at, star * 1.9f, ChitinCore, ChitinRim, 12 + (int)tier * 2, delay: 1);
+                    SoAImpactFx.Shock(at, star * 1.9f, ChitinCore, ChitinRim, 12 + (int)tier * 2, delay: 1);
             }
             SoAParticles.SpawnGlint(at, new Color(255, 245, 225), 70f + 30f * (int)tier, 10);
             SpawnSparks(at, feel.Budget / 2, 6f + 2.2f * (int)tier);
@@ -281,7 +309,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.dedServ)
                 return;
             SoAImpactFx.Burst(at, 70f + motes * 5f, RoyalCore, RoyalRim, 10);
-            SoAImpactFx.Arc(at, 130f + motes * 8f, RoyalCore, RoyalRim, 16, delay: 1);
+            SoAImpactFx.Shock(at, 130f + motes * 8f, RoyalCore, RoyalRim, 16, delay: 1);
             SoAParticles.SpawnGlint(at, new Color(255, 225, 150), 150f, 14);
             for (int i = 0; i < motes; i++)
             {
@@ -310,8 +338,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // тянутся штрихи скорости. Гребень из куч вдоль борозды убран по отзыву: отдельные кочки
         // читались как случайные треугольники на грунте
 
-        private const float SmearLength = 380f;
-        private const float SmearTuck = 60f; // голова штрихов на столько px позади центра — под панцирем
 
         private void PloughGround()
         {
@@ -332,7 +358,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
             if (EveryTicks(2))
             {
-                SoAParticles.SpawnPuff(bow - new Vector2(0f, 12f), new Vector2(NPC.velocity.X * 0.35f, -0.2f), dust, 2, 0.9f, 28);
+                SoAParticles.SpawnCloud(bow - new Vector2(0f, 12f), new Vector2(NPC.velocity.X * 0.35f, -0.2f), dust, 2, 0.9f, 28);
                 SoAParticles.SpawnClod(bow, new Vector2(NPC.velocity.X * Main.rand.NextFloat(0.3f, 0.6f), -Main.rand.NextFloat(3f, 7f)),
                     Color.Lerp(ground, dust, Main.rand.NextFloat(0.1f, 0.6f)), Main.rand.NextFloat(4f, 8f), Main.rand.Next(40, 70));
             }
@@ -346,15 +372,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SoAParticles.SpawnGrain(rear + new Vector2(Main.rand.NextFloatDirection() * 20f, 0f), velocity, pale, Main.rand.Next(24, 40));
             }
             if (EveryTicks(4))
-                SoAParticles.SpawnPuff(rear - new Vector2(0f, 14f), new Vector2(-dir * 1.6f, -0.5f), dust, 4, 0.7f, 40, drag: 0.95f);
-
-            // Штрихи скорости выходят из-под туши (их голова под NPC и закрыта ею), а не обрываются
-            // плоской стеной в стороне от краба
-            if (EveryTicks(3) && speed > 4f)
-            {
-                SoAImpactFx.Smear(NPC.Center + new Vector2(-dir * (SmearLength * 0.5f + SmearTuck), -10f), SmearLength, 150f, dir,
-                    Color.White, new Color(150, 214, 255), 9, NPC.velocity * 0.45f);
-            }
+                SoAParticles.SpawnCloud(rear - new Vector2(0f, 14f), new Vector2(-dir * 1.6f, -0.5f), dust, 4, 0.7f, 40, drag: 0.95f);
 
             _shellWobble.Velocity += 0.5f; // панцирь дрожит на полном ходу
         }
@@ -383,7 +401,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             bool cracked = _vulnerableTimer > 0;
             SoAImpactFx.Burst(at, spark, cracked ? RoyalCore : ChitinCore, cracked ? RoyalRim : ChitinRim, 6);
             if (hit.Damage >= 45)
-                SoAImpactFx.Arc(at, spark * 1.8f, cracked ? RoyalCore : ChitinCore, cracked ? RoyalRim : ChitinRim, 10);
+                SoAImpactFx.Shock(at, spark * 1.8f, cracked ? RoyalCore : ChitinCore, cracked ? RoyalRim : ChitinRim, 10);
             if (hit.Damage >= 15)
                 SoAParticles.SpawnGlint(at, new Color(255, 235, 215), 50f + Math.Min(hit.Damage, 90), 7);
             if (Collision.WetCollision(NPC.position, NPC.width, NPC.height))

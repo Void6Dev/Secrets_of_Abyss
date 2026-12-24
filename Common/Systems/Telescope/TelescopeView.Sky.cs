@@ -8,9 +8,10 @@ using SoA.Content.NPCs.Bosses;
 
 namespace SoA.Common.Systems.Telescope
 {
-    // Что на небе и где. Единица — арт-пиксель, (0, 0) — середина неба, y вниз. Всё ночное поворачивается
-    // вокруг Pole под горизонтом: в полночь поворот нулевой. Созвездия лежат на небе и кренятся вместе с
-    // ним, и только Скиталец идёт по своей дуге сам и всегда прямо.
+    // Что на небе и где. Единица — арт-пиксель, (0, 0) — середина неба, y вниз. Звёзды поворачиваются
+    // вокруг Pole под горизонтом: в полночь поворот нулевой, за сутки — полный круг, потому что видны они и
+    // в сумерках, и в затмение. Солнце и луна сменяют друг друга за холмами. Созвездия лежат на небе и
+    // кренятся вместе с ним, и только Скиталец идёт по своей дуге сам и всегда прямо.
     public partial class TelescopeView
     {
         // Докуда дотягивается труба
@@ -19,9 +20,11 @@ namespace SoA.Common.Systems.Telescope
         private static readonly Vector2 Pole = new(0f, 900f);
         private const float NightSpan = 1.7f;           // рад за ночь
         private const float WandererArc = 1080f, MoonArc = 790f, SunArc = 960f;
+        private const float MoonSpan = 1.96f, SunSpan = 2.14f;      // концы пути — ниже холмов
+        private const float WandererFades = 900f;       // тиков: проступает с началом ночи и тает перед рассветом
         private const float MoonRadius = 40f, SunRadius = 34f;
-        private const int StarTotal = 8200;
-        private const float StarNear = 480f, StarFar = 1560f, StarSpread = 2.5f;
+        private const int StarTotal = 10300;
+        private const float StarNear = 480f, StarFar = 1560f, StarSpread = MathHelper.Pi;
 
         private struct SkyStar
         {
@@ -72,15 +75,24 @@ namespace SoA.Common.Systems.Telescope
         // Который час, 0..24
         private static float Hour => (float)((Main.dayTime ? 4.5 + Main.time / 3600.0 : 19.5 + Main.time / 3600.0) % 24.0);
 
-        private static float Turn => Main.dayTime ? 0f : ((float)(Main.time / Main.nightLength) - 0.5f) * NightSpan;
+        private static float Turn => Main.dayTime
+            ? NightSpan / 2f + (float)(Main.time / Main.dayLength) * (MathHelper.TwoPi - NightSpan)
+            : ((float)(Main.time / Main.nightLength) - 0.5f) * NightSpan;
+
+        private static Vector2 MoonAt => OnArc((Main.dayTime ? -0.5f : (float)(Main.time / Main.nightLength) - 0.5f) * MoonSpan, MoonArc);
+
+        private static Vector2 SunAt => OnArc(((float)(Main.time / Main.dayLength) - 0.5f) * SunSpan, SunArc);
 
         private static Vector2 OnArc(float angle, float arc) => Pole + new Vector2(MathF.Sin(angle), -MathF.Cos(angle)) * arc;
 
         // 0 — день, 1 — ночь: по цвету неба, как и в ванили
-        private static float NightShare => Ramp(150f - Main.ColorOfTheSkies.R, 0f, 95f);
+        private static float NightShare => Ramp(150f - _sky.X * 255f, 0f, 95f);
 
-        // Доля пути Скитальца по небу, -0.5..0.5. В полночь он ждёт на верху, если сегодня ему есть кого ждать
-        private static float WandererWay
+        // Доля пути Скитальца по небу, -0.5..0.5; пока сходит с неба, не двигается
+        private static float _way;
+
+        // В полночь он ждёт на верху, если сегодня ему есть кого ждать
+        private static float WandererPath
         {
             get
             {
@@ -94,7 +106,10 @@ namespace SoA.Common.Systems.Telescope
 
         private static bool WandererStands => TelescopeSummon.Waits && Main.time >= TelescopeSummon.Midnight && Main.time < TelescopeSummon.WaitsUntil;
 
-        private static Vector2 WandererAt => OnArc(WandererWay * NightSpan, WandererArc);
+        private static Vector2 WandererAt => OnArc(_way * NightSpan, WandererArc);
+
+        private static float WandererShown => Main.dayTime ? 0f
+            : _his * Ease(Ramp(MathF.Min((float)Main.time, (float)(Main.nightLength - Main.time)), 0f, WandererFades));
 
         // Шагает ровно настолько, насколько сдвинулся: ступни не скользят
         private static int WandererFrame
@@ -103,7 +118,7 @@ namespace SoA.Common.Systems.Telescope
             {
                 if (WandererStands)
                     return 0;
-                int step = (int)MathF.Floor(WandererWay * NightSpan * WandererArc / 9f) % VoidWanderer.SkyWalkFrames;
+                int step = (int)MathF.Floor(_way * NightSpan * WandererArc / 9f) % VoidWanderer.SkyWalkFrames;
                 return step < 0 ? step + VoidWanderer.SkyWalkFrames : step;
             }
         }
@@ -114,6 +129,9 @@ namespace SoA.Common.Systems.Telescope
         {
             float overcast = MathHelper.Clamp(Main.cloudAlpha * 1.5f + (Main.raining ? 0.35f : 0f), 0f, 1f);
             _overcast = _age <= 1 ? overcast : MathHelper.Lerp(_overcast, overcast, 0.02f);
+            UpdateEvents();
+            if (_scene < 0)
+                _way = WandererPath;
 
             foreach (Figure figure in Figures)
             {

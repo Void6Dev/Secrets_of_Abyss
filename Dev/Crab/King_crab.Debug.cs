@@ -30,7 +30,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         internal static string DebugAttackNames => string.Join(", ", Phase1Attacks.Concat(Phase2Attacks));
 
         private bool DebugBusy => State is CrabState.Intro or CrabState.Phase2Transition or CrabState.Dying
-            or CrabState.LastTide or CrabState.CourtDuel or CrabState.OceanRage
+            or CrabState.CourtDuel or CrabState.OceanRage
             || PassingThroughTiles;
 
         // /soacrab arena: годится ли место под ногами и какую сушу подобрала бы система

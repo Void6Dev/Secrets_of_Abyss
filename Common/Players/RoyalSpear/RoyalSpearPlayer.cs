@@ -115,6 +115,46 @@ namespace SoA.Common.Players
             WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(aim, owner.direction)), stretch));
         }
 
+        // ---------- БРОСОК ----------
+        // Угол руки от линии прицела (вверх — отрицательный): в начале замаха рука поднята над
+        // плечом, на полном уходит за голову; после броска проносится вперёд и вниз
+        private const float ThrowArmRaised = -1.6f;
+        private const float ThrowArmCocked = -2.25f;
+        private const float ThrowArmReleased = 0.45f;
+        private const int ThrowArmEnterTicks = 7;
+        private const float ThrowSwingTicks = 5f;
+        public const int ThrowFollowTicks = 12;
+
+        // Копьё занесено для броска: рука за головой, древко лежит в кисти серединой и
+        // смотрит в прицел. Возвращает кисть — туда и ставится центр спрайта
+        public static Vector2 CockSpear(Player owner, Projectile spear, Vector2 aim, float power, float shake)
+        {
+            spear.direction = spear.spriteDirection = aim.X >= 0f ? 1 : -1;
+            spear.rotation = aim.ToRotation() + MathHelper.PiOver2;
+            owner.ChangeDir(spear.direction);
+
+            float arm = MathHelper.Lerp(ThrowArmRaised, ThrowArmCocked, SoAEasing.CubicOut(power));
+            ArmPose shown = WeaponPose.Apply(owner, ArmPose.FrontOnly(ThrowArm(owner, aim, arm)), enterTicks: ThrowArmEnterTicks);
+            Vector2 hand = owner.GetFrontHandPosition(WeaponPose.StretchOf(shown.FrontStretch), WeaponPose.World(owner, shown.Front));
+            return hand + aim * shake;
+        }
+
+        // Рука доводит бросок: ticks — сколько копьё уже летит
+        public static void FollowThrow(Player owner, Vector2 aim, int ticks)
+        {
+            float swing = SoAEasing.CubicOut(MathHelper.Clamp(ticks / ThrowSwingTicks, 0f, 1f));
+            WeaponPose.Apply(owner, ArmPose.FrontOnly(
+                ThrowArm(owner, aim, MathHelper.Lerp(ThrowArmCocked, ThrowArmReleased, swing))));
+        }
+
+        // Рука героя держит древко и смотрит вдоль движения: рывок и пике
+        public static void ReachAlong(Player owner, Vector2 direction)
+            => WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(direction, owner.direction))), enterTicks: 2);
+
+        // Прицел вверх заводит руку дальше за спину — наклон учитываем лишь частью
+        private static float ThrowArm(Player owner, Vector2 aim, float fromAim)
+            => WeaponPose.ArmToward(WeaponPose.Facing(aim, owner.direction) * 0.5f + fromAim);
+
         // Вынос копья от центра героя, при котором рука подобрана (None) и вытянута (Full)
         private const float HandReachMin = 4f;
         private const float HandReachFull = 22f;
@@ -201,7 +241,9 @@ namespace SoA.Common.Players
             Player.RemoveAllGrapplingHooks();
             KeepImmune(2, blink: false);
 
-            Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.Center, Vector2.Zero,
+            // Скорость следа — только направление рывка: с первого тика он рисует копьё в руке
+            Vector2 heading = (destination - Player.position).SafeNormalize(Vector2.UnitX);
+            Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), Player.Center, heading,
                 ModContent.ProjectileType<Content.Projectiles.RoyalSpearDashTrail>(), 0, 0f, Player.whoAmI);
 
             if (Main.dedServ)

@@ -16,7 +16,8 @@ namespace SoA.Content.Items.Weapons
         private const int StrikeUseTime = 12;
         private const int PlantUseTime = 20;
 
-        public const string TexturePath = "SoA/Content/Items/Weapons/MooringPost";
+        // Свая без кольца: в руке и в земле кольцо болтается само (MooringPostTackle)
+        public const string HeldTexturePath = "SoA/Content/Projectiles/MooringPost/MooringPostHeld";
 
         public override void SetDefaults()
         {

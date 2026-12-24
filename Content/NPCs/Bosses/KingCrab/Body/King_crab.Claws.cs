@@ -30,7 +30,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private readonly Vector2[] _clawWrist = new Vector2[2];
         private readonly float[] _clawPitch = new float[2];
         private readonly float[] _clawOpen = new float[2];
-        private readonly Vector2[] _clawWristWorld = new Vector2[2]; // кэш для шлейфа (см. DrawClawGhost)
+        private readonly Vector2[] _clawWristWorld = new Vector2[2]; // запястья в мире: вспышки и свечение захвата
 
         // Решение рига за тик: где что стоит. Считается в TickVisuals, рисование только читает:
         // точки удара и росчерк не зависят от того, был ли этот кадр отрисован
@@ -200,7 +200,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             frame.Tip = frame.Hinge + ClawTexOffset(ClawMovingTip - ClawTipHinge, flip, scale, frame.TipRot);
             frame.Contact = contact;
 
-            _clawWristWorld[idx] = wristWorld; // шлейфу нужна мировая точка запястья
+            _clawWristWorld[idx] = wristWorld;
             _clawGripWorld[idx] = wristWorld + ClawTexOffset(ClawBaseGrip - ClawBaseShoulder, flip, scale, rot); // там лежит жемчужина
         }
 
@@ -217,30 +217,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             return lowest;
         }
 
+        // Кончик неподвижной половины пинцера в мире
+        private Vector2 ClawFixedTip(int idx)
+        {
+            ref ClawFrame frame = ref _clawFrame[idx];
+            return frame.Wrist + ClawTexOffset(ClawBaseTip - ClawBaseShoulder, frame.Flip, frame.Scale, frame.BaseRot);
+        }
+
         private static Vector2 ClawTexOffset(Vector2 tex, bool flip, Vector2 scale, float rotation)
             => (new Vector2(flip ? -tex.X : tex.X, tex.Y) * scale).RotatedBy(rotation);
-
-        // Силуэт клешни для шлейфа: только основание пинцера в сохранённой мировой точке
-        // запястья. Полный риг руки шлейфу не нужен — важен читаемый контур целой туши,
-        // а не рой оторванных панцирей (именно так шлейф и выглядел раньше).
-        private void DrawClawGhost(SpriteBatch spriteBatch, int idx, Vector2 wristWorld, float bodyRot,
-            Vector2 screenPos, Color color, Texture2D silhouette = null)
-        {
-            if (_clawBase?.Value == null)
-                return;
-
-            Texture2D baseTex = silhouette ?? _clawBase.Value;
-            int aimSign = idx == 0 ? 1 : -1;
-            bool flip = aimSign * VisualDir > 0f;
-            float side = flip ? 1f : -1f;
-            float raise = _clawPitch[idx] + (idx == 1 ? ClawBackRestBias : 0f);
-            float rot = bodyRot - side * raise;
-
-            Vector2 origin = flip ? new Vector2(baseTex.Width - ClawBaseShoulder.X, ClawBaseShoulder.Y) : ClawBaseShoulder;
-            SpriteEffects fx = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            Main.EntitySpriteDraw(baseTex, wristWorld - screenPos, null, color, rot, origin,
-                NPC.scale * ClawScale, fx, 0);
-        }
 
         // Задняя клешня. Зовётся после DrawBody, до передней (лежит под ней).
         private void DrawClawBack(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)

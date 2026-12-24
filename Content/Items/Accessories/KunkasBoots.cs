@@ -10,6 +10,7 @@ using SoA.Common.Players;
 
 namespace SoA.Content.Items.Accessories
 {
+    [AutoloadEquip(EquipType.Shoes)]
     public class KunkasBoots : ModItem
     {
         public override void SetDefaults()

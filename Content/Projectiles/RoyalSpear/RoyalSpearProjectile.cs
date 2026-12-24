@@ -75,7 +75,7 @@ namespace SoA.Content.Projectiles
         private const float LanceDrift = 3.2f;          // px/тик, с которыми сорванное лезвие летит дальше
         private const float LanceDriftDecay = 0.8f;
         private const float SpiralShare = 0.85f;        // какая доля древка до острия обвита спиралью
-        private const float SweepCrestWidth = 13f;
+        private const float SweepWidth = 34f;
         private const int SweepLinger = 8;              // тиков опадает волна после взмаха
 
         // ---------- ПОПАДАНИЕ ----------
@@ -84,11 +84,16 @@ namespace SoA.Content.Projectiles
         private const float RecoilReach = 0.14f;       // отскок острия от цели: доля вылета
         private const float RecoilDecay = 0.78f;
 
-        // ---------- КОПИИ ДРЕВКА ----------
-        // Удар идёт несколько тиков: за спрайтом тянутся плоские водяные копии силуэта
-        private const int TrailLength = 6;
-        private const int AfterimageCount = 4;
-        private const int LungeFlashTicks = 8;
+        // ---------- ХВОСТ УКОЛА ----------
+        // За остриём тянется та же вода, что за брошенным копьём, только короче: длина в долях
+        // древка на полном вылете и полуширина по форме удара (0 — взмах, у него серп)
+        private const float WakeShare = 1.25f;
+        private static readonly float[] StyleWakeWidth = { 13f, 0f, 17f, 10f };
+
+        // Блик силуэта: начало выпада и отскок от цели — пара тиков, копьё не тонет в заливке
+        private const int LungeFlashTicks = 4;
+        private const float FlashStrength = 0.45f;
+        private const float RecoilFlashFrom = 0.6f;
 
         // Спрайт 22x100, острие сверху. Точка опоры — не центр текстуры, а пятка древка:
         // при центре половина копья уходила игроку за спину и вперёд торчала только
@@ -120,6 +125,14 @@ namespace SoA.Content.Projectiles
 
         private int Duration => Projectile.ai[2] > 0f ? (int)Projectile.ai[2] : DefaultDuration(Style);
 
+        // Копьё показано в этом тике. Не Lingering: возраст растёт в конце тика, и последний кадр
+        // удара остался бы без копья — серия мигала бы
+        private bool spearShown;
+
+        // Стоп-кадр затянул удар, а следующий в связке уже начался: бьём дальше, но копьё и рука
+        // достаются новому — в руках не бывает двух копий. Шквал сделан внахлёст намеренно
+        private bool superseded;
+
         // Удар отработал: копья в руке уже нет, доигрывает только вода
         private bool Lingering => age >= Duration;
 
@@ -129,10 +142,6 @@ namespace SoA.Content.Projectiles
         // проворачивает древко вокруг него — поэтому направление считаем отдельно
         private Vector2 strikeDir = Vector2.UnitX;
         private Vector2 previousStrikeDir = Vector2.UnitX;
-
-        private readonly Vector2[] centerTrail = new Vector2[TrailLength];
-        private readonly float[] rotationTrail = new float[TrailLength];
-        private int trailCount;
 
         private float extension;
         private bool started;
@@ -201,7 +210,10 @@ namespace SoA.Content.Projectiles
                 return false;
             }
 
-            player.heldProj = Projectile.whoAmI;
+            superseded = superseded || Style != StrikeStyle.Flurry && NewerStrikeExists();
+            spearShown = !superseded;
+            if (!superseded)
+                player.heldProj = Projectile.whoAmI;
             player.SetDummyItemTime(2);
 
             // Стоп-кадр: копьё замирает в цели, время удара стоит
@@ -234,8 +246,10 @@ namespace SoA.Content.Projectiles
             // Рука — через WeaponPose: между ударами серии и на входе не прыгает
             float armRotation = player.itemRotation * player.gravDir
                 - MathHelper.PiOver2 * player.direction;
-            ArmPose shown = WeaponPose.Apply(player,
-                ArmPose.FrontOnly(HeldProjectiles.Mirror(armRotation, player.direction), StretchFor(extension)));
+            ArmPose shown = superseded
+                ? player.GetModPlayer<WeaponPosePlayer>().Current
+                : WeaponPose.Apply(player,
+                    ArmPose.FrontOnly(HeldProjectiles.Mirror(armRotation, player.direction), StretchFor(extension)));
             Player.CompositeArmStretchAmount stretch = WeaponPose.StretchOf(shown.FrontStretch);
             armRotation = WeaponPose.World(player, shown.Front);
 
@@ -246,8 +260,6 @@ namespace SoA.Content.Projectiles
             // Копьё чуть вытягивается на выпаде — вместе с ним растёт и досягаемость
             Projectile.scale = StyleScale[(int)Style] * (0.94f + 0.06f * MathHelper.Max(extension, 0f));
 
-            if (!frozen)
-                RecordTrail();
             Lighting.AddLight(Projectile.Center + strikeDir * (TipDistance * 0.5f),
                 new Vector3(0.2f, 0.4f, 0.55f) * (0.5f + 0.5f * MathHelper.Max(extension, 0f)));
 
@@ -263,10 +275,22 @@ namespace SoA.Content.Projectiles
             return false;
         }
 
+        private bool NewerStrikeExists()
+        {
+            foreach (Projectile other in Main.ActiveProjectiles)
+            {
+                if (other.type == Type && other.owner == Projectile.owner && other.whoAmI != Projectile.whoAmI
+                    && other.ModProjectile is RoyalSpearProjectile strike && strike.clock < clock)
+                    return true;
+            }
+            return false;
+        }
+
         // Копьё уже убрано: удар не бьёт, рука свободна, доигрывают лезвие, кольцо и волна
         private void Linger()
         {
             Projectile.friendly = false;
+            spearShown = false;
             Player player = Main.player[Projectile.owner];
             // Рука отпускает копьё: следующий удар или замах серии перетекает из последней позы
             if (!armReleased)
@@ -338,7 +362,6 @@ namespace SoA.Content.Projectiles
                     Color.Lerp(TideSpearFx.Lite, TideSpearFx.Foam, Main.rand.NextFloat()), 2f,
                     gravity: 0f, life: 7, lengthPerSpeed: 1.6f);
             }
-            SoAParticles.SpawnGlow(hand, Vector2.Zero, TideSpearFx.Crest * 0.5f, 40f, 12f, 8);
         }
 
         // Взмах поворачивает древко от нижнего края дуги к верхнему. «Низ» зависит от
@@ -356,21 +379,6 @@ namespace SoA.Content.Projectiles
         // Рука уходит вперёд вместе с древком: от подобранной на замахе до полностью
         // вытянутой на пике (доля вытяжения для WeaponPose)
         private static float StretchFor(float extension) => MathHelper.Lerp(0.25f, 1f, MathHelper.Clamp(extension, 0f, 1f));
-
-        private void RecordTrail()
-        {
-            for (int i = TrailLength - 1; i > 0; i--)
-            {
-                centerTrail[i] = centerTrail[i - 1];
-                rotationTrail[i] = rotationTrail[i - 1];
-            }
-
-            centerTrail[0] = Projectile.Center;
-            rotationTrail[0] = Projectile.rotation;
-
-            if (trailCount < TrailLength)
-                trailCount++;
-        }
 
         // Пик удара: лезвие срывается с острия, брызги и блик, у выпада — ещё плеск и
         // толчок камеры
@@ -408,7 +416,6 @@ namespace SoA.Content.Projectiles
             if (!IsLunge)
                 return;
 
-            SoAParticles.SpawnGlow(tip, strikeDir * 2f, TideSpearFx.Crest * 0.55f, 24f, 90f, 10);
             SoAParticles.AddLight(tip, TideSpearFx.Crest, 1.4f, 10);
             SoundEngine.PlaySound(SoundID.Item21 with { Volume = 0.6f, Pitch = 0.1f }, tip);
             if (Projectile.owner == Main.myPlayer)
@@ -520,10 +527,12 @@ namespace SoA.Content.Projectiles
             SoAVfx.BeginPixelImmediate(sb);
             if (Style == StrikeStyle.Sweep)
                 DrawSweepWave(owner);
+            else if (spearShown)
+                DrawThrustWake(owner);
             DrawLance(owner, front: false);
             SoAVfx.EndPixelBatch(sb, held);
 
-            if (!Lingering)
+            if (spearShown)
                 DrawSpear(lightColor);
 
             SoAVfx.BeginPixelImmediate(sb);
@@ -575,6 +584,20 @@ namespace SoA.Content.Projectiles
                 shaft, ring, StyleRush[style] * grow, front, Seed);
         }
 
+        // Вода за остриём: тянется, пока копьё идёт вперёд, на возврате худеет
+        private void DrawThrustWake(Player owner)
+        {
+            float reached = MathHelper.Clamp(extension, 0f, 1f);
+            if (reached < 0.15f)
+                return;
+            float thin = peaked ? MathHelper.Clamp(1.2f - (clock - peakClock) / 6f, 0f, 1f) : 1f;
+            float halfWidth = StyleWakeWidth[(int)Style] * Projectile.scale * thin;
+            if (halfWidth < 3f)
+                return;
+            TideSpearFx.DrawWake(SpearTip + new Vector2(0f, owner.gfxOffY), strikeDir.ToRotation(),
+                SpriteLength * Projectile.scale * WakeShare * reached, halfWidth, IsLunge ? 1f : 0.6f, Seed);
+        }
+
         // Серп волны за взмахом: голова идёт за древком, после удара волна опадает
         private void DrawSweepWave(Player owner)
         {
@@ -590,7 +613,7 @@ namespace SoA.Content.Projectiles
             Vector2 center = owner.MountedCenter + new Vector2(0f, owner.gfxOffY);
             float reach = TipDistance + StyleReach[(int)Style] * 0.55f + StyleSpikeLength[(int)Style] * Projectile.scale * 0.8f;
             TideSpearFx.DrawSweep(center, aim.ToRotation(), facing, SweepHalfArc, head, cool, reach,
-                SweepCrestWidth * Projectile.scale, false, Seed);
+                SweepWidth * Projectile.scale, Seed);
         }
 
         // Рисуем сами: ванильная отрисовка ставит в кисть центр текстуры, из-за чего
@@ -603,37 +626,15 @@ namespace SoA.Content.Projectiles
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
             Texture2D mask = SilhouetteCache.Get(tex);
 
-            // Плоские водяные копии силуэта по следу: от глубокой к гребню
-            for (int i = Math.Min(trailCount, AfterimageCount) - 1; i >= 1; i--)
-            {
-                float fade = 1f - i / (float)AfterimageCount;
-                Color tint = Color.Lerp(TideSpearFx.Mid, TideSpearFx.Crest, fade);
-                Main.EntitySpriteDraw(mask, centerTrail[i] - Main.screenPosition, null,
-                    SoAVfx.Additive(tint) * (fade * 0.6f), rotationTrail[i], origin,
-                    Projectile.scale * (0.92f + 0.08f * fade), SpriteEffects.None, 0);
-            }
-
-            // Ореол на острие: ярче всего на вылете
-            float power = 0.35f + 0.65f * MathHelper.Max(extension, 0f);
-            if (Style == StrikeStyle.Flurry)
-                power *= 0.6f;
-            SoAVfx.DrawTintedGlow(Main.spriteBatch, SpearTip, new Vector2(40f) * Projectile.scale,
-                SoAVfx.Additive(TideSpearFx.Lite) * (0.35f * power));
-
             Main.EntitySpriteDraw(tex, drawPos, null,
                 Projectile.GetAlpha(lightColor), Projectile.rotation, origin,
                 Projectile.scale, SpriteEffects.None, 0);
 
-            // Выпад вспыхивает белым на замахе, отскок от цели — голубым
-            if (flash > 0)
+            float glint = Math.Max(flash / (float)LungeFlashTicks,
+                MathHelper.Clamp((recoil - RecoilFlashFrom) / (1f - RecoilFlashFrom), 0f, 1f));
+            if (glint > 0f)
             {
-                float f = SoAEasing.QuadIn(flash / (float)LungeFlashTicks);
-                Main.EntitySpriteDraw(mask, drawPos, null, SoAVfx.Additive(Color.White) * (f * 1.1f),
-                    Projectile.rotation, origin, Projectile.scale, SpriteEffects.None, 0);
-            }
-            if (recoil > 0.05f)
-            {
-                Main.EntitySpriteDraw(mask, drawPos, null, SoAVfx.Additive(TideSpearFx.Crest) * (recoil * 0.8f),
+                Main.EntitySpriteDraw(mask, drawPos, null, SoAVfx.Additive(TideSpearFx.Crest) * (glint * FlashStrength),
                     Projectile.rotation, origin, Projectile.scale, SpriteEffects.None, 0);
             }
         }
@@ -677,7 +678,7 @@ namespace SoA.Content.Projectiles
             Vector2 tip = SpearTip + strikeDir * SpikeLength * 0.5f;
             Vector2 at = Vector2.Clamp(tip, target.Hitbox.TopLeft(), target.Hitbox.BottomRight());
             float size = StyleImpactSize[(int)Style];
-            TideSpearFx.Impact(at, strikeDir.ToRotation(), size, IsLunge, IsLunge ? 18 : 13);
+            TideSpearFx.Hit(at, strikeDir.ToRotation(), size, IsLunge, IsLunge ? 18 : 13);
 
             // Брызги выходят с той стороны цели, куда шёл удар
             Vector2 exit = at + strikeDir * Math.Min(Math.Max(target.width, target.height) * 0.5f, 40f);
@@ -688,7 +689,6 @@ namespace SoA.Content.Projectiles
                 _ => 9,
             };
             TideSpearFx.SpraySplash(exit, strikeDir, streaks, streaks / 2, IsLunge ? 11f : 8f);
-            SoAParticles.SpawnGlow(at, Vector2.Zero, TideSpearFx.Crest * 0.6f, 20f, IsLunge ? 100f : 60f, 9);
             SoAParticles.AddLight(at, TideSpearFx.Crest, IsLunge ? 1.6f : 1f, 8);
 
             SoundEngine.PlaySound(SoundID.Splash with

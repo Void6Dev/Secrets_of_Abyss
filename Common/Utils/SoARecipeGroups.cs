@@ -5,6 +5,7 @@ using Terraria.Localization;
 
 public class SoARecipeGroups : ModSystem
 {
+    public static RecipeGroup CopperBar;
     public static RecipeGroup SilverBar;
     public static RecipeGroup GoldBar;
     public static RecipeGroup AdamantiteBar;
@@ -13,6 +14,11 @@ public class SoARecipeGroups : ModSystem
     public override void AddRecipeGroups()
     {
         // Название группы в тултипе рецепта: «Any Silver Bar»
+        CopperBar = new RecipeGroup(
+            () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.CopperBar)}",
+            ItemID.CopperBar, ItemID.TinBar);
+        RecipeGroup.RegisterGroup("SoA:CopperBar", CopperBar);
+
         SilverBar = new RecipeGroup(
             () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.SilverBar)}",
             ItemID.SilverBar, ItemID.TungstenBar);

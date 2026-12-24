@@ -39,6 +39,12 @@ namespace SoA.Common.Systems.Fishing
         // Ванилла рисует леску кусками по 12 пикселей; кусок длиннее текстуры не нарисовать
         private const float SegmentLength = 10f;
 
+        // Волна от рывка бежит по леске, на полной тяге леска гудит
+        private const float PulseWidth = 0.12f;
+        private const float PulseAmplitude = 9f;
+        private const float HumLoad = 0.7f;
+        private const float HumAmplitude = 1.6f;
+
         private const float HaloWidth = 3f;
         private const float HaloStrength = 0.55f;
         private const float WhiteHotFrom = 0.85f;
@@ -51,6 +57,7 @@ namespace SoA.Common.Systems.Fishing
         private static readonly Color HotColor = new(255, 110, 40, 210);
         private static readonly Color WhiteHotColor = new(255, 225, 160, 230);
         private static readonly Color HaloColor = new(255, 90, 30, 0);
+        private static readonly Color PulseColor = new(255, 220, 90, 230);
         private static readonly Color DefaultLineColor = new(200, 200, 200, 100);
 
         private static readonly Func<int, Color, Color> ApplyStringColor = typeof(Main)
@@ -151,7 +158,9 @@ namespace SoA.Common.Systems.Fishing
 
             float heat = fight.Fighting ? fisher.LineHeat : 0f;
             float load = fight.Fighting ? fisher.RodBend / FishingFightPlayer.MaxBend : 0f;
-            DrawLine(start, end, lineColor, heat, load, DrawNow);
+            FishingScene scene = FishingScenes.Of(fight);
+            float pulse = fight.Fighting && scene != null ? scene.LinePulse : -1f;
+            DrawLine(start, end, lineColor, heat, load, DrawNow, pulse, scene?.GoldenPulse == true);
         }
 
         private static readonly Action<DrawData> DrawNow = data => Main.EntitySpriteDraw(data);
@@ -246,9 +255,11 @@ namespace SoA.Common.Systems.Fishing
 
         // Леска — квадратичная кривая от кончика к поплавку: провисает, пока нагрузка мала,
         // и вытягивается в струну на полной тяге. С жаром наливается оранжевым, у предела —
-        // почти белым, и вокруг неё светится ореол. Куски отдаются в emit: при отрисовке
+        // почти белым, и вокруг неё светится ореол. pulse — где по длине бежит волна от рывка
+        // (меньше нуля — волны нет), точный рывок несёт золотой отсвет. Куски отдаются в emit: при отрисовке
         // снаряда — сразу в батч, в слое игрока — в его кэш
-        public static void DrawLine(Vector2 start, Vector2 end, Color baseColor, float heat, float load, Action<DrawData> emit)
+        public static void DrawLine(Vector2 start, Vector2 end, Color baseColor, float heat, float load, Action<DrawData> emit,
+            float pulse = -1f, bool goldenPulse = false)
         {
             Texture2D texture = TextureAssets.FishingLine.Value;
             float distance = Vector2.Distance(start, end);
@@ -260,17 +271,25 @@ namespace SoA.Common.Systems.Fishing
             float flicker = 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 40f);
             var origin = new Vector2(texture.Width / 2f, 0f);
 
+            Vector2 across = distance > 1f ? new Vector2(start.Y - end.Y, end.X - start.X) / distance : Vector2.UnitY;
+            float hum = HumAmplitude * Terraria.Utils.GetLerpValue(HumLoad, 1f, load, clamped: true);
             Vector2 previous = start;
             for (int i = 1; i <= segments; i++)
             {
                 float t = i / (float)segments;
                 Vector2 point = Vector2.Lerp(Vector2.Lerp(start, control, t), Vector2.Lerp(control, end, t), t);
+                float near = pulse < 0f ? 0f : MathF.Exp(-MathF.Pow((t - pulse) / PulseWidth, 2f));
+                float still = 4f * t * (1f - t);
+                point += across * still * (near * PulseAmplitude * (1f - pulse * 0.5f)
+                    + hum * MathF.Sin(Main.GlobalTimeWrappedHourly * 70f + t * 9f));
                 Vector2 delta = point - previous;
                 float rotation = delta.ToRotation() - MathHelper.PiOver2;
                 var frame = new Rectangle(0, 0, texture.Width, Math.Min(texture.Height, (int)MathF.Ceiling(delta.Length())));
                 Vector2 at = previous - Main.screenPosition;
 
                 Color lit = Lighting.GetColor((int)(previous.X / 16f), (int)(previous.Y / 16f), baseColor);
+                if (goldenPulse)
+                    lit = Color.Lerp(lit, PulseColor, near);
                 emit(new DrawData(texture, at, frame, Color.Lerp(lit, hot, glow), rotation, origin, 1f, SpriteEffects.None));
                 if (glow > 0f)
                 {

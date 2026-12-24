@@ -126,7 +126,7 @@ namespace SoA.Content.Projectiles
                 SoAParticles.SpawnDroplet(Ground + new Vector2(Main.rand.NextFloatDirection() * 22f, -4f),
                     new Vector2(Main.rand.NextFloatDirection() * 3.5f, -Main.rand.NextFloat(6f, 15f)), Water, Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(26, 46));
             for (int side = -1; side <= 1; side += 2)
-                SoAParticles.SpawnPuff(Ground + new Vector2(side * 26f, -8f), new Vector2(side * 2f, -0.2f), new Color(215, 240, 255), 2, 0.8f, 28, drag: 0.92f);
+                SoAParticles.SpawnCloud(Ground + new Vector2(side * 26f, -8f), new Vector2(side * 2f, -0.2f), new Color(215, 240, 255), 2, 0.8f, 28, drag: 0.92f);
         }
 
         private void ColumnFx()

@@ -3,8 +3,8 @@ using Terraria.ModLoader;
 
 namespace SoA.Content.Buffs
 {
-    // Удача после Перчатки азарта: шанс и сила крита. Насколько — по расстоянию ставки
-    // (GamblingGlovePlayer.LuckAt), его показывают тузы вокруг героя (GloveCardsLayer)
+    // Удача после Перчатки азарта: держится, пока на руках тузы. Что они дают — по их цвету
+    // (GloveHand), сами тузы ходят вокруг героя (GloveCardsLayer)
     public class HotHandBuff : ModBuff
     {
         public override void SetStaticDefaults()

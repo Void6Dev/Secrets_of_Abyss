@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
@@ -8,21 +9,39 @@ namespace SoA.Common.Systems
 {
     // Регистрирует генпассы мода в строгом порядке. Каждый следующий работает
     // по готовому рельефу предыдущего, поэтому переставлять их нельзя:
-    // лепка биома → галеон → арка-ориентир → чистка обрезанных кораллов → озеро в джунглях → деревня на озере
+    // лепка биома → галеон → камера с мерцанием → арка-ориентир → чистка обрезанных кораллов →
+    // озеро в джунглях → деревня на озере → эфириевый грот
     public class NobodysShoreWorldgen : ModSystem
     {
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
         {
+            // Мерцание теперь только в камере под Ничьим берегом, ванильного Эфира нет.
+            // Место под эфириевый грот выбирается, когда храм, ульи и святилища уже стоят
+            AetherGrottoSitePass.Reset();
+            int shimmerIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Shimmer"));
+            if (shimmerIndex != -1)
+            {
+                tasks[shimmerIndex].Disable();
+                int siteIndex = Math.Max(shimmerIndex, tasks.FindLastIndex(
+                    genpass => genpass.Name is "Jungle Temple" or "Hives" or "Jungle Chests"));
+                tasks.Insert(siteIndex + 1, new AetherGrottoSitePass("SoA Aether Grotto Site", 20f));
+            }
+
             int cleanupIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Final Cleanup"));
             if (cleanupIndex == -1)
                 return;
 
-            tasks.Insert(cleanupIndex + 1, new TideOceanPass("SoA Nobody's Shore Ocean", 320f));
-            tasks.Insert(cleanupIndex + 2, new SunkenShipPass("SoA Sunken Ship", 180f, Mod));
-            tasks.Insert(cleanupIndex + 3, new CoralArchPass("SoA Coral Arch", 60f));
-            tasks.Insert(cleanupIndex + 4, new ReefCleanupPass("SoA Reef Cleanup", 10f));
-            tasks.Insert(cleanupIndex + 5, new JungleLakePass("SoA Jungle Lake", 120f));
-            tasks.Insert(cleanupIndex + 6, new FishingVillagePass("SoA Fishing Village", 90f, Mod));
+            tasks.InsertRange(cleanupIndex + 1, new GenPass[]
+            {
+                new TideOceanPass("SoA Nobody's Shore Ocean", 320f),
+                new SunkenShipPass("SoA Sunken Ship", 180f, Mod),
+                new ShimmerVaultPass("SoA Shimmer Vault", 30f),
+                new CoralArchPass("SoA Coral Arch", 60f),
+                new ReefCleanupPass("SoA Reef Cleanup", 10f),
+                new JungleLakePass("SoA Jungle Lake", 120f),
+                new FishingVillagePass("SoA Fishing Village", 90f, Mod),
+                new AetherGrottoPass("SoA Aether Grotto", 20f),
+            });
         }
     }
 }

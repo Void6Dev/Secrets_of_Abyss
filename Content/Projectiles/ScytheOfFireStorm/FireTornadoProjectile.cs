@@ -50,7 +50,7 @@ namespace SoA.Content.Projectiles
         private const int BaseVortexWidth = 130;
         private const int BaseVortexHeight = 190;
         private const float BaseDrawWidth = 190f;
-        private const float BaseDrawHeight = 270f;
+        private const float BaseDrawHeight = 215f;
 
         // Общий множитель размера на всех ступенях заряда: тело, зона урона, притяжение
         private const float SizeScale = 0.65f;
@@ -58,24 +58,21 @@ namespace SoA.Content.Projectiles
         private const int FeedLifeBonus = 90;
         private const float FeedLaunchSpeed = 7f;
 
-        // Огненные ленты вокруг воронки
-        private const int RibbonStrands = 2;
-        private const float RibbonHeat = 0.4f;
-        private const int RibbonPoints = 28;
-        private const float RibbonTurns = 1.6f;
-        private const float RibbonSpinSpeed = 4.5f;
-        private const float RibbonWidth = 10f;
-        private const float RibbonOrbit = 1.12f;   // ленты вьются чуть снаружи силуэта, а не внутри тела
-        private const float RibbonFromH = 0.06f;   // у самой земли и над устьем тела нет — ленты там не нужны
-        private const float RibbonToH = 0.9f;
+        private const int BurnTicks = 50;           // последние тики: витки худеют и рвутся
+        private const float FlashDecay = 0.92f;     // накал после подпитки
+        private const float LeanPerSpeed = 3.2f;    // на сколько px макушка отстаёт на 1 px/тик хода
+        private const float MaxLean = 30f;
 
-        private static readonly Color FlameGlow = new(255, 150, 50, 0);
-        private static readonly Color AshColor = new(60, 45, 40);
+        private static readonly Color EmberColor = new(254, 121, 10);
+        private static readonly Color AshColor = new(74, 52, 46);
 
         private bool _steam;
         // Счётчик подпиток приходит по сети; его рост — сигнал всем клиентам показать вспышку
         private byte _feedCount;
         private byte _shownFeedCount;
+        private float _flash;
+        private float _lean;
+        private float _grounded;    // 0 — летит, 1 — едет по земле, с плавным переходом
 
         private float ChargeRatio => Projectile.ai[0];
         private ref float GroundDir => ref Projectile.ai[1];
@@ -84,6 +81,8 @@ namespace SoA.Content.Projectiles
         private float Birth => SoAEasing.BackOut(Math.Min(Age / BirthTicks, 1f));
         private float Scale => MathHelper.Lerp(0.65f, 1.15f, ChargeRatio) * SizeScale * Birth;
         private float LifeProgress => 1f - Projectile.timeLeft / (float)Lifetime;
+        // 0 — горит в полную силу, 1 — догорел. Виден вихрь целиком, пока бьёт: гаснет только в конце
+        private float Burn => 1f - Math.Min(Projectile.timeLeft / (float)BurnTicks, 1f);
 
         public bool CanBeFed => !_steam;
 
@@ -132,6 +131,10 @@ namespace SoA.Content.Projectiles
                 Projectile.velocity *= LaunchDecay;
             }
 
+            _flash *= FlashDecay;
+            _grounded = MathHelper.Lerp(_grounded, GroundDir != 0f || _steam ? 1f : 0f, 0.2f);
+            _lean = MathHelper.Lerp(_lean, MathHelper.Clamp(Projectile.velocity.X * LeanPerSpeed, -MaxLean, MaxLean), 0.12f);
+
             PullEnemies();
             SpawnVortexDust();
             if (_steam)
@@ -139,7 +142,7 @@ namespace SoA.Content.Projectiles
             else
                 SpawnFireDetails();
 
-            float glow = 1f - LifeProgress * 0.7f;
+            float glow = _steam ? 1f - LifeProgress * 0.7f : 1f - Burn * 0.8f;
             if (_steam)
                 Lighting.AddLight(VortexCenter, 0.35f * glow, 0.55f * glow, 0.7f * glow);
             else
@@ -225,15 +228,24 @@ namespace SoA.Content.Projectiles
 
             SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.7f, Pitch = 0.2f }, VortexCenter);
             SoundEngine.PlaySound(SoundID.Item34 with { Volume = 0.8f, Pitch = -0.3f }, VortexCenter);
-            SoAParticles.SpawnGlow(VortexCenter, Vector2.Zero, FlameGlow, 40f, 150f, 16);
             SoAParticles.AddLight(VortexCenter, new Color(255, 140, 40), 2.5f, 20);
+            _flash = 1f; // сам вихрь раскаляется до белого и остывает
 
-            // Языки пламени срываются с воронки по кругу
-            for (int i = 0; i < 20; i++)
+            // Огонь срывается с краёв воронки по всей высоте
+            for (int i = 0; i < 26; i++)
             {
-                float angle = MathHelper.TwoPi * i / 20f;
-                Vector2 velocity = angle.ToRotationVector2() * Main.rand.NextFloat(3f, 7f) - Vector2.UnitY * 2f;
-                SoAParticles.SpawnStreak(VortexCenter, velocity, FlameGlow, 2.2f, 0.1f, 22);
+                float side = Main.rand.NextBool() ? 1f : -1f;
+                float h = Main.rand.NextFloat();
+                Vector2 from = Projectile.Bottom + new Vector2(side * FunnelHalfWidth(h), -BaseDrawHeight * Scale * h);
+                Vector2 velocity = new(side * Main.rand.NextFloat(2f, 6f), -Main.rand.NextFloat(1f, 4f));
+                if (i % 2 == 0)
+                {
+                    SoAParticles.SpawnEmber(from, velocity, EmberColor, 4f, Main.rand.Next(30, 50));
+                    continue;
+                }
+                Dust d = Dust.NewDustPerfect(from, DustID.Torch, velocity);
+                d.noGravity = true;
+                d.scale = Main.rand.NextFloat(1.2f, 1.8f);
             }
         }
 
@@ -290,8 +302,8 @@ namespace SoA.Content.Projectiles
                 return;
 
             float vortexHeight = BaseVortexHeight * Scale;
-            float dustFade = 1f - LifeProgress;
-            int perTick = dustFade > 0.4f ? 3 : 1;
+            float dustFade = _steam ? 1f - LifeProgress : 1f - Burn;
+            int perTick = 1;
 
             // Тело гейзера рисует шейдер — пыль оставляем лишь редкими клубами-обрывками
             if (_steam)
@@ -301,7 +313,7 @@ namespace SoA.Content.Projectiles
             for (int i = 0; i < perTick; i++)
             {
                 float h = Main.rand.NextFloat(); // 0 — низ воронки, 1 — верх
-                float radius = MathHelper.Lerp(10f, 64f, h) * Scale;
+                float radius = _steam ? MathHelper.Lerp(10f, 64f, h) * Scale : FunnelHalfWidth(h);
                 float angle = spin * (2.2f - h) + i * MathHelper.TwoPi / 3f;
                 float offY = MathHelper.Lerp(vortexHeight / 2f - 10f, -vortexHeight / 2f + 10f, h);
 
@@ -316,11 +328,11 @@ namespace SoA.Content.Projectiles
                 }
                 else
                 {
-                    d = Dust.NewDustPerfect(dustPos, Main.rand.NextBool(4) ? DustID.InfernoFork : DustID.Torch);
+                    d = Dust.NewDustPerfect(dustPos, DustID.Torch);
                     d.velocity = new Vector2(-(float)Math.Sin(angle) * 2.2f + Projectile.velocity.X * 0.4f, -1.6f);
                 }
                 d.noGravity = true;
-                d.scale = Main.rand.NextFloat(1.1f, 2f) * (0.5f + 0.5f * dustFade);
+                d.scale = Main.rand.NextFloat(0.9f, 1.6f) * (0.5f + 0.5f * dustFade);
             }
 
             if (Main.rand.NextBool(4))
@@ -333,28 +345,54 @@ namespace SoA.Content.Projectiles
             }
         }
 
+        // Полуширина воронки на высоте h (0 — земля, 1 — устье), px: тот же профиль, что RadiusAt в шейдере
+        private float FunnelHalfWidth(float h) => BaseDrawWidth * Scale * (0.085f + 0.19f * h + 0.155f * h * h);
+
         // Угли с макушки и пепел, который вихрь поднимает с земли
         private void SpawnFireDetails()
         {
             if (Main.dedServ)
                 return;
 
-            float fade = 1f - LifeProgress;
-            float vortexHeight = BaseVortexHeight * Scale;
-            Vector2 crown = VortexCenter - new Vector2(0f, vortexHeight * 0.45f);
-
-            if (Main.rand.NextFloat() < 0.4f * fade)
+            float fade = 1f - Burn;
+            if (Main.rand.NextFloat() < 0.15f + 0.35f * ChargeRatio * fade)
             {
-                Vector2 from = crown + new Vector2(Main.rand.NextFloat(-50f, 50f) * Scale, 0f);
-                Vector2 velocity = new(Main.rand.NextFloat(-3f, 3f), -Main.rand.NextFloat(2f, 5f));
-                SoAParticles.SpawnStreak(from, velocity, FlameGlow, 1.8f, 0.04f, 30, 2.4f);
+                Vector2 from = Projectile.Bottom + new Vector2(Main.rand.NextFloatDirection() * FunnelHalfWidth(1f) - _lean,
+                    -BaseDrawHeight * Scale);
+                Vector2 velocity = new(Main.rand.NextFloat(-2.5f, 2.5f), -Main.rand.NextFloat(1.5f, 4f));
+                SoAParticles.SpawnEmber(from, velocity, EmberColor, Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(30, 55));
             }
 
-            if (GroundDir != 0f && Main.rand.NextFloat() < 0.5f * fade)
+            if (GroundDir != 0f && Main.rand.NextFloat() < 0.16f)
             {
-                Vector2 from = Projectile.Bottom + new Vector2(Main.rand.NextFloat(-40f, 40f) * Scale, -4f);
-                Vector2 velocity = new(Main.rand.NextFloat(-1.5f, 1.5f), -Main.rand.NextFloat(0.5f, 1.5f));
-                SoAParticles.SpawnSmoke(from, velocity, AshColor, 10f, 34f * Scale, 0.35f, 45);
+                Vector2 from = Projectile.Bottom + new Vector2(Main.rand.NextFloatDirection() * 24f * Scale, -6f);
+                SoAParticles.SpawnPuff(from, new Vector2(-GroundDir * Main.rand.NextFloat(0.5f, 1.6f), -Main.rand.NextFloat(0.3f, 0.9f)),
+                    AshColor, 2, 0.55f, 34);
+            }
+
+            // Догорает — вместо огня с воронки поднимается гарь
+            if (Burn > 0f && Main.rand.NextFloat() < 0.35f)
+            {
+                float h = Main.rand.NextFloat(0.2f, 1f);
+                Vector2 from = Projectile.Bottom + new Vector2(Main.rand.NextFloatDirection() * FunnelHalfWidth(h), -BaseDrawHeight * Scale * h);
+                SoAParticles.SpawnPuff(from, new Vector2(Main.rand.NextFloatDirection() * 0.8f, -Main.rand.NextFloat(0.6f, 1.6f)),
+                    AshColor, 2, 0.6f, 40);
+            }
+        }
+
+        // Погашен раньше срока (новый вихрь сверх лимита): рассыпается углями, а не исчезает
+        public override void OnKill(int timeLeft)
+        {
+            if (Main.dedServ || _steam || Burn > 0.6f)
+                return;
+            for (int i = 0; i < 22; i++)
+            {
+                float h = Main.rand.NextFloat();
+                Vector2 from = Projectile.Bottom + new Vector2(Main.rand.NextFloatDirection() * FunnelHalfWidth(h), -BaseDrawHeight * Scale * h);
+                Vector2 velocity = new(Main.rand.NextFloatDirection() * 2.5f, -Main.rand.NextFloat(0.5f, 3f));
+                SoAParticles.SpawnEmber(from, velocity, EmberColor, 4f, Main.rand.Next(30, 55));
+                if (i % 4 == 0)
+                    SoAParticles.SpawnPuff(from, velocity * 0.4f, AshColor, 2, 0.6f, 40);
             }
         }
 
@@ -463,115 +501,32 @@ namespace SoA.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
-            if (!_steam)
-            {
-                DrawGroundGlow();
-                DrawRibbons(front: false);
-            }
+            // И огненная воронка, и паровой гейзер — процедурный шейдер на кваде по сетке арт-пикселей.
+            // Наклон сдвигает макушку внутри шейдера: повёрнутый квад сбил бы сетку
+            Vector2 body = new(BaseDrawWidth * Scale, BaseDrawHeight * Scale);
+            float half = body.X * 0.62f + Math.Abs(_lean) + 8f;
+            Vector2 foot = Projectile.Bottom + new Vector2(0f, 2f);
+            Vector2 corner = ((foot - new Vector2(half, body.Y * 1.36f)) / 2f).Floor() * 2f;
+            Vector2 size = new(MathF.Ceiling(half) * 2f + 4f, MathF.Ceiling(body.Y * 0.68f) * 2f + 12f);
 
-            Texture2D quadTex = SoAVfx.Quad;
-            Texture2D noiseTex = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/WaveNoise").Value;
-            Vector2 pos = VortexCenter - Main.screenPosition;
-
-            // AlphaBlend (premultiplied): и огненная воронка, и паровой гейзер
-            // рисуются процедурным шейдером на одном и том же кваде
-            Main.spriteBatch.End();
-            Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, null, null, null, null,
-                Main.GameViewMatrix.TransformationMatrix);
-
-            var shader = GameShaders.Misc[_steam ? "SoA:SteamGeyser" : "SoA:FireTornado"];
+            SoAVfx.BeginPixelImmediate(Main.spriteBatch);
+            MiscShaderData shader = GameShaders.Misc[_steam ? "SoA:SteamGeyser" : "SoA:FireTornado"];
             shader.UseOpacity(1f);
-            shader.Shader.Parameters["uProgress"]?.SetValue(LifeProgress);
+            EffectParameterCollection parameters = shader.Shader.Parameters;
+            parameters["uProgress"]?.SetValue(LifeProgress);
+            parameters["uSizePx"]?.SetValue(size);
+            parameters["uPivot"]?.SetValue(foot - corner);
+            parameters["uBody"]?.SetValue(body);
+            parameters["uA"]?.SetValue(new Vector4(ChargeRatio, Burn, _flash, Projectile.identity * 0.137f % 1f));
+            parameters["uLean"]?.SetValue(_lean);
+            parameters["uGround"]?.SetValue(_grounded);
             shader.Apply();
-            Main.graphics.GraphicsDevice.Textures[1] = noiseTex;
-            Main.graphics.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
-
-            Main.EntitySpriteDraw(quadTex, pos, null, Color.White, Tilt, quadTex.Size() / 2f,
-                new Vector2(BaseDrawWidth * Scale / quadTex.Width, BaseDrawHeight * Scale / quadTex.Height),
-                SpriteEffects.None, 0);
-
-            Main.spriteBatch.End();
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, null, null,
-                Main.GameViewMatrix.TransformationMatrix);
-
-            if (!_steam)
-                DrawRibbons(front: true);
+            SoAVfx.BindNoise();
+            Texture2D quad = SoAVfx.Quad;
+            Main.spriteBatch.Draw(quad, corner - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
+                size / quad.Size(), SpriteEffects.None, 0f);
+            SoAVfx.EndPixelBatch(Main.spriteBatch);
             return false;
-        }
-
-        // Лёгкий наклон по ходу полёта
-        private float Tilt => MathHelper.Clamp(Projectile.velocity.X * 0.02f, -0.18f, 0.18f);
-
-        // Раскалённое пятно под вихрем, пока он едет по земле
-        private void DrawGroundGlow()
-        {
-            if (GroundDir == 0f)
-                return;
-
-            float fade = 1f - LifeProgress;
-            float size = BaseVortexWidth * Scale * 1.4f;
-            SoAVfx.DrawTintedGlow(Main.spriteBatch, Projectile.Bottom, new Vector2(size, size * 0.2f),
-                FlameGlow * (0.7f * fade));
-        }
-
-        // Огненные ленты спиралью вокруг воронки. Дальняя половина витка рисуется под телом
-        // вихря и тусклее, ближняя — поверх: спираль читается объёмной
-        private void DrawRibbons(bool front)
-        {
-            float fade = (1f - LifeProgress) * Birth;
-            float height = BaseDrawHeight * Scale; // по высоте квада шейдера, а не зоны урона
-            float time = Main.GlobalTimeWrappedHourly * RibbonSpinSpeed;
-            Vector2 center = VortexCenter;
-            Span<Vector2> run = stackalloc Vector2[RibbonPoints];
-
-            for (int strand = 0; strand < RibbonStrands; strand++)
-            {
-                float phase = MathHelper.TwoPi * strand / RibbonStrands;
-                int count = 0;
-                float runStartH = 0f;
-
-                for (int i = 0; i <= RibbonPoints; i++)
-                {
-                    bool end = i == RibbonPoints;
-                    float h = MathHelper.Lerp(RibbonFromH, RibbonToH, i / (float)(RibbonPoints - 1));
-                    float angle = time + phase + h * RibbonTurns * MathHelper.TwoPi;
-                    bool isFront = Math.Sin(angle) > 0f;
-
-                    if (!end && isFront == front)
-                    {
-                        if (count == 0)
-                            runStartH = h;
-                        float radius = FunnelHalfWidth(h) * RibbonOrbit;
-                        var offset = new Vector2((float)Math.Cos(angle) * radius, height * (0.5f - h));
-                        run[count++] = center + offset.RotatedBy(Tilt);
-                        continue;
-                    }
-
-                    // Кусок спирали с одной стороны кончился — рисуем его отдельной лентой
-                    if (count >= 2)
-                        DrawRibbonRun(run[..count], runStartH, h, fade * (front ? 1f : 0.5f));
-                    count = 0;
-                }
-            }
-        }
-
-        // Полуширина воронки на высоте h (0 — земля, 1 — устье) в пикселях мира: тот же профиль,
-        // что halfWidth в TornadoPS (там y = 1 - h и доля от ширины квада)
-        private float FunnelHalfWidth(float h)
-            => MathHelper.Lerp(0.46f, 0.10f, (float)Math.Pow(1f - h, 1.1)) * BaseDrawWidth * Scale;
-
-        private void DrawRibbonRun(ReadOnlySpan<Vector2> points, float fromH, float toH, float strength)
-        {
-            float width = RibbonWidth * Scale;
-            SoATrail.Draw(points,
-                progress =>
-                {
-                    // Лента тоньше к макушке и сходит на нет на концах куска
-                    float h = MathHelper.Lerp(fromH, toH, progress);
-                    return width * (1f - 0.5f * h) * (float)Math.Sin(MathHelper.Pi * progress);
-                },
-                progress => TrailStyle.MagmaBody(MathHelper.Lerp(fromH, toH, progress) * 0.8f, RibbonHeat) * strength,
-                TrailStyle.Magma);
         }
 
         #endregion
