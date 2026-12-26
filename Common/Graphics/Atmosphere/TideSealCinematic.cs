@@ -16,6 +16,7 @@ namespace SoA.Common.Graphics.Atmosphere
     //     плавает вокруг, втягивает к низу прохода, дно гудит и дрожит;
     //   • слом — вспышка, осколки, удар по экрану;
     //   • отлив — поток воды с пузырями ещё какое-то время уходит вниз сквозь проход.
+    // Печать I играет свою сцену — TideGateView.
     // Только клиент: всё выводится из номера ступени, по сети приходит лишь старт
     public class TideSealCinematic : ModSystem
     {
@@ -38,12 +39,18 @@ namespace SoA.Common.Graphics.Atmosphere
         private static int _step;
         private static int _age;
 
-        public static bool IsPlaying => _step != 0;
+        public static bool IsPlaying => _step != 0 || TideGateView.IsPlaying;
 
-        public static void Start(int step)
+        // player — кто открыл: у печати I ключ вылетает из его рук
+        public static void Start(int step, int player)
         {
             if (Main.dedServ)
                 return;
+            if (step == TideGate.Step)
+            {
+                TideGateView.Start(player);
+                return;
+            }
             _step = step;
             _age = 0;
 

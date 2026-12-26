@@ -111,9 +111,9 @@ namespace SoA.Content.NPCs.Bosses
             else if (t is > WhaleBreach and < WhaleAim)
                 _aim[1] = Chase(_aim[1], goal, 0.10f, 12f);
             if (Due(n, since, i * 2, BeastStart(i, n) + WhaleBreach))
-                Hit(_aim[0], Late(n) ? 9 : 7, crest: false);
+                Hit(_aim[0], Late(n) ? 9 : 7, crest: false, 230f, splash: true);
             if (Due(n, since, i * 2 + 1, BeastStart(i, n) + WhaleFall))
-                Hit(WhaleAt(t).X, Late(n) ? 9 : 7, crest: true);
+                Hit(WhaleAt(t).X, Late(n) ? 9 : 7, crest: true, 250f, splash: true);
         }
 
         // Середина кита от середины круга: дуга из-под круга и обратно под него
@@ -143,12 +143,12 @@ namespace SoA.Content.NPCs.Bosses
                 if (left is > CrabLock and <= CrabGap + 4f)
                     _aim[2 + k] = left > CrabGap + 2f ? goal : Chase(_aim[2 + k], OnDisc(goal, 60f), 0.22f, 20f);
                 if (Due(n, since, i * 5 + k + 8, BeastStart(i, n) + SlamAt(k)))
-                    Hit(_aim[2 + k], Late(n) ? 5 : 4, crest: true);
+                    Hit(_aim[2 + k], Late(n) ? 5 : 4, crest: true, 160f);
             }
             if (t < PinchGo - 4)
                 _aim[5] = t < PinchSet ? OnDisc(goal, 220f) : Chase(_aim[5], OnDisc(goal, 220f), 0.15f, 10f);
             if (Due(n, since, i * 5 + CrabSlams + 8, BeastStart(i, n) + PinchHit))
-                Hit(_aim[5], Late(n) ? 9 : 7, crest: false);
+                Hit(_aim[5], Late(n) ? 9 : 7, crest: false, 220f);
         }
 
         private Vector2 CrabBody(float t)

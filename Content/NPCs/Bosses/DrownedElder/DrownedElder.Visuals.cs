@@ -289,6 +289,7 @@ namespace SoA.Content.NPCs.Bosses
                 EState.Call => FrameCall,
                 EState.Roar when Timer < RoarTicks => Timer < RoarAt ? FrameWindup : FrameCall,
                 EState.Moored => MooredBeat > MooredWaveEvery - SlamWindup - SlamSwing && MooredBeat < MooredWaveEvery - 5 ? FrameWindup : FrameSlam,
+                EState.Swell when DyingInAir => FrameAir,
                 EState.Stagger or EState.Swell => FrameKneel,
                 EState.Leave when Param > 0f => FrameAir,
                 _ => WalkFrame()

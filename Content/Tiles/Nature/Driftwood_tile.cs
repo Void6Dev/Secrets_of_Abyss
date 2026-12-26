@@ -26,11 +26,7 @@ namespace SoA.Content.Tiles.Nature
             TileObjectData.newTile.Origin = new Point16(1, 1);
             TileObjectData.newTile.CoordinateHeights = new[] { 16, 18 };
             TileObjectData.newTile.AnchorBottom = new AnchorData(AnchorType.SolidTile, 3, 0);
-            TileObjectData.newTile.AnchorValidTiles = new[]
-            {
-                ModContent.TileType<Tidesand_tile>(),
-                ModContent.TileType<Tidestone_tile>()
-            };
+            TileObjectData.newTile.AnchorValidTiles = [ModContent.TileType<Tidesand_tile>(), .. ZoneStones.All];
             TileObjectData.newTile.WaterPlacement = LiquidPlacement.Allowed;
             TileObjectData.newTile.LavaDeath = true;
             TileObjectData.newTile.RandomStyleRange = StyleCount;

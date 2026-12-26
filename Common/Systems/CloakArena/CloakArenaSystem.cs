@@ -135,15 +135,16 @@ namespace SoA.Common.Systems.CloakArena
             }
         }
 
-        // Куда попадает игрок: над первой опорой средней колонки, считая от середины арены
+        // Куда попадает игрок: над первой опорой средней колонки, считая от середины арены. По самой постройке,
+        // а не по миру: у клиента этот кусок неба может быть ещё не загружен
         public static Vector2 Start
         {
             get
             {
-                int x = Area.X + Area.Width / 2, y = Area.Y + Area.Height / 2;
-                while (y < Area.Bottom - 1 && !(Main.tile[x, y].HasTile && (Main.tileSolid[Main.tile[x, y].TileType] || Main.tileSolidTop[Main.tile[x, y].TileType])))
+                int x = Data.Width / 2, y = Data.Height / 2;
+                while (y < Data.Height - 1 && !(Data.TileTypes[Data.Index(x, y)] is var type && type != StructureData.NoType && (Main.tileSolid[type] || Main.tileSolidTop[type])))
                     y++;
-                return new Vector2(x * 16f, (y - StartLift) * 16f);
+                return new Vector2((Area.X + x) * 16f, (Area.Y + y - StartLift) * 16f);
             }
         }
 
@@ -234,7 +235,12 @@ namespace SoA.Common.Systems.CloakArena
             SetArea(new Rectangle(at.X, at.Y, Data.Width, Data.Height));
             SendTiles(Area);
             if (Main.netMode == NetmodeID.Server)
+            {
+                // SendTiles достаётся только тем, у кого этот кусок неба уже есть; остальным — целиком и заранее
+                foreach (Player player in Main.ActivePlayers)
+                    RemoteClient.CheckSection(player.whoAmI, Area.Center.ToVector2() * 16f);
                 NetMessage.SendData(MessageID.WorldData);
+            }
             return true;
         }
 

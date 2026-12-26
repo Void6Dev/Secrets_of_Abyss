@@ -10,7 +10,7 @@ namespace SoA.Common.Systems
     // Регистрирует генпассы мода в строгом порядке. Каждый следующий работает
     // по готовому рельефу предыдущего, поэтому переставлять их нельзя:
     // лепка биома → галеон → камера с мерцанием → арка-ориентир → чистка обрезанных кораллов →
-    // озеро в джунглях → деревня на озере → эфириевый грот
+    // породы по зонам → озеро в джунглях → деревня на озере → эфириевый грот → череп в данже
     public class NobodysShoreWorldgen : ModSystem
     {
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
@@ -27,6 +27,11 @@ namespace SoA.Common.Systems
                 tasks.Insert(siteIndex + 1, new AetherGrottoSitePass("SoA Aether Grotto Site", 20f));
             }
 
+            // Комната с черепом — часть данжа и строится сразу за ним
+            int dungeonIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Dungeon"));
+            if (dungeonIndex != -1)
+                tasks.Insert(dungeonIndex + 1, new SkullRoomPass("SoA Skull Room", 20f));
+
             int cleanupIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Final Cleanup"));
             if (cleanupIndex == -1)
                 return;
@@ -38,9 +43,11 @@ namespace SoA.Common.Systems
                 new ShimmerVaultPass("SoA Shimmer Vault", 30f),
                 new CoralArchPass("SoA Coral Arch", 60f),
                 new ReefCleanupPass("SoA Reef Cleanup", 10f),
+                new ZoneStonePass("SoA Zone Stones", 40f),
                 new JungleLakePass("SoA Jungle Lake", 120f),
                 new FishingVillagePass("SoA Fishing Village", 90f, Mod),
                 new AetherGrottoPass("SoA Aether Grotto", 20f),
+                new SkullPlacePass("SoA Skull", 1f),
             });
         }
     }

@@ -8,7 +8,7 @@ namespace SoA.Content.Items.Placeables
     // Стены Ничьего берега в руках игрока: 4 стены из блока на верстаке и обратно
     public abstract class TideWallItem : ModItem
     {
-        private const int WallsPerBlock = 4;
+        protected const int WallsPerBlock = 4;
 
         protected abstract int Wall { get; }
         protected abstract int Block { get; }
@@ -41,10 +41,25 @@ namespace SoA.Content.Items.Placeables
         protected override int Block => ModContent.ItemType<Tidesand>();
     }
 
+    public class ShellstoneWall : TideWallItem
+    {
+        protected override int Wall => ModContent.WallType<ShellstonePlaced_wall>();
+        protected override int Block => ModContent.ItemType<Shellstone>();
+    }
+
+    // Из кладки складывается приливный кирпич, и его можно разобрать обратно
     public class AncientMasonryWall : TideWallItem
     {
         protected override int Wall => ModContent.WallType<AncientMasonryPlaced_wall>();
         protected override int Block => ModContent.ItemType<Tidestone>();
+
+        public override void AddRecipes()
+        {
+            base.AddRecipes();
+            int brick = ModContent.ItemType<TidestoneBrick>();
+            Recipe.Create(brick).AddIngredient(Type, WallsPerBlock).AddTile(TileID.WorkBenches).Register();
+            CreateRecipe(WallsPerBlock).AddIngredient(brick).AddTile(TileID.WorkBenches).DisableDecraft().Register();
+        }
     }
 
     public class SaltPlankWall : TideWallItem

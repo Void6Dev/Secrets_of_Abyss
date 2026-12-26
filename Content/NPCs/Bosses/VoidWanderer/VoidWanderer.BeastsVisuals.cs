@@ -51,29 +51,57 @@ namespace SoA.Content.NPCs.Bosses
             if (across.X * side - across.Y * 0.4f < 0f)
                 across = -across;
             Vector2 elbow = (shoulder + wrist) / 2f + across * lift;
-            Bone(shoulder, elbow, 0.1f);
-            Bone(elbow, wrist, 0.4f);
+            Bone(SkyBeast.Part.Arm, shoulder, elbow, 0.1f);
+            Bone(SkyBeast.Part.Fore, elbow, wrist, 0.4f);
 
-            void Bone(Vector2 a, Vector2 b, float shift)
+            void Bone(SkyBeast.Part part, Vector2 a, Vector2 b, float shift)
             {
-                float turn = (b - a).ToRotation();
-                SkyBeast.Put(SkyBeast.Part.Arm, a, turn, FlipOf(turn), new Vector2(bone / 56f, size * 1.1f), 0f, seed + shift);
+                // три панцирных звена выдвигаются одно из другого: рука удлиняется, а шипы не тянутся
+                const int links = 3;
+                float turn = (b - a).ToRotation(), own = 56f * size, longer = MathF.Max(1f, bone / (own * links * 0.94f));
+                Vector2 step = turn.ToRotationVector2() * (bone - own * longer) / (links - 1);
+                for (int i = 0; i < links; i++)
+                    SkyBeast.Put(part, a + step * i, turn, FlipOf(turn), new Vector2(size * longer, size), 0f, seed + shift);
             }
         }
 
         private static float ClawFlip(int side) => side > 0 ? 1f : -1f;
 
-        private static void PutLink(int link, Vector2 at, float turn, float size, float gape)
+        // Змей — одно тело: голова, хвост, а между ними лента тонкими ломтиками. spot — точка на расстоянии от головы, px
+        private static void PutSerpent(Func<float, Vector2> spot, float headTurn, float length, float size, float gape)
         {
-            float flip = FlipOf(turn);
-            if (link == 0)
+            const float seed = 0.3f, slice = 3f;
+            int n = (int)(length / (slice * size));
+            var at = new Vector2[n + 1];
+            for (int i = 0; i <= n; i++)
+                at[i] = spot(length * i / n);
+            float back = 0f;
+            var far = new float[n + 1];
+            for (int i = 1; i <= n; i++)
+                far[i] = back += Vector2.Distance(at[i - 1], at[i]) / size;
+
+            // Узор отсчитан от хвоста: там он встык с телом, а начало прячется под воротником головы
+            float whole = length / size, shift = far[n] - MathF.Round(whole / SkyBeast.BodyPeriod) * SkyBeast.BodyPeriod;
+            const float tailFat = 0.7f;
+            float last = Way(n);
+            SkyBeast.PutEnd(SkyBeast.Part.Tail, at[n], last, FlipOf(last), new Vector2(size, size * tailFat * Roll(last)), shift - far[n], seed);
+            for (int i = n; i > 0; i--)
             {
-                SkyBeast.Put(SkyBeast.Part.Jaw, PartPoint(at, turn, flip, size, new Vector2(6f, 6f)), turn + (0.10f + 0.62f * gape) * flip, flip, new Vector2(size), 0f, 0.3f);
-                SkyBeast.Put(SkyBeast.Part.Head, at, turn - 0.16f * gape * flip, flip, new Vector2(size), 0f, 0.3f);
-                return;
+                if (far[i] < 14f)
+                    break;
+                float turn = Way(i), sharp = MathF.Abs(MathHelper.WrapAngle(turn - last)), u = i / (float)n;
+                last = turn;
+                // к хвосту тоньше; перекатываясь на другой бок, тело сужается
+                float fat = (1f + 0.06f * Ramp(u, 0.14f, 0.3f)) * MathHelper.Lerp(1f, tailFat / 1.06f, Ramp(u, 0.52f, 1f)) * Roll(turn);
+                SkyBeast.PutSlice(at[i], turn, FlipOf(turn), new Vector2(size, size * fat), MathF.Min((far[i] - far[i - 1]) / 2f + 2.5f + 26f * sharp, 14f), shift - far[i], seed);
             }
-            SkyBeast.Part part = link == SerpentLinks ? SkyBeast.Part.Tail : link > 13 ? SkyBeast.Part.Thin : link % 2 == 1 ? SkyBeast.Part.Neck : SkyBeast.Part.Trunk;
-            SkyBeast.Put(part, at, turn, flip, new Vector2(size, size * (part == SkyBeast.Part.Tail ? 0.8f : LinkFat(link))), 0f, 0.3f + link * 0.17f);
+            float flip = FlipOf(headTurn);
+            SkyBeast.Put(SkyBeast.Part.Jaw, PartPoint(at[0], headTurn, flip, size, new Vector2(6f, 6f)), headTurn + (0.10f + 0.62f * gape) * flip, flip, new Vector2(size), 0f, seed);
+            SkyBeast.Put(SkyBeast.Part.Head, at[0], headTurn - 0.16f * gape * flip, flip, new Vector2(size), 0f, seed);
+
+            static float Roll(float turn) => 0.82f + 0.18f * Ramp(MathF.Abs(MathF.Cos(turn)), 0f, 0.35f);
+
+            float Way(int i) => (at[Math.Max(i - 3, 0)] - at[Math.Min(i + 3, n)]).ToRotation();
         }
 
         // ---------- СПЯТ ----------
@@ -108,11 +136,12 @@ namespace SoA.Content.NPCs.Bosses
                             SkyBeast.Put(SkyBeast.Part.Crab, at, 0f, 1f, new Vector2(1f), 0f, 0.2f);
                             break;
                         default:
-                            for (int link = SerpentLinks; link >= 0; link--)
+                            const float asleep = 420f;
+                            PutSerpent(far =>
                             {
-                                float u = link / (float)SerpentLinks, bend = u * 7.5f + since * 0.02f;
-                                PutLink(link, at + new Vector2(way * (130f - 270f * u), 52f * MathF.Sin(bend)), (new Vector2(way * 270f, -52f * 7.5f * MathF.Cos(bend))).ToRotation(), 0.6f, wake);
-                            }
+                                float u = far / asleep;
+                                return at + new Vector2(way * (130f - 270f * u), 52f * MathF.Sin(u * 7.5f + since * 0.02f));
+                            }, new Vector2(way * 270f, -52f * 7.5f * MathF.Cos(since * 0.02f)).ToRotation(), asleep, 0.6f, wake);
                             break;
                     }
                     SkyBeast.Draw(sb, new SkyBeast.Look(wake, lit * (1f - Ramp(t, 0f, 10f)), 0.8f * wake, 0.85f));
@@ -123,21 +152,31 @@ namespace SoA.Content.NPCs.Bosses
         // Рассыпался звёздами и летит туда, откуда выйдет
         private void DrawFall(SpriteBatch sb, Vector2 from, Vector2 to, float t, float ticks)
         {
-            for (int s = 0; s < 14; s++)
+            const int stars = 12;
+            if (t > ticks)
+                return;
+            AscentBlaze.Fire(sb, () =>
             {
-                float late = Hash(s * 3 + 1) * 0.35f;
-                for (int k = 6; k >= 0; k--)
+                for (int s = 0; s < stars; s++)
                 {
-                    float u = Ramp((t - k * 0.7f) / ticks, late, late + 0.65f);
-                    if (u is <= 0f or >= 1f)
+                    if (!Fly(s, t, out Vector2 at) || !Fly(s, t - 1f, out Vector2 was) || at == was)
                         continue;
-                    Vector2 spread = new((Hash(s) - 0.5f) * 220f, (Hash(s + 40) - 0.5f) * 120f);
-                    Vector2 at = Snap(Vector2.Lerp(from + spread, to + spread * 0.5f, u * u) + new Vector2((Hash(s + 9) - 0.5f) * 260f * MathF.Sin(u * MathHelper.Pi), 0f));
-                    if (k == 0)
-                        DrawStar(sb, at, 3, s % 2 == 0, 1f, 0.2f, 1f);
-                    else
-                        Pixels(sb, at, k < 3 ? 4 : 2, k < 3 ? 4 : 2, (s % 2 == 0 ? WarmTip : RayTip) * (1f - k / 7f));
+                    float fast = Vector2.Distance(at, was);
+                    AscentBlaze.Tail(sb, at, (at - was) / fast, MathF.Min(24f + fast * 4f, 130f), 11f, 0.8f * Ramp(fast, 0f, 6f), s * 0.13f, cool: 1f);
                 }
+            });
+            for (int s = 0; s < stars; s++)
+            {
+                if (Fly(s, t, out Vector2 at))
+                    DrawStar(sb, Snap(at), 4, false, 1f, 0.2f, 1f);
+            }
+
+            bool Fly(int s, float when, out Vector2 at)
+            {
+                float late = Hash(s * 3 + 1) * 0.35f, u = Ramp(when / ticks, late, late + 0.65f);
+                Vector2 spread = new((Hash(s) - 0.5f) * 220f, (Hash(s + 40) - 0.5f) * 120f);
+                at = Vector2.Lerp(from + spread, to + spread * 0.5f, u * u) + new Vector2((Hash(s + 9) - 0.5f) * 260f * MathF.Sin(u * MathHelper.Pi), 0f);
+                return u is > 0f and < 1f;
             }
         }
 
@@ -155,7 +194,10 @@ namespace SoA.Content.NPCs.Bosses
                 if (!BeastHere(kind, t))
                     continue;
                 if (kind == Beast.Whale)
+                {
+                    DrawWhaleWake(sb, i, n, t);
                     Shaded(sb, () => DrawWhale(sb, i, n, t, float.MaxValue));
+                }
                 else if (kind == Beast.Crab)
                 {
                     Vector2 at = SceneAt + CrabBody(t);
@@ -166,8 +208,17 @@ namespace SoA.Content.NPCs.Bosses
                         SkyBeast.Draw(sb, new SkyBeast.Look(0.15f, BeastGather(kind, t), 0.35f * angry));
                     });
                     DrawFigureStars(sb, CrabStars, CrabLines, at, 0f, 1f, CrabSize, BeastGather(kind, t), t);
+                    DrawArms(sb, BeastWay(i, n), t);
                 }
             }
+        }
+
+        // Звёздная вода стекает с кита, пока он летит
+        private void DrawWhaleWake(SpriteBatch sb, int i, int n, float t)
+        {
+            Vector2 way = WhaleTurn(t, WhaleWay(i, n)).ToRotationVector2();
+            float heat = Ramp(t, WhaleUp - 6, WhaleUp + 4) * (1f - Ramp(t, WhaleFall, WhaleDown)) * 0.9f;
+            AscentBlaze.Fire(sb, () => AscentBlaze.Tail(sb, SceneAt + WhaleAt(t) + way * 40f, way, 640f, 104f, heat, 0.1f, cool: 1f));
         }
 
         private static float CrabAnger(float t)
@@ -204,6 +255,9 @@ namespace SoA.Content.NPCs.Bosses
                         DrawFall(sb, sky, SceneAt + new Vector2(_aim[0], 330f), t, WhaleUp);
                         DrawWhaleWarning(sb, t);
                         Shaded(sb, () => DrawWhale(sb, i, n, t, SceneAt.Y));
+                        // рушится: воздух перед ним горит
+                        Vector2 nose = WhaleTurn(t, WhaleWay(i, n)).ToRotationVector2();
+                        AscentBlaze.Fire(sb, () => AscentBlaze.Tail(sb, SceneAt + WhaleAt(t) + nose * 210f, nose, 420f, 150f, Ramp(t, WhaleAim - 4, WhaleFall - 4) * (1f - Ramp(t, WhaleFall, WhaleFall + 6)), 0.5f, shock: 1f, floor: SceneAt.Y));
                         if (t > WhaleBreach - 4 && t < WhaleFall + 6)
                             DrawFigureStars(sb, WhaleStars, WhaleLines, SceneAt + WhaleAt(t), WhaleTurn(t, WhaleWay(i, n)), FlipOf(WhaleTurn(t, WhaleWay(i, n))), WhaleSize, 1f, t);
                         break;
@@ -254,44 +308,61 @@ namespace SoA.Content.NPCs.Bosses
                 DrawMark(sb, SceneAt + new Vector2(_aim[1], 0f), 118f, Ramp(t, WhaleAim, WhaleFall), Ramp(t, 66f, 76f));
         }
 
-        private void DrawClaws(SpriteBatch sb, int first, float t)
+        private float ClawBusy(int side, int first, float t)
         {
+            float busy = PinchBusy(t);
             for (int k = 0; k < CrabSlams; k++)
             {
-                float left = SlamAt(k) - t;
-                if (left is > 0f and < CrabGap - 4f)
-                    DrawMark(sb, SceneAt + new Vector2(_aim[2 + k], 0f), 78f, Ramp(left, CrabLock, 0f), Ramp(left, CrabGap - 4f, CrabGap - 12f));
+                if ((k % 2 == 0 ? first : -first) == side)
+                    busy = MathF.Max(busy, Ramp(SlamAt(k) - t, CrabGap, CrabLock) * (1f - Ramp(t - SlamAt(k), 10f, 24f)));
             }
-            float pinch = Ramp(t, PinchSet + 4f, PinchSet + 14f) * (1f - Ramp(t, PinchHit - 4f, PinchHit));
-            if (pinch > 0f)
+            return busy;
+        }
+
+        // Руки — за скитальцем и лестницей: поверх него только клешни
+        private void DrawArms(SpriteBatch sb, int first, float t)
+        {
+            Vector2 body = SceneAt + CrabBody(t);
+            Shaded(sb, () =>
             {
-                // стрелки бегут по кругу к месту, где клешни сойдутся
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    for (int i = 0; i < 7; i++)
-                    {
-                        float u = (i + t * 0.07f) % 7f / 7f;
-                        Vector2 at = SceneAt + new Vector2(MathHelper.Lerp(side * (DiscHalf - 30f), _aim[5] + side * 24f, u), -66f);
-                        Chevron(sb, Snap(at), -side, 26, Color.Lerp(WarmTip, WarmRay, u) * (pinch * Pulse(u * 0.9f + 0.05f)));
-                    }
+                    PutArm(body + new Vector2(side * 176f, -22f), SceneAt + ClawPose(side, first, t).At, side, 1.9f, 0.5f);
+                    SkyBeast.Draw(sb, new SkyBeast.Look(0.55f * ClawBusy(side, first, t), BeastGather(Beast.Crab, t)));
                 }
-            }
-            Vector2 body = SceneAt + CrabBody(t);
+            });
+        }
+
+        private void DrawClaws(SpriteBatch sb, int first, float t)
+        {
+            float pinch = Ramp(t, PinchSet + 4f, PinchSet + 14f) * (1f - Ramp(t, PinchHit - 4f, PinchHit)), go = Ramp(t, PinchGo, PinchHit - 3) * (1f - Ramp(t, PinchHit, PinchHit + 5));
+            AscentBlaze.Fire(sb, () =>
+            {
+                for (int k = 0; k < CrabSlams; k++)
+                {
+                    float left = SlamAt(k) - t;
+                    if (left is > 0f and < CrabGap - 4f)
+                        AscentBlaze.Mark(sb, SceneAt + new Vector2(_aim[2 + k], 0f), 78f, Ramp(left, CrabLock, 0f), Ramp(left, CrabGap - 4f, CrabGap - 12f), 220f);
+                    // бьёт: воздух под клешнёй вспыхивает
+                    if (left is > -4f and < CrabDrop + 3f)
+                        AscentBlaze.Tail(sb, SceneAt + ClawPose(k % 2 == 0 ? first : -first, first, t).At + new Vector2(0f, ClawReach - 60f), Vector2.UnitY, 420f, 96f, Ramp(left, CrabDrop + 3f, 1f) * Ramp(left, -4f, 0f), 0.2f * k, shock: 1f, floor: SceneAt.Y + 20f);
+                }
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    // свет течёт по кругу туда, где клешни сойдутся
+                    AscentBlaze.Lane(sb, SceneAt + new Vector2(side * (DiscHalf - 20f), 0f), SceneAt + new Vector2(_aim[5] + side * 20f, 0f), pinch, 0.3f + side * 0.2f);
+                    if (go > 0f)
+                        AscentBlaze.Tail(sb, SceneAt + ClawPose(side, first, t).At + new Vector2(-side * (ClawReach - 50f), 0f), new Vector2(-side, 0f), 460f, 84f, go, 0.4f + side * 0.3f, shock: 1f);
+                }
+            });
             float gather = BeastGather(Beast.Crab, t);
             Shaded(sb, () =>
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
                     (Vector2 at, float turn, float open) = ClawPose(side, first, t);
-                    Vector2 wrist = SceneAt + at;
-                    float busy = PinchBusy(t);
-                    for (int k = 0; k < CrabSlams; k++)
-                    {
-                        if ((k % 2 == 0 ? first : -first) == side)
-                            busy = MathF.Max(busy, Ramp(SlamAt(k) - t, CrabGap, CrabLock) * (1f - Ramp(t - SlamAt(k), 10f, 24f)));
-                    }
-                    PutArm(body + new Vector2(side * 176f, -22f), wrist, side, 1.9f, 0.5f);
-                    PutClaw(wrist, turn, ClawFlip(side), open, ClawSize, 0.6f);
+                    float busy = ClawBusy(side, first, t);
+                    PutClaw(SceneAt + at, turn, ClawFlip(side), open, ClawSize, 0.6f);
                     SkyBeast.Draw(sb, new SkyBeast.Look(0.2f + 0.8f * busy, gather, 0.55f * busy * CrabAnger(t)));
                 }
             });
@@ -299,37 +370,24 @@ namespace SoA.Content.NPCs.Bosses
 
         private static float PinchBusy(float t) => Ramp(t, PinchSet, PinchSet + 14f) * (1f - Ramp(t, PinchHit + 8f, CrabSink));
 
-        // Уголок в арт-пикселях остриём в сторону way
-        private static void Chevron(SpriteBatch sb, Vector2 at, int way, int half, Color color)
-        {
-            for (int y = -half; y <= half; y += 2)
-                Pixels(sb, at + new Vector2(-way * Math.Abs(y) / 2 * 2 / 2 / 2 * 2, y), 6, 2, color);
-        }
-
         private void DrawSerpent(SpriteBatch sb, float t)
         {
             float bite = BiteClock(t), gape = bite < 0f ? 0.15f : bite < BiteWarn ? Ramp(bite, 0f, 8f) : 1f - Ramp(bite, BiteWarn + BiteRun - 4, BiteWarn + BiteRun + 4) * 0.85f;
             float aim = bite is >= 0f and < BiteWarn ? Ramp(bite, 0f, BiteWarn) : 0f, run = bite is >= BiteWarn and < BiteWarn + BiteRun ? 1f : 0f;
             Vector2 head = SceneAt + _serpent, way = _serpentTurn.ToRotationVector2();
-            if (aim > 0f)
+            if (aim > 0f || run > 0f)
             {
-                Vector2 from = Snap(head + way * 190f), to = Snap(head + way * 900f);
-                DrawLink(sb, from, to, Ramp(aim, 0f, 0.5f), WarmTip * (0.4f * aim), 2);
-                DrawLink(sb, from, to, Ramp(aim, 0f, 0.5f), Color.Lerp(WarmRay, Color.White, aim) * (0.4f + 0.6f * aim), 0);
-            }
-            for (int i = 0; i < 10 && run > 0f; i++)
-            {
-                Vector2 side = new Vector2(-way.Y, way.X) * ((Hash(i * 3) - 0.5f) * 130f);
-                for (int k = 0; k < 9; k++)
-                    Pixels(sb, Snap(head + side - way * (60f + 90f * Hash(i + (int)t) + k * 14f)), 4, 4, WarmTip * (0.7f * (1f - k / 9f)));
+                AscentBlaze.Fire(sb, () =>
+                {
+                    // целится: жар бежит от пасти туда, куда бросится; бросился — горит сам
+                    if (aim > 0f)
+                        AscentBlaze.Tail(sb, head + way * (190f + 760f * Ease(aim)), way, 760f * Ease(aim), 20f + 10f * aim, 0.42f + 0.40f * aim, 0.3f);
+                    AscentBlaze.Tail(sb, head + way * 80f, way, 560f, 104f, run * Ramp(bite, BiteWarn - 1, BiteWarn + 4) * (1f - Ramp(bite, BiteWarn + BiteRun - 5, BiteWarn + BiteRun)), 0.8f, shock: 1f);
+                });
             }
             Shaded(sb, () =>
             {
-                for (int link = SerpentLinks; link >= 0; link--)
-                {
-                    Vector2 at = SerpentPoint(link * SerpentStep, out float turn);
-                    PutLink(link, SceneAt + at, link == 0 ? _serpentTurn : turn, SerpentSize, gape);
-                }
+                PutSerpent(far => SceneAt + SerpentPoint(far, out _), _serpentTurn, SerpentLinks * SerpentStep, SerpentSize, gape);
                 SkyBeast.Draw(sb, new SkyBeast.Look(0.55f + 0.45f * MathF.Max(aim, run), Ramp(t, 0f, 8f) * (1f - Ramp(t, BeastTicks[2] - 10, BeastTicks[2])), 0.5f * Pulse(aim * 0.9f) + 0.2f * run));
             });
             for (int link = 2; link < SerpentLinks; link += 3)

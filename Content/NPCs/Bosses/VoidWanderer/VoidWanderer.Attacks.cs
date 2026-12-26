@@ -12,7 +12,7 @@ namespace SoA.Content.NPCs.Bosses
     // Порядок атак и всё общее для них. Между атаками — рывок или связка рывков (.Pace.cs), одно и то же подряд не повторяется.
     //   Дорога: мешок, созвездие, комета; с PatchLife — ещё заплатки и шнурок.
     //   Внутри мешка: три скитальца, созвездие, пушки, переворот; один раз на SunLife — солнце.
-    //   После: Полярная звезда, а с AscendLife — вознесение до конца.
+    //   После: Полярная звезда — он неуязвим, надо продержаться (.Pole.cs), — а за ней вознесение до конца.
     // Что опасно, видно по телу, вспышке и звуку; зон-рамок и текста нет. Убежать от атаки нельзя: её середина
     // идёт за игроком, пока не ударит, или держит его сама (.Hold.cs). Углы и места каждый раз другие.
     //
@@ -52,6 +52,7 @@ namespace SoA.Content.NPCs.Bosses
                 case EState.Comet: SendComet(writer); break;
                 case EState.Cord: SendCord(writer); break;
                 case EState.Cannons: SendGuns(writer); break;
+                case EState.Pole: SendPole(writer); break;
                 case EState.Ladder: SendAscent(writer); break;
             }
         }
@@ -66,6 +67,7 @@ namespace SoA.Content.NPCs.Bosses
                 case EState.Comet: ReceiveComet(reader); break;
                 case EState.Cord: ReceiveCord(reader); break;
                 case EState.Cannons: ReceiveGuns(reader); break;
+                case EState.Pole: ReceivePole(reader); break;
                 case EState.Ladder: ReceiveAscent(reader); break;
             }
         }
@@ -187,6 +189,8 @@ namespace SoA.Content.NPCs.Bosses
             _fed = 0f;
             _caught = -1;
             Array.Clear(_cometFrom);
+            if (State == EState.Pole)
+                FindPole(target);
             if (State == EState.Ladder)
                 FindLadder(target);
             if (State == EState.Three)

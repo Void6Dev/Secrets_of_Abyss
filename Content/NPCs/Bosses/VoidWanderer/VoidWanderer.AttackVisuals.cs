@@ -94,7 +94,7 @@ namespace SoA.Content.NPCs.Bosses
             EState.Three => LungeFlare(LungeClock(0)),
             EState.Patches => PatchFlare,
             EState.Comet => Pulse(Ramp(Timer, CometFirst - 16, CometFirst + 4)),
-            EState.Pole => 0.8f * Ramp(Timer, PoleRise - 20, PoleRise) * (1f - Ramp(Timer, PoleFade, PoleEnd)),
+            EState.Pole => 0.8f * Ramp(Timer, PoleRise - 20, PoleRise),
             EState.Sun => SunFlare,
             EState.Ladder => LadderFlare,
             _ => 0f,
@@ -112,9 +112,7 @@ namespace SoA.Content.NPCs.Bosses
                 case EState.Flip: LiftDust(); break;
                 case EState.Sun: SunDust(); break;
                 case EState.Cannons: CannonsDust(); break;
-                case EState.Pole when Timer > PoleRise && Main.rand.NextBool(3):
-                    Spark(_anchor + Main.rand.NextVector2CircularEdge(34f, 34f), Vector2.Zero, 0.9f);
-                    break;
+                case EState.Pole: PoleFx(); break;
                 case EState.Ladder: LadderFx(); break;
                 case EState.Dazed when Timer == 1f:
                     BurstSack();        // счёт с нуля — только у лопнувшего мешка

@@ -71,6 +71,12 @@ namespace SoA.Common.Systems
                 "PopPass"
             );
 
+            // Плита первых врат с оживающим водоворотом (TideGateView)
+            GameShaders.Misc["SoA:TideGate"] = new MiscShaderData(
+                Mod.Assets.Request<Effect>("Assets/Effects/TideGate", AssetRequestMode.ImmediateLoad),
+                "GatePass"
+            );
+
             // Вращающийся рисунок печати прилива (TideSeal_tile)
             GameShaders.Misc["SoA:SealSigil"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/SealSigil", AssetRequestMode.ImmediateLoad),

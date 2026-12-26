@@ -380,7 +380,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return 7f;
             if (IsRecoverClip(to))
                 return 6f;
-            if (to is "sweep_dash" or "grip_lunge" or "burrow_erupt" or "ascent_rise" or "sand_rise")
+            if (to is "sweep_dash" or "grip_lunge" or "burrow_erupt" or "ascent_rise" or "sand_rise" or "water_dash")
                 return 5f;
             if (to is "sand_duck")
                 return 4f;
@@ -491,6 +491,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                         BurrowSubPrep => "burrow_prep",
                         BurrowSubSink => "burrow_dive",
                         BurrowSubTravel or BurrowSubClaws or BurrowSubFeint or BurrowSubWarn => "burrow_swim",
+                        BurrowSubDash => "water_dash",
+                        BurrowSubBreach => BreachMaxTicks - Timer < BurrowEruptClipTicks ? "burrow_erupt" : AirborneClip(),
                         // Вылет: сначала раскрытие, дальше обычные фазы полёта
                         _ => BurrowMaxAir - Timer < BurrowEruptClipTicks ? "burrow_erupt" : AirborneClip(),
                     };
@@ -519,6 +521,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     return SubState == 0f ? "burrow_prep"
                         : SubState < 1f ? "burrow_dive"
                         : SubState < 2f ? "burrow_swim"
+                        : InWaterDash ? "water_dash"
+                        : InWaterBreach ? (BreachMaxTicks - Timer < BurrowEruptClipTicks ? "burrow_erupt" : AirborneClip())
                         : CourtEruptElapsed() < BurrowEruptClipTicks ? "burrow_erupt" : AirborneClip();
                 case CrabState.OceanRage:
                     return SubState switch
@@ -675,6 +679,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void DrawEyesGlow(SpriteBatch spriteBatch)
         {
+            if (EnsureParts())
+                return; // глаза на стебельках рисует DrawEyeStalks (King_crab.Parts.cs)
             int open = EyesOpen();
             if (open == 0)
                 return;

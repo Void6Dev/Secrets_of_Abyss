@@ -23,7 +23,7 @@ namespace SoA.Content.NPCs.Bosses
         private const int StepCellW = 62, StepCellH = 26;
         private static readonly int[] StepSizes = { 56, 48, 40, 32, 25, 19, 14, 10 };
 
-        private static Asset<Texture2D> _stepSheet, _sackSheet, _kinSheet, _anchorSheet;
+        private static Asset<Texture2D> _stepSheet, _sackSheet, _kinSheet, _anchorSheet, _chainSheet;
 
         private static void LoadAscent()
         {
@@ -32,6 +32,7 @@ namespace SoA.Content.NPCs.Bosses
             _sackSheet = ModContent.Request<Texture2D>(folder + "AscentSack");
             _kinSheet = ModContent.Request<Texture2D>(folder + "AscentKin");
             _anchorSheet = ModContent.Request<Texture2D>(folder + "AscentAnchor");
+            _chainSheet = ModContent.Request<Texture2D>(folder + "AscentChain");
         }
 
         // --- Каждый тик ---
@@ -78,6 +79,7 @@ namespace SoA.Content.NPCs.Bosses
                 Lighting.AddLight(SceneAt + new Vector2((i - 2) * 240f, -10f), 0.28f, 0.36f, 0.62f);
             if (_farewell > FarewellGate - 30 && _farewell < FarewellSewn)
                 Lighting.AddLight(SceneAt - new Vector2(0f, 60f), 0.9f, 0.7f, 0.5f);
+            BlowLight();
             LaunchDust();
             if (Timer > LadderStart - 20 && _home == 0 && Main.rand.NextBool(3))
                 Spark(SceneAt + new Vector2(Main.rand.NextFloat(-DiscHalf, DiscHalf), 20f), new Vector2(0f, 3f + _riseSpeed), 1f);
@@ -255,7 +257,12 @@ namespace SoA.Content.NPCs.Bosses
             AscensionSky.DrawDisc(sb);
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
             SoAVfx.BeginPixelDeferred(sb);
+            DrawScars(sb);
             DrawStairs(sb, step, far: false);
+            if (kind == LadderStop.Rays)
+                DrawGateRays(sb, n, since);
+            else if (kind == LadderStop.Slam)
+                DrawSlamTrail(sb, n, since);
             if (_farewell > FarewellOff)
                 DrawLeftSack(sb);
         }

@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
@@ -20,7 +22,7 @@ namespace SoA.Content.Items.Tools
     // и списывает зелье.
     // Для одиночки — свой портал: правая кнопка открывает его там, где стоит игрок, левая (или
     // значок на карте) возвращает к нему. Портал один, новый закрывает прежний. Состояние, перенос
-    // и сеть — PortalStonePlayer, вид портала и карта — PortalStoneView.
+    // перезарядки и сеть — PortalStonePlayer, вид портала и карта — PortalStoneView.
     // Вид: в дыре камня крутятся два рукава червоточины (8 кадров, листает ваниль везде). На земле
     // рукава светятся своим цветом в темноте, вокруг — фиолетовый ореол.
     // Телепорт с камнем (ваниль шлёт его всем клиентам стилем RecallPotion, а инвентарь игрока
@@ -84,7 +86,8 @@ namespace SoA.Content.Items.Tools
 
         public override bool CanUseItem(Player player)
         {
-            if (player.altFunctionUse == 2 || player.GetModPlayer<PortalStonePlayer>().PortalHere)
+            var portal = player.GetModPlayer<PortalStonePlayer>();
+            if (player.altFunctionUse == 2 ? portal.OpenReady : portal.PortalHere && portal.TeleportReady)
                 return true;
             if (player.whoAmI == Main.myPlayer)
                 Refuse(player);
@@ -113,7 +116,7 @@ namespace SoA.Content.Items.Tools
                 player.GetModPlayer<PortalStonePlayer>().ReturnToPortal();
         }
 
-        // Портала в этом мире нет — камень вздрагивает над головой
+        // Портала в этом мире нет или камень перезаряжается — он вздрагивает над головой
         private static void Refuse(Player player)
         {
             if (Main.GameUpdateCount - lastRefuse < RefuseCooldown)
@@ -123,14 +126,36 @@ namespace SoA.Content.Items.Tools
             WorldIconPing.ShowItem(player.Top - new Vector2(0f, 22f), ModContent.ItemType<PortalStone>(), glow: PortalRim);
         }
 
+        // Строки о перезарядке видны, только пока она идёт
+        public override void ModifyTooltips(List<TooltipLine> tooltips)
+        {
+            var portal = Main.LocalPlayer.GetModPlayer<PortalStonePlayer>();
+            if (!portal.OpenReady)
+                tooltips.Add(new TooltipLine(Mod, "OpenCooldown", CooldownText("OpenCooldown", portal.OpenCooldown)));
+            if (!portal.TeleportReady)
+                tooltips.Add(new TooltipLine(Mod, "TeleportCooldown", CooldownText("TeleportCooldown", portal.TeleportCooldown)));
+        }
+
+        public static string CooldownText(string key, int ticks)
+        {
+            int seconds = (ticks + 59) / 60;
+            return Language.GetTextValue("Mods.SoA.Misc.PortalStone." + key, $"{seconds / 60}:{seconds % 60:00}");
+        }
+
         // ---------- бесконечная червоточина ----------
 
+        // Пока камень перезаряжается, карта работает как без него: тратит настоящее зелье, если оно есть
+        private static bool StoneReady(Player player)
+            => HasStone(player) && player.GetModPlayer<PortalStonePlayer>().TeleportReady;
+
         private static bool HasUnityPotion(On_Player.orig_HasUnityPotion orig, Player self)
-            => HasStone(self) || orig(self);
+            => StoneReady(self) || orig(self);
 
         private static void TakeUnityPotion(On_Player.orig_TakeUnityPotion orig, Player self)
         {
-            if (!HasStone(self))
+            if (StoneReady(self))
+                self.GetModPlayer<PortalStonePlayer>().StartTeleportCooldown();
+            else
                 orig(self);
         }
 

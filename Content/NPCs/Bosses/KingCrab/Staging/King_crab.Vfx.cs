@@ -123,7 +123,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             // Грунт Ничьего берега — король всегда дерётся на нём (алтарь требует биом)
             var t when t == ModContent.TileType<Tidesand_tile>() => ModContent.DustType<TidesandGrain>(),
-            var t when t == ModContent.TileType<Tidestone_tile>() => DustID.Stone,
+            var t when ZoneStones.Contains(t) => DustID.Stone,
             TileID.Pearlsand => DustID.Pearlsand,
             // Порченый и багровый песок отдельной пылинки не имеют — берём песок,
             // а цвет ему выставит GetGroundTint
@@ -139,7 +139,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ushort type = GroundTileType(worldPos);
             if (type == ModContent.TileType<Tidesand_tile>())
                 return new Vector3(0.26f, 0.29f, 0.74f);  // синий Tidesand (основной цвет текстуры)
-            if (type == ModContent.TileType<Tidestone_tile>())
+            if (ZoneStones.Contains(type))
                 return new Vector3(0.36f, 0.40f, 0.42f);
             switch (type)
             {
@@ -284,6 +284,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (InOceanRage)
                 return SoASurge.Ramp.From(RageCore, RageRim);
+            if (InWaterDash || InWaterBreach)
+                return SoASurge.Ramp.Tide;
             if ((State == CrabState.Burrow || State == CrabState.CourtDuel || State == CrabState.SandVolley) && SubState >= 2f
                 || State == CrabState.Intro && SubState == IntroSubErupt)
                 return SoASurge.Ramp.From(DustTone(NPC.Bottom), DustShade(NPC.Bottom), ground: true);
@@ -517,9 +519,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             bool jumping = (State == CrabState.JumpCrush && SubState == 1f)
                         || (State == CrabState.OceanRage && SubState == RageSubFlank)
                         || (State == CrabState.Burrow && SubState >= BurrowSubErupt && NPC.velocity.Y > 0f)
-                        || (State == CrabState.SandVolley && SubState >= SandSubErupt && NPC.velocity.Y > 0f);
+                        || (State == CrabState.SandVolley && SubState >= SandSubErupt && NPC.velocity.Y > 0f)
+                        || (InWaterBreach && NPC.velocity.Y > 0f);
             if (!jumping)
                 return;
+
+            // Падает обратно в море: зона на поверхности, а не на дне под ней
+            if (InWaterBreach && WaterAt(new Vector2(NPC.Center.X, StateData + 8f)))
+            {
+                if (NPC.Center.Y > StateData)
+                    return; // уже в воде
+                float fall = 1f - MathHelper.Clamp((StateData - NPC.Bottom.Y) / 400f, 0f, 1f);
+                SoAVfx.DrawDangerZone(sb, new Vector2(NPC.Center.X, StateData), new Vector2(NPC.width * 0.95f, 90f), 0.2f + 0.8f * fall);
+                return;
+            }
 
             // Время до земли при текущем ускорении: t = (-v + sqrt(v² + 2*g*h)) / g
             float ground = FindGroundY(NPC.Center.X, NPC.Bottom.Y, 1200f, true);

@@ -28,6 +28,8 @@ namespace SoA.Common.Commands
             }
 
             TideSealSystem.ResetForTesting(step);
+            if (!TideSealSystem.HasKeyFor(step, caller.Player))
+                caller.Player.QuickSpawnItem(caller.Player.GetSource_Misc("SealTest"), ModContent.ItemType<Content.Items.Consumables.Keys.GateKey>());
             caller.Reply($"Seal {step} reset. Ready: {TideSealSystem.IsReady(step)}");
         }
     }

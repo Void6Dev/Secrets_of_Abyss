@@ -10,7 +10,8 @@ namespace SoA.Content.NPCs.Bosses
     // Вознесение, последнее: с неба разматывается винтовая лестница из света, под игроком раскрывается звёздный
     // круг — и всё вместе поднимается домой, к вратам. Скиталец идёт по ступеням вокруг, игрок — с ним, не за ним:
     //   круг — пол, который едет вверх; упал с него — поток поднимет обратно, урона за это нет;
-    //   летают все и сколько угодно; скиталец всё время рядом, и достать его можно чем угодно.
+    //   летают все и сколько угодно, но под куполом (LadderHolds): выше и дальше него атаки не достают;
+    //   скиталец всё время рядом, и достать его можно чем угодно. Едут все, кто в бою, где бы ни стояли.
     // Первые LaunchTicks — взлёт: круг рвётся с места и за полторы секунды уходит выше деревьев, дальше идёт ровно.
     // Между остановками — LadderWalk тиков шага, на каждой остановке — атака (.LadderStops.cs). Первый круг
     // показывает все шесть, дальше они же, но злее (Late).
@@ -24,7 +25,7 @@ namespace SoA.Content.NPCs.Bosses
     {
         private const int LadderCall = 60, LadderUnroll = 70, LadderStart = 160;      // зовёт врата, лестница падает, поехали
         private const int LadderWalk = 90, LadderKinds = 6;
-        private const float AscendLife = 0.2f;          // с этой доли здоровья — сразу сюда
+        private const float AscendLife = 0.2f;          // с меньшим сюда не приходит: врата дольют
 
         // Всё ниже — относительно середины круга (SceneAt), px
         internal const float DiscHalf = 560f, DiscDeep = 58f;
@@ -39,7 +40,7 @@ namespace SoA.Content.NPCs.Bosses
         private const int LaunchFrom = LadderStart - 20, LaunchTicks = 104;
         private const float LaunchHigh = 1050f;         // деревья остаются далеко внизу, px
         private const float SkyRoom = 1900f;            // столько мира должно остаться над кругом наверху
-        private const float SideRoom = DiscHalf + 70f, TopRoom = 780f;
+        private const float SideRoom = DiscHalf + 70f, TopRoom = 520f;      // купол над кругом: до его верха и краёв достаёт каждая атака
 
         // Удары, которые обгоняют дорогу: сколько от них остаётся и какую долю здоровья снимет самый сильный
         private const float PaceLead = 0.12f, PaceGrip = 0.1f, PaceHit = 0.06f, PaceHitLeast = 0.0015f;
@@ -52,6 +53,8 @@ namespace SoA.Content.NPCs.Bosses
         private int _startLife = 1;
         private int _farewell;          // тики прощания; 0 — ещё дерётся
         private int _home;              // тики на земле, когда круг вернулся
+        private const int BoardTicks = 30;
+        private bool _aboard;           // игрок этой машины едет: теперь его держит купол, как бы далеко он ни улетел
 
         private void SendAscent(BinaryWriter writer)
         {
@@ -93,7 +96,19 @@ namespace SoA.Content.NPCs.Bosses
         private Vector2 GateAt => SceneAt - new Vector2(0f, MathHelper.Lerp(GateHeight, GateLow, Ease(Ramp(_farewell, FarewellRush, FarewellGate))) + (_riseTop - _rise) * 0.22f * Ramp(_farewell, FarewellDown - 1, FarewellDown));
 
         internal bool OnLadder(Player player)
-            => State == EState.Ladder && MathF.Abs(player.Center.X - _anchor.X) < 1500f && MathF.Abs(player.Center.Y - SceneAt.Y) < 1700f;
+            => State == EState.Ladder && (_aboard && player.whoAmI == Main.myPlayer || NearLadder(player));
+
+        private bool NearLadder(Player player)
+            => MathF.Abs(player.Center.X - _anchor.X) < 1500f && MathF.Abs(player.Center.Y - SceneAt.Y) < 1700f;
+
+        // Круг тронулся — забирает всех, кто в бою; потом только тех, кто оказался рядом
+        private void Board()
+        {
+            if (!MeAlive || NPC.Distance(Main.LocalPlayer.Center) > LoseRange)
+                _aboard = false;
+            else if (Timer >= LadderStart - 24)
+                _aboard |= Timer < LadderStart + BoardTicks || NearLadder(Main.LocalPlayer);
+        }
 
         // Что он делает сейчас: kind — атака (None — идёт), since — её тики, n — которая по счёту остановка;
         // возвращает, сколько тиков прошагал
@@ -144,10 +159,26 @@ namespace SoA.Content.NPCs.Bosses
             return SceneAt + new Vector2(MathF.Cos(turn) * StairRadius * scale, StairFeet - up + depth * StairTilt * scale);
         }
 
+        // Земля под игроком: после Полярной звезды он ещё в небе, а круг должен лечь — и потом вернуться — на неё
+        private static float GroundUnder(Player target)
+        {
+            const int deep = 90;        // блоков
+            int first = (int)((target.Bottom.Y + 2f) / 16f);
+            for (int y = first; y < first + deep; y++)
+            {
+                for (int x = (int)(target.position.X / 16f); x <= (int)((target.position.X + target.width - 1f) / 16f); x++)
+                {
+                    if (WorldGen.InWorld(x, y, 5) && Main.tile[x, y] is { HasUnactuatedTile: true } tile && Main.tileSolid[tile.TileType])
+                        return y * 16f;
+                }
+            }
+            return target.Bottom.Y;
+        }
+
         // Кругом стоят, значит и место для него нужно рядом с игроком: столб неба, где меньше всего блоков
         private void FindLadder(Player target)
         {
-            float floor = target.Bottom.Y, best = float.MaxValue, x = target.Center.X;
+            float floor = GroundUnder(target), best = float.MaxValue, x = target.Center.X;
             for (int step = 0; step <= 16; step++)
             {
                 float at = target.Center.X + (step % 2 == 0 ? 1 : -1) * (step + 1) / 2 * 32f;
@@ -193,6 +224,7 @@ namespace SoA.Content.NPCs.Bosses
         {
             float walked = Climbed(out LadderStop kind, out float since, out int n);
             Rise();
+            Board();
 
             if (Timer < LadderStart)
             {
@@ -366,15 +398,24 @@ namespace SoA.Content.NPCs.Bosses
             }
             if (_home > 0)
                 return;
-            if (feet < floor - TopRoom && me.velocity.Y < 2f)
-                me.velocity.Y += 0.9f;
-            float out_ = MathF.Abs(dx) - SideRoom;
-            if (out_ > 0f)
+
+            // Купол: половина эллипса над кругом, ниже круга — отвесные стенки. Углов у него нет: в них не доставали лучи и клешни
+            var spot = new Vector2(dx, MathF.Min(feet - floor, 0f));
+            float reach = new Vector2(spot.X / SideRoom, spot.Y / TopRoom).Length();
+            if (reach <= 1f)
+                return;
+            Vector2 edge = spot / reach;
+            float beyond = Vector2.Distance(spot, edge);
+            if (beyond > 160f)
             {
-                if (out_ > 160f)
-                    WandererHoldPlayer.Return(me, new Vector2(_anchor.X + MathF.Sign(dx) * SideRoom, me.Center.Y), new Vector2(_anchor.X, me.Center.Y));
-                WandererHoldPlayer.Bounce(me, new Vector2(-MathF.Sign(dx), 0f), 1.5f + out_ * 0.08f);
+                float low = Math.Max(feet - floor, 0f);
+                WandererHoldPlayer.Return(me, new Vector2(_anchor.X + edge.X, floor + edge.Y + low - me.height / 2f), new Vector2(_anchor.X, floor - 260f));
+                return;
             }
+            Vector2 inward = -Vector2.Normalize(new Vector2(edge.X / (SideRoom * SideRoom), edge.Y / (TopRoom * TopRoom)));
+            WandererHoldPlayer.Bounce(me, inward, 1.5f + beyond * 0.08f);
+            if (Main.rand.NextBool(2))
+                Spark(me.Center - inward * 20f, inward * 2f, 1.1f);
         }
     }
 }

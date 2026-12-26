@@ -693,7 +693,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     _sunbeamRequest = 1f;
                 return;
             }
-            _sunbeamPoint = Vector2.Lerp(_sunbeamPoint, found.Center, 0.25f);
+            // Ключ выше своего хитбокса: луч держится центра спрайта, как в сцене смерти
+            Vector2 at = found.type == key ? Items.Consumables.Keys.GateKey.SpriteCenter(found) : found.Center;
+            _sunbeamPoint = Vector2.Lerp(_sunbeamPoint, at, 0.25f);
             _sunbeamRequest = 1f;
         }
 

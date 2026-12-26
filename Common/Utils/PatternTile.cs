@@ -1,9 +1,14 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
+using Terraria.GameContent.Drawing;
+using Terraria.ID;
 
 namespace SoA.Common.Utils
 {
-    // Тайл с узором крупнее одной клетки (4×2 тайла, от мировых координат) и своей кромкой на скосах
-    // и вогнутых углах. Лист: сверху обычная раскладка 288×270, под ней 8 рядов фаз узора по 79 форм.
+    // Тайл с узором крупнее одной клетки (по умолчанию 4×2 тайла, от мировых координат) и своей кромкой на скосах
+    // и вогнутых углах. Лист: сверху обычная раскладка 288×270, под ней по ряду из 79 форм на каждую фазу узора.
     // Вызывать из AnimateIndividualTile: сам кадр тайла (TileFrameX/Y) остаётся ванильным
     public static class PatternTile
     {
@@ -33,6 +38,10 @@ namespace SoA.Common.Utils
             return columns;
         }
 
+        // Номер куска узора в этой клетке, он же номер ряда листа
+        public static int Phase(int i, int j, int patternX = PatternX, int patternY = PatternY)
+            => j % patternY * patternX + i % patternX;
+
         // Скос соседа того же типа; -1 — соседа нет
         private static int SlopeAt(int i, int j, int type)
         {
@@ -43,7 +52,8 @@ namespace SoA.Common.Utils
 
         private static bool HalfAt(int i, int j) => WorldGen.InWorld(i, j) && Main.tile[i, j].HasTile && Main.tile[i, j].IsHalfBlock;
 
-        public static void PickFrame(int type, int i, int j, ref int frameXOffset, ref int frameYOffset)
+        public static void PickFrame(int type, int i, int j, ref int frameXOffset, ref int frameYOffset,
+            int patternX = PatternX, int patternY = PatternY)
         {
             // Рядом с полублоками игра берёт куски из фиксированных мест обычной раскладки
             if (HalfAt(i, j) || HalfAt(i - 1, j) || HalfAt(i + 1, j)) return;
@@ -84,9 +94,70 @@ namespace SoA.Common.Utils
                 if (joint >= 0) column = JointColumn + joint;
             }
 
-            int row = j % PatternY * PatternX + i % PatternX;
+            int row = Phase(i, j, patternX, patternY);
             frameXOffset = column * Cell - tile.TileFrameX;
             frameYOffset = SheetTop + row * Cell - tile.TileFrameY;
+        }
+
+        // Свечение поверх блока, вызывать из PostDraw: он срабатывает и в полной темноте, где сам блок игра не рисует.
+        // У листа свечения та же раскладка. Скосы и полублоки игра режет на столбцы, там свечения нет;
+        // клетка рядом с полублоком (без сдвига кадра) тоже собрана из кусков
+        public static void DrawGlow(SpriteBatch spriteBatch, int i, int j, Texture2D glow, Color color,
+            int patternX = PatternX, int patternY = PatternY)
+        {
+            Tile tile = Main.tile[i, j];
+            if (tile.Slope != SlopeType.Solid || tile.IsHalfBlock || !TileDrawing.IsVisible(tile))
+                return;
+
+            int frameX = 0, frameY = 0;
+            PickFrame(tile.TileType, i, j, ref frameX, ref frameY, patternX, patternY);
+            if (frameY == 0)
+                return;
+
+            int zero = Main.drawToScreen ? 0 : Main.offScreenRange;
+            var position = new Vector2(i * 16 - (int)Main.screenPosition.X + zero, j * 16 - (int)Main.screenPosition.Y + zero);
+            spriteBatch.Draw(glow, position, new Rectangle(tile.TileFrameX + frameX, tile.TileFrameY + frameY, 16, 16), color);
+        }
+
+        // Край листа с дикой породой выщерблен. Со стороны чужого блока выбоины закрываются тёмным,
+        // иначе в стыке видны дырки. Вызывать из PreDraw
+        public static void FillEdgeGaps(SpriteBatch spriteBatch, int i, int j, Color gapColor)
+        {
+            Tile tile = Main.tile[i, j];
+            if (tile.Slope != SlopeType.Solid || tile.IsHalfBlock || !TileDrawing.IsVisible(tile))
+                return;
+
+            Color light = Lighting.GetColor(i, j, gapColor);
+            if (light.R + light.G + light.B == 0)
+                return;
+
+            int type = tile.TileType;
+            bool left = IsForeign(i - 1, j, type), right = IsForeign(i + 1, j, type);
+            bool up = IsForeign(i, j - 1, type), down = IsForeign(i, j + 1, type);
+            if (left) FillGap(spriteBatch, i, j, 0, 0, 2, 16, light);
+            if (right) FillGap(spriteBatch, i, j, 14, 0, 2, 16, light);
+            if (up) FillGap(spriteBatch, i, j, 0, 0, 16, 2, light);
+            if (down) FillGap(spriteBatch, i, j, 0, 14, 16, 2, light);
+
+            // На углах выбоина глубже на один арт-пиксель
+            for (int dx = -1; dx <= 1; dx += 2)
+                for (int dy = -1; dy <= 1; dy += 2)
+                    if (IsSolid(i + dx, j) && IsSolid(i, j + dy)
+                        && ((dx < 0 ? left : right) || (dy < 0 ? up : down) || IsForeign(i + dx, j + dy, type)))
+                        FillGap(spriteBatch, i, j, dx < 0 ? 0 : 12, dy < 0 ? 0 : 12, 4, 4, light);
+        }
+
+        private static bool IsSolid(int i, int j) => WorldGen.InWorld(i, j) && WorldGen.SolidTile(i, j);
+
+        private static bool IsForeign(int i, int j, int type) => IsSolid(i, j) && Main.tile[i, j].TileType != type;
+
+        private static void FillGap(SpriteBatch spriteBatch, int i, int j, int x, int y, int width, int height, Color light)
+        {
+            int zero = Main.drawToScreen ? 0 : Main.offScreenRange;
+            var area = new Rectangle(
+                i * 16 - (int)Main.screenPosition.X + zero + x,
+                j * 16 - (int)Main.screenPosition.Y + zero + y, width, height);
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, area, new Rectangle(0, 0, 1, 1), light);
         }
     }
 }

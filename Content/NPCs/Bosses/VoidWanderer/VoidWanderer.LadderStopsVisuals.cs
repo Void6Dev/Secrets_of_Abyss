@@ -162,11 +162,6 @@ namespace SoA.Content.NPCs.Bosses
                 case LadderStop.Ballast:
                     DrawBallast(sb, n, since);
                     break;
-                case LadderStop.Rays:
-                    float first = RayAngle(0, n, since), end = RaysWarn + RaysBurn(n);
-                    Shaded(sb, () => AscensionSky.DrawRays(sb, GateAt, first, RaySpread, Ramp(since, 0f, RaysWarn),
-                        since < RaysWarn ? 0f : Ramp(since, RaysWarn - 1, RaysWarn + 6) * (1f - Ramp(since, end, end + 14))));
-                    break;
                 case LadderStop.Slam:
                     DrawSlam(sb, n, since);
                     break;
@@ -195,21 +190,18 @@ namespace SoA.Content.NPCs.Bosses
                 AscensionSky.DrawPillar(sb, new Vector2(SceneAt.X - DiscHalf + (key + 0.5f) * wide, SceneAt.Y), wide, ChimeHigh, KeyHeat(key, n, since), key * 0.37f);
         }
 
-        // Метка на круге: кольцо сжимается к середине, пока удар летит
-        // near — 0..1, сколько осталось до удара
-        internal static void DrawMark(SpriteBatch sb, Vector2 at, float wide, float near, float power)
-        {
-            float high = wide * 0.24f;
-            Ellipse(sb, at, wide, high, WarmTip * power);
-            Ellipse(sb, at, wide * (1f - near) + 8f, high * (1f - near) + 2f, Color.Lerp(WarmRay, Color.White, near) * power);
-        }
+        // Метка на круге: свет встаёт над ней и сжимается, пока удар летит. near — 0..1, сколько осталось до удара
+        internal static void DrawMark(SpriteBatch sb, Vector2 at, float wide, float near, float power, float high = 210f)
+            => AscentBlaze.Fire(sb, () => AscentBlaze.Mark(sb, at, wide, near, power, high));
 
-        private static void Ellipse(SpriteBatch sb, Vector2 at, float wide, float high, Color color)
+        // --- Лучи врат: позади него ---
+
+        private void DrawGateRays(SpriteBatch sb, int n, float since)
         {
-            var pen = new Pen(sb, color, 0);
-            for (float a = 0f; a <= MathHelper.TwoPi; a += 1.5f / wide)
-                pen.Put((int)MathF.Round((at.X + MathF.Cos(a) * wide) / 2f), (int)MathF.Round((at.Y + MathF.Sin(a) * high) / 2f));
-            pen.Lift();
+            float first = RayAngle(0, n, since), end = RaysWarn + RaysBurn(n);
+            float burn = since < RaysWarn ? 0f : Ramp(since, RaysWarn - 1, RaysWarn + 6) * (1f - Ramp(since, end, end + 14));
+            float warn = since < RaysWarn ? Ramp(since, 0f, RaysWarn) : 0f;
+            AscentBlaze.Fire(sb, () => AscentBlaze.Rays(sb, GateAt, SceneAt, first, RaySpread, warn, burn));
         }
 
         // --- Соскок ---
@@ -217,62 +209,80 @@ namespace SoA.Content.NPCs.Bosses
         private void DrawSlam(SpriteBatch sb, int n, float since)
         {
             float t = SlamClock(since, n, out int now);
-            if (now >= 0 && now < SlamCount(n) && t < SlamHit)
+            if (now < 0 || now >= SlamCount(n) || t >= SlamHit)
+                return;
+            // куда прыгнет: свет идёт за игроком, выбрано — замирает, встаёт до самого него и сжимается
+            Vector2 spot = SceneAt + new Vector2(_slamAt[now], 0f);
+            float show = Ramp(t, SlamUp, SlamUp + 8) * (t < SlamLock ? 0.6f : 1f), dive = Ramp(t, SlamHang - 3, SlamHit - 3);
+            AscentBlaze.Fire(sb, () =>
             {
-                // куда прыгнет: кольцо идёт за игроком, выбрано — замирает и сжимается; сверху — нить, по которой он упадёт
-                Vector2 spot = SceneAt + new Vector2(_slamAt[now], 0f);
-                float show = Ramp(t, SlamUp, SlamUp + 8);
-                DrawMark(sb, spot, 92f, Ramp(t, SlamLock, SlamHit), show * (t < SlamLock ? 0.6f : 1f));
-                if (t >= SlamLock)
-                    DrawLink(sb, Snap(spot), Snap(new Vector2(spot.X, NPC.Center.Y + 60f)), 1f, WarmRay * (0.35f + 0.5f * Ramp(t, SlamLock, SlamHang)), 0);
-                if (t > SlamHang)
-                {
-                    // хвост падения
-                    for (int i = 0; i < 9; i++)
-                    {
-                        int high = 60 + (int)(170f * Hash(i * 3 + now)) / 2 * 2;
-                        Vector2 at = Snap(NPC.Center + new Vector2((i - 4) * 14f, -70f - high + 30f * Hash(i)));
-                        Pixels(sb, at, 2, high, IrisColor(i * 0.12f) * 0.55f);
-                    }
-                }
-            }
+                AscentBlaze.Mark(sb, spot, 92f, Ramp(t, SlamLock, SlamHit), show, 150f + 330f * Ramp(t, SlamLock, SlamHang));
+                AscentBlaze.Tail(sb, NPC.Center + new Vector2(0f, 26f), Vector2.UnitY, 240f + 260f * dive, 112f, dive > 0f ? 0.35f + 0.65f * dive : 0f, 0.3f + now * 0.2f, shock: 1f);
+            });
+        }
+
+        // Звёздный след за ним: и вверх, и вниз
+        private void DrawSlamTrail(SpriteBatch sb, int n, float since)
+        {
+            float t = SlamClock(since, n, out int now);
+            if (now < 0 || now > SlamCount(n))
+                return;
+            Vector2 speed = NPC.velocity + new Vector2(0f, _riseSpeed);
+            float fast = speed.Length(), heat = Ramp(fast, 5f, 20f) * (now < SlamCount(n) && t >= SlamHit ? 1f - Ramp(t, SlamHit, SlamHit + 5) : 1f);
+            if (heat > 0f)
+                AscentBlaze.Fire(sb, () => AscentBlaze.Tail(sb, NPC.Center, speed / fast, 150f + MathF.Min(fast, 60f) * 7f, 74f, heat, 0.6f, cool: 1f));
         }
 
         // --- Осыпь ---
 
+        private const int StepBurst = 30;
+
         private void DrawFalling(SpriteBatch sb, int n, float since)
         {
-            int step = (int)MathF.Round(StairStep);
-            for (int k = step + 1 + CrumbleSteps * CrumbleWaves(n); k >= step + 2; k--)
+            int step = (int)MathF.Round(StairStep), last = step + 1 + CrumbleSteps * CrumbleWaves(n);
+            const int hit = CrumbleShake + CrumbleFall;
+            // свет, куда упадёт, и хвост за тем, что уже летит
+            AscentBlaze.Fire(sb, () =>
             {
-                if (!StepShakes(k, step, n, since, out float ticks) || ticks > CrumbleShake + CrumbleFall + 10)
-                    continue;
-                Vector2 spot = FallSpot(k);
-                float t = (ticks - CrumbleShake) / CrumbleFall, power = Ramp(ticks, 6f, 18f) * (1f - Ramp(ticks, CrumbleShake + CrumbleFall, CrumbleShake + CrumbleFall + 10));
-                DrawMark(sb, spot, 50f, Ramp(ticks, 0f, CrumbleShake + CrumbleFall), power);
-                if (t < 0f)
+                for (int k = last; k >= step + 2; k--)
                 {
-                    // сыплется пыль — туда же, куда потом ступень
-                    for (int i = 0; i < 5; i++)
-                    {
-                        float way = (Hash(i + k * 5) + ticks * 0.045f) % 1f;
-                        if (way * 22f > ticks)
-                            continue;
-                        Pixels(sb, Snap(FallPoint(k, k - step, way, out _) + new Vector2((Hash(i * 3 + k) - 0.5f) * 34f, 12f)), 2, 4 + (int)(way * 8f) / 2 * 2, WarmRay * (0.8f * (1f - way * 0.6f)));
-                    }
-                    continue;
-                }
-                if (t >= 1f)
-                    continue;
-                for (int i = 3; i > 0; i--)
-                {
-                    if (t - i * 0.07f <= 0f)
+                    if (!StepShakes(k, step, n, since, out float ticks) || ticks > hit + 8)
                         continue;
-                    Vector2 was = Snap(FallPoint(k, k - step, t - i * 0.07f, out float size));
-                    DrawStep(sb, k, was, size, 0f, 1f, 0.26f - 0.06f * i);
+                    float near = Ramp(ticks, 0f, hit), t = (ticks - CrumbleShake) / CrumbleFall;
+                    AscentBlaze.Mark(sb, FallSpot(k), 52f, near, Ramp(ticks, 6f, 18f) * (0.45f + 0.55f * near) * (1f - Ramp(ticks, hit, hit + 8)), 90f + 90f * near);
+                    if (t is <= 0.02f or >= 1f)
+                        continue;
+                    Vector2 at = FallPoint(k, k - step, t, out float scale), way = at - FallPoint(k, k - step, t - 0.02f, out _);
+                    if (way != Vector2.Zero)
+                        AscentBlaze.Tail(sb, at + new Vector2(0f, 8f), Vector2.Normalize(way), 50f + 190f * t, 48f * scale, 0.55f + 0.45f * t, Hash(k));
                 }
-                DrawStep(sb, k, Snap(FallPoint(k, k - step, t, out float scale)), scale, 0f, 1f, 1f);
+            });
+            for (int k = last; k >= step + 2; k--)
+            {
+                if (!StepShakes(k, step, n, since, out float ticks) || ticks >= hit)
+                    continue;
+                float t = (ticks - CrumbleShake) / CrumbleFall;
+                if (t >= 0f)
+                {
+                    DrawStep(sb, k, Snap(FallPoint(k, k - step, t, out float scale)), scale, 0f, 1f, 1f);
+                    continue;
+                }
+                // сыплется пыль — туда же, куда потом ступень
+                for (int i = 0; i < 5; i++)
+                {
+                    float way = (Hash(i + k * 5) + ticks * 0.045f) % 1f;
+                    if (way * 22f <= ticks)
+                        Pixels(sb, Snap(FallPoint(k, k - step, way, out _) + new Vector2((Hash(i * 3 + k) - 0.5f) * 34f, 12f)), 2, 4 + (int)(way * 8f) / 2 * 2, WarmRay * (0.8f * (1f - way * 0.6f)));
+                }
             }
+            AscentBlaze.Fire(sb, () =>
+            {
+                for (int k = last; k >= step + 2; k--)
+                {
+                    if (StepShakes(k, step, n, since, out float ticks) && ticks >= hit)
+                        AscentBlaze.Burst(sb, FallSpot(k), (ticks - hit) / StepBurst, 92f, Hash(k + 11));
+                }
+            });
         }
     }
 }

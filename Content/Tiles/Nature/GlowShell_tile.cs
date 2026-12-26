@@ -23,11 +23,7 @@ namespace SoA.Content.Tiles.Nature
             Main.tileNoFail[Type] = true;
 
             TileObjectData.newTile.CopyFrom(TileObjectData.Style1x1);
-            TileObjectData.newTile.AnchorValidTiles = new[]
-            {
-                ModContent.TileType<Tidesand_tile>(),
-                ModContent.TileType<Tidestone_tile>()
-            };
+            TileObjectData.newTile.AnchorValidTiles = [ModContent.TileType<Tidesand_tile>(), .. ZoneStones.All];
             TileObjectData.newTile.WaterDeath = false;
             TileObjectData.newTile.WaterPlacement = LiquidPlacement.Allowed;
             TileObjectData.newTile.LavaDeath = true;

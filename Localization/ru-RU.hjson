@@ -181,6 +181,35 @@ Mods: {
 				Tooltip: На глубине у Ничьего берега воздух тратится медленнее
 			}
 
+			Leech: {
+				DisplayName: Пиявка
+				Tooltip: Ещё шевелится
+			}
+
+			LeechTincture: {
+				DisplayName: Пиявочная настойка
+				Tooltip: Удары по врагам возвращают здоровье
+			}
+
+			Vivida: {
+				DisplayName: Вивида
+				Tooltip:
+					'''
+					Зажмите, чтобы пить
+					Вы бьёте сильнее и быстрее, но хуже держите удар, а мир плывёт перед глазами
+					'''
+			}
+
+			FishOil: {
+				DisplayName: Рыбий жир
+				Tooltip:
+					'''
+					Лечит понемногу, 6 секунд
+					Полученный удар обрывает лечение
+					Болезнь от зелий проходит быстрее
+					'''
+			}
+
 			QuiverTip: {
 				DisplayName: Сторожок
 				Tooltip: В схватке времени на рывок удочкой на {1}% больше
@@ -302,6 +331,36 @@ Mods: {
 			Tidestone: {
 				DisplayName: Приливный камень
 				Tooltip: Коренная порода забытого океана
+			}
+
+			Rootstone: {
+				DisplayName: Корневой камень
+				Tooltip: Глыбы в хватке старых корней
+			}
+
+			AbyssStone: {
+				DisplayName: Камень бездны
+				Tooltip: Самое дно, обкатанное до гладкости
+			}
+
+			Shellstone: {
+				DisplayName: Ракушечник
+				Tooltip: Дно помнит всех, кто на него лёг
+			}
+
+			RiftSlate: {
+				DisplayName: Сланец Разлома
+				Tooltip: Не смотри в ответ
+			}
+
+			TidestoneBrick: {
+				DisplayName: Приливный кирпич
+				Tooltip: ""
+			}
+
+			ShellstoneWall: {
+				DisplayName: Стена из ракушечника
+				Tooltip: ""
 			}
 
 			TidestoneWall: {
@@ -435,9 +494,29 @@ Mods: {
 				Tooltip: Сплавляет сильнейшие безделушки воедино
 			}
 
-			RoyalClaw: {
-				DisplayName: Королевская клешня
-				Tooltip: Клешня, достойная короля. Наверняка из неё можно что-нибудь выковать.
+			ChitinHelmet: {
+				SetBonus:
+					'''
+					Если {0} секунд не получать ударов на {2} урона и больше, панцирь нарастает
+					Он ослабляет следующий такой удар на {1}% и разлетается осколками во врагов
+					'''
+				DisplayName: Хитиновый шлем
+				Tooltip: Увеличивает шанс критического удара на 4%
+			}
+
+			ChitinBreastplate: {
+				DisplayName: Хитиновый нагрудник
+				Tooltip: Увеличивает урон на 5%
+			}
+
+			ChitinGreaves: {
+				DisplayName: Хитиновые поножи
+				Tooltip: Увеличивает скорость передвижения на 8%
+			}
+
+			RoyalChitin: {
+				DisplayName: Королевский хитин
+				Tooltip: Кусок королевского панциря. Наверняка из него можно что-нибудь выковать.
 			}
 
 			Toothbreaker: {
@@ -715,6 +794,11 @@ Mods: {
 					'''
 			}
 
+			CursedSkull: {
+				DisplayName: Проклятый череп
+				Tooltip: Свечи на нём не догорают
+			}
+
 			Telescope: {
 				DisplayName: Телескоп
 				Tooltip:
@@ -816,6 +900,7 @@ Mods: {
 		}
 
 		Projectiles: {
+			ChitinShard.DisplayName: Осколок хитина
 			LiveWireProjectile.DisplayName: Живой провод
 			LiveWireSpark.DisplayName: Разряд
 			LiveWireSurge.DisplayName: Всплеск
@@ -971,6 +1056,27 @@ Mods: {
 				Description: Давление глубины тратит на {0}% меньше воздуха
 			}
 
+			FishOilBuff: {
+				DisplayName: Рыбий жир
+				Description: Здоровье понемногу возвращается, пока тебя не ударят
+			}
+
+			LeechTinctureBuff: {
+				DisplayName: Пиявочная настойка
+				Description: "{0}% нанесённого урона возвращается здоровьем, не больше {1} в секунду"
+			}
+
+			VividaBuff: {
+				DisplayName: Вивида
+				Description:
+					'''
+					+{0}% к урону, +{1}% к шансу крита
+					+{2}% к скорости передвижения, +{3}% к скорости оружия ближнего боя и хлыстов
+					+{4} к удаче, -{5} к защите
+					-3 к адекватности
+					'''
+			}
+
 			LiveWireTag: {
 				DisplayName: Живой провод
 				Description: Призванные существа бьют сильнее, а их удары иногда дают разряд в соседнего врага
@@ -1010,12 +1116,18 @@ Mods: {
 			Tidesand_tile.MapEntry: Песок прилива
 			Tidestone_tile.MapEntry: Приливный камень
 			Sealstone_tile.MapEntry: Печатный камень
+			Rootstone_tile.MapEntry: Корневой камень
+			AbyssStone_tile.MapEntry: Камень бездны
+			Shellstone_tile.MapEntry: Ракушечник
+			RiftSlate_tile.MapEntry: Сланец Разлома
+			TidestoneBrick_tile.MapEntry: Приливный кирпич
 			Flotsam_tile.MapEntry: Выброшено морем
 			Driftwood_tile.MapEntry: Коряга
 			NobodysShorePylon_tile.MapEntry: Пилон Ничьего берега
 			LighthouseLamp_tile.MapEntry: Лампа маяка
 			LighthouseChain_tile.MapEntry: Маячная цепь
 			BloodBell_tile.MapEntry: Кровавый колокол
+			CursedSkull_tile.MapEntry: Проклятый череп
 			Telescope_tile.MapEntry: Телескоп
 			CrabRoyalAltar_tile.MapEntry: Алтарь Прилива
 			ShadowCoral_tile.MapEntry: Теневой коралл
@@ -1045,11 +1157,16 @@ Mods: {
 				Unbound: Крылья не привязаны
 			}
 
+			PortalStone: {
+				OpenCooldown: Портал перезаряжается: {0}
+				TeleportCooldown: Телепорт перезаряжается: {0}
+			}
+
 			KingCrabTitle: Король-краб
 			KingCrabSubtitle: Повелитель морей
 			DrownedElderSubtitle: Сильнейший в деревне
 			VoidWandererSubtitle: Существо из того мира
-			PressureDeath: "Глубина раздавила игрока {0}"
+			PressureDeath: Глубина раздавила игрока {0}
 			DeepBeastDeath: Что-то увидело игрока {0}
 			RespawnSkip: "{0} — пропустить"
 		}
@@ -1302,6 +1419,11 @@ Mods: {
 				FlashIntensity: {
 					Label: Сила вспышек
 					Tooltip: Яркость вспышек в бою с боссом: молнии шторма, последний удар, крупные вспышки ударов и смены фаз. 0 — без вспышек (светочувствительность).
+				}
+
+				DrunkScreen: {
+					Label: Опьянение
+					Tooltip: Насколько плывёт экран после Вивиды. 0 — картинка ровная, бонусы зелья остаются. Уменьшите, если укачивает.
 				}
 
 				Headers: {

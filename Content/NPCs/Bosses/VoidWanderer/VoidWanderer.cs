@@ -25,12 +25,13 @@ namespace SoA.Content.NPCs.Bosses
     //   Swallow — на SwallowLife распахивает мешок и накрывает им всех, кто рядом: вокруг изнанка
     //             мешка с тем, что он унёс (CloakArenaSystem). Мешок теперь — арена, на нём его нет;
     //   Release — на ReleaseLife (или добит внутри) выпускает всех туда, где накрыл; мешок снова на нём;
+    //   Pole    — Полярная звезда: рассеялся в созвездие и неуязвим, ночь кружит узорами под музыку (.Pole.cs);
     //   Ladder  — последнее: поднимается домой вместе с игроком. Добит — прощается у врат, уходит домой и оставляет мешок (.Ladder.cs, .Farewell.cs);
     //   Leave   — некого ждать: гаснет, добычи нет.
     // Темп — передышки и связки — .Pace.cs, смена частей под музыку — .Turn.cs. Атаки: какие и когда — .Attacks.cs. Дорога до мешка — .Sack.cs, .Road.cs, .Comet.cs, .Cord.cs; внутри —
     // .Three.cs, .Cloak.cs, .Sun.cs; после — .Pole.cs, .Ladder.cs и .LadderStops.cs. Чем он занят телом в каждый миг — .Acts.cs.
     // Вознесение: порядок шести атак — .LadderStops.cs, «Балласт» — .Ballast.cs, «Звери неба» — .Beasts.cs (рисует SkyBeast),
-    // удары по кругу — .Blows.cs, небо и врата — AscensionSky. Прорехи за ним — NightRifts, звезда фигуры — ConstellationStar.
+    // удары по кругу — .Blows.cs, небо и врата — AscensionSky. Полярная звезда: узоры — PoleDance, небо — PoleSky. Прорехи за ним — NightRifts, звезда фигуры — ConstellationStar.
     // Солнце — Projectiles/VoidWanderer/StolenSun*.cs (шейдеры StolenSun.fx, StarDeath.fx).
     // Игрока в атаке держит WandererHoldPlayer (клетка, петля, полюс, лестница).
     // Призыв — поймать его созвездие в телескоп в полночь (Common/Systems/Telescope), рисунок на небе — .Sky.cs.
@@ -85,7 +86,7 @@ namespace SoA.Content.NPCs.Bosses
         private const float SwallowDistance = 190f;
         private const int StepBackFrom = SwallowCover + 20;     // накрыл — и в пустоте отходит от игрока
         private const float StepBackDistance = 240f;
-        private const float SwallowRange = 2400f;   // кого заберёт
+        private const float SwallowRange = LoseRange;   // кого заберёт: всех, кто в бою
         private const float PullAccel = 0.55f, PullSpeed = 7.5f;
 
         // Мешок выпускает
@@ -218,7 +219,7 @@ namespace SoA.Content.NPCs.Bosses
         {
             Player target = FindTarget();
             NPC.hide = false;                       // под пустотой спрячет Cover
-            NPC.dontTakeDamage = State is EState.Arrive or EState.Swallow or EState.Release || Scattered || Far > 0.3f;
+            NPC.dontTakeDamage = State is EState.Arrive or EState.Swallow or EState.Release or EState.Pole || Scattered || Far > 0.3f;
             NPC.takenDamageMultiplier = State == EState.Dazed ? DazedDamage : 1f;
             Timer++;
             TickTurn();
@@ -339,7 +340,8 @@ namespace SoA.Content.NPCs.Bosses
         // --- Мешок ---
 
         private bool Takes(Player player)
-            => player.active && !player.dead && !player.ghost && NPC.Distance(player.Center) < SwallowRange;
+            => player.active && !player.dead && !player.ghost && (NPC.Distance(player.Center) < SwallowRange
+                || State == EState.Swallow && InCloak && Vector2.Distance(_outside, player.Center) < SwallowRange);     // сам он уже внутри, а игрок ещё нет
 
         private void Swallow(Player target)
         {
@@ -358,8 +360,11 @@ namespace SoA.Content.NPCs.Bosses
             if (Timer >= StepBackFrom)
                 StepTo(target.Center + new Vector2(Side * StepBackDistance, -50f));
 
-            if (Timer == SwallowSwap)
+            // Не «ровно в этот тик»: пакет сервера несёт уже сам SwallowSwap, и клиент его перескакивает
+            if (Server && !InCloak && Timer >= SwallowSwap)
                 TakeInside(target);
+            if (InCloak)
+                TakeMe();
 
             if (Timer >= SwallowCover)
                 Cover(Timer - SwallowCover, inward: false);
@@ -384,19 +389,25 @@ namespace SoA.Content.NPCs.Bosses
             me.fallStart = (int)(me.position.Y / 16f);
         }
 
+        // Только сервер: клиент узнаёт о переносе по Stage и переносит себя сам (TakeMe)
         private void TakeInside(Player target)
         {
             if (!CloakArenaSystem.Standing)
                 return;
             _outside = NPC.Center;
-            Vector2 start = CloakArenaSystem.Start;
-            Vector2 shift = start - target.Center;      // прыгает вместе с целью: под пустотой они не сдвинутся
-            if (!Main.dedServ && Takes(Main.LocalPlayer))
-                Main.LocalPlayer.GetModPlayer<CloakArenaPlayer>().Enter(start);
-            Jump(shift);
+            Jump(CloakArenaSystem.Start - target.Center);       // прыгает вместе с целью: под пустотой они не сдвинутся
             Stage = EStage.Cloak;
-            if (Server)
-                NPC.netUpdate = true;
+            NPC.netUpdate = true;
+        }
+
+        private void TakeMe()
+        {
+            Player me = Main.LocalPlayer;
+            if (Main.dedServ || !CloakArenaSystem.Standing || !Takes(me) || CloakArenaSystem.InRect(me.Center))
+                return;
+            ForgetTrail();
+            me.GetModPlayer<CloakArenaPlayer>().Enter(CloakArenaSystem.Start);
+            SoundEngine.PlaySound(SoundID.Item6 with { Pitch = -0.5f, Volume = 0.8f });
         }
 
         private void Release(Player target)
@@ -409,8 +420,10 @@ namespace SoA.Content.NPCs.Bosses
             else
                 NPC.velocity *= 0.9f;
 
-            if (Timer == ReleaseSwap)
+            if (Server && InCloak && Timer >= ReleaseSwap)
                 LetOut();
+            if (!InCloak)
+                LetMeOut();
             if (Timer >= ReleaseCover)
                 Cover(Timer - ReleaseCover, inward: true);
             if (Timer < ReleaseEnd)
@@ -426,22 +439,27 @@ namespace SoA.Content.NPCs.Bosses
             Enter(EState.Walk);
         }
 
+        // Только сервер, как и TakeInside
         private void LetOut()
         {
             // В одиночной игре прыгает вместе с игроком; в сетевой каждый игрок возвращается к себе,
             // а босс — туда, где накрыл
             Vector2 shift = _outside - NPC.Center;
-            if (!Main.dedServ && CloakArenaSystem.InRect(Main.LocalPlayer.Center) && !Main.LocalPlayer.dead)
-            {
-                var carried = Main.LocalPlayer.GetModPlayer<CloakArenaPlayer>();
-                if (Main.netMode == NetmodeID.SinglePlayer && carried.ReturnTo != Vector2.Zero)
-                    shift = carried.ReturnTo - Main.LocalPlayer.Center;
-                carried.Leave();
-            }
+            if (Main.netMode == NetmodeID.SinglePlayer && MeAlive && CloakArenaSystem.InRect(Main.LocalPlayer.Center)
+                && Main.LocalPlayer.GetModPlayer<CloakArenaPlayer>().ReturnTo is var home && home != Vector2.Zero)
+                shift = home - Main.LocalPlayer.Center;
             Jump(shift);
             Stage = EStage.Spent;
-            if (Server)
-                NPC.netUpdate = true;
+            NPC.netUpdate = true;
+        }
+
+        private void LetMeOut()
+        {
+            if (!MeAlive || !CloakArenaSystem.InRect(Main.LocalPlayer.Center))
+                return;
+            ForgetTrail();
+            Main.LocalPlayer.GetModPlayer<CloakArenaPlayer>().Leave();
+            SoundEngine.PlaySound(SoundID.Item6 with { Pitch = -0.2f, Volume = 0.8f });
         }
 
         private void Jump(Vector2 shift)

@@ -200,13 +200,14 @@ namespace SoA.Common.Graphics.Kelp
 
             ushort stoneWall = (ushort)ModContent.WallType<Tidestone_wall>();
             ushort sandWall = (ushort)ModContent.WallType<Tidesand_wall>();
+            ushort shellWall = (ushort)ModContent.WallType<Shellstone_wall>();   // у границы заходит в зону леса
             bool any = false;
             // Колонками: так тайлы лежат в памяти
             for (int x = 0; x < columns; x++)
             {
                 for (int y = 0; y < rows; y++)
                 {
-                    float cover = CellCover(left + x, top + y, stoneWall, sandWall);
+                    float cover = CellCover(left + x, top + y, stoneWall, sandWall, shellWall);
                     _cellCover[y * columns + x] = cover;
                     any |= cover > 0f;
                 }
@@ -238,12 +239,12 @@ namespace SoA.Common.Graphics.Kelp
             return true;
         }
 
-        private static float CellCover(int x, int y, ushort stoneWall, ushort sandWall)
+        private static float CellCover(int x, int y, ushort stoneWall, ushort sandWall, ushort shellWall)
         {
             if (!WorldGen.InWorld(x, y, 1))
                 return 0f;
             Tile tile = Main.tile[x, y];
-            if (tile.WallType != stoneWall && tile.WallType != sandWall)
+            if (tile.WallType != stoneWall && tile.WallType != sandWall && tile.WallType != shellWall)
                 return 0f;
             if (tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType])
                 return 0f;

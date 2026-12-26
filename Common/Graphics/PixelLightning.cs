@@ -24,12 +24,20 @@ namespace SoA.Common.Graphics
         // MagicPixel не 1x1 — без явного источника квад тянется на всю текстуру
         private static readonly Rectangle PixelSource = new(0, 0, 1, 1);
 
-        private static readonly HashSet<Point> Core = [];
-        private static readonly HashSet<Point> Branch = [];  // ядро ответвлений первого уровня
-        private static readonly HashSet<Point> Twig = [];    // ответвления второго уровня
-        private static readonly HashSet<Point> Edge = [];
-        private static readonly HashSet<Point> Halo = [];
+        // Линии до растеризации в сетку: ствол, ветки первого уровня, веточки второго
+        private static readonly List<Point> Core = [];
+        private static readonly List<Point> Branch = [];
+        private static readonly List<Point> Twig = [];
         private static readonly List<Vector2> Path = [];
+
+        // Сетка арт-пикселей вокруг молнии, на клетку — биты слоёв; виден старший. Не HashSet<Point>:
+        // хеш Point — X ^ Y, у тысяч соседних пикселей он совпадал, и толстый разряд рисовался полсекунды
+        private const byte HaloBit = 1, EdgeBit = 2, BranchBit = 4, CoreBit = 8;
+        private const byte LineBits = CoreBit | BranchBit;
+        private const byte LitBits = LineBits | EdgeBit;
+        private const int MaxCells = 1 << 24;
+        private static byte[] _cells = [];
+        private static int _left, _top, _width, _height;
 
         // Совместимый вызов: тонкая молния в пиксель с каймой
         public static void Draw(Vector2 from, Vector2 to, int seed, Color core, Color edge,
@@ -48,8 +56,6 @@ namespace SoA.Common.Graphics
             Core.Clear();
             Branch.Clear();
             Twig.Clear();
-            Edge.Clear();
-            Halo.Clear();
             var rand = new UnifiedRandom(seed);
             var forkRand = new UnifiedRandom(branchSeed < 0 ? seed * 31 + 7 : branchSeed);
 
@@ -86,34 +92,19 @@ namespace SoA.Common.Graphics
             }
 
             // Толщина ствола и веток: ядро раздувается кругом радиуса width - 1
-            if (width > 1)
-                Thicken(Core, width - 1);
-            if (branchWidth > 1)
-                Thicken(Branch, branchWidth - 1);
+            int coreRadius = Math.Max(width - 1, 0), branchRadius = Math.Max(branchWidth - 1, 0);
+            // Поля: толщина, кайма, ореол и пустая клетка — соседей можно смотреть без проверок
+            if (!ResetGrid(Math.Max(coreRadius, branchRadius) + 1 + (halo.HasValue ? haloWidth : 0) + 1))
+                return;
+            Stamp(Core, coreRadius, CoreBit);
+            Stamp(Branch, branchRadius, BranchBit);
+            // Ветки второго уровня — сами по себе кайма
+            Stamp(Twig, 0, EdgeBit);
+            AddEdge();
+            if (halo.HasValue)
+                AddHalo(haloWidth);
 
-            // Кайма вокруг ядра ствола и ответвлений; ветки второго уровня — сами по себе кайма
-            Ring(Core, Edge, 1, null);
-            Ring(Branch, Edge, 1, Core);
-            foreach (Point p in Twig)
-            {
-                if (!Core.Contains(p) && !Branch.Contains(p))
-                    Edge.Add(p);
-            }
-            Branch.ExceptWith(Core);
-            Edge.ExceptWith(Core);
-            Edge.ExceptWith(Branch);
-
-            if (halo is Color haloColor)
-            {
-                HashSet<Point> lit = [.. Core, .. Branch, .. Edge];
-                Ring(lit, Halo, haloWidth, null);
-                Halo.ExceptWith(lit);
-                DrawPixels(Halo, haloColor);
-            }
-
-            DrawPixels(Edge, edge);
-            DrawPixels(Branch, Color.Lerp(edge, core, 0.45f));
-            DrawPixels(Core, core);
+            DrawRuns(core, Color.Lerp(edge, core, 0.45f), edge, halo ?? default);
         }
 
         // Зигзаг: отскок чаще в другую сторону от прошлого — изломы острые, а не волна.
@@ -164,7 +155,7 @@ namespace SoA.Common.Graphics
         }
 
         // Брезенхем по арт-пикселям: линия ровно в 1 пиксель, без дыр на диагоналях
-        private static void Rasterize(Vector2 a, Vector2 b, HashSet<Point> into)
+        private static void Rasterize(Vector2 a, Vector2 b, List<Point> into)
         {
             int x0 = (int)Math.Floor(a.X / ArtPixel), y0 = (int)Math.Floor(a.Y / ArtPixel);
             int x1 = (int)Math.Floor(b.X / ArtPixel), y1 = (int)Math.Floor(b.Y / ArtPixel);
@@ -190,55 +181,126 @@ namespace SoA.Common.Graphics
             }
         }
 
-        // Раздуть набор пикселей кругом радиуса r (в арт-пикселях)
-        private static readonly List<Point> Scratch = [];
-
-        private static void Thicken(HashSet<Point> set, int r)
+        // Пустая сетка по габаритам линий с полями margin. false — рисовать нечего
+        private static bool ResetGrid(int margin)
         {
-            Scratch.Clear();
-            Scratch.AddRange(set);
-            foreach (Point p in Scratch)
+            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+            foreach (List<Point> line in (ReadOnlySpan<List<Point>>)[Core, Branch, Twig])
             {
-                for (int dx = -r; dx <= r; dx++)
+                foreach (Point p in line)
                 {
-                    for (int dy = -r; dy <= r; dy++)
-                    {
-                        if (dx * dx + dy * dy <= r * r + r)
-                            set.Add(new Point(p.X + dx, p.Y + dy));
-                    }
+                    x0 = Math.Min(x0, p.X);
+                    y0 = Math.Min(y0, p.Y);
+                    x1 = Math.Max(x1, p.X);
+                    y1 = Math.Max(y1, p.Y);
+                }
+            }
+            if (x0 > x1)
+                return false;
+            _left = x0 - margin;
+            _top = y0 - margin;
+            _width = x1 - x0 + 1 + margin * 2;
+            _height = y1 - y0 + 1 + margin * 2;
+            long cells = (long)_width * _height;
+            if (cells > MaxCells)
+                return false;
+            if (_cells.Length < cells)
+                _cells = new byte[cells];
+            else
+                Array.Clear(_cells, 0, (int)cells);
+            return true;
+        }
+
+        private static Span<byte> Row(int y) => _cells.AsSpan(y * _width, _width);
+
+        // Каждый пиксель линии — кругом радиуса r
+        private static void Stamp(List<Point> line, int r, byte bit)
+        {
+            foreach (Point p in line)
+                Disc(p.X - _left, p.Y - _top, r, r * r + r, bit);
+        }
+
+        private static void Disc(int x, int y, int r, int limit, byte bit)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                int half = r;
+                while (half * half + dy * dy > limit)
+                    half--;
+                foreach (ref byte cell in Row(y + dy).Slice(x - half, half * 2 + 1))
+                    cell |= bit;
+            }
+        }
+
+        // Кайма в пиксель вокруг ствола и веток
+        private static void AddEdge()
+        {
+            for (int y = 1; y < _height - 1; y++)
+            {
+                int row = y * _width;
+                for (int x = NextFilled(y, 0); x < _width; x = NextFilled(y, x + 1))
+                {
+                    int i = row + x;
+                    if ((_cells[i] & LineBits) == 0)
+                        continue;
+                    _cells[i - 1] |= EdgeBit;
+                    _cells[i + 1] |= EdgeBit;
+                    _cells[i - _width] |= EdgeBit;
+                    _cells[i + _width] |= EdgeBit;
                 }
             }
         }
 
-        // Кольцо шириной r вокруг source (крест на r = 1, круг дальше); skip — куда не класть
-        private static void Ring(HashSet<Point> source, HashSet<Point> into, int r, HashSet<Point> skip)
+        // Ореол шириной r вокруг всего светящегося. Круг кладём только от крайних пикселей:
+        // внутренние до ореола не достают дальше них
+        private static void AddHalo(int r)
         {
-            foreach (Point p in source)
+            for (int y = 1; y < _height - 1; y++)
             {
-                for (int dx = -r; dx <= r; dx++)
+                int row = y * _width;
+                for (int x = NextFilled(y, 0); x < _width; x = NextFilled(y, x + 1))
                 {
-                    for (int dy = -r; dy <= r; dy++)
-                    {
-                        if (dx == 0 && dy == 0 || dx * dx + dy * dy > r * r)
-                            continue;
-                        Point q = new(p.X + dx, p.Y + dy);
-                        if (!source.Contains(q) && (skip == null || !skip.Contains(q)))
-                            into.Add(q);
-                    }
+                    int i = row + x;
+                    if ((_cells[i] & LitBits) == 0)
+                        continue;
+                    if ((_cells[i - 1] & LitBits) == 0 || (_cells[i + 1] & LitBits) == 0
+                        || (_cells[i - _width] & LitBits) == 0 || (_cells[i + _width] & LitBits) == 0)
+                        Disc(x, y, r, r * r, HaloBit);
                 }
             }
         }
 
-        private static void DrawPixels(HashSet<Point> pixels, Color color)
+        // Ближайшая непустая клетка строки от from; _width — таких нет
+        private static int NextFilled(int y, int from)
         {
-            if (color.A == 0 && color.R == 0 && color.G == 0 && color.B == 0)
-                return;
+            int skip = from < _width ? Row(y)[from..].IndexOfAnyExcept((byte)0) : -1;
+            return skip < 0 ? _width : from + skip;
+        }
+
+        private static byte TopBit(byte cell)
+            => (cell & CoreBit) != 0 ? CoreBit : (cell & BranchBit) != 0 ? BranchBit : (cell & EdgeBit) != 0 ? EdgeBit : HaloBit;
+
+        // Слои не перекрываются, поэтому соседние пиксели одного слоя идут одной полосой
+        private static void DrawRuns(Color core, Color branch, Color edge, Color halo)
+        {
             Texture2D pixel = TextureAssets.MagicPixel.Value;
-            Vector2 size = new(ArtPixel);
-            foreach (Point p in pixels)
+            for (int y = 0; y < _height; y++)
             {
-                Vector2 at = new Vector2(p.X * ArtPixel, p.Y * ArtPixel) - Main.screenPosition;
-                Main.EntitySpriteDraw(pixel, at, PixelSource, color, 0f, Vector2.Zero, size, SpriteEffects.None, 0);
+                Span<byte> row = Row(y);
+                for (int x = NextFilled(y, 0); x < _width;)
+                {
+                    byte layer = TopBit(row[x]);
+                    int end = x + 1;
+                    while (end < _width && row[end] != 0 && TopBit(row[end]) == layer)
+                        end++;
+                    Color color = layer switch { CoreBit => core, BranchBit => branch, EdgeBit => edge, _ => halo };
+                    if (color.PackedValue != 0)
+                    {
+                        Vector2 at = new Vector2((_left + x) * ArtPixel, (_top + y) * ArtPixel) - Main.screenPosition;
+                        Main.EntitySpriteDraw(pixel, at, PixelSource, color, 0f, Vector2.Zero, new Vector2((end - x) * ArtPixel, ArtPixel), SpriteEffects.None, 0);
+                    }
+                    x = NextFilled(y, end);
+                }
             }
         }
     }

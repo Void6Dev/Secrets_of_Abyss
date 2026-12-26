@@ -81,6 +81,7 @@ namespace SoA.Content.NPCs.Bosses
             EState.Arrive => Ramp(Timer, 70f, 112f),
             EState.Leave => 1f - Ramp(Timer, 0f, 44f),
             EState.Ladder => 1f - Ramp(_farewell, FarewellGo, FarewellGo + 30),
+            EState.Pole => PoleFlesh,
             EState.Three => Dissolving ? 1f - Ramp(Timer, 0f, 12f) : Ramp(Timer, 48f, 63f),
             _ => 1f,
         };
@@ -127,7 +128,7 @@ namespace SoA.Content.NPCs.Bosses
             EState.Stars when Timer > FigureLock && Timer < FigureStrike => EPose.Open,
             EState.Flip when Timer < FlipWarn + FlipTicks => EPose.Open,
             EState.Cannons when Timer < CannonEnd - 20 => EPose.Open,
-            EState.Pole when Timer < PoleFade => EPose.Open,
+            EState.Pole => EPose.Open,
             _ => EPose.Walk,
         };
 
@@ -419,14 +420,10 @@ namespace SoA.Content.NPCs.Bosses
                         SoundEngine.PlaySound(SoundID.DD2_EtherianPortalOpen with { Pitch = -0.35f, Volume = 0.9f }, NPC.Center);
                     else if (Timer == SwallowCover)
                         SoundEngine.PlaySound(SoundID.DD2_BetsyWindAttack with { Pitch = -0.4f, Volume = 0.8f }, NPC.Center);
-                    else if (Timer == SwallowSwap)
-                        SoundEngine.PlaySound(SoundID.Item6 with { Pitch = -0.5f, Volume = 0.8f });
                     break;
                 case EState.Release:
                     if (Timer == 2f)
                         SoundEngine.PlaySound(SoundID.DD2_EtherianPortalOpen with { Pitch = -0.1f, Volume = 0.9f }, NPC.Center);
-                    else if (Timer == ReleaseSwap)
-                        SoundEngine.PlaySound(SoundID.Item6 with { Pitch = -0.2f, Volume = 0.8f });
                     break;
                 default:
                     AttackSounds();

@@ -2,6 +2,8 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Microsoft.Xna.Framework.Graphics;
+using SoA.Common.Systems;
 
 namespace SoA.Content.Tiles.Shrines
 {
@@ -12,6 +14,8 @@ namespace SoA.Content.Tiles.Shrines
     //
     // Свет пропускает намеренно: глухая пробка в шахте читалась бы как тупик,
     // а игрок должен видеть, что ход есть, просто заперт.
+    //
+    // У печати I мембрана невидима: поверх неё TideGateView рисует Врата Прилива.
     public class TideSealBarrier_tile : ModTile
     {
         // Временная подмена: своего спрайта нет. Стекло выбрано за читаемость —
@@ -28,6 +32,7 @@ namespace SoA.Content.Tiles.Shrines
             Main.tileNoFail[Type] = false;
 
             TileID.Sets.DisableSmartCursor[Type] = true;
+            TileID.Sets.DrawsWalls[Type] = true;   // сквозь мембрану видна стена
 
             DustType = DustID.Glass;
             HitSound = SoundID.Item27;
@@ -46,5 +51,12 @@ namespace SoA.Content.Tiles.Shrines
         public override bool Slope(int i, int j) => false;
 
         public override bool RightClick(int i, int j) => TideSeal_tile.Interact(i, j);
+
+        public override void MouseOver(int i, int j) => TideSeal_tile.ShowKeyCursor(i, j);
+
+        public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
+            => TideSealSystem.StepAt(i, j) != TideGate.Step;
+
+        public override bool CanReplace(int i, int j, int tileTypeBeingPlaced) => false;
     }
 }

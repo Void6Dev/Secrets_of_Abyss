@@ -56,6 +56,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Rolling — в сцене смерти катится к ногам игрока, Leaving — уходит к нему искрами
         private enum CrownMode { Seated, Falling, Landed, Returning, Hidden, Emerging, Rolling, Leaving }
 
+        private const float CrownSeatDrop = 19f;   // обод ниже точки привязки (Rig: CrownOffsetY)
+        private const float CrownFaceShift = 4f;   // новая морда: корона ровно между глазами
         private const float CrownRestOffset = 6f;  // насколько основание короны утоплено в грунт
 
         // Возврат: дрожь на песке → фонтан подбрасывает → летит, кувыркаясь → король ловит головой.
@@ -608,14 +610,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        // Мировая позиция ОСНОВАНИЯ короны, когда она сидит на панцире. Пивот у короны —
-        // низ текстуры, поэтому от центра привязки отступаем на полвысоты вдоль корпуса.
+        // Мировая позиция ОСНОВАНИЯ короны, когда она сидит на панцире. Пивот у короны — низ
+        // текстуры; отступ от привязки постоянный, чтобы высокая корона росла вверх, а не сползала на лоб.
         private Vector2 CrownSeatWorld(out float rotation)
         {
             Vector2 center = CrownWorldPos(out rotation);
             Vector2 crownScale = new Vector2(NPC.scale) * AnimPose(LayerCrown).Scale;
-            float half = _crownTex?.Value == null ? 0f : _crownTex.Value.Height / 2f * crownScale.Y;
-            return center + new Vector2(0f, half).RotatedBy(AnimatedBodyRotation());
+            return center + new Vector2(0f, CrownSeatDrop * crownScale.Y).RotatedBy(AnimatedBodyRotation());
         }
 
         // Положение короны на панцире: та же привязка и поправка на squash, что у DrawBody
@@ -631,7 +632,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 + new Vector2(0f, halfHeightWorld * (1f - sy));
 
             float dirSign = YawRaw;
-            Vector2 local = (new Vector2(CrownOffsetX * dirSign * sx, CrownOffsetY * sy)
+            float seatX = _hasParts == true ? CrownOffsetX - CrownFaceShift : CrownOffsetX;
+            Vector2 local = (new Vector2(seatX * dirSign * sx, CrownOffsetY * sy)
                 + new Vector2(crownPose.Offset.X * dirSign, crownPose.Offset.Y)) * NPC.scale;
             Vector2 world = bodyCenter + local.RotatedBy(AnimatedBodyRotation());
 

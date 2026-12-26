@@ -268,6 +268,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             DrawBody(sb, screenPos, Color.White);
             if (_crownMode == CrownMode.Seated)
                 DrawCrown(sb, screenPos, Color.White);
+            DrawEyeStalks(screenPos, Color.White);
             DrawClawBack(sb, screenPos, Color.White);
             DrawClawFront(sb, screenPos, Color.White);
         }

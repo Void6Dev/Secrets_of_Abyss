@@ -21,7 +21,7 @@ namespace SoA.Content.NPCs.Bosses
                     FindSun()?.Drag(me);
                     break;
                 case EState.Pole:
-                    PoleHolds(me);
+                    PoleHolds(me, hold);
                     break;
                 case EState.Ladder:
                     LadderHolds(me);
@@ -30,7 +30,10 @@ namespace SoA.Content.NPCs.Bosses
         }
 
         // Под Полярной звездой и на вознесении летают все и сколько угодно
-        internal bool GivesFlight(Player player) => State == EState.Pole && Timer > 10f && Timer < PoleEnd || Rides(player);
+        internal bool GivesFlight(Player player) => State == EState.Pole && Timer > 10f || Rides(player);
+
+        // Лестница ещё падает с неба: кого Полярная звезда оставила в вышине, тот опускается к кругу мягко
+        internal bool Lowers(Player player) => State == EState.Ladder && Timer <= LadderStart - 24 && NearLadder(player);
 
         // Едет вверх на звёздном круге: крюк за блоки внизу только стащил бы с него
         internal bool Rides(Player player) => State == EState.Ladder && Timer > LadderStart - 24 && OnLadder(player);

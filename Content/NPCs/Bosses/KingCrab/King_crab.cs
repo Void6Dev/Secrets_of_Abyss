@@ -109,9 +109,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int RoarMinBubbles = 3;          // рёв берём, только когда есть что перенацелить
         private const float RoarPushSpeed = 9f;
 
-        // Сколько королевских клешней падает — одно число и для Classic, и для мешка
-        internal const int RoyalClawDropMin = 8;
-        internal const int RoyalClawDropMax = 16;
+        // Сколько королевского хитина падает — одно число и для Classic, и для мешка
+        internal const int RoyalChitinDropMin = 8;
+        internal const int RoyalChitinDropMax = 16;
         internal const int MaskDropChance = 7;     // 1/7, как у ванильных масок боссов
         internal const int TrophyDropChance = 10;  // 1/10, как у ванильных трофеев
 
@@ -399,7 +399,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<KingCrabBag>()));
             LeadingConditionRule classicOnly = new(new Conditions.NotExpert());
             classicOnly.OnSuccess(ItemDropRule.OneFromOptionsNotScalingWithLuck(1, WeaponDrops()));
-            classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<RoyalClaw>(), 1, RoyalClawDropMin, RoyalClawDropMax));
+            classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<RoyalChitin>(), 1, RoyalChitinDropMin, RoyalChitinDropMax));
             classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Armor.KingCrabMask>(), MaskDropChance));
             classicOnly.OnSuccess(ItemDropRule.Common(ModContent.ItemType<Items.Placeables.KingCrabTrophy>(), TrophyDropChance));
             npcLoot.Add(classicOnly);
@@ -1361,6 +1361,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case BurrowSubClaws: BurrowClaws(target); break;
                 case BurrowSubFeint: BurrowFeint(target); break;
                 case BurrowSubWarn: BurrowWarn(); break;
+                case BurrowSubDash: WaterDash(); break;     // King_crab.WaterDash.cs
+                case BurrowSubBreach: WaterBreach(); break;
                 default: BurrowErupt(); break;
             }
         }
@@ -1498,6 +1500,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Timer > 0f)
                 return;
 
+            // Над точкой выхода море — рвётся сквозь него (King_crab.WaterDash.cs)
+            if (WaterDashTop(StateData, surfaceY, out float top, out _))
+            {
+                BeginWaterDash(new Vector2(StateData, surfaceY), top);
+                return;
+            }
+
             EruptFromGround(new Vector2(StateData, surfaceY));
             EnterSubState(BurrowSubErupt, BurrowMaxAir);
         }
@@ -1508,8 +1517,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             Player target = Main.player[NPC.target];
             float depth = Math.Max(0f, NPC.Bottom.Y - surfaceY);
-            // Под водой выходит из дна и дальше плывёт. Раньше считал подъём до игрока у поверхности
-            // и ракетой пролетал всю толщу воды
+            // Мелководье, грот или возвращение после свиты: только выбраться из дна.
+            // Подкоп под глубокой водой сюда не доходит — у него рывок (King_crab.WaterDash.cs)
             if (WaterAt(new Vector2(NPC.Center.X, surfaceY - 24f)))
                 return (float)Math.Sqrt(2f * Gravity * EruptGravityShare * (depth + EruptUnderwaterClearance));
             float playerAbove = Math.Max(0f, surfaceY - target.Bottom.Y);
@@ -1591,6 +1600,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private float SurfaceAbove(float worldX, float belowY)
         {
             float found = FindGroundY(worldX, belowY - 600f, 1200f, false);
+            if (float.IsNaN(found)) // игрок у поверхности глубокого моря: дно дальше
+                found = FindGroundY(worldX, belowY + 600f, 1800f, false);
             return float.IsNaN(found) ? belowY : found;
         }
 
@@ -1746,6 +1757,18 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (SubState == CourtSubBreach) // всплытие: дуга над ареной, можно бить
             {
                 BreachFlightTick();
+                return;
+            }
+
+            if (InWaterDash)
+            {
+                WaterDash();
+                return;
+            }
+
+            if (InWaterBreach)
+            {
+                WaterBreach();
                 return;
             }
 

@@ -260,7 +260,7 @@ namespace SoA.Content.NPCs.Bosses
             else
                 FlyTo(ground, 1f, 60f);
             if (Due(n, since, 24 + jump, SlamFirst + jump * SlamGap + SlamHit))
-                Hit(_slamAt[jump], Late(n) ? 9 : 7, crest: true);
+                Hit(_slamAt[jump], Late(n) ? 9 : 7, crest: true, 220f);
         }
 
         // --- Осыпь ---

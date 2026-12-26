@@ -212,6 +212,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 BeginDissolve(spriteBatch, DeathWipe(), crumble: false);
                 DrawBody(spriteBatch, screenPos, drawColor); // тело рисуем сами — ради squash & stretch
                 EndDissolve(spriteBatch);
+                if (DeathWipe() <= 0f && EnsureParts())
+                    DrawKelpParts(spriteBatch, screenPos, partColor);
                 DrawArmSockets(spriteBatch, screenPos, partColor); // тень гнезда на кромке, куда входит рука
                 if (!groundClip)
                     DrawEyesGlow(spriteBatch); // свечение глаз на морде, под короной и клешнями
@@ -230,6 +232,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (!BurrowBuried)
             {
                 BeginDissolve(spriteBatch, DissolvePartProgress, crumble: true);
+                DrawEyeStalks(screenPos, partColor); // глаза перед короной, но под клешнями
                 DrawClawBack(spriteBatch, screenPos, partColor);  // обе клешни перед панцирем; задняя — под передней
                 DrawClawFront(spriteBatch, screenPos, partColor);
                 EndDissolve(spriteBatch);
@@ -684,8 +687,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
 
             DrawLegs(spriteBatch, screenPos, drawColor);
+            DrawArmRoots(spriteBatch, screenPos, drawColor); // кости рук под панцирем: без них клешни висят отдельно
             DrawBody(spriteBatch, screenPos, drawColor);
+            DrawArmSockets(spriteBatch, screenPos, drawColor);
             DrawCrown(spriteBatch, screenPos, drawColor);
+            DrawEyeStalks(screenPos, drawColor);
             DrawClawBack(spriteBatch, screenPos, drawColor);
             DrawClawFront(spriteBatch, screenPos, drawColor);
 

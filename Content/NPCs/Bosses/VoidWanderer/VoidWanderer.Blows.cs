@@ -13,6 +13,7 @@ namespace SoA.Content.NPCs.Bosses
     public partial class VoidWanderer
     {
         private const int CrestLife = 58, CrestFrom = 3, BlowLife = 112;
+        private const int BurstLife = 40;
         private const float CrestSpeed = 10.5f, CrestHigh = 118f, CrestHalf = 22f;
         private const float ShardPull = 0.34f, ShardHalf = 12f;
 
@@ -20,15 +21,17 @@ namespace SoA.Content.NPCs.Bosses
         {
             public float X;         // от середины круга, px
             public float Born;      // Timer удара
-            public bool Crest;
+            public bool Crest, Splash;
             public int Shards, Id;
+            public float Reach;     // размах взрыва, px
         }
 
         private readonly List<Blow> _blows = new();
         private int _landedStop = -1, _landed;
 
-        internal void Hit(float x, int shards, bool crest)
-            => _blows.Add(new Blow { X = x, Born = Timer, Shards = shards, Crest = crest, Id = (int)(Timer * 13f + x) & 0xffff });
+        // splash — вслед за жаром встаёт звёздная волна, холодная: она для красоты
+        internal void Hit(float x, int shards, bool crest, float reach = 120f, bool splash = false)
+            => _blows.Add(new Blow { X = x, Born = Timer, Shards = shards, Crest = crest, Reach = reach, Splash = splash, Id = (int)(Timer * 13f + x) & 0xffff });
 
         // Один раз за остановку в тик at; пакет сервера может перескочить сам тик, поэтому с запасом
         private bool Due(int n, float since, int id, float at)
@@ -48,11 +51,14 @@ namespace SoA.Content.NPCs.Bosses
         private static float CrestPower(float age) => Ramp(age, 0f, 6f) * (1f - Ramp(age, CrestLife - 14, CrestLife));
 
         // Осколок круга: взлетает от удара и падает обратно. От середины круга, px
-        private static Vector2 Shard(in Blow blow, int i, float age)
+        private static Vector2 Shard(in Blow blow, int i, float age) => Shard(blow, i, age, out _);
+
+        private static Vector2 Shard(in Blow blow, int i, float age, out Vector2 speed)
         {
             int id = blow.Id + i * 7;
-            var speed = new Vector2((i - (blow.Shards - 1) / 2f) * 2.5f + (Hash(id) - 0.5f) * 1.4f, -12.5f - 4f * Hash(id + 1));
-            return new Vector2(blow.X, -8f) + speed * age + new Vector2(0f, ShardPull * age * age / 2f);
+            var from = new Vector2((i - (blow.Shards - 1) / 2f) * 2.5f + (Hash(id) - 0.5f) * 1.4f, -12.5f - 4f * Hash(id + 1));
+            speed = from + new Vector2(0f, ShardPull * age);
+            return new Vector2(blow.X, -8f) + from * age + new Vector2(0f, ShardPull * age * age / 2f);
         }
 
         private void BlowsTick()
@@ -100,21 +106,59 @@ namespace SoA.Content.NPCs.Bosses
             return default;
         }
 
+        private void BlowLight()
+        {
+            foreach (Blow blow in _blows)
+            {
+                float age = Timer - blow.Born, glow = 1f - Ramp(age, 0f, 26f);
+                if (glow > 0f)
+                    Lighting.AddLight(SceneAt + new Vector2(blow.X, -50f), new Vector3(1.5f, 0.85f, 0.42f) * (glow * blow.Reach / 170f));
+                for (int way = -1; way <= 1 && blow.Crest; way += 2)
+                    Lighting.AddLight(SceneAt + new Vector2(blow.X + way * CrestX(age), -40f), new Vector3(1f, 0.55f, 0.26f) * CrestPower(age));
+            }
+        }
+
+        // Батч — пиксельный. Трещины в стекле: под всеми, кто на круге
+        private void DrawScars(SpriteBatch sb)
+        {
+            if (_blows.Count == 0)
+                return;
+            AscentBlaze.Fire(sb, () =>
+            {
+                foreach (Blow blow in _blows)
+                {
+                    if (blow.Reach >= 110f)
+                        AscentBlaze.Scar(sb, SceneAt + new Vector2(blow.X, 0f), SceneAt, (Timer - blow.Born) / BlowLife, blow.Reach * 1.1f, blow.Id * 0.31f % 1f);
+                }
+            });
+        }
+
         // Батч — пиксельный
         private void DrawBlows(SpriteBatch sb)
         {
             if (_blows.Count == 0)
                 return;
-            Shaded(sb, () =>
+            AscentBlaze.Fire(sb, () =>
             {
                 foreach (Blow blow in _blows)
                 {
-                    float age = Timer - blow.Born;
+                    float age = Timer - blow.Born, seed = blow.Id * 0.31f % 1f;
+                    Vector2 at = SceneAt + new Vector2(blow.X, 0f);
+                    if (blow.Splash)
+                        AscentBlaze.Burst(sb, at, (age - 3f) / (BurstLife + 12f), blow.Reach * 1.35f, seed + 0.4f, cool: 1f);
+                    AscentBlaze.Burst(sb, at, age / BurstLife, blow.Reach, seed);
                     for (int way = -1; way <= 1 && blow.Crest && age <= CrestLife; way += 2)
                     {
                         float x = blow.X + way * CrestX(age);
                         if (MathF.Abs(x) < DiscHalf + 10f)
-                            AscensionSky.DrawCrest(sb, SceneAt + new Vector2(x, 4f), way, CrestPower(age) * (1f - Ramp(MathF.Abs(x), DiscHalf - 50f, DiscHalf + 10f)), blow.Id * 0.31f % 1f + way * 0.2f);
+                            AscentBlaze.Wave(sb, SceneAt + new Vector2(x + way * 24f, 6f), way, CrestPower(age) * (1f - Ramp(MathF.Abs(x), DiscHalf - 50f, DiscHalf + 10f)), CrestHigh * 1.12f, seed + way * 0.2f);
+                    }
+                    for (int i = 0; i < blow.Shards && age >= 1f; i++)
+                    {
+                        Vector2 star = Shard(blow, i, age, out Vector2 speed);
+                        float fast = speed.Length();
+                        if (star.Y < 120f && fast > 0.1f)
+                            AscentBlaze.Tail(sb, SceneAt + star, speed / fast, MathF.Min(34f + fast * 5f, age * fast + 8f), 11f, ShardFade(star), i * 0.17f + seed);
                     }
                 }
             });
@@ -123,37 +167,13 @@ namespace SoA.Content.NPCs.Bosses
                 float age = Timer - blow.Born;
                 for (int i = 0; i < blow.Shards; i++)
                 {
-                    Vector2 at = Shard(blow, i, age);
-                    if (at.Y > 120f)
-                        continue;
-                    float fade = 1f - Ramp(at.Y, 10f, 120f);
-                    for (int k = 7; k > 0; k--)
-                    {
-                        if (age - k < 0f)
-                            continue;
-                        int size = k < 4 ? 4 : 2;
-                        Pixels(sb, Snap(SceneAt + Shard(blow, i, age - k * 0.8f)), size, size, WarmTip * (fade * (1f - k / 8f)));
-                    }
-                    DrawShard(sb, Snap(SceneAt + at), (int)(age / 4f) + i, fade);
+                    Vector2 star = Shard(blow, i, age);
+                    if (star.Y < 120f)
+                        DrawStar(sb, Snap(SceneAt + star), 4, true, 0.5f + 0.5f * MathF.Sin(age * 0.5f + i * 2f), 0.15f, ShardFade(star));
                 }
             }
         }
 
-        // Осколок круга: ромб стекла, на лету переворачивается
-        private static void DrawShard(SpriteBatch sb, Vector2 at, int turn, float alpha)
-        {
-            int wide = (turn % 4) switch { 0 => 4, 1 => 3, 2 => 1, _ => 3 };
-            for (int y = -6; y <= 6; y++)
-            {
-                int half = Math.Max(0, (int)MathF.Round(wide * (1f - MathF.Abs(y) / 6.5f)));
-                Pixels(sb, at + new Vector2(-half * 2 - 2, y * 2), half * 4 + 6, 2, NightEdge * (0.8f * alpha));
-            }
-            for (int y = -5; y <= 5; y++)
-            {
-                int half = Math.Max(0, (int)MathF.Round(wide * (1f - MathF.Abs(y) / 6f)));
-                Pixels(sb, at + new Vector2(-half * 2, y * 2), half * 4 + 2, 2, Color.Lerp(WarmTip, WarmRay, 0.5f - y * 0.1f) * alpha);
-                Pixels(sb, at + new Vector2(-half * 2, y * 2), half * 2, 2, Color.Lerp(WarmRay, Color.White, 0.5f - y * 0.08f) * alpha);
-            }
-        }
+        private static float ShardFade(Vector2 star) => 1f - Ramp(star.Y, 10f, 120f);
     }
 }

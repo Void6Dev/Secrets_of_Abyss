@@ -51,6 +51,7 @@ namespace SoA
         CinderCrystals,    // клиент -> сервер -> клиенты: сколько Тлеющих кристаллов съел игрок
         AetherGateOpen,    // клиент -> сервер: игрок отпер ключом врата камеры с мерцанием
         CrabCrownThrow,    // клиент -> сервер: игрок с короной Короля-краба бросил её к курсору
+        ChitinBreak,       // клиент -> сервер -> клиенты: панцирь хитинового комплекта принял удар и лопнул
         BuriedFindDig,     // клиент -> сервер: игрок с металлоискателем выкопал находку
     }
 
@@ -146,6 +147,9 @@ namespace SoA
                     break;
                 case SoAPacketType.StonePortalReturn:
                     PortalStonePlayer.ReceiveReturn(whoAmI);
+                    break;
+                case SoAPacketType.ChitinBreak:
+                    ChitinSetPlayer.ReceiveBreak(reader, whoAmI);
                     break;
                 case SoAPacketType.CinderCrystals:
                     CinderCrystalPlayer.ReceiveCrystals(reader, whoAmI);

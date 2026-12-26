@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.Utilities;
 using SoA.Common.Players;
 using SoA.Content.Items.Consumables;
 
@@ -14,12 +16,27 @@ namespace SoA.Common.Systems.Loot
     // не падало. Набор вышел весь — новый круг. Действует на все мешки боссов (ванильные, свои, других
     // модов) и на мешки мини-боссов; помнит персонаж (BagRoundsPlayer).
     //
+    // В сетевой игре порядок у каждого свой: набор перемешан одинаково для всего мира, но начинают
+    // игроки с разных мест (Order). Мешки одного босса дают команде разные предметы, пока их хватает на всех.
+    //
     // Выбор делаем до броска: правилу отдаём копию, в которой остался один вариант. Шанс самого правила
     // и цепочки после него работают как раньше, а отметка ставится, только если правило сработало.
     // Предметы со своим отдельным шансом (маска, трофей, питомец) не трогаем: у них нет набора.
     public class BagRounds : ModSystem
     {
+        // Правило, которым Ториум раздаёт оружие своих боссов; ссылки на сам мод у нас нет
+        private static ConstructorInfo _thoriumRule;
+
         public override void Load() => On_ItemDropResolver.ResolveRule += ResolveRule;
+
+        public override void PostSetupContent()
+        {
+            if (ModLoader.TryGetMod("ThoriumMod", out Mod thorium))
+                _thoriumRule = thorium.Code.GetType("ThoriumMod.Core.ItemDropRules.MultipleFromRulesRule")
+                    ?.GetConstructor([typeof(int), typeof(int), typeof(int), typeof(IItemDropRule[])]);
+        }
+
+        public override void Unload() => _thoriumRule = null;
 
         private static bool IsBag(int type)
             => type > 0 && (ItemID.Sets.BossBag[type] || ContentSamples.ItemsByType[type].ModItem is MiniBossBag);
@@ -89,6 +106,14 @@ namespace SoA.Common.Systems.Loot
                 if (Pick(Keys(r.options, info), r.amount, info, got, out after) is int[] p)
                     narrowed = new FewFromRulesRule(p.Length, r.chanceDenominator, Take(r.options, p));
             }
+            else if (type == _thoriumRule?.DeclaringType)
+            {
+                T Field<T>(string name) => type.GetField(name)?.GetValue(rule) is T value ? value : default;
+                IItemDropRule[] options = Field<IItemDropRule[]>("options");
+                if (options != null && Pick(Keys(options, info), Field<int>("amount"), info, got, out after) is int[] p)
+                    narrowed = (IItemDropRule)_thoriumRule.Invoke([p.Length, Field<int>("chanceDenominator"),
+                        Field<int>("chanceNumerator"), Take(options, p)]);
+            }
             narrowed?.ChainedRules.AddRange(rule.ChainedRules);
             return narrowed;
         }
@@ -121,27 +146,53 @@ namespace SoA.Common.Systems.Loot
                 return null;
 
             after = new HashSet<string>(got);
+            int[] order = Order(keys, count, info);
             var picked = new List<int>();
             while (picked.Count < Math.Min(count, keys.Length))
             {
-                var left = new List<int>();
-                for (int i = 0; i < keys.Length; i++)
-                {
-                    if (!after.Contains(keys[i]) && !picked.Contains(i))
-                        left.Add(i);
-                }
-                if (left.Count == 0)
+                HashSet<string> had = after;
+                int next = Array.FindIndex(order, i => !had.Contains(keys[i]) && !picked.Contains(i));
+                if (next < 0)
                 {
                     after.ExceptWith(keys);   // круг закрыт посреди мешка: остаток берём уже из нового
                     continue;
                 }
-                int pick = left[info.rng.Next(left.Count)];
+                int pick = order[next];
                 picked.Add(pick);
                 after.Add(keys[pick]);
             }
             if (keys.All(after.Contains))
                 after.ExceptWith(keys);
             return picked.ToArray();
+        }
+
+        // В каком порядке игрок собирает набор. Мешок открывают у себя, чужого выбора не видно, поэтому
+        // разводим игроков без сети: перемешивание у всех выходит одно и то же, а начало сдвинуто на место в команде
+        private static int[] Order(string[] keys, int count, DropAttemptInfo info)
+        {
+            bool alone = Main.netMode == NetmodeID.SinglePlayer;
+            UnifiedRandom rng = alone ? info.rng : new UnifiedRandom(WorldSeed(info.item, keys));
+            int[] order = Enumerable.Range(0, keys.Length).OrderBy(_ => rng.Next()).ToArray();
+            if (alone)
+                return order;
+
+            int seat = 0;
+            for (int i = 0; i < info.player.whoAmI; i++)
+            {
+                if (Main.player[i].active)
+                    seat++;
+            }
+            int start = seat * count % order.Length;
+            return [.. order[start..], .. order[..start]];
+        }
+
+        // string.GetHashCode на каждой машине свой, поэтому считаем сами (FNV-1a)
+        private static int WorldSeed(int bag, string[] keys)
+        {
+            uint hash = 2166136261;
+            foreach (char c in $"{Main.worldID} {ItemID.Search.GetName(bag)} {string.Join(' ', keys)}")
+                hash = unchecked((hash ^ c) * 16777619);
+            return (int)(hash & int.MaxValue);
         }
     }
 }

@@ -20,6 +20,8 @@ namespace SoA.Common.Players
         private const int WorldMargin = 10;
         private const int SettledAge = 600;      // портал из сохранения уже стоит, без сборки
         private const float SamePlace = 4f;
+        private const int OpenCooldownTicks = 2 * 60 * 60;   // новый портал
+        private const int TeleportCooldownTicks = 15 * 60;   // перенос к порталу или к союзнику
 
         private static readonly Vector3 PortalLight = new(0.45f, 0.2f, 0.75f);
 
@@ -30,9 +32,22 @@ namespace SoA.Common.Players
         public int PortalAge { get; private set; }        // тики с открытия, для сборки кольца
         public int KickAge { get; private set; } = SettledAge;   // тики с последнего выхода из портала
 
+        // Перезарядки на игроке, а не на предмете: второй камень их не обходит. Считает только владелец,
+        // с персонажем сохраняются — перезаход их не сбрасывает
+        public int OpenCooldown { get; private set; }
+        public int TeleportCooldown { get; private set; }
+        public bool OpenReady => OpenCooldown <= 0;
+        public bool TeleportReady => TeleportCooldown <= 0;
+
+        public void StartTeleportCooldown() => TeleportCooldown = TeleportCooldownTicks;
+
         public bool PortalHere => portalWorld != Guid.Empty && portalWorld == PocketRoomSystem.WorldId;
 
-        public void OpenPortal() => SetPortal(PocketRoomSystem.WorldId, Player.Bottom);
+        public void OpenPortal()
+        {
+            SetPortal(PocketRoomSystem.WorldId, Player.Bottom);
+            OpenCooldown = OpenCooldownTicks;
+        }
 
         private void SetPortal(Guid world, Vector2 feet)
         {
@@ -60,8 +75,9 @@ namespace SoA.Common.Players
         // Зовётся у владельца
         public void ReturnToPortal()
         {
-            if (!PortalHere || Player.dead)
+            if (!PortalHere || Player.dead || !TeleportReady)
                 return;
+            StartTeleportCooldown();
             Player.velocity = Vector2.Zero;
             if (Main.netMode == NetmodeID.SinglePlayer)
             {
@@ -120,6 +136,10 @@ namespace SoA.Common.Players
 
         public override void PreUpdate()
         {
+            if (OpenCooldown > 0)
+                OpenCooldown--;
+            if (TeleportCooldown > 0)
+                TeleportCooldown--;
             if (Main.dedServ || !PortalHere)
                 return;
             PortalAge++;
@@ -131,6 +151,10 @@ namespace SoA.Common.Players
 
         public override void SaveData(TagCompound tag)
         {
+            if (OpenCooldown > 0)
+                tag["portalOpenCooldown"] = OpenCooldown;
+            if (TeleportCooldown > 0)
+                tag["portalTeleportCooldown"] = TeleportCooldown;
             if (portalWorld == Guid.Empty)
                 return;
             tag["portalWorld"] = portalWorld.ToString();
@@ -142,6 +166,8 @@ namespace SoA.Common.Players
             portalWorld = Guid.TryParse(tag.GetString("portalWorld"), out Guid world) ? world : Guid.Empty;
             PortalFeet = tag.Get<Vector2>("portalFeet");
             PortalAge = SettledAge;
+            OpenCooldown = tag.GetInt("portalOpenCooldown");
+            TeleportCooldown = tag.GetInt("portalTeleportCooldown");
         }
 
         // --- Сеть ---

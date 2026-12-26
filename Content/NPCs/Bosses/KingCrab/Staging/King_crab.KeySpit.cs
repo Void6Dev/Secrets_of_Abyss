@@ -43,7 +43,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float KeyFlightSpins = 2.25f;     // оборотов за весь путь; к последнему касанию — ровно лёжа
         private const float KeyDimGlow = 0.2f;          // лежит тусклым, пока не пришёл луч
         private const int KeyGlowRiseTicks = 70;        // луч пришёл — разгорается до свечения предмета
-        private const int KeyHalfHeight = 16;           // спрайт 32x32: центр на 16 px выше грунта
+        private const int KeyHalfHeight = GateKey.SpriteHalfHeight; // лежит: центр настолько выше грунта
+        private const int KeyHalfWidth = 20;            // первое касание — на боку (3/4 оборота): центр ниже
         private const int KeyMoteInterval = 16;         // как у предмета (GateKey.PostUpdate)
 
         private Vector2 _keyLand;   // сервер → клиенты: грунт под ключом (низ спрайта), Zero — ещё не выбран
@@ -156,7 +157,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 OnSpitKey(); // такт плевка; клиент, опоздавший к нему, начинает полёт от пасти как есть
 
             if (DeathBeat(DeathSpitTick + KeyFlightTicks))
-                OnKeyTouch(0, _keySkip + new Vector2(0f, KeyHalfHeight));
+                OnKeyTouch(0, _keySkip + new Vector2(0f, KeyHalfWidth));
             if (DeathBeat(DeathSpitTick + KeyTouch2))
                 OnKeyTouch(1, KeyLandPoint);
             if (DeathBeat(DeathSpitTick + KeyTouch3))
@@ -182,7 +183,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Lighting.AddLight(KeyRestCenter, GateKey.LightRgb * glow);
             if (Main.rand.NextBool(KeyMoteInterval) && Main.rand.NextFloat() < glow)
             {
-                Dust d = Dust.NewDustPerfect(KeyRestCenter + new Vector2(Main.rand.NextFloat(-10f, 10f), Main.rand.NextFloat(-6f, 8f)),
+                Dust d = Dust.NewDustPerfect(KeyRestCenter + GateKey.MoteOffset(),
                     DustID.BlueTorch, new Vector2(Main.rand.NextFloat(-0.2f, 0.2f), Main.rand.NextFloat(-0.9f, -0.4f)));
                 d.noGravity = true;
                 d.scale = Main.rand.NextFloat(0.7f, 1.1f);
@@ -222,7 +223,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float skipGround = FindKeyGround(skipX, KeyLandPoint.Y - 64f, float.NaN);
             bool skips = !float.IsNaN(skipGround) && Math.Abs(skipGround - KeyLandPoint.Y) <= 32f
                 && Math.Sign(skipX - _keyFrom.X) == dir;
-            _keySkip = skips ? new Vector2(skipX, skipGround - KeyHalfHeight) : rest;
+            _keySkip = (skips ? new Vector2(skipX, skipGround) : KeyLandPoint) - new Vector2(0f, KeyHalfWidth);
 
             SoundEngine.PlaySound(CrabSounds.KingBark with { Pitch = 0.3f, Volume = 0.9f }, _keyFrom);
             SoundEngine.PlaySound(SoundID.Item1 with { Pitch = -0.4f, Volume = 0.7f }, _keyFrom);
@@ -361,7 +362,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (!KeyResting)
             {
                 // Шлейф: отставшие силуэты холодным светом; сам ключ в полёте горит ярче, чем лёжа, —
-                // маленький серый брусок на фоне туши иначе не разглядеть
+                // маленький серый ключ на фоне туши иначе не разглядеть
                 for (int k = 5; k >= 1; k--)
                 {
                     Vector2 trail = KeyPosition(Math.Max(0f, age - k * 1.2f), out float rotK);
@@ -377,8 +378,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             // Лёг: покачивание, затем точная поза предмета на земле и его свечение
             float glow = KeyGlow();
+            // Освещение — из клетки центра хитбокса 32x32: оттуда его берёт и настоящий предмет
+            Color light = Lighting.GetColor((KeyLandPoint - new Vector2(0f, 16f)).ToTileCoordinates());
             GateKey.DrawRadiance(at, glow, NPC.whoAmI);
-            spriteBatch.Draw(tex, at - screenPos, null, GateKey.Lit(Lighting.GetColor(at.ToTileCoordinates())),
+            spriteBatch.Draw(tex, at - screenPos, null, GateKey.Lit(light),
                 rot, origin, 1f, SpriteEffects.None, 0f);
             GateKey.DrawGlint(at, glow, NPC.whoAmI);
         }

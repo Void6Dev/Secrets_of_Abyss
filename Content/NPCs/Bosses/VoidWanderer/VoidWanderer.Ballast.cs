@@ -53,7 +53,7 @@ namespace SoA.Content.NPCs.Bosses
                 _slamAt[0] = a < 2f ? goal : Chase(_slamAt[0], goal, 0.25f, 20f);
             }
             if (Due(n, since, 28, since - a + AnchorHit))
-                Hit(_slamAt[0], Late(n) ? 9 : 7, crest: true);
+                Hit(_slamAt[0], Late(n) ? 9 : 7, crest: true, 210f);
         }
 
         // Только сервер
@@ -75,13 +75,17 @@ namespace SoA.Content.NPCs.Bosses
             }
         }
 
+        private const float SpinFlat = 0.62f;
+        private static float AnchorSpin(float a) => a * 0.10f + a * a * 0.0016f;
+        private static float AnchorReach(float a) => 40f + 120f * Ease(Ramp(a, 0f, 40f));
+
         // Якорь от середины круга и его поворот
         private Vector2 AnchorAt(float a, out float turn)
         {
             Vector2 hand = StarWorld(Star.HandNear) - SceneAt, rest = new(_slamAt[0], -62f);
-            float spin = a * 0.10f + a * a * 0.0016f, reach = 40f + 120f * Ease(Ramp(a, 0f, 40f));
+            float spin = AnchorSpin(a), reach = AnchorReach(a);
             turn = spin + MathHelper.PiOver2;
-            Vector2 swing = hand + new Vector2(0f, -50f) + new Vector2(MathF.Cos(spin) * reach, MathF.Sin(spin) * reach * 0.62f);
+            Vector2 swing = hand + new Vector2(0f, -50f) + new Vector2(MathF.Cos(spin) * reach, MathF.Sin(spin) * reach * SpinFlat);
             if (a < AnchorToss)
                 return swing;
             if (a < AnchorHit)
@@ -126,48 +130,60 @@ namespace SoA.Content.NPCs.Bosses
             float a = AnchorClock(since, n);
             if (a < 0f || a > AnchorBack || _anchorSheet is not { IsLoaded: true })
                 return;
-            float mark = Ramp(a, AnchorToss - 22f, AnchorToss - 10f);
-            if (a < AnchorHit && mark > 0f)
-                DrawMark(sb, SceneAt + new Vector2(_slamAt[0], 0f), 96f, Ramp(a, AnchorLock, AnchorHit), mark);
-            float pull = Ramp(a, AnchorTaut, AnchorDrag) * (1f - Ramp(a, AnchorLift, AnchorBack));
-            if (pull > 0f && a < AnchorDrag + 8)
+            float mark = Ramp(a, AnchorToss - 22f, AnchorToss - 10f), pull = Ramp(a, AnchorTaut, AnchorDrag) * (1f - Ramp(a, AnchorLift, AnchorBack));
+            Vector2 at = SceneAt + AnchorAt(a, out float turn), hand = StarWorld(Star.HandNear);
+            AscentBlaze.Fire(sb, () =>
             {
-                // куда потащит: уголки бегут по кругу
-                for (int i = 0; i < 6; i++)
+                if (a < AnchorHit)
+                    AscentBlaze.Mark(sb, SceneAt + new Vector2(_slamAt[0], 0f), 96f, Ramp(a, AnchorLock, AnchorHit), mark, 150f + 180f * Ramp(a, AnchorLock, AnchorHit));
+                // куда потащит: свет течёт по кругу
+                AscentBlaze.Lane(sb, SceneAt + new Vector2(_slamAt[0], 0f), SceneAt + new Vector2(DragEnd, 0f), pull * (1f - Ramp(a, AnchorLift - 8, AnchorLift + 4)), 0.4f);
+                if (a < AnchorToss + 12)
                 {
-                    float u = (i + a * 0.09f) % 6f / 6f;
-                    Chevron(sb, Snap(SceneAt + new Vector2(MathHelper.Lerp(_slamAt[0], DragEnd, u), -40f)), DragWay, 20, Color.Lerp(WarmTip, WarmRay, u) * (pull * Pulse(u * 0.9f + 0.05f)));
+                    float spin = AnchorSpin(MathF.Min(a, AnchorToss));
+                    AscentBlaze.Swirl(sb, hand + new Vector2(0f, -50f), AnchorReach(a), spin, MathF.Min(spin * 0.8f, 3.4f), SpinFlat, Ramp(a, 6f, 44f) * (1f - Ramp(a, AnchorToss, AnchorToss + 12)));
                 }
-            }
-            for (int i = 4; i >= 0; i--)
-            {
-                if (a - i * 1.3f < 0f || i > 0 && a is > AnchorHit + 4 and < AnchorDrag + 4)
-                    continue;
-                Vector2 at = SceneAt + AnchorAt(a - i * 1.3f, out float turn);
-                if (i == 0)
-                    DrawChain(sb, StarWorld(Star.HandNear), at - new Vector2(0f, 62f).RotatedBy(turn), a is > AnchorHit and < AnchorTaut ? 70f : 14f, pull);
-                int frame = ((int)MathF.Round(turn / MathHelper.TwoPi * AnchorTurns) % AnchorTurns + AnchorTurns) % AnchorTurns;
-                sb.Draw(_anchorSheet.Value, Snap(at - new Vector2(AnchorCell)) - Main.screenPosition, new Rectangle(frame % 4 * AnchorCell, frame / 4 * AnchorCell, AnchorCell, AnchorCell),
-                    i == 0 ? Color.White * Ramp(a, 0f, 8f) : WarmTip * (0.34f - 0.07f * i), 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
-            }
+                Vector2 way = at - SceneAt - AnchorAt(a - 1f, out _);
+                float fast = way.Length();
+                if (a is > AnchorToss + 1 and < AnchorHit && fast > 0.1f)
+                    AscentBlaze.Tail(sb, at + way / fast * 24f, way / fast, 120f + 220f * Ramp(a, AnchorToss, AnchorHit), 78f, Ramp(a, AnchorToss, AnchorToss + 8), 0.2f, shock: 0.75f);
+                else if (a is > AnchorDrag and < AnchorLift + 4 && fast > 0.1f)
+                    AscentBlaze.Tail(sb, at + new Vector2(DragWay * 54f, 34f), new Vector2(DragWay, 0f), 90f + fast * 16f, 44f, Ramp(fast, 1f, 9f), 0.7f);
+            });
+            DrawChain(sb, hand, at - new Vector2(0f, 62f).RotatedBy(turn), a is > AnchorHit and < AnchorTaut ? 70f : 14f, pull);
+            int frame = ((int)MathF.Round(turn / MathHelper.TwoPi * AnchorTurns) % AnchorTurns + AnchorTurns) % AnchorTurns;
+            sb.Draw(_anchorSheet.Value, Snap(at - new Vector2(AnchorCell)) - Main.screenPosition, new Rectangle(frame % 4 * AnchorCell, frame / 4 * AnchorCell, AnchorCell, AnchorCell),
+                Color.White * Ramp(a, 0f, 8f), 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
         }
 
-        // Цепь провисает; heat — натянута и накалилась
+        // Цепь провисает; heat — натянута и накалилась. Звенья через одно: плашмя и ребром
+        private const int LinkWide = 9, LinkTall = 11;
+
         private static void DrawChain(SpriteBatch sb, Vector2 from, Vector2 to, float sag, float heat)
         {
+            if (_chainSheet is not { IsLoaded: true })
+                return;
             float length = Vector2.Distance(from, to);
             int links = Math.Clamp((int)(length / 13f), 1, 90);
-            Color dark = NightEdge, body = Color.Lerp(new Color(102, 96, 164), WarmTip, heat), shine = Color.Lerp(new Color(223, 233, 255), WarmRay, heat);
-            for (int i = 0; i <= links; i++)
+            Color glow = Color.Lerp(WarmTip, WarmRay, heat) * heat;
+            glow.A = 0;
+            Vector2 last = Spot(0);
+            for (int i = 1; i <= links; i++)
+            {
+                Vector2 next = Spot(i);
+                var cell = new Rectangle(i % 2 * LinkWide, 0, LinkWide, LinkTall);
+                float turn = (next - last).ToRotation() - MathHelper.PiOver2;
+                Vector2 at = (last + next) / 2f - Main.screenPosition;
+                sb.Draw(_chainSheet.Value, at, cell, Color.White, turn, new Vector2(LinkWide, LinkTall) / 2f, 2f, SpriteEffects.None, 0f);
+                if (heat > 0f)
+                    sb.Draw(_chainSheet.Value, at, cell, glow, turn, new Vector2(LinkWide, LinkTall) / 2f, 2f, SpriteEffects.None, 0f);
+                last = next;
+            }
+
+            Vector2 Spot(int i)
             {
                 float u = i / (float)links;
-                Vector2 at = Snap(Vector2.Lerp(from, to, u) + new Vector2(0f, sag * 4f * u * (1f - u)));
-                int wide = i % 2 == 0 ? 10 : 6;
-                Pixels(sb, at - new Vector2(wide / 2 + 2, 6f), wide + 4, 14, dark);
-                Pixels(sb, at - new Vector2(wide / 2, 4f), wide, 10, body);
-                Pixels(sb, at - new Vector2(wide / 2, 4f), wide, 2, shine);
-                if (i % 2 == 0)
-                    Pixels(sb, at - new Vector2(2f, 0f), 4, 4, dark);
+                return Vector2.Lerp(from, to, u) + new Vector2(0f, sag * 4f * u * (1f - u));
             }
         }
 

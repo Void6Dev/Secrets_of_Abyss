@@ -249,6 +249,8 @@ namespace SoA.Common.Systems.TideOcean
                 }
 
                 PlaceSealLock(site, sealType);
+                if (site.Step == TideGate.Step)
+                    TideGate.Fit(site, opened: false);
             }
         }
 

@@ -13,7 +13,7 @@ namespace SoA.Content.NPCs.Bosses
 {
     // Игрок в атаке скитальца, из которой нельзя просто уйти: клетка созвездия, петля шнурка, круг Полярной
     // звезды, вознесение. Что именно делать, говорит босс (VoidWanderer.Hold.cs); здесь — полёт без
-    // предела, мягкая посадка и узлы на петле.
+    // предела и без веса, мягкая посадка и узлы на петле.
     //
     // УЗЛЫ. На шнурке висит Knots клавиш, все видны сразу; распускать их надо по порядку, слева направо.
     // Не та клавиша — узел затянулся: WrongLock тиков шнурок не поддаётся. Уже распущенное не теряется
@@ -22,7 +22,8 @@ namespace SoA.Content.NPCs.Bosses
         internal const int Knots = 6;
         private const int WrongLock = 18;
         private const int ReadTicks = 10;       // первые тики петли нажатия не в счёт: игрок ещё бежал
-        private const float FlySpeed = 8.5f, FlyAccel = 0.55f;
+        private const float FlySpeed = 8.5f, FlyAccel = 0.55f, LowerSpeed = 4.6f;
+        private const float GlideSpeed = 7f, GlideGrip = 0.3f;
 
         internal enum Key { Left, Right, Up, Down, Jump }
 
@@ -70,6 +71,31 @@ namespace SoA.Content.NPCs.Bosses
             me.fallStart = me.fallStart2 = (int)(me.position.Y / 16f);
         }
 
+        // --- Без веса ---
+
+        private Vector2 _glide;
+        private uint _glidAt;
+
+        // Под Полярной звездой все летают одинаково: куда нажато, туда и плывёт; отпустил — замер. Узоры рассчитаны на это
+        internal void Glide()
+        {
+            if (Main.GameUpdateCount - _glidAt > 2)
+                _glide = Player.velocity;
+            _glidAt = Main.GameUpdateCount;
+            var want = new Vector2((Player.controlRight ? 1f : 0f) - (Player.controlLeft ? 1f : 0f),
+                (Player.controlDown ? 1f : 0f) - (Player.controlUp || Player.controlJump ? 1f : 0f));
+            if (want != Vector2.Zero)
+                want = Vector2.Normalize(want) * GlideSpeed;
+            _glide = Vector2.Lerp(_glide, want, GlideGrip);
+            if (_glide.LengthSquared() < 0.01f)
+                _glide = Vector2.Zero;
+            Player.velocity = _glide;
+            Player.fallStart = Player.fallStart2 = (int)(Player.position.Y / 16f);
+        }
+
+        // Скорость поправила стенка — дальше плывёт уже с ней
+        internal void Pushed() => _glide = Player.velocity;
+
         // --- Каждый тик ---
 
         public override void PreUpdate()
@@ -109,10 +135,17 @@ namespace SoA.Content.NPCs.Bosses
         {
             if (Player.whoAmI != Main.myPlayer || _boss == null)
                 return;
-            if (_boss.Rides(Player))
+            bool weightless = _boss.Weightless(Player);
+            if (weightless || _boss.Rides(Player))
             {
                 Player.controlHook = false;
                 Player.RemoveAllGrapplingHooks();
+            }
+            if (weightless)
+            {
+                Player.controlMount = false;
+                if (Player.mount.Active)
+                    Player.mount.Dismount(Player);
             }
             if (!InNoose)
                 return;
@@ -191,9 +224,9 @@ namespace SoA.Content.NPCs.Bosses
             if (Player.whoAmI != Main.myPlayer)
                 return;
             // Вознесение кончилось высоко в небе: до самой земли падать не больно
-            if (_boss != null && _boss.Rides(Player))
+            if (_boss != null && (_boss.GivesFlight(Player) || _boss.Lowers(Player)))
                 _aloft = 12;
-            else if (_aloft > 0)
+            if (_aloft > 0)
             {
                 Player.noFallDmg = true;
                 _aloft = Player.velocity.Y == 0f ? _aloft - 1 : 12;
@@ -210,8 +243,10 @@ namespace SoA.Content.NPCs.Bosses
         {
             if (Player.whoAmI != Main.myPlayer || _boss == null || Player.dead)
                 return;
+            if (_boss.Lowers(Player) && Player.velocity.Y > LowerSpeed && !Player.controlDown)
+                Player.velocity.Y = MathHelper.Lerp(Player.velocity.Y, LowerSpeed, 0.3f);
             // Без крыльев держит сам воздух
-            if (_boss.GivesFlight(Player) && Player.wingsLogic == 0 && Player.controlJump && Player.velocity.Y > -FlySpeed)
+            if (_boss.GivesFlight(Player) && !_boss.Weightless(Player) && Player.wingsLogic == 0 && Player.controlJump && Player.velocity.Y > -FlySpeed)
             {
                 Player.velocity.Y -= FlyAccel + Player.gravity;
                 Player.fallStart = Player.fallStart2 = (int)(Player.position.Y / 16f);
@@ -219,6 +254,33 @@ namespace SoA.Content.NPCs.Bosses
                     VoidWanderer.Spark(Player.Bottom + new Vector2(Main.rand.NextFloat(-8f, 8f), 0f), new Vector2(0f, 2f));
             }
             _boss.HoldPlayer(Player, this);
+        }
+    }
+
+    // Сердце: под Полярной звездой ранит только то, что заденет эту точку
+    public class WandererHeartLayer : PlayerDrawLayer
+    {
+        public override Position GetDefaultPosition() => PlayerDrawLayers.AfterLastVanillaLayer;
+
+        public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
+            => !drawInfo.headOnlyRender && drawInfo.shadow == 0f && !drawInfo.drawPlayer.dead && VoidWanderer.Fighting(drawInfo.drawPlayer) is { } boss && boss.Weightless(drawInfo.drawPlayer);
+
+        protected override void Draw(ref PlayerDrawSet drawInfo)
+        {
+            Vector2 at = VoidWanderer.Snap(drawInfo.drawPlayer.Center) - Main.screenPosition;
+            var cache = drawInfo.DrawDataCache;
+            float beat = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 7f);
+
+            void Cell(int x, int y, int wide, int high, Color color)
+                => cache.Add(new DrawData(TextureAssets.MagicPixel.Value, new Rectangle((int)at.X + x, (int)at.Y + y, wide, high), new Rectangle(0, 0, 1, 1), color));
+
+            var night = new Color(16, 8, 40);
+            Cell(-6, -4, 14, 10, night);
+            Cell(-4, -6, 10, 14, night);
+            Color rim = Color.Lerp(new Color(255, 96, 150), new Color(255, 176, 208), beat);
+            Cell(-4, -2, 10, 6, rim);
+            Cell(-2, -4, 6, 10, rim);
+            Cell(-2, -2, 6, 6, Color.White);
         }
     }
 

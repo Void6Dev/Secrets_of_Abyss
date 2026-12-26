@@ -635,6 +635,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void OnBurrowOut()
         {
+            if (InWaterBreach)
+            {
+                ShedWater();
+                return;
+            }
             // Сам взрыв грунта — в EruptFromGround; тут тело: песок на панцире и лапах,
             // комья поднимаются вместе с тушей и обгоняют её
             _sandyFeet = SandyFeetTicks;
