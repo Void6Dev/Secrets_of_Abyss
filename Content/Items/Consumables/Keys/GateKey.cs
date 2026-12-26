@@ -10,14 +10,15 @@ using SoA.Common.Graphics;
 namespace SoA.Content.Items.Consumables.Keys
 {
     // Ключ Врат — ключ первой печати (Docs/Story.md, «Печати и ключи»): кусок пелагиума,
-    // вплавленный в корону Короля-краба. Гладкие грани бруска влево-вверх, зубчатый скол
-    // вправо-вниз — зубцы скола и есть бородка.
+    // вплавленный в корону Короля-краба. Первая из пяти частей целого пелагиевого ключа — его
+    // бородка: три клыка вправо, светящийся зубчатый скол влево.
     // Падает с короля в любом режиме, каждому игроку свой экземпляр (DropPerPlayerRule); потерял —
     // король при следующем убийстве уронит новый. Не продаётся и не тратится.
     // В сцене смерти король его выплёвывает (King_crab.KeySpit.cs), и ключ ложится ровно туда,
     // где появится этот предмет. Лежащий ключ светит холодным светом — сцена рисует то же
     // свечение (DrawRadiance) в той же фазе (GlowSeed), поэтому подмену не видно.
-    // Арт — черновик, исходник Docs/art_sources/GateKey.aseprite (16x16, экспорт x2).
+    // Арт — Docs/art_sources/PelagiumKey.aseprite, метка gate (20x26, экспорт x2). Спрайт выше
+    // хитбокса и стоит низом на его низе, поэтому всё свечение считается от SpriteCenter.
     public class GateKey : ModItem
     {
         public static readonly Color GlowColor = new(150, 205, 255);    // холодный свет пелагиума
@@ -26,13 +27,20 @@ namespace SoA.Content.Items.Consumables.Keys
         private const int RayCount = 6;
         private const int GlintPeriod = 170;  // тиков между бликами на зубцах
         private const int GlintTicks = 22;
-        private static readonly Vector2 GlintSpot = new(9f, 3f); // зубец скола от центра спрайта
+        private static readonly Vector2 GlintSpot = new(9f, -23f); // остриё верхнего клыка от центра спрайта
+        public const int SpriteHalfHeight = 26; // спрайт 40x52
         private const int MoteInterval = 16;
 
         // Фаза мерцания и раскладка лучей. По умолчанию — номер предмета в мире; ключ, выпавший из
         // сцены смерти, получает фазу нарисованного ключа (номер короля), иначе в миг подмены лучи
         // перескакивают. Шлётся вместе с предметом
         public int GlowSeed = -1;
+
+        // Центр нарисованного ключа: низ спрайта на низе хитбокса
+        public static Vector2 SpriteCenter(Item item) => item.Bottom - new Vector2(0f, SpriteHalfHeight);
+
+        // Откуда всплывает искра — от центра спрайта; сцена смерти короля берёт отсюда же
+        public static Vector2 MoteOffset() => new(Main.rand.NextFloat(-14f, 14f), Main.rand.NextFloat(-14f, 18f));
 
         private int Seed(int whoAmI) => GlowSeed >= 0 ? GlowSeed : whoAmI;
 
@@ -66,10 +74,10 @@ namespace SoA.Content.Items.Consumables.Keys
 
         public override void PostUpdate()
         {
-            Lighting.AddLight(Item.Center, LightRgb * Pulse(Seed(Item.whoAmI)));
+            Lighting.AddLight(SpriteCenter(Item), LightRgb * Pulse(Seed(Item.whoAmI)));
             if (!Main.dedServ && Main.rand.NextBool(MoteInterval))
             {
-                Dust d = Dust.NewDustPerfect(Item.Center + new Vector2(Main.rand.NextFloat(-10f, 10f), Main.rand.NextFloat(-6f, 8f)),
+                Dust d = Dust.NewDustPerfect(SpriteCenter(Item) + MoteOffset(),
                     DustID.BlueTorch, new Vector2(Main.rand.NextFloat(-0.2f, 0.2f), Main.rand.NextFloat(-0.9f, -0.4f)));
                 d.noGravity = true;
                 d.scale = Main.rand.NextFloat(0.7f, 1.1f);
@@ -79,13 +87,12 @@ namespace SoA.Content.Items.Consumables.Keys
         public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor,
             ref float rotation, ref float scale, int whoAmI)
         {
-            // Предмет рисуется низом спрайта на низ хитбокса — центр спрайта = центр хитбокса 32x32
-            DrawRadiance(Item.Center, 1f, Seed(whoAmI));
+            DrawRadiance(SpriteCenter(Item), 1f, Seed(whoAmI));
             return true;
         }
 
         public override void PostDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, float rotation, float scale, int whoAmI)
-            => DrawGlint(Item.Center, 1f, Seed(whoAmI));
+            => DrawGlint(SpriteCenter(Item), 1f, Seed(whoAmI));
 
         private static float Pulse(int seed)
             => 0.85f + 0.15f * (float)Math.Sin(Main.GlobalTimeWrappedHourly * 2.1f + seed * 1.3f);
@@ -119,7 +126,7 @@ namespace SoA.Content.Items.Consumables.Keys
             }
         }
 
-        // Блик на зубце скола — поверх спрайта, раз в несколько секунд
+        // Блик на острие верхнего клыка — поверх спрайта, раз в несколько секунд
         public static void DrawGlint(Vector2 center, float strength, int seed)
         {
             float time = Main.GlobalTimeWrappedHourly;

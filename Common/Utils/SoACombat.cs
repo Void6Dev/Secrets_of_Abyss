@@ -31,6 +31,20 @@ namespace SoA.Common.Utils
                 modifiers.FinalDamage *= SoakedDamageMultiplier;
         }
 
+        // Замедление от дебаффа, звать каждый тик из PostAI. Без накопления: скорость не трогаем
+        // (иначе AI с разгоном тормозит почти до нуля), а отнимаем долю шага этого тика.
+        // Боссов и сегменты составных врагов (черви) не замедляем
+        public static void SlowStep(NPC npc, float fraction)
+        {
+            if (npc.friendly || npc.boss || npc.realLife >= 0 || NPCID.Sets.ShouldBeCountedAsBoss[npc.type])
+                return;
+
+            // Сдвиг назад по ходу может задеть стену, от которой враг только что развернулся
+            Vector2 slowed = npc.position - npc.velocity * fraction;
+            if (npc.noTileCollide || !Collision.SolidCollision(slowed, npc.width, npc.height))
+                npc.position = slowed;
+        }
+
         // Точка в воде (не в лаве и не в мёде) — для снарядов, которые меняют поведение под водой
         public static bool IsInWater(Vector2 worldPosition)
         {

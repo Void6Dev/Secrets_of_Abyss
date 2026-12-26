@@ -173,6 +173,35 @@ Mods: {
 				Tooltip: The depths of the Tide eat your air more slowly
 			}
 
+			Leech: {
+				DisplayName: Leech
+				Tooltip: Still squirming
+			}
+
+			LeechTincture: {
+				DisplayName: Leech Tincture
+				Tooltip: Hitting enemies restores life
+			}
+
+			Vivida: {
+				DisplayName: Vivida
+				Tooltip:
+					'''
+					Hold to drink
+					You hit harder and faster, but take hits worse, and the world swims before your eyes
+					'''
+			}
+
+			FishOil: {
+				DisplayName: Fish Oil
+				Tooltip:
+					'''
+					Heals bit by bit over 6 seconds
+					Taking a hit stops the healing
+					Potion sickness wears off faster
+					'''
+			}
+
 			QuiverTip: {
 				DisplayName: Quiver Tip
 				Tooltip: You have {1}% more time to jerk the rod when fighting a fish
@@ -294,6 +323,36 @@ Mods: {
 			Tidestone: {
 				DisplayName: Tidestone
 				Tooltip: Bedrock of the Forgotten ocean
+			}
+
+			Rootstone: {
+				DisplayName: Rootstone
+				Tooltip: Black boulders in the grip of old roots
+			}
+
+			AbyssStone: {
+				DisplayName: Abyss Stone
+				Tooltip: The floor of the world, worn smooth
+			}
+
+			Shellstone: {
+				DisplayName: Shellstone
+				Tooltip: The sea bed remembers everyone who lay down on it
+			}
+
+			RiftSlate: {
+				DisplayName: Rift Slate
+				Tooltip: Don't stare back
+			}
+
+			TidestoneBrick: {
+				DisplayName: Tidestone Brick
+				Tooltip: ""
+			}
+
+			ShellstoneWall: {
+				DisplayName: Shellstone Wall
+				Tooltip: ""
 			}
 
 			TidestoneWall: {
@@ -426,9 +485,29 @@ Mods: {
 				Tooltip: Binds the strongest of trinkets into one
 			}
 
-			RoyalClaw: {
-				DisplayName: Royal Claw
-				Tooltip: A claw fit for a king. Surely someone can forge something out of this.
+			ChitinHelmet: {
+				SetBonus:
+					'''
+					Going {0} seconds without a hit of {2} or more damage regrows your shell
+					It weakens the next such hit by {1}% and bursts into shards that fly at enemies
+					'''
+				DisplayName: Chitin Helmet
+				Tooltip: 4% increased critical strike chance
+			}
+
+			ChitinBreastplate: {
+				DisplayName: Chitin Breastplate
+				Tooltip: 5% increased damage
+			}
+
+			ChitinGreaves: {
+				DisplayName: Chitin Greaves
+				Tooltip: 8% increased movement speed
+			}
+
+			RoyalChitin: {
+				DisplayName: Royal Chitin
+				Tooltip: A chunk of the king's shell. Surely someone can forge something out of this.
 			}
 
 			Toothbreaker: {
@@ -702,6 +781,11 @@ Mods: {
 					'''
 			}
 
+			CursedSkull: {
+				DisplayName: Cursed Skull
+				Tooltip: Its candles never burn down
+			}
+
 			Telescope: {
 				DisplayName: Telescope
 				Tooltip:
@@ -804,6 +888,7 @@ Mods: {
 		}
 
 		Projectiles: {
+			ChitinShard.DisplayName: Chitin Shard
 			LiveWireProjectile.DisplayName: Live Wire
 			LiveWireSpark.DisplayName: Spark
 			LiveWireSurge.DisplayName: Surge
@@ -959,6 +1044,27 @@ Mods: {
 				Description: Depth pressure consumes {0}% less air
 			}
 
+			FishOilBuff: {
+				DisplayName: Fish Oil
+				Description: Life slowly returns until you take a hit
+			}
+
+			LeechTinctureBuff: {
+				DisplayName: Leech Tincture
+				Description: "{0}% of damage dealt returns as life, up to {1} per second"
+			}
+
+			VividaBuff: {
+				DisplayName: Vivida
+				Description:
+					'''
+					+{0}% damage, +{1}% critical strike chance
+					+{2}% movement speed, +{3}% melee and whip speed
+					+{4} luck, -{5} defense
+					-3 common sense
+					'''
+			}
+
 			LiveWireTag: {
 				DisplayName: Live Wire
 				Description: Summons hit harder and their hits sometimes arc to a nearby foe
@@ -998,12 +1104,18 @@ Mods: {
 			Tidesand_tile.MapEntry: Tidesand
 			Tidestone_tile.MapEntry: Tidestone
 			Sealstone_tile.MapEntry: Sealstone
+			Rootstone_tile.MapEntry: Rootstone
+			AbyssStone_tile.MapEntry: Abyss Stone
+			Shellstone_tile.MapEntry: Shellstone
+			RiftSlate_tile.MapEntry: Rift Slate
+			TidestoneBrick_tile.MapEntry: Tidestone Brick
 			Flotsam_tile.MapEntry: Washed Ashore
 			Driftwood_tile.MapEntry: Driftwood
 			NobodysShorePylon_tile.MapEntry: Nobody's Shore Pylon
 			LighthouseLamp_tile.MapEntry: Lighthouse Lamp
 			LighthouseChain_tile.MapEntry: Lighthouse Chain
 			BloodBell_tile.MapEntry: Blood Bell
+			CursedSkull_tile.MapEntry: Cursed Skull
 			Telescope_tile.MapEntry: Telescope
 			CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
 			ShadowCoral_tile.MapEntry: Shadow Coral
@@ -1031,6 +1143,11 @@ Mods: {
 			BalloonWings: {
 				Bound: Wings: {0}
 				Unbound: No wings bound
+			}
+
+			PortalStone: {
+				OpenCooldown: Portal recharging: {0}
+				TeleportCooldown: Teleport recharging: {0}
 			}
 
 			KingCrabTitle: King Crab
@@ -1290,6 +1407,11 @@ Mods: {
 				FlashIntensity: {
 					Label: Flash intensity
 					Tooltip: Brightness of flashes in boss fights: storm lightning, the final blow, large impact and phase-change flashes. 0 turns them off (photosensitivity).
+				}
+
+				DrunkScreen: {
+					Label: Drunkenness
+					Tooltip: How much the screen sways after drinking Vivida. 0 keeps the picture steady, the potion bonuses stay. Lower it if you get motion sick.
 				}
 
 				Headers: {

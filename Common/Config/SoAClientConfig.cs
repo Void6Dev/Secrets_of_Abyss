@@ -37,6 +37,14 @@ namespace SoA.Common.Config
         [DefaultValue(100)]
         public int FlashIntensity { get; set; }
 
+        // Насколько плывёт экран под Вивидой (DrunkScreenFx), в процентах. 0 — картинка ровная,
+        // бонусы зелья остаются: многих от такой качки мутит
+        [Range(0, 100)]
+        [Increment(10)]
+        [Slider]
+        [DefaultValue(100)]
+        public int DrunkScreen { get; set; }
+
         // Множитель яркости вспышек 0..1 для кода эффектов
         public static float FlashScale => Terraria.Main.dedServ ? 0f : Instance.FlashIntensity / 100f;
         // Полноэкранные эффекты (искажение волной рёва, кадр удара, цветокоррекция) разрешены

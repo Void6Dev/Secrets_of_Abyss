@@ -268,6 +268,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _shellCutTex = null;
             _jawSourceTex = null;
             UnloadWear();
+            UnloadParts();
         }
 
         // ---------- ОТРИСОВКА ПАНЦИРЯ ----------
@@ -277,6 +278,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Панцирь вместе с пастью: тёмная глотка, смещённая пластина, панцирь поверх
         private void DrawShellAndJaw(Vector2 center, float rotation, Vector2 scale, Color color, Vector2 screenPos, float topCut)
         {
+            if (topCut <= 0f && !_dissolveActive && EnsureParts())
+            {
+                DrawBodyParts(center, rotation, scale, color, screenPos);
+                return;
+            }
+
             float open = _jaw.Value;
             bool jaw = open > 0.02f && topCut <= 0f && !_dissolveActive && EnsureJaw();
             if (!jaw)
@@ -371,7 +378,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 for (int s = 0; s < 2; s++)
                     _feelers[s].Reset(FeelerAnchor(s), new Vector2(s == 0 ? -0.4f : 0.4f, -1f));
                 for (int k = 0; k < _kelp.Length; k++)
-                    _kelp[k].Reset(BodyAnchorToWorld(KelpRoots[k]), Vector2.UnitY);
+                    _kelp[k].Reset(BodyAnchorToWorld(KelpRoot(k)), Vector2.UnitY);
                 _appendagesReady = true;
             }
 
@@ -391,7 +398,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
 
             for (int k = 0; k < _kelp.Length; k++)
-                _kelp[k].Step(BodyAnchorToWorld(KelpRoots[k]), Vector2.UnitY, 0f, 0.05f, new Vector2(0f, 0.28f), 0.94f);
+                _kelp[k].Step(BodyAnchorToWorld(KelpRoot(k)), Vector2.UnitY, 0f, 0.05f, new Vector2(0f, 0.28f), 0.94f);
         }
 
         private Vector2 FeelerAnchor(int side) => BodyAnchorToWorld(new Vector2((side == 0 ? -1f : 1f) * FeelerRoot.X, FeelerRoot.Y));
@@ -403,6 +410,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             foreach (VerletChain feeler in _feelers)
                 DrawPixelChain(spriteBatch, feeler, 4f, 2f, FeelerDark.MultiplyRGB(drawColor), FeelerLight.MultiplyRGB(drawColor), screenPos);
+            if (EnsureParts())
+                return; // листья — поверх панциря (DrawKelpParts)
             foreach (VerletChain kelp in _kelp)
                 DrawPixelChain(spriteBatch, kelp, 4f, 2f, KelpDark.MultiplyRGB(drawColor), KelpLight.MultiplyRGB(drawColor), screenPos);
         }

@@ -1,0 +1,26 @@
+using Microsoft.Xna.Framework;
+using SoA.Content.Items.Placeables;
+using SoA.Content.Tiles.Nature;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace SoA.Content.Tiles
+{
+    // Приливный кирпич: складывается из треснувшей кладки. Тёсаные блоки, каждый четвёртый ряд мира — резной пояс с волной.
+    // Раскладка листа — ZoneStoneTile, исходник — ~/.cache/soa-art/zone_stones/bricks.py
+    public class TidestoneBrick_tile : ZoneStoneTile
+    {
+        protected override Color MapColor => new(80, 98, 118);
+        protected override Color GapColor => new(14, 18, 25);
+        protected override int StoneDust => DustID.Stone;
+        protected override float Resist => 1.2f;
+        protected override int StoneItem => ModContent.ItemType<TidestoneBrick>();
+
+        public override void SetStaticDefaults()
+        {
+            base.SetStaticDefaults();
+            Main.tileBrick[Type] = true;
+        }
+    }
+}

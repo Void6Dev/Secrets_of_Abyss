@@ -188,13 +188,14 @@ namespace SoA.Content.NPCs.Bosses
                 FaceTarget(target);
                 if (!Server)
                     return;
-                if (Timer <= LeapAim && valid)
+                // Первый тик — в любом случае: без своей дуги он улетел бы по прошлой
+                if (Timer <= LeapAim && (valid || Timer == 1f))
                 {
-                    // Точка приземления — пол у игрока. Не нашлась (он в воздухе над пропастью) — своя сторона
+                    // Точка приземления — пол у игрока. Не нашлась (он в воздухе над пропастью) — прыгает на месте
                     float dx = MathHelper.Clamp(target.Center.X + target.velocity.X * 12f - NPC.Center.X, -LeapMax, LeapMax);
                     Vector2 near = new(NPC.Center.X + dx, target.Bottom.Y - 8f);
                     _hop = new ArcHop { From = NPC.Bottom, To = NPC.Bottom, Height = LeapHeight, Ticks = LeapTicks };
-                    if (WaterShore.TryFindFloor(near, BodyTilesW, BodyTilesH, 6, 8, 34, out Vector2 floor))
+                    if (valid && WaterShore.TryFindFloor(near, BodyTilesW, BodyTilesH, 6, 8, 34, out Vector2 floor))
                         _hop.To = floor;
                     if (Timer == LeapAim)
                         NPC.netUpdate = true;

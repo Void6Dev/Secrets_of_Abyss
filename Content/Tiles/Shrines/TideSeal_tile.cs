@@ -15,6 +15,7 @@ using SoA.Common.Graphics;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems;
 using SoA.Content.Biomes;
+using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.NPCs.Bosses.KingCrab;
 using Terraria.Audio;
 
@@ -29,6 +30,8 @@ namespace SoA.Content.Tiles.Shrines
     //
     // Рисунок печати (кольца, пентаграмма, руны) медленно вращается — его рисует шейдер
     // SoA:SealSigil поверх каменной плиты листа. В центре — знак ступени (у первой — краб).
+    //
+    // У печати I замок сам не рисуется: он часть Врат Прилива (TideGateView).
     //
     // Над замком — пять символов прилива: первый погас задолго до игрока, остальные
     // гаснут по одному с каждой снятой печатью.
@@ -122,6 +125,10 @@ namespace SoA.Content.Tiles.Shrines
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
+            r = g = b = 0f;
+            if (TideSealSystem.StepAt(i, j) == TideGate.Step)
+                return; // светят руны врат (TideGateView)
+
             Vector3 light;
             if (IsOpen(i, j))
                 light = OpenLight;
@@ -142,20 +149,33 @@ namespace SoA.Content.Tiles.Shrines
         public static bool Interact(int i, int j)
         {
             int step = TideSealSystem.StepAt(i, j);
-            if (step == 0)
+            if (step == 0 || TideSealSystem.IsOpened(step))
                 return false;
 
-            if (TideSealSystem.IsReady(step))
+            if (TideSealSystem.IsReady(step) && TideSealSystem.HasKeyFor(step, Main.LocalPlayer))
             {
                 if (!TideSealCinematic.IsPlaying)
                     TideSealSystem.RequestActivation(step);
                 return true;
             }
 
-            if (!TideSealSystem.IsOpened(step))
+            if (!TideSealCinematic.IsPlaying)
                 Refuse(step);
             return true;
         }
+
+        // Наведение на закрытые врата: у курсора ключ, которым они открываются
+        public static void ShowKeyCursor(int i, int j)
+        {
+            if (TideSealSystem.StepAt(i, j) != TideGate.Step || TideSealSystem.IsOpened(TideGate.Step) || TideSealCinematic.IsPlaying)
+                return;
+            Player player = Main.LocalPlayer;
+            player.noThrow = 2;
+            player.cursorItemIconEnabled = true;
+            player.cursorItemIconID = ModContent.ItemType<GateKey>();
+        }
+
+        public override void MouseOver(int i, int j) => ShowKeyCursor(i, j);
 
         private const int RefuseCooldown = 20;
         private static uint _lastRefuse;
@@ -167,6 +187,18 @@ namespace SoA.Content.Tiles.Shrines
                 || !TideSealSystem.TryGetSite(step, out TideSealSite site))
                 return;
             _lastRefuse = Main.GameUpdateCount;
+            if (step == TideGate.Step)
+            {
+                // Страж ещё жив — над скважиной он сам, иначе ключ, которого не хватает
+                SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.9f, Volume = 0.9f }, site.LockCenter);
+                SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.8f, Volume = 0.7f }, site.LockCenter);
+                Vector2 above = TideGate.SlabCenter(site) - new Vector2(0f, 46f);
+                if (TideSealSystem.IsStepCleared(step))
+                    WorldIconPing.ShowItem(above, ModContent.ItemType<GateKey>(), glow: GateKey.GlowColor);
+                else
+                    WorldIconPing.ShowBossHead(above, StepBoss(step), glow: SymbolLit);
+                return;
+            }
             SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.8f, Volume = 0.6f }, site.LockCenter);
             SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.6f, Volume = 0.6f }, site.LockCenter);
             WorldIconPing.ShowBossHead(site.LockCenter - new Vector2(0f, SymbolHeight + 30f), StepBoss(step), glow: SymbolLit);
@@ -185,6 +217,8 @@ namespace SoA.Content.Tiles.Shrines
         // Точка одна на замок: его левый верхний тайл
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
         {
+            if (TideSealSystem.StepAt(i, j) == TideGate.Step)
+                return false;
             Tile tile = Main.tile[i, j];
             if (tile.TileFrameX % StyleWidth == 0 && tile.TileFrameY == 0)
                 Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.CustomNonSolid);

@@ -5,8 +5,7 @@
 //   GatePass   — сами врата: ночь здесь — ткань, она распорота и отвёрнута, внутри виден его дом (AscentHome.png).
 //                Закрываются снизу вверх золотой ниткой (uSew).
 //   DiscPass   — звёздный круг под ногами: тёмное стекло, астролябия, подшитый борт, под ним бьёт свет.
-//   PillarPass — столб света над долей круга (Перезвон). RayPass — веер лучей от врат. CrestPass — вал света,
-//                бегущий по кругу от удара. Всё тёплое на вознесении — бьёт.
+//   PillarPass — столб света над долей круга (Перезвон). Остальной огонь атак — AscentBlaze.fx.
 // Рисовать в Immediate + AlphaBlend (premultiplied). Без пре-шейдеров: FNA считает их неверно.
 
 sampler uImage0 : register(s0);
@@ -28,8 +27,6 @@ float4 uRippleA;   // DiscPass: x — середина кольца от сер�
 float4 uRippleB;
 float uSew;        // GatePass: зашито снизу вверх, 0..1
 float4 uPillar;    // PillarPass: x — жар 0..2, y — ширина доли (px), z — зерно
-float4 uRays;      // RayPass: x — угол первого луча, y — шаг (рад), z — нити 0..1, w — лучи 0..1
-float4 uCrest;     // CrestPass: x — куда бежит, y — сила 0..1, z — зерно
 
 static const float PI = 3.14159;
 
@@ -303,77 +300,6 @@ float4 PillarPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     return float4(saturate(col), solid) * uFade * vertexColor.a;
 }
 
-// Веер на весь экран; uGate.xy — врата в кваде
-float4 RayPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
-{
-    float2 px = floor(uv * uSize / 2.0);
-    float2 g = px * 2.0 + 1.0 - uGate.xy;
-    float d = length(g);
-    float f = (atan2(g.y, g.x) - uRays.x) / uRays.y;
-    float i = clamp(floor(f + 0.5), 0.0, 7.0);
-    float off = (f - i) * uRays.y;
-    float perp = abs(d * sin(off));
-    float along = d * cos(off);
-    if (g.y < 0.0 || along < 0.0 || abs(off) > 0.5)
-        return float4(0.0, 0.0, 0.0, 0.0);
-    float3 ember = float3(0.94, 0.50, 0.26), amber = float3(1.0, 0.80, 0.48), pale = float3(1.0, 0.97, 0.86);
-    float out2 = saturate((1250.0 - along) / 300.0);
-    float3 col = float3(0.0, 0.0, 0.0);
-    float solid = 0.0;
-    if (uRays.w <= 0.0)
-    {
-        // нити: бегут от врат и густеют
-        float bead = step(frac((along - uTime * 190.0) / 26.0 + i * 0.37), 0.22 + 0.58 * uRays.z);
-        float thread = step(perp, 1.3) * bead;
-        float veil2 = floor(saturate(1.0 - perp / 15.0) * uRays.z * uRays.z * 3.0 + Bayer4(px) * 0.8) / 3.0;
-        col = amber * thread * (0.30 + 0.70 * uRays.z) + ember * veil2 * 0.22;
-    }
-    else
-    {
-        float grow = 0.12 + 0.88 * saturate(along / 230.0);
-        float stream = N(float2(along / 260.0 - uTime * 3.2, i * 0.13)) * 0.6 + N(float2(along / 90.0 - uTime * 5.0, i * 0.29 + perp / 90.0)) * 0.4;
-        float wide2 = 19.0 * grow * uRays.w * (0.86 + 0.34 * stream);
-        float v = saturate(1.0 - perp / max(wide2, 0.01));
-        v = floor(v * 5.0 + Bayer4(px) * 0.7) / 5.0;
-        col = lerp(ember, amber, saturate(v * 1.7)) * saturate(v * 2.2);
-        col = v > 0.62 ? pale : col;
-        // по лучу бегут полосы света
-        float lane2 = N(float2(along / 420.0 - uTime * 2.6, floor(off * d / 5.0) * 0.137 + i * 0.31));
-        col = lerp(col, v > 0.45 ? amber : ember, step(lane2, 0.42) * step(0.2, v) * 0.75);
-        col = lerp(col, pale, step(0.60, lane2) * step(0.2, v) * 0.8);
-        solid = saturate(v * 1.4) * 0.7;
-    }
-    return float4(saturate(col) * out2, solid * out2) * uFade * vertexColor.a;
-}
-
-// Вал: идёт вдоль круга, передний край крутой, гребень загибается вперёд; низ квада — на круге
-float4 CrestPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
-{
-    float2 px = floor(uv * uSize / 2.0);
-    float x = (px.x * 2.0 + 1.0) / uSize.x;
-    x = uCrest.x > 0.0 ? x : 1.0 - x;                        // 1 — куда бежит
-    float up = 1.0 - (px.y * 2.0 + 1.0) / uSize.y;
-    float run = N(float2(x * 0.55 - uTime * 1.3 + uCrest.z, up * 0.5)) * 0.65 + N(float2(x * 1.6 - uTime * 2.4, up * 1.3 + uCrest.z)) * 0.35;
-    float lean = x - up * up * 0.16;                          // гребень нависает
-    float rise2 = lean < 0.70 ? pow(saturate(lean / 0.70), 2.3) : saturate(1.0 - (lean - 0.70) / 0.085);
-    float v = rise2 * uCrest.y * (0.80 + 0.34 * run) - up;
-    float3 ember = float3(0.94, 0.50, 0.26), amber = float3(1.0, 0.80, 0.48), pale = float3(1.0, 0.97, 0.86);
-    float4 o = float4(0.0, 0.0, 0.0, 0.0);
-    if (v > 0.0)
-    {
-        float deep = floor(saturate(v * 2.0 + (run - 0.5) * 0.8) * 4.0 + Bayer4(px) * 0.7) / 4.0;
-        float back = saturate(lean / 0.55);                  // хвост тает
-        float3 col = lerp(ember, amber, deep);
-        col = v < 0.045 ? pale : col;
-        col = lerp(col, pale, step(0.64, run) * 0.75);
-        float a = floor(back * 5.0 + Bayer4(px) * 0.9) / 5.0;
-        o = float4(col, 0.80) * saturate(a) * (0.6 + 0.4 * deep);
-    }
-    float spray = step(Hash(float2(px.x, floor(px.y + uTime * 34.0))), 0.035) * step(-0.16, v) * step(v, 0.0) * step(0.30, lean) * uCrest.y;
-    o = max(o, float4(pale, 0.5) * spray);
-    return o * uFade * vertexColor.a;
-}
-
 float Key(float i)
 {
     float4 k = i < 4.0 ? uKeysA : uKeysB;
@@ -481,6 +407,4 @@ technique Ascension
     pass GatePass { PixelShader = compile ps_3_0 GatePS(); }
     pass DiscPass { PixelShader = compile ps_3_0 DiscPS(); }
     pass PillarPass { PixelShader = compile ps_3_0 PillarPS(); }
-    pass RayPass { PixelShader = compile ps_3_0 RayPS(); }
-    pass CrestPass { PixelShader = compile ps_3_0 CrestPS(); }
 }

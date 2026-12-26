@@ -11,18 +11,18 @@ namespace SoA.Content.NPCs.Bosses
 {
     // Рисует зверей неба (Assets/Effects/SkyBeast.fx) из частей атласа SkyBeasts.png: Put складывает части от дальней к
     // ближней, Draw рисует сразу всех — сначала кромку каждой, потом тела, поэтому швов между частями нет.
-    // Атлас печатает генератор beasts3.py, клетки и оси — оттуда же
+    // Клетки и оси — тексели атласа, печатает его ~/.cache/soa-art/ascent/beasts/beasts4.py
     internal class SkyBeast : ModSystem
     {
-        internal enum Part { Whale, Crab, Claw, Finger, Arm, Head, Jaw, Neck, Trunk, Thin, Tail }
+        internal enum Part { Whale, Crab, Claw, Finger, Arm, Head, Jaw, Body, Tail, Fore }
 
         // x, y, ширина, высота, ось x, ось y — тексели
         private static readonly int[][] Cells =
         {
             new[] { 2, 2, 336, 206, 168, 98 }, new[] { 342, 2, 336, 186, 168, 93 }, new[] { 2, 212, 166, 136, 28, 70 },
             new[] { 172, 212, 120, 86, 28, 44 }, new[] { 296, 212, 116, 76, 30, 38 }, new[] { 416, 212, 186, 136, 58, 74 },
-            new[] { 2, 352, 146, 86, 34, 38 }, new[] { 152, 352, 92, 120, 46, 60 }, new[] { 248, 352, 92, 120, 46, 60 },
-            new[] { 344, 352, 92, 120, 46, 60 }, new[] { 440, 352, 146, 126, 110, 63 },
+            new[] { 2, 352, 146, 86, 34, 38 }, new[] { 152, 352, 92, 120, 46, 60 },
+            new[] { 440, 352, 146, 126, 110, 63 }, new[] { 604, 212, 116, 76, 30, 38 },
         };
 
         // Heat: 0 — спит, голубой; 1 — бьёт, янтарный. Gather — собран, Flash — вспышка. CutY — ниже этой строки мира не рисовать
@@ -38,6 +38,7 @@ namespace SoA.Content.NPCs.Bosses
             public Part Part;
             public Vector2 At, Scale;
             public float Turn, Flip, Bend, Seed;
+            public float Half, Along;       // ломтик: взять из клетки полосу ±Half вокруг места Along
         }
 
         private static Asset<Effect> _effect;
@@ -65,6 +66,15 @@ namespace SoA.Content.NPCs.Bosses
         // at — где ось части, мир; turn — куда смотрит её +X; flip = -1 — отражена поперёк; scale — px мира на тексель
         internal static void Put(Part part, Vector2 at, float turn, float flip, Vector2 scale, float bend = 0f, float seed = 0f)
             => _pieces.Add(new Piece { Part = part, At = at, Turn = turn, Flip = flip, Scale = scale, Bend = bend, Seed = seed });
+
+        // Тело змея — лента без концов: узор в клетке повторяется, а рисуется он ломтиками вдоль изгиба
+        internal const float BodyPeriod = 49.2f;
+
+        internal static void PutSlice(Vector2 at, float turn, float flip, Vector2 scale, float half, float along, float seed)
+            => _pieces.Add(new Piece { Part = Part.Body, At = at, Turn = turn, Flip = flip, Scale = scale, Half = half, Along = along, Seed = seed });
+
+        internal static void PutEnd(Part part, Vector2 at, float turn, float flip, Vector2 scale, float along, float seed)
+            => _pieces.Add(new Piece { Part = part, At = at, Turn = turn, Flip = flip, Scale = scale, Along = along, Seed = seed });
 
         // Батч закрыт и закрытым остаётся
         internal static void Draw(SpriteBatch sb, in Look look)
@@ -111,12 +121,21 @@ namespace SoA.Content.NPCs.Bosses
 
         private static void Quad(SpriteBatch sb, EffectParameterCollection p, EffectPass pass, in Piece piece, float cutY)
         {
-            int[] cell = Cells[(int)piece.Part];
+            int[] whole = Cells[(int)piece.Part];
+            Vector4 cell = new(whole[0], whole[1], whole[2], whole[3]);
+            Vector2 pivot = new(whole[4], whole[5]);
+            if (piece.Half > 0f)
+            {
+                float place = piece.Along - MathF.Round(piece.Along / BodyPeriod) * BodyPeriod;
+                cell.X += pivot.X + place - piece.Half;
+                cell.Z = piece.Half * 2f;
+                pivot.X = piece.Half;
+            }
             var (sin, cos) = MathF.SinCos(piece.Turn);
             Vector2 low = new(float.MaxValue), high = new(float.MinValue);
             for (int i = 0; i < 4; i++)
             {
-                var corner = new Vector2((i % 2 == 0 ? -cell[4] : cell[2] - cell[4]) * piece.Scale.X, (i < 2 ? -cell[5] : cell[3] - cell[5]) * piece.Scale.Y * piece.Flip);
+                var corner = new Vector2((i % 2 == 0 ? -pivot.X : cell.Z - pivot.X) * piece.Scale.X, (i < 2 ? -pivot.Y : cell.W - pivot.Y) * piece.Scale.Y * piece.Flip);
                 corner = new Vector2(corner.X * cos - corner.Y * sin, corner.X * sin + corner.Y * cos);
                 low = Vector2.Min(low, corner);
                 high = Vector2.Max(high, corner);
@@ -128,8 +147,9 @@ namespace SoA.Content.NPCs.Bosses
                 return;
             p["uSize"]?.SetValue(size);
             p["uAt"]?.SetValue(piece.At - from);
-            p["uCell"]?.SetValue(new Vector4(cell[0], cell[1], cell[2], cell[3]));
-            p["uPivot"]?.SetValue(new Vector2(cell[4], cell[5]));
+            p["uCell"]?.SetValue(cell);
+            p["uPivot"]?.SetValue(pivot);
+            p["uAlong"]?.SetValue(piece.Along);
             p["uTurn"]?.SetValue(new Vector4(cos, sin, piece.Flip, piece.Bend));
             p["uScale"]?.SetValue(piece.Scale);
             p["uSeed"]?.SetValue(piece.Seed);

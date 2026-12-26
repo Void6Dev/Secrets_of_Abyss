@@ -40,8 +40,8 @@ namespace SoA.Content.Items.Consumables
         public override void ModifyItemLoot(ItemLoot itemLoot)
         {
             itemLoot.Add(ItemDropRule.OneFromOptionsNotScalingWithLuck(1, King_crab.WeaponDrops()));
-            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<RoyalClaw>(), 1,
-                King_crab.RoyalClawDropMin, King_crab.RoyalClawDropMax));
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<RoyalChitin>(), 1,
+                King_crab.RoyalChitinDropMin, King_crab.RoyalChitinDropMax));
             // Маска и трофей — без учёта удачи, как в ванильных мешках
             itemLoot.Add(ItemDropRule.NotScalingWithLuck(ModContent.ItemType<Armor.KingCrabMask>(), King_crab.MaskDropChance));
             itemLoot.Add(ItemDropRule.NotScalingWithLuck(ModContent.ItemType<Placeables.KingCrabTrophy>(), King_crab.TrophyDropChance));

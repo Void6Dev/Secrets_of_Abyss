@@ -148,7 +148,7 @@ namespace SoA.Content.Items.Weapons
         {
             CreateRecipe()
                 .AddIngredient(ItemID.Trident)
-                .AddIngredient(ModContent.ItemType<RoyalClaw>(), 3)
+                .AddIngredient(ModContent.ItemType<RoyalChitin>(), 3)
                 .AddIngredient(ModContent.ItemType<Tidesand>(), 15)
                 .AddTile(TileID.Anvils)
                 .Register();

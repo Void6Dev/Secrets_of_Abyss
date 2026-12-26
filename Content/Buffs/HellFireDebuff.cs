@@ -4,6 +4,7 @@ using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using SoA.Common.Graphics;
+using SoA.Common.Utils;
 
 namespace SoA.Content.Buffs
 {
@@ -39,20 +40,6 @@ namespace SoA.Content.Buffs
                 damage = DamageNumber;
         }
 
-        // Замедление без накопления: скорость не трогаем (иначе AI с разгоном тормозил почти
-        // до нуля — было velocity *= 0.85 каждый кадр), а отнимаем четверть шага этого тика.
-        // Боссов и сегменты составных врагов (черви) не замедляем
-        private static void ApplySlow(NPC npc)
-        {
-            if (npc.friendly || npc.boss || npc.realLife >= 0 || NPCID.Sets.ShouldBeCountedAsBoss[npc.type] || !IsBurning(npc))
-                return;
-
-            // Сдвиг назад по ходу может задеть стену, от которой враг только что развернулся
-            Vector2 slowed = npc.position - npc.velocity * SlowFraction;
-            if (npc.noTileCollide || !Collision.SolidCollision(slowed, npc.width, npc.height))
-                npc.position = slowed;
-        }
-
         // Видимые эффекты горения: только на клиенте и только пока горит. Частицы — ванильная
         // пыль факела, как у ванильного адского пламени, свет — его же
         private const int FadeInTicks = 8;
@@ -77,7 +64,8 @@ namespace SoA.Content.Buffs
 
         public override void PostAI(NPC npc)
         {
-            ApplySlow(npc);
+            if (IsBurning(npc))
+                SoACombat.SlowStep(npc, SlowFraction);
             if (Main.dedServ)
                 return;
             if (!IsBurning(npc))

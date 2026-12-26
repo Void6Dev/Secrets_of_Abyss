@@ -12,6 +12,7 @@ using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
 using SoA.Content.Tiles.Shrines;
 using SoA.Content.Biomes;
+using SoA.Content.Items.Consumables.Keys;
 
 namespace SoA.Common.Systems
 {
@@ -19,6 +20,9 @@ namespace SoA.Common.Systems
     // убит, на замке проступает трещина — печать готова: стоит игроку подойти к ней (или
     // ПКМ по замку), сервер запускает ритуал (сцену у всех клиентов ведёт TideSealCinematic)
     // и по его окончании убирает мембрану, а сам замок исчезает с треском.
+    //
+    // Печать I — Врата Прилива (TideGate, TideGateView): открываются только ПКМ с Ключом Врат
+    // в инвентаре, ключ остаётся у игрока.
     //
     // Мембрану ставит генератор, снимает эта система — и только она, поэтому вся работа
     // с миром идёт под проверкой netMode: клиент тайлы не трогает, ему прилетает
@@ -34,6 +38,8 @@ namespace SoA.Common.Systems
         // Длина ритуала от активации до снятия мембраны. Сцена клиента живёт по тем же тикам
         public const int RitualTicks = 180;
 
+        private static int RitualLength(int step) => step == TideGate.Step ? TideGate.Slam : RitualTicks;
+
         // Битовые маски: ступень N — бит (N-1)
         private static int _openedMask;
         private static int _crackAnnouncedMask;   // о трещине уже сказали в чат, только сервер
@@ -41,6 +47,7 @@ namespace SoA.Common.Systems
         private static int _tickCounter;
         private static int _ritualStep;
         private static int _ritualTimer;
+        private static bool _gateFitted;          // проём печати I уже подогнан под врата в этой сессии
 
         public static bool IsOpened(int step) => (_openedMask & (1 << (step - 1))) != 0;
 
@@ -104,6 +111,7 @@ namespace SoA.Common.Systems
             _tickCounter = 0;
             _ritualStep = 0;
             _ritualTimer = 0;
+            _gateFitted = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -130,8 +138,17 @@ namespace SoA.Common.Systems
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
+            if (!_gateFitted)
+            {
+                _gateFitted = true;
+                if (TryGetSite(TideGate.Step, out TideSealSite gate))
+                    TideGate.Fit(gate, IsOpened(TideGate.Step));
+            }
+
             if (_ritualStep != 0 && --_ritualTimer <= 0)
                 FinishRitual();
+            else if (_ritualStep == TideGate.Step && TryGetSite(TideGate.Step, out TideSealSite opening))
+                TideGate.UpdateOpening(opening, RitualLength(TideGate.Step) - _ritualTimer);
 
             if (_ritualStep == 0 && _tickCounter % ApproachCheckTicks == 0)
                 CheckApproach();
@@ -161,7 +178,7 @@ namespace SoA.Common.Systems
         {
             for (int step = 1; step <= MaxSteps; step++)
             {
-                if (!IsReady(step) || !TryGetSite(step, out TideSealSite site))
+                if (step == TideGate.Step || !IsReady(step) || !TryGetSite(step, out TideSealSite site))
                     continue;
                 foreach (Player player in Main.ActivePlayers)
                 {
@@ -208,7 +225,7 @@ namespace SoA.Common.Systems
                     TryBeginRitual(step, whoAmI);
                     break;
                 case SoAPacketType.SealRitual when Main.netMode == NetmodeID.MultiplayerClient:
-                    TideSealCinematic.Start(step);
+                    TideSealCinematic.Start(step, reader.ReadByte());
                     break;
                 case SoAPacketType.SealCracked when Main.netMode == NetmodeID.MultiplayerClient:
                     FarCrack();
@@ -226,22 +243,29 @@ namespace SoA.Common.Systems
             if (!player.active || player.dead ||
                 Vector2.DistanceSquared(player.Center, site.LockCenter) > ActivationRangePx * ActivationRangePx)
                 return;
+            if (!HasKeyFor(step, player))
+                return;
 
             _ritualStep = step;
-            _ritualTimer = RitualTicks;
+            _ritualTimer = RitualLength(step);
 
             if (Main.netMode == NetmodeID.Server)
             {
                 ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
                 packet.Write((byte)SoAPacketType.SealRitual);
                 packet.Write((byte)step);
+                packet.Write((byte)playerIndex);
                 packet.Send();
             }
             else
             {
-                TideSealCinematic.Start(step);
+                TideSealCinematic.Start(step, playerIndex);
             }
         }
+
+        // Ключи остальных печатей появятся вместе с их стражами
+        public static bool HasKeyFor(int step, Player player)
+            => step != TideGate.Step || player.HasItem(ModContent.ItemType<GateKey>());
 
         private static void FinishRitual()
         {
@@ -271,6 +295,12 @@ namespace SoA.Common.Systems
                 if (site.Step != step)
                     continue;
 
+                if (step == TideGate.Step)
+                {
+                    TideGate.ClearAperture(site);
+                    continue;
+                }
+
                 for (int x = site.X; x < site.X + site.Width; x++)
                 {
                     for (int y = site.Y; y < site.Y + site.Height; y++)
@@ -299,7 +329,7 @@ namespace SoA.Common.Systems
         }
 
         // Только для проверки сцены (команда /soaseal): печать снова считается не снятой,
-        // замок стоит на месте. Мембрану не возвращает — её умеет ставить только генератор
+        // замок стоит на месте. Мембрану возвращает только вратам печати I, остальным её ставит генератор
         public static void ResetForTesting(int step)
         {
             int bit = 1 << (step - 1);
@@ -312,6 +342,12 @@ namespace SoA.Common.Systems
             {
                 if (site.Step != step)
                     continue;
+
+                if (step == TideGate.Step)
+                {
+                    TideGate.Fit(site, opened: false);
+                    continue;
+                }
 
                 // Снятый замок теперь исчезает — ставим его заново в закрытом виде
                 Point origin = site.LockOrigin;

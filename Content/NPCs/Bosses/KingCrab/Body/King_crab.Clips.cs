@@ -50,7 +50,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     BuildGripHold(), BuildGripReslam(), BuildGripSmash(), BuildGripEscape(),
                     BuildRoar(), BuildRoarRelease(), BuildFeast(), BuildIntroDisplay(),
                     BuildTsunamiClap(), BuildClapRecover(),
-                    BuildBurrowPrep(), BuildBurrowDive(), BuildBurrowSwim(), BuildBurrowErupt(), BuildSwimGlide(),
+                    BuildBurrowPrep(), BuildBurrowDive(), BuildBurrowSwim(), BuildBurrowErupt(), BuildSwimGlide(), BuildWaterDash(),
                     BuildProud(), BuildDispleased(), BuildStagger(), BuildGuardCrown(), BuildDeath(),
                     BuildRageIgnite(), BuildRageHunt(), BuildRageGrab(), BuildRageCalm(),
                     BuildSandRise(), BuildSandPeek(), BuildSandDuck(),
@@ -1312,6 +1312,28 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             .Key(LayerJaw, 8f, aux: 0.72f)
             .Key(LayerJaw, 34f, aux: 0.2f)
             .Event(1f, "burrow_out");
+
+        // Рывок сквозь воду: тело вытянуто, клешни прижаты назад, корону придавило, пасть закрыта —
+        // раскроется burrow_erupt уже над водой. После 14 тиков держит позу до поверхности
+        private static AnimClip BuildWaterDash() => new AnimClip("water_dash", 14f, loop: false)
+            .Key(LayerBody, 0f, rot: 0.08f, oy: 6f, aux: 0.18f)
+            .Key(LayerBody, 3f, rot: -0.1f, oy: -10f, aux: -0.4f, ease: EaseMode.EaseOut)
+            .Key(LayerBody, 14f, rot: -0.06f, oy: -4f, aux: -0.3f)
+            .Key(LayerClawFront, 0f, rot: -0.78f, ox: -13f, oy: 31f, aux: -0.25f)
+            .Key(LayerClawFront, 4f, rot: -1f, ox: -20f, oy: 40f, aux: -0.3f, ease: EaseMode.EaseOut)
+            .Key(LayerClawFront, 14f, rot: -0.92f, ox: -18f, oy: 36f, aux: -0.25f)
+            .Key(LayerClawBack, 0f, rot: -0.78f, ox: -13f, oy: 31f, aux: -0.25f)
+            .Key(LayerClawBack, 6f, rot: -1f, ox: -20f, oy: 40f, aux: -0.3f, ease: EaseMode.EaseOut)
+            .Key(LayerClawBack, 14f, rot: -0.92f, ox: -18f, oy: 36f, aux: -0.25f)
+            .Key(LayerCrown, 0f, oy: 2f)
+            .Key(LayerCrown, 4f, rot: -0.1f, oy: 6f)
+            .Key(LayerCrown, 14f, rot: -0.05f, oy: 3f)
+            .Key(LayerLegs, 0f, oy: 6f, aux2: 1f)
+            .Key(LayerLegs, 14f, aux2: 1f)
+            .Key(LayerEyes, 0f, aux: 0.6f)
+            .Key(LayerEyes, 14f, aux: 1f)
+            .Key(LayerJaw, 0f, aux: 0.1f)
+            .Key(LayerJaw, 14f, aux: 0.1f);
 
         // Посадка после вылета/подкопа — один-шот, чтобы не удлинять боевую стадию.
         private static AnimClip BuildBurrowLand() => new AnimClip("burrow_land", RecoverTicks, loop: false)

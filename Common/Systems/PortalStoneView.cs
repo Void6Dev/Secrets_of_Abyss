@@ -126,7 +126,7 @@ namespace SoA.Common.Systems
     }
 
     // Свой портал на карте. С камнем в любом хранилище нажатие переносит к нему,
-    // как нажатие на союзника; без камня значок серый
+    // как нажатие на союзника; без камня и пока он перезаряжается значок серый
     public class PortalStoneMapLayer : ModMapLayer
     {
         private const float HoverScale = 1.5f;
@@ -139,7 +139,7 @@ namespace SoA.Common.Systems
                 return;
 
             int stone = ModContent.ItemType<PortalStone>();
-            bool ready = !player.dead && PortalStone.HasStone(player);
+            bool ready = !player.dead && portal.TeleportReady && PortalStone.HasStone(player);
             Main.instance.LoadItem(stone);
             var frame = new SpriteFrame(1, PortalStone.FrameCount) { PaddingX = 0, PaddingY = 0 };
             bool hovered = context.Draw(TextureAssets.Item[stone].Value, portal.PortalCenter / 16f,
@@ -148,6 +148,8 @@ namespace SoA.Common.Systems
                 return;
 
             text = Lang.GetItemNameValue(stone);
+            if (!portal.TeleportReady)
+                text += "\n" + PortalStone.CooldownText("TeleportCooldown", portal.TeleportCooldown);
             if (!Main.mapFullscreen || !ready)
                 return;
             Main.cancelWormHole = true;

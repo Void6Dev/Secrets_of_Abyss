@@ -277,13 +277,15 @@ namespace SoA.Common.Graphics.Atmosphere
         // Ниже поверхности мира фон — пещерный: ванильный чёрный слой (Main.DrawBlack) кончается на
         // worldSurface + 1, и задник, дойдя досюда, встал бы вместо тьмы полосой во весь кадр.
         // Режем ножницами в пикселях цели: через Main.Transform (зум, перевёрнутая гравитация)
+        // Округляем внутрь: при дробном зуме чернота не закрывает неполный пиксель на границе,
+        // и задник светил бы из-под неё тонкой линией сквозь породу. Под срезом — пещерный фон
         internal static bool TryClipAboveCaves(GraphicsDevice device, out Rectangle clip)
         {
             float edge = (int)(Main.worldSurface + 1) * 16f - Main.screenPosition.Y;
             float a = Vector2.Transform(new Vector2(0f, -ScreenMargin * 16f), Main.Transform).Y;
             float b = Vector2.Transform(new Vector2(0f, edge), Main.Transform).Y;
-            int top = (int)MathF.Floor(Math.Min(a, b));
-            int bottom = (int)MathF.Ceiling(Math.Max(a, b));
+            int top = (int)MathF.Ceiling(Math.Min(a, b));
+            int bottom = (int)MathF.Floor(Math.Max(a, b));
             Rectangle viewport = device.Viewport.Bounds;
             clip = Rectangle.Intersect(new Rectangle(viewport.X, top, viewport.Width, bottom - top), viewport);
             return edge > 0f && clip.Height > 0;

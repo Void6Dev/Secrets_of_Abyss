@@ -19,6 +19,8 @@ namespace SoA.Content.NPCs.Bosses
     // Смерть старосты. Добитый, он падает на колено, осколок в груди качает в него воду: пять глотков,
     // каждый — своя поза (DrownedElder_Swell.png), паузы между ними всё короче. Вдох, тишина — и лопается.
     // Игрока взрыв отбрасывает, но не ранит: бой уже выигран. Мешок вылетает из взрыва (ElderCatch).
+    // Добили в прыжке — сперва долетает по своей дуге (Param < 0 — её тик со знаком минус): скорость дуги
+    // под одной тяжестью унесла бы его на десятки тайлов вверх, и лопнул бы он там.
     // Конец решает сервер: Param = 1 уходит клиентам раньше последнего удара, поэтому взрыв у всех один
     // и не зависит от того, докрутил ли клиент свой таймер.
     // Генератор поз — ~/.cache/soa-art/bloodmoon/swell.py, исходник — Docs/art_sources/DrownedElderSwell.aseprite
@@ -43,6 +45,23 @@ namespace SoA.Content.NPCs.Bosses
         private static Asset<Texture2D> _swell, _swellGlow;
 
         private bool Bursting => State == EState.Swell && Param > 0f;
+        private bool DyingInAir => State == EState.Swell && Param < 0f;
+
+        // Тик дуги, которая кончается на земле; 0 — не летит. Вход в воду не в счёт: там дуга ведёт под дно
+        private float LandingHopTick
+        {
+            get
+            {
+                float tick = State switch
+                {
+                    EState.Rise => Timer - RiseBoilTicks,
+                    EState.Leap => Timer - LeapCrouch,
+                    EState.Dive => Timer - DiveHopTicks - DiveTicks,
+                    _ => 0f
+                };
+                return tick > 0f && tick < _hop.Ticks ? tick : 0f;
+            }
+        }
 
         // Номер позы, -1 — ещё стоит на колене
         private int SwellPose
@@ -71,7 +90,10 @@ namespace SoA.Content.NPCs.Bosses
 
         private void StartSwell()
         {
-            SetState(EState.Swell);
+            float hopTick = LandingHopTick;
+            if (hopTick == 0f)
+                NPC.velocity.Y = Math.Max(0f, NPC.velocity.Y);
+            SetState(EState.Swell, -hopTick);
             ReleaseHaulers();
             if (!Server)
                 return;
@@ -86,6 +108,20 @@ namespace SoA.Content.NPCs.Bosses
 
         private void UpdateSwell()
         {
+            if (DyingInAir)
+            {
+                Timer = 0f;
+                Param--;
+                NPC.noGravity = NPC.noTileCollide = true;
+                _hop.Move(NPC, -Param);
+                if (-Param >= _hop.Ticks)
+                {
+                    Land();
+                    Param = 0f;
+                }
+                return;
+            }
+
             NPC.velocity.X *= 0.85f;
             if (Timer == 1f)
                 StaggerEffects();

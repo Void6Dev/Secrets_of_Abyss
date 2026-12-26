@@ -12,6 +12,7 @@ using Terraria.ModLoader;
 using SoA.Common.Players;
 using SoA.Common.Systems.JungleLake;
 using SoA.Common.Utils;
+using SoA.Content.Items.Materials.MonsterDrops;
 
 namespace SoA.Content.NPCs.Enemies
 {
@@ -205,6 +206,7 @@ namespace SoA.Content.NPCs.Enemies
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
             npcLoot.Add(ItemDropRule.Common(ItemID.Worm, 3, 1, 2));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Leech>(), 2));
         }
 
         // Касание не ранит: пиявка только пьёт

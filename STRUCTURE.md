@@ -59,12 +59,12 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | `NPCs/Town` | жители: `LighthouseKeeper` (системы — `Common/Systems/Keeper*`, `LighthouseKeeperSystem`) |
 | `NPCs/Enemies` | враги; `TideBeast` — оболочка чудовища для списков NPC (само — `Graphics/Atmosphere/DeepBeast`) |
 | `NPCs/Critters` | зверушки; пойманная зверушка-предмет лежит рядом |
-| `Tiles/Nature` | природа биома: грунт, кораллы (основа `CoralTile`), ракушки, пальмы, коряги, находки, водоросли, `Sealstone` |
+| `Tiles/Nature` | природа биома: грунт, кораллы (основа `CoralTile`), ракушки, пальмы, коряги, находки, водоросли, `Sealstone`, породы зон (`ZoneStones`, `ZoneStoneTile`) |
 | `Tiles/Furniture` | мебель и утварь: факел, костёр, ящик, бочки, колокол, телескоп |
 | `Tiles/Lighthouse` | маяк: лампа (+ TileEntity), цепь и пилон Ничьего берега (+ TileEntity) |
 | `Tiles/Shrines` | сюжетные тайлы: алтарь краба, святилище жемчужины, печати и их барьер |
 | `Tiles/Trophies` | реликвии боссов (общее — `BossRelicTile`) и трофей Короля-краба |
-| `Tiles` (плоско) | `VoidMasonry`, `WandererVelvet` — узорные блоки Скитальца (`Common/Utils/PatternTile`) |
+| `Tiles` (плоско) | `VoidMasonry`, `WandererVelvet` — узорные блоки Скитальца (`Common/Utils/PatternTile`), `TidestoneBrick` |
 | `Walls` | стены биома (основа `TideWall`, узор — `Common/Utils/PatternWall`), `VoidMasonryWall` |
 | `Biomes` | биом Ничьего берега |
 | `Water` | стили воды: Ничий берег, болото |

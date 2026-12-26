@@ -591,6 +591,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _bodyOverlayPass = true;
             DrawLegs(spriteBatch, screenPos, Color.White);
             DrawBody(spriteBatch, screenPos, Color.White);
+            DrawEyeStalks(screenPos, Color.White);
             DrawClawBack(spriteBatch, screenPos, Color.White);
             DrawClawFront(spriteBatch, screenPos, Color.White);
             DrawCrown(spriteBatch, screenPos, Color.White);

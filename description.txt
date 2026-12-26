@@ -1,5 +1,7 @@
 Secrets of Abyss — a mod about the ocean, its depths and vanilla qol.
 
+Needs a new world: the biomes, the ship and the village only appear in newly generated ones.
+
 Features:
 - 1 new biome (Nobody's Shore) and 1 mini-biome (a fishing village by a jungle lake)
 - 2 pre-Hardmode bosses (kinda one, because the second one is a miniboss)
@@ -7,18 +9,19 @@ Features:
 - 1 sick secret monster (not that secret, but still cool)
 - A Blood Moon of its own: the drowned rise from the water
 - A sunken ship to loot, locked until someone is beaten
-- A NPC: the Lighthouse Keeper
-- Around 90 items (16 weapons, 15 accessories, 1 armor piece)
+- The Shimmer has moved: it hides in a cave under Nobody's Shore, behind a gate that needs a key
+- An NPC: the Lighthouse Keeper
+- Around 100 items (17 weapons, 16 accessories, 1 armor set and a hood)
 - 10 new enemies and 3 critters
 - New fishes, crates, rods and 2 potions
-- Reworked fishing system, to be a bit more fun and brainlive (opposite to braindead)
+- Reworked fishing system, to be a bit more fun and brainlive (opposite to braindead). Can be switched off too
 - Quality of life (each can be switched off):
   - Skip the respawn timer (1.4.5 backport)
   - One kill fully unlocks an enemy's Bestiary entry
+- Boss Checklist support
 - Russian and English translations
 
 Planned:
 - More bosses (pre-Hardmode, Hardmode and post-Moon Lord)
 - More items, enemies and a second biome
 - More sections in the Modded ocean
-- A rework of the Shimmer biome

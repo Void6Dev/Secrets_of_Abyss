@@ -151,10 +151,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (WaterAt(surface - new Vector2(0f, 24f)))
             {
-                if (EveryTicks(2))
-                    SoAParticles.SpawnBubble(surface + new Vector2(Main.rand.NextFloatDirection() * 100f, -8f),
-                        new Vector2(Main.rand.NextFloatDirection() * 0.5f, -Main.rand.NextFloat(2f, 4f) * (0.5f + progress)),
-                        Main.rand.NextFloat(6f, 16f), new Color(170, 220, 255), Main.rand.Next(60, 110));
+                WaterEmergenceTick(surface, progress); // King_crab.WaterDash.cs
                 return;
             }
 
@@ -213,11 +210,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 }
             }
 
-            if (++_emergeRumble >= BurrowRumbleInterval)
-            {
-                _emergeRumble = 0;
-                ScreenRumble(MathHelper.Lerp(BurrowRumbleMin * 1.5f, BurrowRumbleMax, progress));
-            }
+            EmergeRumble(progress);
+        }
+
+        private void EmergeRumble(float progress)
+        {
+            if (++_emergeRumble < BurrowRumbleInterval)
+                return;
+            _emergeRumble = 0;
+            ScreenRumble(MathHelper.Lerp(BurrowRumbleMin * 1.5f, BurrowRumbleMax, progress));
         }
 
         // Клешни выходят первыми: кончики поднимаются по краям кочки в самом конце телеграфа
@@ -379,14 +380,26 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
 
             Vector2 surface = new(StateData, surfaceY);
+            if (WaterDashTop(StateData, surfaceY, out float top, out _))
+            {
+                BeginWaterDash(surface, top); // King_crab.WaterDash.cs; взревёт уже над водой
+                return;
+            }
+
             EruptFromGround(surface);
-            if (!Main.dedServ)
-                ScheduleFx(6, () =>
-                {
-                    SoundEngine.PlaySound(CrabSounds.KingRoar with { Volume = 0.95f }, NPC.Center);
-                    PlayClip("roar_release", once: true);
-                });
+            ReturnRoar();
             EnterSubState(2f, BurrowMaxAir);
+        }
+
+        private void ReturnRoar()
+        {
+            if (Main.dedServ)
+                return;
+            ScheduleFx(6, () =>
+            {
+                SoundEngine.PlaySound(CrabSounds.KingRoar with { Volume = 0.95f }, NPC.Center);
+                PlayClip("roar_release", once: true);
+            });
         }
 
         // ---------- ВСПЛЫТИЕ ----------

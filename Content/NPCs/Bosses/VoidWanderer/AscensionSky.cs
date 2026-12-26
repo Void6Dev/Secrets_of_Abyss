@@ -9,7 +9,7 @@ using SoA.Common.Graphics;
 namespace SoA.Content.NPCs.Bosses
 {
     // Небо вознесения, врата и звёздный круг под ногами (Assets/Effects/Ascension.fx), у каждого клиента свои; тем же
-    // шейдером рисуются столбы, лучи и валы атак. Небо закрывает ванильное до стен и блоков: тайлы остаются как
+    // шейдером рисуются столбы света; всё остальное, что горит в атаках, — AscentBlaze. Небо закрывает ванильное до стен и блоков: тайлы остаются как
     // есть. Чем ближе врата, тем дальше от земли: облака, сияние, туманность, край мира внизу. Ход задаёт босс
     // каждый тик (Show); нет вызова — небо гаснет само, и круг тает под ногами.
     public class AscensionSky : ModSystem
@@ -93,7 +93,7 @@ namespace SoA.Content.NPCs.Bosses
             _flow += _now.Speed;
         }
 
-        private static readonly string[] WarmPasses = { "DiscPass", "GatePass", "PillarPass", "RayPass", "CrestPass" };
+        private static readonly string[] WarmPasses = { "DiscPass", "GatePass", "PillarPass" };
         private static int _warm;
 
         private static bool Ready => _effect != null && _effect.IsLoaded && _noise.IsLoaded && _home.IsLoaded;
@@ -194,7 +194,8 @@ namespace SoA.Content.NPCs.Bosses
         {
             if (_warm >= WarmPasses.Length)
             {
-                SkyBeast.WarmUp(sb);
+                if (AscentBlaze.WarmUp(sb))
+                    SkyBeast.WarmUp(sb);
                 return;
             }
             EffectParameterCollection p = Begin(sb);
@@ -216,31 +217,5 @@ namespace SoA.Content.NPCs.Bosses
             Quad(sb, "PillarPass", VoidWanderer.Snap(foot - new Vector2(size.X / 2f, high)), size);
         }
 
-        // Веер от врат на весь экран: first — угол первого луча, warn — нити, burn — лучи
-        internal static void DrawRays(SpriteBatch sb, Vector2 gate, float first, float spread, float warn, float burn)
-        {
-            if (!Ready)
-                return;
-            EffectParameterCollection p = Begin(sb);
-            var size = new Vector2(Main.screenWidth, Main.screenHeight);
-            p["uSize"]?.SetValue(size);
-            p["uFade"]?.SetValue(1f);
-            p["uGate"]?.SetValue(new Vector4(gate - Main.screenPosition, 0f, 0f));
-            p["uRays"]?.SetValue(new Vector4(first, spread, warn, burn));
-            Quad(sb, "RayPass", Main.screenPosition, size);
-        }
-
-        // Вал света: foot — подножие гребня на круге, way — куда бежит
-        internal static void DrawCrest(SpriteBatch sb, Vector2 foot, int way, float power, float seed)
-        {
-            if (!Ready || power <= 0f)
-                return;
-            EffectParameterCollection p = Begin(sb);
-            var size = new Vector2(168f, 160f);
-            p["uSize"]?.SetValue(size);
-            p["uFade"]?.SetValue(1f);
-            p["uCrest"]?.SetValue(new Vector4(way, power, seed, 0f));
-            Quad(sb, "CrestPass", VoidWanderer.Snap(foot - new Vector2(way > 0 ? size.X * 0.74f : size.X * 0.26f, size.Y)), size);
-        }
     }
 }

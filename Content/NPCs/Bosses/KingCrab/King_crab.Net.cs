@@ -35,10 +35,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         bool IStagedNpc.StageEndsByEvent => State switch
         {
             CrabState.JumpCrush => SubState == 1f,
-            CrabState.Burrow => SubState == BurrowSubTravel || SubState == BurrowSubErupt,
+            CrabState.Burrow => SubState == BurrowSubTravel || SubState >= BurrowSubErupt,
             CrabState.SandVolley => SubState == SandSubErupt,
             CrabState.RoyalAscent => SubState == AscentSubLaunch || SubState == AscentSubFall,
-            CrabState.CourtDuel => SubState == CourtSubBreach || SubState == 2f,
+            CrabState.CourtDuel => SubState >= 2f,
             CrabState.Intro => SubState == IntroSubTravel || SubState == IntroSubErupt || SubState == IntroSubTossReach,
             CrabState.OceanRage => SubState == RageSubFlank || SubState == RageSubRam,
             _ => false,
@@ -169,11 +169,18 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 _burrowSurfaceY = 0f; // кромку, куда он нырнёт, найдёт на спуске
             if (Main.dedServ)
                 return;
+            // Ход между ложным и настоящим выходом длится тик, клиент его проскакивал — и второй выход шёл без кочки
+            if (State == CrabState.Burrow && SubState is BurrowSubFeint or BurrowSubWarn)
+                _swellSpawned = false;
 
             switch (State)
             {
                 case CrabState.SandVolley when SubState == SandSubErupt:
                     EruptFromGround(new Vector2(NPC.Center.X, SurfaceAbove(NPC.Center.X, NPC.Center.Y)), breach: true);
+                    break;
+
+                case CrabState.Burrow or CrabState.CourtDuel when InWaterBreach:
+                    WaterBreachFx();
                     break;
 
                 case CrabState.CourtDuel when SubState == CourtSubBreach:

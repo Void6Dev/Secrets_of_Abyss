@@ -247,12 +247,14 @@ namespace SoA.Content.Biomes
     public class NobodysShoreTileCount : ModSystem
     {
         public int TidesandCount { get; private set; }
-        public int TidestoneCount { get; private set; }
+        public int StoneCount { get; private set; }
 
         public override void TileCountsAvailable(ReadOnlySpan<int> tileCounts)
         {
             TidesandCount = tileCounts[ModContent.TileType<Tidesand_tile>()];
-            TidestoneCount = tileCounts[ModContent.TileType<Tidestone_tile>()];
+            StoneCount = 0;
+            foreach (int stone in ZoneStones.All)
+                StoneCount += tileCounts[stone];
         }
     }
 
@@ -317,10 +319,10 @@ namespace SoA.Content.Biomes
         {
             var counts = ModContent.GetInstance<NobodysShoreTileCount>();
             return IsInBiome((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f),
-                counts.TidesandCount + counts.TidestoneCount);
+                counts.TidesandCount + counts.StoneCount);
         }
 
-        // То же для любой точки (по ней проверяется пилон); shoreTiles — сколько вокруг Tidesand и Tidestone
+        // То же для любой точки (по ней проверяется пилон); shoreTiles — сколько вокруг Tidesand и камня моря
         public static bool IsInBiome(int tileX, int tileY, int shoreTiles)
         {
             // Основной путь: точные границы, снятые при генерации. Проверка по слою
@@ -328,7 +330,7 @@ namespace SoA.Content.Biomes
             if (NobodysShoreWorldData.ZoneAt(tileX, tileY) != 0)
                 return true;
 
-            // Запасной путь для построек руками: много Tidesand/Tidestone у любого океана
+            // Запасной путь для построек руками: много Tidesand и камня моря у любого океана
             bool nearLeftEdge = tileX < OceanEdgeTiles;
             bool nearRightEdge = tileX > Main.maxTilesX - OceanEdgeTiles;
             return (nearLeftEdge || nearRightEdge) && shoreTiles >= RequiredTidesand;

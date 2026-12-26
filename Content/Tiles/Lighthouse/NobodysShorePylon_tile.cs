@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -74,7 +75,7 @@ namespace SoA.Content.Tiles.Lighthouse
         public override bool ValidTeleportCheck_BiomeRequirements(TeleportPylonInfo pylonInfo, SceneMetrics sceneData)
             => NobodysShoreBiome.IsInBiome(pylonInfo.PositionInTiles.X, pylonInfo.PositionInTiles.Y,
                 sceneData.GetTileCount((ushort)ModContent.TileType<Nature.Tidesand_tile>())
-                + sceneData.GetTileCount((ushort)ModContent.TileType<Nature.Tidestone_tile>()));
+                + Nature.ZoneStones.All.Sum(stone => sceneData.GetTileCount((ushort)stone)));
 
         public override void KillMultiTile(int i, int j, int frameX, int frameY)
             => ModContent.GetInstance<NobodysShorePylonEntity>().Kill(i, j);

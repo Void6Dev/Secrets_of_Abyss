@@ -162,10 +162,10 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                 for (int i = 0; i < 12; i++)
                     VoidWanderer.Spark(new Vector2(x, boss.SceneAt.Y - 4f), new Vector2(Main.rand.NextFloat(-6f, 6f), -Main.rand.NextFloat(1f, 6f)), 1.3f);
             }
+            boss.Hit(x - boss.SceneAt.X, End == Fate.Break ? 5 : 0, crest: false, End == Fate.Burn ? 130f : End == Fate.Break ? 120f : 84f);
             switch (End)
             {
                 case Fate.Break:
-                    boss.Hit(x - boss.SceneAt.X, 5, crest: false);
                     if (!Main.dedServ)
                         SoundEngine.PlaySound(SoundID.Item27 with { Volume = 0.8f, Pitch = -0.1f, MaxInstances = 4 }, Projectile.Center);
                     Projectile.Kill();
@@ -214,16 +214,18 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                 SoAVfx.EndPixelBatch(sb);
                 return false;
             }
-            for (int i = Tail - 1; i > 0; i--)
+            if (boss != null)
+                DrawHeat(sb);
+            for (int i = Tail - 1; i > 0 && boss == null; i--)
             {
                 if (Projectile.oldPos[i] == Vector2.Zero)
                     continue;
                 float left = 1f - i / (float)Tail;
                 Vector2 a = Projectile.oldPos[i] + Projectile.Size / 2f, b = Projectile.oldPos[i - 1] + Projectile.Size / 2f;
-                int size = 2 + (int)(left * (Dropped ? 17f : 5f)) * 2;
-                Color tint = Dropped ? Color.Lerp(Warm, Color.White, left * 0.4f) : VoidWanderer.IrisColor(Kind * 0.2f + i * 0.04f);
+                int size = 2 + (int)(left * 5f) * 2;
+                Color tint = VoidWanderer.IrisColor(Kind * 0.2f + i * 0.04f);
                 for (int k = 0; k < 2; k++)
-                    VoidWanderer.Pixels(sb, VoidWanderer.Snap(Vector2.Lerp(a, b, k / 2f)) - new Vector2(size / 2 / 2 * 2), size, size, tint * (left * (Dropped ? 0.42f : 0.5f)));
+                    VoidWanderer.Pixels(sb, VoidWanderer.Snap(Vector2.Lerp(a, b, k / 2f)) - new Vector2(size / 2 / 2 * 2), size, size, tint * (left * 0.5f));
             }
             DrawWarning(sb);
             if (boss != null)
@@ -236,14 +238,6 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             if (Dropped && _big is { IsLoaded: true })
                 (sheet, cell) = (_big.Value, BigCell);
             var source = new Rectangle(Kind * cell, 0, cell, cell);
-            if (Dropped)
-            {
-                // раскалённый ореол: на вознесении тёплое — бьёт
-                Color halo = Warm * (Now == Phase.Falls ? 0.25f : 0.85f);
-                halo.A = 0;
-                for (int i = 0; i < 4; i++)
-                    sb.Draw(sheet, at + (i * MathHelper.PiOver2).ToRotationVector2() * 6f, source, halo, turn, new Vector2(cell) / 2f, 2f, SpriteEffects.None, 0f);
-            }
             sb.Draw(sheet, at, source, Color.Lerp(lightColor, Color.White, Dropped ? 0.9f : 0.6f), turn, new Vector2(cell) / 2f, 2f, SpriteEffects.None, 0f);
             // блик раз в полсекунды
             float glint = (Age + Projectile.whoAmI * 7f) % 32f;
@@ -259,7 +253,18 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         private void DrawFire(SpriteBatch sb, VoidWanderer boss)
         {
             float heat = MathHelper.Min(Landed / FireLit, MathHelper.Clamp((FireTicks - Landed) / FireGone, 0f, 1f));
-            VoidWanderer.Shaded(sb, () => AscensionSky.DrawPillar(sb, new Vector2(Projectile.Center.X, boss.SceneAt.Y), FireWide, FireHigh, 1.02f + 0.72f * heat, Projectile.identity * 0.37f));
+            AscentBlaze.Fire(sb, () => AscentBlaze.Hearth(sb, new Vector2(Projectile.Center.X, boss.SceneAt.Y), FireWide / 2f, FireHigh, heat, Projectile.identity * 0.37f % 1f));
+        }
+
+        // Раскалена полётом: хвост тем длиннее, чем быстрее летит; у катящейся он стелется по кругу
+        private void DrawHeat(SpriteBatch sb)
+        {
+            float fast = Projectile.velocity.Length();
+            if (fast < 0.5f || Now == Phase.Falls)
+                return;
+            bool rolls = Now == Phase.Rolls;
+            Vector2 way = Projectile.velocity / fast, head = Projectile.Center + (rolls ? new Vector2(way.X * 26f, 24f) : way * 26f);
+            AscentBlaze.Fire(sb, () => AscentBlaze.Tail(sb, head, way, rolls ? 50f + fast * 13f : 60f + fast * 10f, rolls ? 34f : 52f, MathHelper.Clamp(Age / 6f, 0f, 1f), Projectile.identity * 0.37f % 1f));
         }
 
         // Метка на круге: где упадёт по нынешней скорости

@@ -366,7 +366,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Пиксельный эллипс сеткой 2x2 — как арт
         private void DrawArmSockets(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            if (ArmLook == ArmStyle.Chain || _clawFrame == null || BurrowBuried)
+            if (ArmLook == ArmStyle.Chain || _clawFrame == null || BurrowBuried || EnsureParts())
                 return;
             Texture2D px = TextureAssets.MagicPixel.Value;
             Color outer = new Color(48, 8, 10).MultiplyRGB(drawColor) * 0.6f;

@@ -22,7 +22,7 @@ namespace SoA.Content.Items.Materials.FishingDrops
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient(ModContent.ItemType<RoyalClaw>(), 3)
+                .AddIngredient(ModContent.ItemType<RoyalChitin>(), 3)
                 .AddIngredient(ModContent.ItemType<SunkenTackle>(), 5)
                 .AddRecipeGroup(RecipeGroupID.IronBar, 10)
                 .AddTile(TileID.Anvils)

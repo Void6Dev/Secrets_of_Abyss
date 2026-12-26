@@ -56,6 +56,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static WearSheet _bodyWear, _crownWear;
         private static bool _bodyWearFailed, _crownWearFailed;
         private static bool[] _jawMaskCache;     // разделение челюсти (Physique.EnsureJaw)
+        private const int GemMinBlue = 64; // темнее — это контур короны, а не камень
         private static Texture2D _crownGemGlow;  // камни короны — для мерцания в агонии
 
         // ---------- ТИК ----------
@@ -543,7 +544,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             for (int i = 0; i < glow.Length; i++)
             {
                 Color c = crown.Source[i];
-                if (c.A > 0 && c.B > c.G * 1.4f && c.R > c.G)
+                if (c.A > 0 && c.B > GemMinBlue && c.B > c.G * 1.4f && c.R > c.G)
                 {
                     byte v = (byte)Math.Min(255, 90 + (c.R + c.B) / 3);
                     glow[i] = new Color(v, v, v, v);
