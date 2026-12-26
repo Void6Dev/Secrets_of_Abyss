@@ -46,6 +46,12 @@ namespace SoA.Common.Systems.Loot
                 .AddTile(TileID.TinkerersWorkbench)
                 .Register();
 
+            Recipe.Create(ItemID.HermesBoots)
+                .AddIngredient(ItemID.Leather, 5)
+                .AddIngredient(ItemID.SwiftnessPotion, 3)
+                .AddTile(TileID.TinkerersWorkbench)
+                .Register();
+
             Recipe.Create(ItemID.PaintSprayer)
                 .AddIngredient(ModContent.ItemType<Rubber>(), 6)
                 .AddRecipeGroup(RecipeGroupID.IronBar, 15)
