@@ -386,6 +386,15 @@ Mods: {
 				DisplayName: Rubber
 			}
 
+			WeddingRing: {
+				DisplayName: Wedding Ring
+				Tooltip:
+					'''
+					Picking up coins heals a little and briefly makes you run faster
+					Enemies you kill drop 20% more coins
+					'''
+			}
+
 			RubberGlove: {
 				DisplayName: Rubber Glove
 				Tooltip: Immunity to Electrified
@@ -702,6 +711,16 @@ Mods: {
 					'''
 			}
 
+			TreasureDetector: {
+				DisplayName: Treasure Detector
+				Tooltip:
+					'''
+					Beeps faster the closer you are to something buried in the sand
+					Stand still right above it to start digging
+					Works in deserts, by oases and on beaches
+					'''
+			}
+
 			KeepersLogbook: {
 				DisplayName: Keeper's Logbook
 				Tooltip: What bites where, and how often
@@ -737,6 +756,15 @@ Mods: {
 					Each toll calls a fanged bowl out of the ground at the cursor
 					Its tongue drags prey in
 					Hold right-click to drain blood from everything nearby and heal a little
+					'''
+			}
+
+			PirateBlunderbuss: {
+				DisplayName: Pirate Blunderbuss
+				Tooltip:
+					'''
+					Fires a wide, short-ranged spread of shot
+					The recoil shoves you back, and a shot at your feet throws you up
 					'''
 			}
 
@@ -853,6 +881,8 @@ Mods: {
 			VillagerNet.DisplayName: Fishing Net
 			HarpoonHookProjectile.DisplayName: Harpoon Hook
 			LimeShellProjectile.DisplayName: Lime Shell
+			TreasureDetectorHoldout.DisplayName: Treasure Detector
+			PirateBlunderbussHoldout.DisplayName: Pirate Blunderbuss
 			LobMortarHoldout.DisplayName: Lob Mortar Holdout
 			ToothbreakerFang.DisplayName: Toothbreaker Fang
 			ArcherfishHoldout.DisplayName: Archerfish Holdout

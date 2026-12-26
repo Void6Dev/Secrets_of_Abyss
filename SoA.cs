@@ -51,6 +51,7 @@ namespace SoA
         CinderCrystals,    // клиент -> сервер -> клиенты: сколько Тлеющих кристаллов съел игрок
         AetherGateOpen,    // клиент -> сервер: игрок отпер ключом врата камеры с мерцанием
         CrabCrownThrow,    // клиент -> сервер: игрок с короной Короля-краба бросил её к курсору
+        BuriedFindDig,     // клиент -> сервер: игрок с металлоискателем выкопал находку
     }
 
     public class SoA : Mod
@@ -151,6 +152,9 @@ namespace SoA
                     break;
                 case SoAPacketType.CrabCrownThrow:
                     King_crab.ReceiveCrownThrow(reader, whoAmI);
+                    break;
+                case SoAPacketType.BuriedFindDig:
+                    BuriedFindSystem.ReceiveDig(reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

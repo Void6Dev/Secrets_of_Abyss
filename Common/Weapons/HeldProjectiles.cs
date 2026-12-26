@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.ModLoader;
 
 namespace SoA.Common.Weapons
 {
@@ -17,6 +18,25 @@ namespace SoA.Common.Weapons
             owner.ChangeDir(direction);
             owner.heldProj = projectile.whoAmI;
             owner.itemTime = owner.itemAnimation = 2;
+        }
+
+        // Снаряд-держатель, который живёт, пока предмет выбран: найти свой и завести, если его ещё нет
+        public static T FindHoldout<T>(Player player) where T : ModProjectile
+        {
+            int type = ModContent.ProjectileType<T>();
+            foreach (Projectile p in Main.ActiveProjectiles)
+            {
+                if (p.type == type && p.owner == player.whoAmI && p.ModProjectile is T holdout)
+                    return holdout;
+            }
+            return null;
+        }
+
+        public static void EnsureHoldout<T>(Player player) where T : ModProjectile
+        {
+            if (player.whoAmI == Main.myPlayer && FindHoldout<T>(player) == null)
+                Projectile.NewProjectile(player.GetSource_ItemUse(player.HeldItem), player.MountedCenter,
+                    new Vector2(player.direction, 0f), ModContent.ProjectileType<T>(), 0, 0f, player.whoAmI);
         }
 
         // Точка спрайта в мире. Спрайт нарисован стволом вправо и стоит точкой gripPixel в grip,

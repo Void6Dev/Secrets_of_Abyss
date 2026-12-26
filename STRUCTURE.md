@@ -49,7 +49,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | `Items/Accessories` | аксессуары плоско; папка — если есть слои отрисовки и прочее (`BoneToPick`, `MermaidsWreath`, `GamblingGlove`); семейства одной папкой: `AnglerTags`, `FightTackle` |
 | `Items/Consumables` | `Potions`, `Food`, `Keys` (печати, каюта, дома деревни); плоско — `DepthPearl`, `CinderCrystal`, `OnyxDye`, мешки (`KingCrabBag`, основа мини-боссов `MiniBossBag`, `ElderCatch`), приманка Короля-краба |
 | `Items/Materials` | `Fishes`, `Ores`, `MonsterDrops`, `FishingDrops` |
-| `Items/Tools` | `FishingRods` (основа — `RingRod`); плоско — `HarpoonHook`, `PortalStone`, `PocketVoid`, `KeepersLogbook` |
+| `Items/Tools` | `FishingRods` (основа — `RingRod`); плоско — `HarpoonHook`, `PortalStone`, `PocketVoid`, `KeepersLogbook`, `TreasureDetector` |
 | `Items/Placeables` | всё, что ставится: блоки, стены (`TideWalls`), мебель, ящики (`TideCrate`, `AbyssCrate`, общий лут `CrateMetals`), бочки (`Casks`), трофеи |
 | `Items/Ammo`, `Items/Armor` | по назначению (маски — в `Armor`) |
 | `Projectiles` | снаряд из одного класса — плоско; иначе `Projectiles/<Владелец>/` (оружие или босс) |
@@ -102,6 +102,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | Перчатка азарта | `Items/Accessories/GamblingGlove/` (шапка в `GamblingGlove.cs`) |
 | Карманная пустота | `Items/Tools/PocketVoid`, `Projectiles/PocketVoid/`, `Systems/PocketRoom/`, `Tiles/VoidMasonry`, `Walls/VoidMasonryWall`, шейдер `PocketSpace.fx` |
 | Портальный камень | `Items/Tools/PortalStone` (шапка), `Players/PortalStonePlayer` (свой портал, сеть), `Systems/PortalStoneView` (портал в мире и на карте), `Graphics/PortalRiftFx` (разрыв телепорта, шейдер `PortalRift.fx`) |
+| Металлоискатель и раскопки | `Items/Tools/TreasureDetector`, `Projectiles/TreasureDetector/` (писк, позы, лопата), `Systems/BuriedFindSystem` (точки в мире, сеть; шапка), `Systems/Loot/BuriedFindLoot` (что лежит), находки — `Items/Accessories/WeddingRing`, `Items/Weapons/PirateBlunderbuss` |
 | Пустотный скиталец | `NPCs/Bosses/VoidWanderer/`, `Projectiles/VoidWanderer/`, `Systems/Telescope/`, `Systems/CloakArena/`, `Assets/Music/WandererTheme.ogg` |
 | Затонувший корабль и ключи | `Systems/SunkenShipSystem`, `Worldgen/SunkenShipWorldgen`, `Items/Consumables/Keys`, `NPCs/Enemies/KeyThiefCrab`, `Systems/SightZoneSystem` |
 | Камера с мерцанием и эфириевый грот | `Systems/ShimmerVaultSystem` (шапка), `Worldgen/ShimmerVaultPass`, `Worldgen/AetherGrottoPass`, `Tiles/Shrines/AetherGate_tile` (свет и рельеф — `Effects/AetherGate.fx` + `AetherGate_Map.png`), `Items/Consumables/Keys/AetherKey` |

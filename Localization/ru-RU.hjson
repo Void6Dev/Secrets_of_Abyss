@@ -395,6 +395,15 @@ Mods: {
 				DisplayName: Резина
 			}
 
+			WeddingRing: {
+				DisplayName: Обручальное кольцо
+				Tooltip:
+					'''
+					Подобранные монеты понемногу лечат и ненадолго ускоряют бег
+					С убитых врагов падает на 20% больше монет
+					'''
+			}
+
 			RubberGlove: {
 				DisplayName: Резиновая перчатка
 				Tooltip: Невосприимчивость к электризации
@@ -715,6 +724,16 @@ Mods: {
 					'''
 			}
 
+			TreasureDetector: {
+				DisplayName: Металлоискатель
+				Tooltip:
+					'''
+					Пищит тем чаще, чем ближе вещь, закопанная в песке
+					Остановитесь прямо над ней, чтобы начать копать
+					Работает в пустынях, у оазисов и на пляжах
+					'''
+			}
+
 			KeepersLogbook: {
 				DisplayName: Журнал смотрительницы
 				Tooltip: Где что клюёт и как часто
@@ -750,6 +769,15 @@ Mods: {
 					Каждый удар поднимает из земли под курсором чашу с клыками
 					Язык затаскивает добычу внутрь
 					Зажмите ПКМ, чтобы высасывать кровь из всех, кто рядом, и понемногу лечиться
+					'''
+			}
+
+			PirateBlunderbuss: {
+				DisplayName: Пиратский мушкетон
+				Tooltip:
+					'''
+					Бьёт широким веером дроби, но недалеко
+					Отдача толкает назад, а выстрел под ноги подбрасывает вверх
 					'''
 			}
 
@@ -865,6 +893,8 @@ Mods: {
 			VillagerNet.DisplayName: Рыбацкая сеть
 			HarpoonHookProjectile.DisplayName: Гарпун-хук
 			LimeShellProjectile.DisplayName: Известковое ядро
+			TreasureDetectorHoldout.DisplayName: Металлоискатель
+			PirateBlunderbussHoldout.DisplayName: Пиратский мушкетон
 			// LobMortarHoldout.DisplayName: Lob Mortar Holdout
 			// ToothbreakerFang.DisplayName: Toothbreaker Fang
 			// ArcherfishHoldout.DisplayName: Archerfish Holdout
