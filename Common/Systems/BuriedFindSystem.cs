@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using SoA.Common.Players;
 using SoA.Common.Systems.Loot;
 using SoA.Content.Tiles.Nature;
 
@@ -235,7 +236,8 @@ namespace SoA.Common.Systems
         {
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                Dig(player, find.X, find.Y);
+                if (Dig(player, find.X, find.Y, player.GetModPlayer<BuriedFindPlayer>().WaitingHole, out bool gun))
+                    player.GetModPlayer<BuriedFindPlayer>().CountHole(gun);
                 return;
             }
             Finds.Remove(find);
@@ -243,6 +245,7 @@ namespace SoA.Common.Systems
             packet.Write((byte)SoAPacketType.BuriedFindDig);
             packet.Write(find.X);
             packet.Write(find.Y);
+            packet.Write((byte)player.GetModPlayer<BuriedFindPlayer>().WaitingHole);
             packet.Send();
         }
 
@@ -250,21 +253,36 @@ namespace SoA.Common.Systems
         {
             short x = reader.ReadInt16();
             short y = reader.ReadInt16();
-            if (Main.netMode == NetmodeID.Server)
-                Dig(Main.player[whoAmI], x, y);
+            int waitingHole = reader.ReadByte();
+            if (Main.netMode != NetmodeID.Server || !Dig(Main.player[whoAmI], x, y, waitingHole, out bool gun))
+                return;
+            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            packet.Write((byte)SoAPacketType.BuriedFindDug);
+            packet.Write(gun);
+            packet.Send(whoAmI);
         }
 
-        private static void Dig(Player player, int x, int y)
+        internal static void ReceiveDug(BinaryReader reader)
         {
+            bool gun = reader.ReadBoolean();
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                Main.LocalPlayer.GetModPlayer<BuriedFindPlayer>().CountHole(gun);
+        }
+
+        private static bool Dig(Player player, int x, int y, int waitingHole, out bool gun)
+        {
+            gun = false;
             int index = Finds.FindIndex(f => f.X == x && f.Y == y);
-            if (index >= 0 && player.active && !player.dead && player.Distance(Finds[index].Surface) < DigReach)
+            bool dug = index >= 0 && player.active && !player.dead && player.Distance(Finds[index].Surface) < DigReach;
+            if (dug)
             {
                 BuriedFind find = Finds[index];
                 Finds.RemoveAt(index);
-                BuriedFindLoot.Drop(player, find);
+                gun = BuriedFindLoot.Drop(player, find, waitingHole);
             }
             // И при отказе: клиент уже убрал находку у себя
             Sync();
+            return dug;
         }
 
         private static void Sync()

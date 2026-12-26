@@ -53,6 +53,7 @@ namespace SoA
         CrabCrownThrow,    // клиент -> сервер: игрок с короной Короля-краба бросил её к курсору
         ChitinBreak,       // клиент -> сервер -> клиенты: панцирь хитинового комплекта принял удар и лопнул
         BuriedFindDig,     // клиент -> сервер: игрок с металлоискателем выкопал находку
+        BuriedFindDug,     // сервер -> клиент: яма засчитана, был ли в ней мушкетон
     }
 
     public class SoA : Mod
@@ -159,6 +160,9 @@ namespace SoA
                     break;
                 case SoAPacketType.BuriedFindDig:
                     BuriedFindSystem.ReceiveDig(reader, whoAmI);
+                    break;
+                case SoAPacketType.BuriedFindDug:
+                    BuriedFindSystem.ReceiveDug(reader);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

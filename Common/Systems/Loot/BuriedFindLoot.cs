@@ -7,19 +7,28 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
 using SoA.Content.Items.Accessories;
+using SoA.Content.Items.Consumables.Potions;
+using SoA.Content.Items.Materials.FishingDrops;
+using SoA.Content.Items.Placeables;
 using SoA.Content.Items.Weapons;
 
 namespace SoA.Common.Systems.Loot
 {
-    // Что лежит под песком. Из каждой ямы — одна вещь: уникальная, деталь мобильника или золото.
+    // Что лежит под песком. Из каждой ямы — одна вещь: уникальная, деталь мобильника, редкость или добыча.
     // Детали — только те, которых у игрока ещё нет ни в сумке, ни в копилках (собранные приборы
-    // считаются); собрал все — вместо детали золото
+    // считаются); собрал все — вместо детали добыча.
+    // Первый мушкетон — гарантированно в 4-й, 5-й или 6-й яме игрока, в любом песке (BuriedFindPlayer);
+    // раньше он не попадается, после — выпадает по обычным шансам
+    // Редкости и добыча — таблицы с весами: общая часть плюс своя у пустыни, оазиса и пляжа
     public static class BuriedFindLoot
     {
         private const float HomeUniqueChance = 0.1f;    // кольцо в пустыне и у оазиса, мушкетон на пляже
         private const float StrayUniqueChance = 0.03f;  // и наоборот
         private const float PhonePartChance = 0.1f;
+        private const float RareChance = 0.15f;
         private const float PopSpeed = 5f;
+        private const int GunFirstHole = 4;
+        public const int GunLastHole = 6;
 
         private static readonly (int Type, Func<Player, bool> Has)[] PhoneParts =
         [
@@ -36,32 +45,46 @@ namespace SoA.Common.Systems.Loot
             (ItemID.DPSMeter, p => p.accDreamCatcher),
         ];
 
-        public static void Drop(Player player, BuriedFind find)
+        // waitingHole — номер ямы, пока игрок ждёт первый мушкетон, иначе 0. Возвращает, он ли это был
+        public static bool Drop(Player player, BuriedFind find, int waitingHole)
         {
-            (int type, int stack) = Roll(player, find.Ground);
+            (int type, int stack) = Roll(player, find.Ground, waitingHole);
+            bool gun = type == ModContent.ItemType<PirateBlunderbuss>();
             Vector2 at = find.Surface - new Vector2(0f, 12f);
-            int index = Item.NewItem(new EntitySource_Misc("SoA_BuriedFind"), at, type, stack);
+            int index = Item.NewItem(new EntitySource_Misc("SoA_BuriedFind"), at, type, stack, prefixGiven: -1);
             if (index >= Main.maxItems)
-                return;
+                return false;
             Main.item[index].velocity = new Vector2(Main.rand.NextFloat(-1f, 1f), -PopSpeed);
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.SyncItem, number: index);
+            return gun;
         }
 
-        public static (int Type, int Stack) Roll(Player player, BuriedGround ground)
+        // 1/3, 1/2, 1 — все три ямы равновероятны
+        private static bool IsGunHole(int hole)
+            => hole >= GunFirstHole && Main.rand.NextBool(Math.Max(1, GunLastHole - hole + 1));
+
+        public static (int Type, int Stack) Roll(Player player, BuriedGround ground, int waitingHole)
         {
             int ring = ModContent.ItemType<WeddingRing>();
             int gun = ModContent.ItemType<PirateBlunderbuss>();
+            if (IsGunHole(waitingHole))
+                return (gun, 1);
             (int home, int stray) = ground == BuriedGround.Beach ? (gun, ring) : (ring, gun);
 
             float roll = Main.rand.NextFloat();
-            if (roll < HomeUniqueChance)
-                return (home, 1);
-            if (roll < HomeUniqueChance + StrayUniqueChance)
-                return (stray, 1);
-            if (roll < HomeUniqueChance + StrayUniqueChance + PhonePartChance && TryPickPhonePart(player, out int part))
-                return (part, 1);
-            return RollGold();
+            if ((roll -= HomeUniqueChance) < 0f)
+                return Unique(home);
+            if ((roll -= StrayUniqueChance) < 0f)
+                return Unique(stray);
+            if ((roll -= PhonePartChance) < 0f)
+                return TryPickPhonePart(player, out int part) ? (part, 1) : RollTreasure(ground);
+            if ((roll -= RareChance) < 0f)
+                return RollRare(ground);
+            return RollTreasure(ground);
+
+            // Мушкетон раньше своей ямы не выпадает
+            (int, int) Unique(int type) => type == gun && waitingHole > 0 ? RollTreasure(ground) : (type, 1);
         }
 
         private static bool TryPickPhonePart(Player player, out int type)
@@ -94,18 +117,162 @@ namespace SoA.Common.Systems.Loot
             return false;
         }
 
-        private static (int, int) RollGold()
+        // Аксессуары, оружие и редкие вещи: всегда одна штука
+        private static (int, int) RollRare(BuriedGround ground)
         {
-            bool platinum = WorldGen.SavedOreTiers.Gold == TileID.Platinum;
-            var gold = new WeightedRandom<(int, int)>(Main.rand);
-            gold.Add((platinum ? ItemID.PlatinumBar : ItemID.GoldBar, Main.rand.Next(6, 13)), 40);
-            gold.Add((ItemID.GoldCoin, Main.rand.Next(1, 4)), 30);
-            gold.Add((platinum ? ItemID.PlatinumCrown : ItemID.GoldCrown, 1), 12);
-            gold.Add((ItemID.GoldenKey, 1), 10);
-            gold.Add((ItemID.AncientGoldHelmet, 1), 5);
+            var table = new WeightedRandom<(int, int)>(Main.rand);
+            void Add(int type, double weight) => table.Add((type, 1), weight);
+
+            Add(ItemID.MagicMirror, 6);
+            Add(ItemID.LuckyHorseshoe, 6);
+            Add(ItemID.TreasureMagnet, 6);
+            Add(ItemID.BandofRegeneration, 6);
             if (Main.hardMode)
-                gold.Add((ItemID.GoldRing, 1), 3);
-            return gold.Get();
+            {
+                Add(ItemID.GoldRing, 3);
+                Add(ItemID.CrossNecklace, 3);
+                Add(ItemID.PhilosophersStone, 3);
+            }
+
+            switch (ground)
+            {
+                case BuriedGround.Desert:
+                    Add(ItemID.SandstorminaBottle, 8);
+                    Add(ItemID.FlyingCarpet, 8);
+                    Add(ItemID.AncientChisel, 10);
+                    Add(ItemID.SandBoots, 10);
+                    Add(ItemID.ThunderSpear, 8);
+                    Add(ItemID.ThunderStaff, 8);
+                    Add(ItemID.MysticCoilSnake, 8);
+                    Add(ItemID.CatBast, 8);
+                    Add(ItemID.AntlionClaw, 8);
+                    Add(ItemID.DesertMinecart, 6);
+                    if (Main.hardMode)
+                    {
+                        Add(ItemID.DjinnsCurse, 6);
+                        Add(ItemID.DjinnLamp, 6);
+                    }
+                    break;
+                case BuriedGround.Oasis:
+                    Add(ItemID.MagicConch, 10);
+                    Add(ItemID.SandBoots, 8);
+                    Add(ItemID.WaterWalkingBoots, 10);
+                    Add(ItemID.Flipper, 8);
+                    Add(ItemID.FrogLeg, 8);
+                    Add(ItemID.HighTestFishingLine, 8);
+                    Add(ItemID.AnglerEarring, 8);
+                    Add(ItemID.TackleBox, 8);
+                    Add(ItemID.SandstorminaBottle, 4);
+                    Add(ItemID.FlyingCarpet, 4);
+                    break;
+                default:
+                    Add(ItemID.Trident, 10);
+                    Add(ItemID.BreathingReed, 8);
+                    Add(ItemID.Flipper, 10);
+                    Add(ItemID.WaterWalkingBoots, 8);
+                    Add(ItemID.FloatingTube, 8);
+                    Add(ItemID.DivingHelmet, 8);
+                    Add(ItemID.SharkToothNecklace, 6);
+                    Add(ItemID.MagicConch, 6);
+                    if (Main.hardMode)
+                    {
+                        Add(ItemID.Cutlass, 8);
+                        Add(ItemID.PirateMap, 8);
+                        Add(ItemID.DiscountCard, 2);
+                        Add(ItemID.LuckyCoin, 1);
+                    }
+                    break;
+            }
+            return table.Get();
+        }
+
+        // Обычная добыча: золото, камни, припасы и всякая всячина
+        private static (int, int) RollTreasure(BuriedGround ground)
+        {
+            var table = new WeightedRandom<(int, int)>(Main.rand);
+            void Add(int type, double weight, int min = 1, int max = 1)
+                => table.Add((type, Main.rand.Next(min, max + 1)), weight);
+
+            bool platinum = WorldGen.SavedOreTiers.Gold == TileID.Platinum;
+            Add(platinum ? ItemID.PlatinumBar : ItemID.GoldBar, 14, 6, 12);
+            Add(ItemID.GoldCoin, 14, 1, 3);
+            Add(platinum ? ItemID.PlatinumCrown : ItemID.GoldCrown, 5);
+            Add(ItemID.GoldenKey, 5);
+            Add(ItemID.AncientGoldHelmet, 2);
+            Add(ItemID.LifeCrystal, 3);
+            Add(ItemID.GoldenCrate, 3);
+            Add(ItemID.GoldChest, 3);
+            Add(ItemID.Geode, 4, 1, 3);
+            Add(ItemID.Amethyst, 2, 5, 10);
+            Add(ItemID.Topaz, 2, 5, 10);
+            Add(ItemID.Sapphire, 2, 4, 8);
+            Add(ItemID.Emerald, 2, 4, 8);
+            Add(ItemID.Ruby, 2, 3, 6);
+            Add(ItemID.Diamond, 2, 3, 6);
+            Add(ItemID.HealingPotion, 4, 3, 7);
+            Add(ItemID.SpelunkerPotion, 3, 1, 3);
+            Add(ItemID.TreasureMap, 2);
+            Add(ItemID.Dynamite, 3, 2, 5);
+            // Хлам: без него находка — не находка
+            Add(ItemID.TinCan, 2);
+            Add(ItemID.OldShoe, 2);
+
+            switch (ground)
+            {
+                case BuriedGround.Desert:
+                    Add(ItemID.FossilOre, 8, 4, 10);
+                    Add(ItemID.Amber, 7, 3, 7);
+                    Add(ItemID.ScarabBomb, 6, 5, 12);
+                    Add(ItemID.AntlionMandible, 5, 2, 5);
+                    Add(ItemID.PharaohsMask, 4);
+                    Add(ItemID.PharaohsRobe, 4);
+                    Add(ItemID.OasisCrate, 5);
+                    if (Main.hardMode)
+                    {
+                        Add(ItemID.AncientCloth, 5, 2, 4);
+                        Add(ItemID.LightShard, 4);
+                        Add(ItemID.DarkShard, 4);
+                        Add(ItemID.AncientBattleArmorMaterial, 3);
+                    }
+                    break;
+                case BuriedGround.Oasis:
+                    Add(ItemID.OasisCrate, 10, 1, 2);
+                    Add(ItemID.Waterleaf, 5, 3, 7);
+                    Add(ItemID.Amber, 5, 3, 7);
+                    Add(ItemID.JourneymanBait, 5, 3, 6);
+                    Add(ItemID.MasterBait, 3, 2, 4);
+                    Add(ItemID.FishingPotion, 4, 1, 3);
+                    Add(ItemID.CratePotion, 4, 1, 3);
+                    Add(ItemID.SonarPotion, 4, 1, 3);
+                    Add(ItemID.GillsPotion, 4, 1, 3);
+                    if (Main.hardMode)
+                        Add(ItemID.OasisCrateHard, 6);
+                    break;
+                default:
+                    Add(ItemID.WhitePearl, 6);
+                    Add(ItemID.BlackPearl, 3);
+                    Add(ItemID.PinkPearl, 1);
+                    Add(ItemID.JunoniaShell, 3);
+                    Add(ItemID.LightningWhelkShell, 3, 1, 3);
+                    Add(ItemID.TulipShell, 3, 1, 3);
+                    Add(ItemID.SharkFin, 3, 1, 3);
+                    Add(ItemID.OceanCrate, 6);
+                    Add(ItemID.ShipsWheel, 2);
+                    Add(ItemID.ShipInABottle, 2);
+                    Add(ItemID.SailorHat, 2);
+                    Add(ItemID.EyePatch, 2);
+                    Add(ModContent.ItemType<WineCask>(), 3);
+                    Add(ModContent.ItemType<SunkenTackle>(), 4, 3, 6);
+                    Add(ModContent.ItemType<DeepBreathPotion>(), 4, 1, 3);
+                    Add(ModContent.ItemType<GripPotion>(), 4, 1, 3);
+                    if (Main.hardMode)
+                    {
+                        Add(ItemID.OceanCrateHard, 6);
+                        Add(ItemID.Cannonball, 3, 15, 30);
+                    }
+                    break;
+            }
+            return table.Get();
         }
     }
 }

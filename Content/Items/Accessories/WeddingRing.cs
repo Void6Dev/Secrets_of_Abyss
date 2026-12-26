@@ -12,7 +12,7 @@ namespace SoA.Content.Items.Accessories
         public override void SetDefaults()
         {
             Item.width = 32;
-            Item.height = 24;
+            Item.height = 28;
             Item.accessory = true;
             Item.rare = ItemRarityID.Green;
             Item.value = Item.sellPrice(gold: 2);

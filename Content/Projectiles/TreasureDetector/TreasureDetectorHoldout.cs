@@ -58,9 +58,9 @@ namespace SoA.Content.Projectiles
         private static readonly Vector2 DetectorGrip = new(9f, 13f);
         private static readonly Vector2 CoilPixel = new(36f, 24f);
         private static readonly Rectangle ScreenPixels = new(14, 4, 6, 4);
-        private static readonly Vector2 ShovelGrip = new(20f, 8f);
-        private static readonly Vector2 ShovelHandle = new(6f, 8f);
-        private static readonly Vector2 ShovelTip = new(50f, 8f);
+        private static readonly Vector2 ShovelGrip = new(22f, 10f);
+        private static readonly Vector2 ShovelHandle = new(4f, 10f);
+        private static readonly Vector2 ShovelTip = new(50f, 10f);
 
         private static readonly Color FarLight = new(120, 235, 130);
         private static readonly Color MidLight = new(255, 214, 90);

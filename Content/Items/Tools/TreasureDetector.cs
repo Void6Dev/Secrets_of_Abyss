@@ -27,6 +27,7 @@ namespace SoA.Content.Items.Tools
             CreateRecipe()
                 .AddRecipeGroup(RecipeGroupID.IronBar, 8)
                 .AddRecipeGroup(SoARecipeGroups.CopperBar, 6)
+                .AddIngredient(ItemID.MeteoriteBar, 10) // метеорит падает только после разбитой сферы — раньше детектор не собрать
                 .AddIngredient(ItemID.Glass, 2)
                 .AddTile(TileID.Anvils)
                 .Register();
