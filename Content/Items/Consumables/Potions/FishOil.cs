@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Players;
-using SoA.Content.Items.Consumables.Food;
+using SoA.Content.Items.Materials.Fishes;
 
 namespace SoA.Content.Items.Consumables.Potions
 {
@@ -59,8 +59,8 @@ namespace SoA.Content.Items.Consumables.Potions
 
         public override void AddRecipes()
         {
-            CreateRecipe(2)
-                .AddIngredient(ItemID.Bottle, 2)
+            CreateRecipe(3)
+                .AddIngredient(ItemID.Bottle, 3)
                 .AddIngredient<BlubFish>()
                 .AddTile(TileID.Bottles)
                 .Register();

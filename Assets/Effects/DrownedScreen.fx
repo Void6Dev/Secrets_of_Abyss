@@ -4,6 +4,7 @@
 //   • uDepth — сколько времени ушло (0..1): лучи гаснут, толща темнеет и смыкается вокруг игрока.
 //     До конца отсчёта темнота не глухая: добычу должно быть видно;
 //   • uSink — игрока тянет на дно (0..1): темнота смыкается совсем, последним гаснет осколок;
+//   • uKillers — убийцы игрока (WarmShardMarks): вода вокруг них прозрачная и тёплая, темнота их не прячет;
 //   • uHeart — удар сердца (0..1): тёплый свет осколка на миг раздвигает темноту.
 // uv * uScreenResolution — мировые пиксели от левого верхнего угла видимой области, uHero — в них же.
 sampler uImage0 : register(s0);
@@ -27,6 +28,7 @@ float uLevel;
 float uDepth;
 float uSink;
 float uHeart;
+float4 uKillers[8]; // центр и полуразмер, как uHero; нулевой размер — пусто
 float uClock;     // секунды, без скачков ванильного uTime
 
 static const float3 Luma = float3(0.299, 0.587, 0.114);
@@ -57,8 +59,17 @@ float4 DrownedPS(float2 uv : TEXCOORD0) : COLOR0
 
     float fromHero = length((at - uHero) * float2(1.0, 1.15));
 
+    // Свет убийц: 1 на теле, спадает ступенями
+    float lit = 0.0;
+    for (int i = 0; i < 8; i++)
+    {
+        float away = length((at - uKillers[i].xy) / max(uKillers[i].zw, 1.0));
+        lit = max(lit, (1.0 - smoothstep(0.8, 1.7, away)) * step(1.0, uKillers[i].z));
+    }
+    lit = floor(lit * 8.0 + 0.5) / 8.0 * (1.0 - uSink);
+
     // Мир колышется; у самого игрока спокойно, чтобы драться
-    float calm = smoothstep(40.0, 260.0, fromHero);
+    float calm = smoothstep(40.0, 260.0, fromHero) * (1.0 - lit);
     float2 wob = float2(sin(cell.y * 0.041 + uClock * 2.2) + 0.5 * sin(cell.y * 0.10 - uClock * 3.1),
                         cos(cell.x * 0.037 - uClock * 1.8));
     float2 shift = round(wob * lerp(0.4, 2.2, calm)) * 2.0;
@@ -68,7 +79,7 @@ float4 DrownedPS(float2 uv : TEXCOORD0) : COLOR0
     float lum = dot(col, Luma);
     float3 water = lerp(Shallow, Deep, saturate(uDepth * 0.75 + at.y / uScreenResolution.y * 0.25));
     // У самого героя вода прозрачнее: осколок в груди должен остаться тёплым
-    float tint = lerp(0.26, 0.68, smoothstep(14.0, 84.0, fromHero));
+    float tint = lerp(0.26, 0.68, smoothstep(14.0, 84.0, fromHero) * (1.0 - lit));
     col = lerp(col, water * lum * 1.75, tint) + water * 0.045;
 
     // Блики: тонкая сетка света, как на дне мелководья
@@ -100,7 +111,8 @@ float4 DrownedPS(float2 uv : TEXCOORD0) : COLOR0
     float dark = smoothstep(reach * 0.45, reach * 1.35, edge);
     dark = floor(dark * 28.0 + 0.5) / 28.0;
     float cap = lerp(lerp(0.42, 0.74, uDepth), 1.0, uSink);
-    col = lerp(col, Abyss, dark * cap);
+    col = lerp(col, Abyss, dark * cap * (1.0 - lit * 0.9));
+    col += Ember * lit * (0.10 + 0.14 * uHeart);
 
     // Свет осколка: единственное тёплое, что здесь осталось
     float warm = saturate(1.0 - fromHero / (64.0 + 34.0 * uHeart));

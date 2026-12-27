@@ -212,6 +212,8 @@ namespace SoA.Common.Systems.Fishing
         private static int ClingerFor(Player player, Vector2 water)
         {
             Point tile = water.ToTileCoordinates();
+            if (NobodysShoreWorldData.BelowPort(water) || NobodysShoreWorldData.BelowPort(player.Center))
+                return 0;
             if (player.InModBiome<NobodysShoreBiome>())
                 return ModContent.NPCType<TideCrab>();
             if (JungleLakeWorldData.IsNear(tile.X, tile.Y, 0))

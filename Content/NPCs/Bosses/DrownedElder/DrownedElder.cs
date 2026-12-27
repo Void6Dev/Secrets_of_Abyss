@@ -83,6 +83,8 @@ namespace SoA.Content.NPCs.Bosses
         private static bool Server => Main.netMode != NetmodeID.MultiplayerClient;
         private bool Grounded => NPC.velocity.Y == 0f || NPC.collideY && NPC.oldVelocity.Y > 0f;
         private bool PhaseTwo => _phaseTwo;
+        // Встаёт из воды и ревёт с именем на экране: игроки замерли (BossIntroHold)
+        private bool InIntro => State == EState.Rise || State == EState.Roar && Param > 0f;
         private bool Submerged => State == EState.Rise && Timer <= RiseBoilTicks
             || State == EState.Dive && Timer > DiveHopTicks && Timer <= DiveHopTicks + DiveTicks
             || State == EState.Leave && Param > 0f && Timer > DiveHopTicks;
@@ -184,6 +186,27 @@ namespace SoA.Content.NPCs.Bosses
         public static bool TryFindSite(Vector2 around, int minTiles, int maxTiles, out WaterShore.Site site)
             => WaterShore.TryFindSite(around, minTiles, maxTiles, BodyTilesW, BodyTilesH, out site);
 
+        private const int SpawnedWaterTiles = 20;
+        private bool _daySpawned;      // поставили днём — рассвета не ждёт
+
+        // Сервер: старосту завели не через RiseFrom (DragonLens и подобные), дуги выхода у него нет.
+        // Встаёт из воды рядом с этим местом; нет воды — ревёт прямо там
+        private void SettleWhereSpawned()
+        {
+            _daySpawned = Main.dayTime;
+            if (TryFindSite(NPC.Bottom, 0, SpawnedWaterTiles, out WaterShore.Site site))
+            {
+                Vector2 below = site.Water + new Vector2(0f, HideDepth);
+                _hop = new ArcHop { From = below, To = site.Land, Height = RiseHeight, Ticks = RiseHopTicks };
+                NPC.Bottom = below;
+                SetState(EState.Rise);
+                return;
+            }
+            if (WaterShore.TryFindFloor(NPC.Bottom - new Vector2(0f, 8f), BodyTilesW, BodyTilesH, 6, 8, 34, out Vector2 floor))
+                NPC.Bottom = floor;
+            SetState(EState.Roar, 1f);
+        }
+
         private void SetState(EState state, float param = 0f)
         {
             State = state;
@@ -201,20 +224,24 @@ namespace SoA.Content.NPCs.Bosses
             Player target = Main.player[NPC.target];
             bool valid = target.active && !target.dead && Vector2.Distance(target.Center, NPC.Center) < LoseRange;
 
+            if (Server && State == EState.Rise && _hop.Ticks == 0)
+                SettleWhereSpawned();
+
             Timer++;
             if (Cooldown > 0f)
                 Cooldown--;
             _lines = State == EState.Moored ? MooringLine.CountOn(NPC.whoAmI) : 0;
 
             NPC.noGravity = NPC.noTileCollide = false;
-            NPC.dontTakeDamage = Submerged || State == EState.Swell;
+            NPC.dontTakeDamage = Submerged || InIntro || State == EState.Swell;
             NPC.defense = State == EState.Stagger ? 0 : NPC.defDefense;
-            NPC.damage = Submerged || State is EState.Stagger or EState.Leave or EState.Swell ? 0 : NPC.defDamage;
+            NPC.damage = Submerged || InIntro || State is EState.Stagger or EState.Leave or EState.Swell ? 0 : NPC.defDamage;
 
             if (Server && State is not (EState.Leave or EState.Swell))
             {
-                _lost = valid && !Main.dayTime ? 0 : _lost + 1;
-                if (Main.dayTime && State is EState.Stalk || _lost > LoseTicks)
+                bool day = Main.dayTime && !_daySpawned;
+                _lost = valid && !day ? 0 : _lost + 1;
+                if (day && State is EState.Stalk || _lost > LoseTicks)
                     StartLeave();
             }
 

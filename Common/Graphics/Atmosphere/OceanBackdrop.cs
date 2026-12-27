@@ -16,15 +16,14 @@ namespace SoA.Common.Graphics.Atmosphere
     // (OceanHorizon), острова с джунглями (OceanIslands), рифы с обломками мачт (OceanReefs);
     // между островами и рифами — затонувший корабль (OceanShipwreck), он в мире один.
     // Море одно (DrawSea): от горизонта вниз светлеет и крупнеет, каждая его строка едет вбок
-    // с той скоростью, что у гряды на этой высоте. Рисунок волн — OceanWater, полоса моря из
-    // прежнего задника с выровненной по строкам яркостью: градиент даёт код. Объём: под каждой
+    // с той скоростью, что у гряды на этой высоте. Рисунок волн — OceanWater: валы
+    // со светлым гребнем и тенью под ним, средняя яркость строк ровная: градиент даёт код. Объём: под каждой
     // грядой и кораблём — отражение (строки снизу вверх, гаснут вглубь, медленно колышутся), у
     // подножия — дымка цвета неба (вдали гуще); она же прячет переходы в рисунке моря.
     // Позади каждого тайла с водой — толща (DrawMurk): от цвета моря у поверхности океана (WaterTopY)
     // к темноте в глубине. Сквозь воду видна она, а не острова и даль; где воды нет — задник.
     // В I зоне в толще стоит свой, подводный задник — Затопленный порт (SunkenPortBackdrop).
-    // Ближние скалы (Docs/art_sources/Ocean/OceanRocks.aseprite) в игру не идут — закрывали собой море.
-    // Исходники — Docs/art_sources/Ocean/*.aseprite, PNG собирает Docs/art_refs/ocean/build_ocean_layers.sh.
+    // Скалы, тени и волны считает генератор Docs/art_refs/ocean/relief (build.py, горизонт — far.py): солнце слева сверху.
     // Ванильный стиль фона биома (NobodysShoreBackgroundStyle) своих текстур не рисует — только
     // гасит чужие, небо остаётся ванильным. Цвет — как у ванильных задников, по времени суток.
     // «Фон: выкл.» в настройках видео (Main.BackgroundEnabled) убирает море, гряды и корабль, как
@@ -56,9 +55,9 @@ namespace SoA.Common.Graphics.Atmosphere
         // ними не меняются, когда камера поднимается или опускается: ничего не рябит
         private static readonly LayerInfo[] Layers =
         {
-            new("OceanHorizon", 0.05f, -76f, 0.55f, 34f, 12f),
-            new("OceanIslands", 0.10f, -62f, 0.34f, 44f, 16f),
-            new("OceanReefs", 0.18f, -24f, 0.18f, 30f, 30f),
+            new("OceanHorizon", 0.05f, -76f, 0.50f, 30f, 12f),
+            new("OceanIslands", 0.10f, -62f, 0.30f, 36f, 16f),
+            new("OceanReefs", 0.18f, -24f, 0.14f, 24f, 26f),
         };
 
         private const int ShipLayer = 2;                // корабль рисуется перед этим слоем (рифами)
@@ -76,8 +75,8 @@ namespace SoA.Common.Graphics.Atmosphere
         // Доля подъёма камеры, на которую опускается весь задник. Мало — настоящее море уезжает вниз,
         // а задник висит над ним; много — задник прилипает к миру и теряет даль
         private const float SceneClosenessY = 0.4f;
-        private const int ReflectRows = 22;             // отражение: столько нижних арт-строк слоя
-        private const float ReflectAlpha = 0.34f;       // у самой воды; вглубь гаснет до нуля
+        private const int ReflectRows = 26;             // отражение: столько нижних арт-строк слоя
+        private const float ReflectAlpha = 0.44f;       // у самой воды; вглубь гаснет до нуля
         private static readonly Vector3 ReflectTint = new(0.55f, 0.7f, 1f);   // вода забирает красный
         private const float ReflectWaveSpeed = 0.8f;    // строка отражения сдвигается на арт-пиксель раз в несколько секунд
         private static readonly Vector3 MistTint = new(0.66f, 0.76f, 0.97f);  // дымка: цвет неба у горизонта при свете неба
@@ -421,22 +420,25 @@ namespace SoA.Common.Graphics.Atmosphere
             return WaterAmount(tile);
         }
 
-        // Гряда плитками на всю ширину кадра, под каждой плиткой — её отражение. Каждая вторая
-        // плитка зеркальная: края слоя одной высоты, шва нет, а рисунок повторяется вдвое реже.
-        // Чётность плитки привязана к миру — при ходьбе не мигает
+        // На рисунках солнце слева. В мире с океаном справа корабль смотрит в другую сторону — с ним
+        // зеркалятся и гряды, иначе свет на них падал бы с разных сторон
+        private static SpriteEffects SunFlip
+            => NobodysShoreWorldData.OceanSide == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+
+        // Гряда плитками на всю ширину кадра, под каждой плиткой — её отражение. Рисунок стыкуется
+        // сам с собой; зеркалить плитки через одну нельзя — тени легли бы в разные стороны
         private static void DrawLayerTiles(SpriteBatch sb, Texture2D texture, float closeness, float bottom, Vector2 camera,
             Color color, float time, float phase)
         {
             float width = texture.Width * ArtPx;
             float top = bottom - texture.Height * ArtPx;
             float scroll = camera.X * closeness;
-            long tile = (long)MathF.Floor(scroll / width);
             float x = Snap(-PositiveMod(scroll, width));
-            for (; x > -ScreenMargin; x -= width)
-                tile--;
-            for (; x < Main.screenWidth + ScreenMargin; x += width, tile++)
+            while (x > -ScreenMargin)
+                x -= width;
+            SpriteEffects flip = SunFlip;
+            for (; x < Main.screenWidth + ScreenMargin; x += width)
             {
-                SpriteEffects flip = (tile & 1) == 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
                 DrawReflection(sb, texture, x, bottom, flip, color, time, phase);
                 sb.Draw(texture, new Vector2(x, top), null, color, 0f, Vector2.Zero, ArtPx, flip, 0f);
             }
@@ -534,7 +536,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 return;
             float bottom = LayerBottom(ShipBottomPx, half, camera, seaY);
             // Корабль смотрит носом в открытое море
-            SpriteEffects flip = NobodysShoreWorldData.OceanSide == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            SpriteEffects flip = SunFlip;
             DrawReflection(sb, ship, left, bottom, flip, color, time, 0.6f);
             sb.Draw(ship, new Vector2(left, bottom - ship.Height * ArtPx), null, color, 0f, Vector2.Zero, ArtPx, flip, 0f);
         }

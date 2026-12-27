@@ -3,7 +3,6 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Consumables.Food;
 using SoA.Content.Items.Materials.Fishes;
 using SoA.Content.Items.Materials.FishingDrops;
 using SoA.Content.Items.Materials.MonsterDrops;

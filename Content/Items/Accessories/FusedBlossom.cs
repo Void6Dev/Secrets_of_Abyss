@@ -35,7 +35,7 @@ namespace SoA.Content.Items.Accessories
             // Мерцание разбирает предмет по первому рецепту, поэтому рецепт с Эмблемой Уничтожителя — второй:
             // иначе её можно было бы получить до Голема
             AddRecipe(ItemID.CelestialEmblem, ItemID.ManaFlower);
-            AddRecipe(ItemID.MagnetFlower, ItemID.DestroyerEmblem);
+            AddRecipe(ItemID.MagnetFlower, ItemID.AvengerEmblem);
         }
 
         private void AddRecipe(int first, int second)

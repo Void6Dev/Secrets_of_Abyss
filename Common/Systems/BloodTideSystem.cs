@@ -10,6 +10,7 @@ using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Systems.JungleLake;
 using SoA.Common.Utils;
+using SoA.Content.Biomes;
 using SoA.Content.NPCs.Bosses;
 using SoA.Content.NPCs.Enemies;
 
@@ -158,7 +159,7 @@ namespace SoA.Common.Systems
             }
             // Любая кровавая луна, откуда бы ни взялась: жребий, Кровавая слеза
             if (!_wasBlood)
-                SetOpen(!_cameOnce || !DownedBossSystem.downedDrownedElder || Grown || Main.rand.NextBool(RepeatChance));
+                Decide();
             if (!Active || ++_tick % CheckTicks != 0)
                 return;
 
@@ -174,6 +175,21 @@ namespace SoA.Common.Systems
             }
         }
 
+        private static void Decide()
+            => SetOpen(!_cameOnce || !DownedBossSystem.downedDrownedElder || Grown || Main.rand.NextBool(RepeatChance));
+
+        // Эта кровавая луна наша, и чужой мод не должен её отменять (FargoCompat). Зовётся раньше нашего
+        // PostUpdateWorld, поэтому новую луну решает на месте — но только для окрепших игроков: слабых
+        // Eternity Mode от кровавой луны бережёт. Со смертью старосты глаз закрыт, а ночь идёт до рассвета
+        internal static bool ClaimsNight()
+        {
+            if (Main.dayTime || !Main.bloodMoon)
+                return false;
+            if (!_wasBlood && AnyoneReady())
+                Decide();
+            return _open || _elderCame;
+        }
+
         // ---------- кто встаёт ----------
 
         private static void TryRaiseHauler(Player player)
@@ -187,7 +203,7 @@ namespace SoA.Common.Systems
                     near++;
             }
             if (near >= HaulersPerPlayer || !WaterShore.TryFindSite(player.Center, SiteMin, SiteMax, 2, 3, out WaterShore.Site site)
-                || Sung(site.Land) || Sung(site.Water))
+                || Sung(site.Land) || Sung(site.Water) || NobodysShoreWorldData.BelowPort(site.Water))
                 return;
             DrownedHauler.RiseFrom(new EntitySource_SpawnNPC(), site);
         }

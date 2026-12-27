@@ -18,11 +18,12 @@ namespace SoA.Common.Systems
     // Запись боссов в Boss Checklist, если он установлен. Мягкая зависимость: без него — тишина.
     // Порядок у Boss Checklist: Королева пчёл 4, Скелетрон 5, Близнецы 9, Уничтожитель 10.
     // Портреты свои: сам он взял бы первый кадр листа — панцирь без ног, старосту без руки и сваи.
-    public class BossChecklistSystem : ModSystem
+    public partial class BossChecklistSystem : ModSystem
     {
         private const float KingCrabProgression = 4.5f;       // между Королевой пчёл и Скелетроном
         private const float DrownedElderProgression = 1.8f;   // первая кровавая луна, до Глаза Ктулху
         private const float VoidWandererProgression = 9.5f;   // здоровья как у Близнецов
+        private const float LavaWormProgression = 3.01f;      // сразу за Пожирателем миров (3)
 
         private const float KingCrabPortraitScale = 0.7f;     // с клешнями шире страницы
 
@@ -75,6 +76,8 @@ namespace SoA.Common.Systems
                     ["customPortrait"] = (Action<SpriteBatch, Rectangle, Color>)((sb, page, color) => OnPage(sb, page, 1f, SamplerState.PointClamp,
                         () => VoidWanderer.DrawPortrait(sb, Vector2.Zero, color))),
                 });
+
+            LogLavaWorm(checklist);
         }
 
         // Boss Checklist собирает лут в своём AddRecipes и заглядывает внутрь только предметов из набора BossBag.
@@ -84,6 +87,7 @@ namespace SoA.Common.Systems
         {
             if (ModLoader.HasMod("BossChecklist"))
                 ShowMiniBossBags(false);
+            NameEliteTab();
         }
 
         private void ShowMiniBossBags(bool asBossBags)

@@ -431,6 +431,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // КУЛЬМИНАЦИЯ: кадр удара, двойное кольцо, стена пыли во весь рост туши, блоки и долгая взвесь
         private void OnJumpImpactFrame()
         {
+            if (State == CrabState.CrownPounce)
+                return; // лёгкая посадка: эффекты — в CrownHandEntered
             Vector2 at = NPC.Bottom;
             Feel(Tier.Climax, Vector2.UnitY); // самый тяжёлый удар босса бьёт камеру вниз
             SandImpact(at, Tier.Climax);

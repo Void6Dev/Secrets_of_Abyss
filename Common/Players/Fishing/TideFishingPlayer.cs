@@ -5,7 +5,6 @@ using Terraria.ModLoader;
 using SoA.Common.Systems;
 using SoA.Common.Systems.Fishing;
 using SoA.Common.Systems.JungleLake;
-using SoA.Content.Items.Consumables.Food;
 using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.Items.Materials.Fishes;
 using SoA.Content.Items.Materials.FishingDrops;
@@ -34,6 +33,9 @@ namespace SoA.Common.Players
         private const int LumenStackMax = 5;
         // Шанс, что очень редкий улов окажется легендарной вещью зоны: 1 из N
         private const int SignatureVeryRareDenominator = 4;
+        // То же для Живого провода: порт — его дом, в обычном океане и в лесу он гость
+        private const int PortLiveWireDenominator = 2;
+        private const int OpenWaterLiveWireDenominator = 4;
 
         // Удочки Ничьего берега (RingRod) держат рыбу, как с прочной леской, а в своём биоме ловят сильнее.
         // Оба флага сбрасываются каждый кадр, поэтому выставляем их, пока удочка в руках.
@@ -73,7 +75,25 @@ namespace SoA.Common.Players
                 return;
             }
 
-            itemDrop = ZoneCatch(TideZoneAt(Player, attempt.X, attempt.Y), attempt, itemDrop);
+            int zone = TideZoneAt(Player, attempt.X, attempt.Y);
+            // Ниже порта никто не водится, и в кровавую луну на крючок тоже никто не сядет
+            if (zone > CoastalZoneMax)
+                npcSpawn = 0;
+
+            itemDrop = zone > 0
+                ? ZoneCatch(zone, attempt, itemDrop)
+                : OpenWaterCatch(FishingWaters.At(Player), attempt, itemDrop);
+        }
+
+        // Обычные воды: улов ванильный, но в океане и в лесу изредка клюёт Живой провод.
+        // Квестовую рыбу и ящик он не перебивает. Отсюда же берёт шансы журнал (CatchOdds)
+        public static int OpenWaterCatch(FishingWater water, in FishingAttempt attempt, int vanillaCatch)
+        {
+            if (!water.LiveWire || attempt.crate || !attempt.veryrare
+                || vanillaCatch > 0 && vanillaCatch == attempt.questFish)
+                return vanillaCatch;
+
+            return Main.rand.NextBool(OpenWaterLiveWireDenominator) ? ModContent.ItemType<LiveWire>() : vanillaCatch;
         }
 
         // Ключ рыбака лежит в озере у его же деревни
@@ -133,7 +153,7 @@ namespace SoA.Common.Players
                 return 0;
 
             if (attempt.veryrare)
-                return ModContent.ItemType<DarkLumen>();
+                return Main.rand.NextBool(PortLiveWireDenominator) ? ModContent.ItemType<LiveWire>() : ModContent.ItemType<DarkLumen>();
 
             if (attempt.rare)
                 return Main.rand.NextBool(3) ? ModContent.ItemType<GlowGuppy>() : ModContent.ItemType<PilotFish>();

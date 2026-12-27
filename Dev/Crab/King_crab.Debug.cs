@@ -27,7 +27,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static readonly Color DebugClawColor = new(255, 140, 40);
         private static readonly Color DebugProjColor = new(90, 220, 255);
 
-        internal static string DebugAttackNames => string.Join(", ", Phase1Attacks.Concat(Phase2Attacks));
+        internal static string DebugAttackNames => string.Join(", ", Phase1Attacks.Concat(Phase2Attacks).Concat(CrownHandAttacks));
 
         private bool DebugBusy => State is CrabState.Intro or CrabState.Phase2Transition or CrabState.Dying
             or CrabState.CourtDuel or CrabState.OceanRage
@@ -50,6 +50,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         internal string DebugForceAttack(string name)
         {
+            // Атаки за корону — только в финале и пока корона на игроке
+            if (Enum.TryParse(name, true, out CrabState hand) && Array.IndexOf(CrownHandAttacks, hand) >= 0)
+            {
+                if (!InCrownWar || _warOwner < 0 || DebugBusy)
+                    return "Wear the crown first (/soacrabcrown).";
+                StartAttack(hand);
+                return $"Attack: {hand}.";
+            }
             if (!Enum.TryParse(name, true, out CrabState attack)
                 || (Array.IndexOf(Phase1Attacks, attack) < 0 && Array.IndexOf(Phase2Attacks, attack) < 0))
                 return "Unknown attack. Attacks: " + DebugAttackNames;

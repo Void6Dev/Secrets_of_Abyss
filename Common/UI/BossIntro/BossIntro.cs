@@ -77,6 +77,7 @@ namespace SoA.Common.UI
         private static BossIntroStyle _style;
         private static bool _brief;          // короткая: без подзаголовка
         private static bool _requested;
+        private static bool _locks;
         private static float _prepare;       // 0..1 — полосы вышли
         private static int _prepareTicks;
         private static int _slam = -1;       // тики с удара; -1 — удара не было
@@ -95,7 +96,10 @@ namespace SoA.Common.UI
         // Имя на экране и ещё не уходит: босс может держать на себе камеру
         public static bool Holding => Slammed && _slam < Hold;
 
-        // Сколько тиков от удара до чистого экрана: столько босс должен не нападать
+        // От первого тика замаха до чистого экрана: игрок замер (BossIntroHold)
+        public static bool LocksPlayer => _locks;
+
+        // Сколько тиков от удара до чистого экрана: столько босс не нападает и неуязвим
         public static int LengthTicks(bool brief) => (brief ? HoldTicksBrief : HoldTicks) + LeaveTicks;
 
         // Каждый тик замаха. Перестали звать, а удара не было — полосы уезжают
@@ -136,6 +140,7 @@ namespace SoA.Common.UI
             _prepare = 0f;
             _prepareTicks = 0;
             _requested = false;
+            _locks = false;
         }
 
         public override void PostUpdateEverything()
@@ -145,6 +150,7 @@ namespace SoA.Common.UI
             _clock++;
             _prepare = MathHelper.Clamp(_prepare + (_requested || Slammed ? 1f : -1f) / PrepareTicks, 0f, 1f);
             _prepareTicks = _prepare > 0f ? _prepareTicks + 1 : 0;
+            _locks = _requested || Slammed;
             _requested = false;
 
             if (!Slammed)

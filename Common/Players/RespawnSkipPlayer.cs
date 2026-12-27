@@ -53,15 +53,22 @@ namespace SoA.Common.Players
 
         private int _deadTicks;
         private bool _pvpDeath;
+        private int _lastTimer;
 
         // Для подсказки на экране смерти: можно ли пропустить прямо сейчас
         public bool CanSkip { get; private set; }
+
+        // Таймер не убывает — возрождение держит другой мод (Eternity Mode Фаргоса, пока жив босс).
+        // Его запрет не обходим, и экран смерти оставляем ванильный: своё объяснение он дописывает туда
+        public bool HeldByOther { get; private set; }
 
         public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource)
         {
             _deadTicks = 0;
             _pvpDeath = pvp;
             CanSkip = false;
+            HeldByOther = false;
+            _lastTimer = int.MaxValue;
         }
 
         // Зовётся до того, как ваниль уменьшит таймер: обнулённый таймер возрождает в этом же тике
@@ -70,13 +77,15 @@ namespace SoA.Common.Players
             if (Player.whoAmI != Main.myPlayer)
                 return;
             _deadTicks++;
+            HeldByOther = Player.respawnTimer > 0 && Player.respawnTimer >= _lastTimer;
+            _lastTimer = Player.respawnTimer;
             if (!Config.SoAClientConfig.Instance.RespawnSkip)
             {
                 CanSkip = false;
                 return;
             }
             CanSkip = _deadTicks >= MinDeadTicks && Player.difficulty != PlayerDifficultyID.Hardcore
-                && Player.respawnTimer > 0 && !_pvpDeath && !ThreatNear(Player.Center);
+                && Player.respawnTimer > 0 && !_pvpDeath && !HeldByOther && !ThreatNear(Player.Center);
             if (CanSkip && PlayerInput.Triggers.JustPressed.Jump
                 && !Main.drawingPlayerChat && !Main.editSign && !Main.editChest && !Main.blockInput && !Main.ingameOptionsWindow)
             {
@@ -130,7 +139,7 @@ namespace SoA.Common.Players
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
         {
-            if (!Config.SoAClientConfig.Instance.RespawnSkip)
+            if (!Config.SoAClientConfig.Instance.RespawnSkip || !Main.gameMenu && Main.LocalPlayer.GetModPlayer<RespawnSkipPlayer>().HeldByOther)
                 return;
             int at = layers.FindIndex(l => l.Name == "Vanilla: Death Text");
             if (at < 0)

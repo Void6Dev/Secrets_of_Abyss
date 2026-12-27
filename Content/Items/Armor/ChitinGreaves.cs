@@ -26,13 +26,12 @@ namespace SoA.Content.Items.Armor
             Item.defense = 6;
         }
 
-        public override void UpdateEquip(Player player) => player.moveSpeed += 0.08f;
+        public override void UpdateEquip(Player player) => player.jumpSpeedBoost += 0.8f; // вдвое слабее Лягушачьей лапки
 
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient(ModContent.ItemType<RoyalChitin>(), 7)
-                .AddIngredient(ModContent.ItemType<Tidesand>(), 15)
+                .AddIngredient(ModContent.ItemType<RoyalChitin>(), 5)
                 .AddTile(TileID.Anvils)
                 .Register();
         }

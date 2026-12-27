@@ -74,8 +74,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 wrist += new Vector2(14f, 12f) * _rageHeat;
 
                 // Позвали с алтаря: передняя клешня тянется в чашу за жемчужиной
+                // В борьбе за корону она тянется к короне (King_crab.CrownSnatch.cs)
                 if (i == 0)
-                    wrist = FeastReach(wrist, pose);
+                    wrist = CrownReach(FeastReach(wrist, pose), pose);
 
                 float pitch = ClawStanceRaise + pose.Rotation; // подъём от авторской позы текстуры
                 float open = ClawRestOpen + pose.Aux;
@@ -261,6 +262,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             spriteBatch.Draw(tipTex, frame.Hinge - screenPos, null, drawColor, frame.TipRot, tipOrigin, frame.Scale, fx, 0f);
 
             DrawPearlInClaw(spriteBatch, idx, screenPos, drawColor);
+            DrawCrownInClaw(spriteBatch, idx, screenPos, drawColor);
 
             PrepareDissolve(baseTex);
             spriteBatch.Draw(baseTex, frame.Wrist - screenPos, null, drawColor, frame.BaseRot, baseOrigin, frame.Scale, fx, 0f);

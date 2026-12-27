@@ -23,6 +23,7 @@ sampler uImage3 : register(s3);   // WaterPass: данные слоя над в�
 float3 uShadow;       // цвет тона 0
 float3 uLit;          // цвет тона 1
 float3 uMoss;         // мох на тоне 1
+float3 uWood;         // кора на тоне 1
 float3 uRim;          // блик кромки (добавляется)
 float3 uFog;          // цвет тумана
 float uFogAmount;     // 0..1 растворение слоя в тумане
@@ -49,7 +50,7 @@ static const float ArtPx = 2.0;
 float4 LayerColor(float4 d, float vertexAlpha)
 {
     float mossWeight = saturate((d.g - 0.75) * 4.0);
-    float3 leaf = lerp(uShadow, uLit, d.r);
+    float3 leaf = lerp(uShadow, lerp(uLit, uWood, saturate(1.0 - d.g * 4.0)), d.r);
     float3 moss = lerp(uShadow, uMoss, d.r);
     float3 color = lerp(leaf, moss, mossWeight) + uRim * d.b;
     color = lerp(color, uFog, uFogAmount);

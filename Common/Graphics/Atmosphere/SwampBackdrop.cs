@@ -28,7 +28,11 @@ namespace SoA.Common.Graphics.Atmosphere
     // джунглей под пологом, лианы) и 3 (гиганты в озере: мангры, фикус-душитель, капок, пальмы)
     // с 2026-11-13 рисуются в Docs/art_sources/SwampHorizon, SwampForest, SwampJungleWall и
     // SwampGiants (.aseprite),
-    // их _Color выгружает build_swamp_layers.sh. Слой 4 — процедурный. Позади гигантов 2b и 3 — задник-подлесок в настоящих цветах
+    // их _Color выгружает build_swamp_layers.sh. Слой 4 — процедурный.
+    // Данные слоёв 0–3 с 2026-12-27 считает Docs/art_refs/swamp/relief.py из тех же _Color (только читает):
+    // солнце слева сверху, кроны бросают тень на стволы, стволы круглые, без зерна; 2b рисует giants.py
+    // рядом: три витых гиганта (прежний рисунок — SwampLayer_2b_Color, в игру больше не идёт). Кора — свой цвет (Wood).
+    // Позади гигантов 2b и 3 — задник-подлесок в настоящих цветах
     // (SwampUndergrowth, см. DrawUndergrowth). Слои неподвижны: движутся только туман и рябь воды.
     // Превью — preview_swamp.py (числа те же, математика — swamp_sim.py). Чистая косметика на клиенте
     public class SwampBackdrop : ModSystem
@@ -41,12 +45,13 @@ namespace SoA.Common.Graphics.Atmosphere
             public readonly Vector3 Shadow;    // днём, до света и оттенка времени суток
             public readonly Vector3 Lit;
             public readonly Vector3 Moss;
+            public readonly Vector3 Wood;      // кора на свету: у коры и листвы разный цвет, тень общая
             public readonly float FogAmount;   // воздушная перспектива
             public readonly float MistDensity; // туман перед слоем; 0 — без него
             public readonly float MistBandPx;
             public readonly bool InWater;      // под слоем озеро; иначе — земля (_Ground)
 
-            public LayerInfo(string texture, float closeness, int bottomTiles, Vector3 shadow, Vector3 lit, Vector3 moss,
+            public LayerInfo(string texture, float closeness, int bottomTiles, Vector3 shadow, Vector3 lit, Vector3 moss, Vector3 wood,
                 float fogAmount, float mistDensity, float mistBandPx, bool inWater)
             {
                 Texture = texture;
@@ -55,6 +60,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 Shadow = shadow;
                 Lit = lit;
                 Moss = moss;
+                Wood = wood;
                 FogAmount = fogAmount;
                 MistDensity = mistDensity;
                 MistBandPx = mistBandPx;
@@ -64,12 +70,12 @@ namespace SoA.Common.Graphics.Atmosphere
 
         private static readonly LayerInfo[] Layers =
         {
-            new("SwampLayer_0", 0.10f, -7, new(0.34f, 0.43f, 0.38f), new(0.46f, 0.55f, 0.46f), new(0.56f, 0.61f, 0.53f), 0.55f, 0f, 0f, false),
-            new("SwampLayer_1", 0.22f, -4, new(0.19f, 0.28f, 0.22f), new(0.36f, 0.48f, 0.31f), new(0.56f, 0.61f, 0.50f), 0.36f, 0.55f, 200f, false),
-            new("SwampLayer_2", 0.38f, -1, new(0.09f, 0.16f, 0.11f), new(0.28f, 0.41f, 0.20f), new(0.49f, 0.54f, 0.43f), 0.18f, 0.46f, 180f, false),
-            new("SwampLayer_2b", 0.47f, 0, new(0.06f, 0.115f, 0.08f), new(0.22f, 0.34f, 0.16f), new(0.43f, 0.47f, 0.37f), 0.12f, 0.40f, 165f, false),
-            new("SwampLayer_3", 0.56f, 1, new(0.04f, 0.08f, 0.06f), new(0.17f, 0.27f, 0.12f), new(0.37f, 0.41f, 0.32f), 0.07f, 0.36f, 150f, true),
-            new("SwampLayer_4", 0.74f, 3, new(0.015f, 0.035f, 0.025f), new(0.09f, 0.16f, 0.07f), new(0.25f, 0.30f, 0.20f), 0.02f, 0.30f, 110f, true),
+            new("SwampLayer_0", 0.10f, -7, new(0.33f, 0.43f, 0.40f), new(0.52f, 0.62f, 0.48f), new(0.56f, 0.61f, 0.53f), new(0.50f, 0.54f, 0.44f), 0.55f, 0f, 0f, false),
+            new("SwampLayer_1", 0.22f, -4, new(0.14f, 0.25f, 0.23f), new(0.43f, 0.56f, 0.33f), new(0.58f, 0.63f, 0.50f), new(0.48f, 0.45f, 0.34f), 0.34f, 0.55f, 200f, false),
+            new("SwampLayer_2", 0.38f, -1, new(0.05f, 0.12f, 0.10f), new(0.34f, 0.48f, 0.20f), new(0.50f, 0.55f, 0.42f), new(0.40f, 0.34f, 0.22f), 0.17f, 0.46f, 180f, false),
+            new("SwampLayer_2b", 0.47f, 0, new(0.04f, 0.09f, 0.075f), new(0.29f, 0.42f, 0.17f), new(0.43f, 0.48f, 0.36f), new(0.33f, 0.27f, 0.17f), 0.12f, 0.40f, 165f, false),
+            new("SwampLayer_3", 0.56f, 1, new(0.018f, 0.052f, 0.048f), new(0.28f, 0.41f, 0.12f), new(0.40f, 0.44f, 0.33f), new(0.35f, 0.27f, 0.155f), 0.06f, 0.36f, 150f, true),
+            new("SwampLayer_4", 0.74f, 3, new(0.012f, 0.034f, 0.03f), new(0.11f, 0.19f, 0.075f), new(0.25f, 0.30f, 0.20f), new(0.11f, 0.10f, 0.055f), 0.02f, 0.30f, 110f, true),
         };
 
         private const float MistBaseLift = 20f;         // полоса тумана садится чуть выше подножия слоя
@@ -244,6 +250,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 p["uShadow"]?.SetValue(layer.Shadow * look.Light * look.Tint);
                 p["uLit"]?.SetValue(layer.Lit * look.Light * look.Tint);
                 p["uMoss"]?.SetValue(layer.Moss * look.Light * look.Tint);
+                p["uWood"]?.SetValue(layer.Wood * look.Light * look.Tint);
                 p["uFogAmount"]?.SetValue(fogAmount);
                 p["uTexSize"]?.SetValue(texture.Size());
                 layerPass.Apply();

@@ -96,6 +96,16 @@ namespace SoA.Content.Biomes
             return (tileX - EdgeX) * InlandDir <= InlandEdge[row];
         }
 
+        // Внутри моря ниже порта, в зонах II–V. Там никто не появляется (DeepSeaSpawns)
+        public static bool BelowPort(int tileX, int tileY)
+            => ZoneAt(tileX, tileY) > 1 && InsideFootprint(tileX, tileY);
+
+        public static bool BelowPort(Vector2 worldPosition)
+        {
+            Point tile = worldPosition.ToTileCoordinates();
+            return BelowPort(tile.X, tile.Y);
+        }
+
         // Непрерывная глубина: 0 — зеркало воды, 1 — дно зоны I, ... 5 — дно Бездны.
         // Дробная часть — доля пройденной зоны, по ней атмосфера перетекает между зонами
         // без скачка на границе. Над водой 0, вне биома -1
@@ -306,11 +316,11 @@ namespace SoA.Content.Biomes
         // BiomeHigh: иначе ванильный океан перебивает наш задний фон у побережья
         public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
 
-        // ВРЕМЕННО: ИИ-заглушка верхней зоны, пока не найден композитор.
-        // Петля (вступление играет один раз) задана тегами LOOPSTART/LOOPEND внутри .ogg.
+        // Тема верхней зоны, выросла из колыбельной смотрительницы (ноты — Docs/art_sources/ShoreMusic).
+        // Петля (вступление играет один раз) задана тегом LOOPSTART внутри .ogg.
         // С Чёрного леса вниз трек затухает (TideAtmosphere.MusicLevel), потом — 0, тишина:
         // слышна только глубина (AmbientSoundscape). Музыку боссов это не трогает — приоритет выше
-        public const string MusicPath = "Assets/Music/DuskResolve";
+        public const string MusicPath = "Assets/Music/NobodysShore";
 
         // В камере с мерцанием играет ванильная тема Эфира
         public override int Music => Main.LocalPlayer.ZoneShimmer ? -1 : TideAtmosphere.MusicSilent ? 0 : MusicLoader.GetMusicSlot(Mod, MusicPath);

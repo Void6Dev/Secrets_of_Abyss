@@ -2,23 +2,24 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Consumables.Food
+namespace SoA.Content.Items.Materials.Fishes
 {
-    // Бездонный групер: улов затопленных пещер зон 3-5, сытная еда на долгую вылазку.
+    // Бездонный групер: улов затопленных пещер зон 3-5, идёт на уху (GrouperSoup) и на наживку (GrouperChunks)
     public class AbyssGrouper : ModItem
     {
-        private const int WellFedTicks = 12 * 60 * 60;
-
         public override void SetStaticDefaults()
         {
-            ItemID.Sets.IsFood[Type] = true;
+            Item.ResearchUnlockCount = 3;
         }
 
         public override void SetDefaults()
         {
-            Item.DefaultToFood(26, 20, BuffID.WellFed2, WellFedTicks);
+            Item.width = 26;
+            Item.height = 20;
+            Item.maxStack = Item.CommonMaxStack;
             Item.value = Item.sellPrice(silver: 40);
             Item.rare = ItemRarityID.LightRed;
+            Item.material = true;
         }
     }
 }

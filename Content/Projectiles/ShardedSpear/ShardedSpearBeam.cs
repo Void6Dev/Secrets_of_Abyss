@@ -16,16 +16,15 @@ namespace SoA.Content.Projectiles
     // а с последнего бьющая в курсор. Несёт в себе щепки клинка. Стена между узлами обрывает её.
     //
     // Вся ломаная — один снаряд: врага, которого задевают сразу несколько отрезков, она бьёт
-    // раз в HitCooldown, поэтому складывать все осколки в одну цель не выгодно. Выгодно вести
-    // луч через разные места: каждый узел перед врагом прибавляет урон, но все осколки в одном
-    // враге — это один узел.
+    // раз в HitCooldown. Каждый узел перед врагом прибавляет урон, но второй и следующие осколки
+    // в одном враге дают половину: вести луч через висящие осколки выгоднее, чем утыкать ими цель.
     public class ShardedSpearBeam : ModProjectile
     {
         private const float StraightLength = 1150f;     // без осколков — как обычный луч
         private const float ExitLength = 700f;          // с последнего осколка
         private const float GrowPerTick = 140f;
         private const int FadeTicks = 12;
-        private const int HitCooldown = 12;
+        private const int HitCooldown = 6;
         private const float HitWidth = 16f;
         private const float QuadWidth = 104f;           // с запасом на сияние
         private const float BendThickness = 0.07f;      // каждый узел прибавляет не только урон, но и толщину
@@ -36,7 +35,8 @@ namespace SoA.Content.Projectiles
         private const float DropShrink = 0.06f;         // капля гаснет примерно за 12 тиков
         private const int StreamSoundTicks = 14;
         private const float NodeBonus = 0.15f;
-        private const float WaterMultiplier = 2f;
+        private const float SameHostNodeBonus = 0.075f; // второй и следующие осколки в одном враге
+        private const float WaterMultiplier = 1.5f;
         private const float WaterProbeStep = 32f;
         private const float NodeClearance = 20f;
 
@@ -119,6 +119,8 @@ namespace SoA.Content.Projectiles
             }
 
             Projectile.timeLeft = 30;
+            if (Projectile.owner == Main.myPlayer)
+                Projectile.damage = player.GetWeaponDamage(player.HeldItem); // бонусы меняются на ходу
             _grow = Math.Min(1f, _grow + 0.12f);
             Trace(player);
             Projectile.Center = _segments[0].From;
@@ -171,8 +173,8 @@ namespace SoA.Content.Projectiles
                 }
 
                 _segments.Add(new Segment(from, to, bonus));
-                if (shard.Host < 0 || _hosts.Add(shard.Host))
-                    bonus += NodeBonus;
+                bool freshNode = shard.Host < 0 || _hosts.Add(shard.Host);
+                bonus += freshNode ? NodeBonus : SameHostNodeBonus;
                 from = to;
                 last = shard;
             }

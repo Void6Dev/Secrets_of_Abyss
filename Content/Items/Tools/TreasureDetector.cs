@@ -25,10 +25,10 @@ namespace SoA.Content.Items.Tools
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddRecipeGroup(RecipeGroupID.IronBar, 8)
-                .AddRecipeGroup(SoARecipeGroups.CopperBar, 6)
-                .AddIngredient(ItemID.MeteoriteBar, 10) // метеорит падает только после разбитой сферы — раньше детектор не собрать
-                .AddIngredient(ItemID.Glass, 2)
+                .AddRecipeGroup(SoARecipeGroups.CopperBar, 10)
+                .AddIngredient(ItemID.Glass, 3)
+                .AddRecipeGroup(RecipeGroupID.IronBar, 2)
+                .AddRecipeGroup(RecipeGroupID.PressurePlate) // серая делается из камня — PressurePlateRecipe
                 .AddTile(TileID.Anvils)
                 .Register();
         }

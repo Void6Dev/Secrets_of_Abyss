@@ -3,12 +3,14 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using SoA.Common.Players;
+using SoA.Common.Systems;
 using SoA.Content.Items.Materials.MonsterDrops;
 using SoA.Content.Items.Placeables;
 
 namespace SoA.Content.Items.Armor
 {
-    // Комплект из панциря Короля-краба. Бонус и вид наросшего панциря — ChitinSetPlayer
+    // Комплект из панциря Короля-краба. Бонус и вид наросшего панциря — ChitinSetPlayer,
+    // прыжок на крабьих ногах — ChitinLegsPlayer
     [AutoloadEquip(EquipType.Head)]
     public class ChitinHelmet : ModItem
     {
@@ -24,7 +26,7 @@ namespace SoA.Content.Items.Armor
         public override void UpdateArmorSet(Player player)
         {
             player.setBonus = SetBonusText.Format(ChitinSetPlayer.GrowTicks / 60, (int)(ChitinSetPlayer.HitReduction * 100f),
-                ChitinSetPlayer.HitThreshold);
+                ChitinSetPlayer.HitThreshold, ArmorAbilitySystem.KeyName());
             player.GetModPlayer<ChitinSetPlayer>().Worn = true;
         }
 
@@ -37,13 +39,16 @@ namespace SoA.Content.Items.Armor
             Item.defense = 6;
         }
 
-        public override void UpdateEquip(Player player) => player.GetCritChance(DamageClass.Generic) += 4f;
+        public override void UpdateEquip(Player player)
+        {
+            player.GetDamage(DamageClass.Generic) += 0.06f;
+            player.GetCritChance(DamageClass.Generic) += 4f;
+        }
 
         public override void AddRecipes()
         {
             CreateRecipe()
                 .AddIngredient(ModContent.ItemType<RoyalChitin>(), 5)
-                .AddIngredient(ModContent.ItemType<Tidesand>(), 10)
                 .AddTile(TileID.Anvils)
                 .Register();
         }

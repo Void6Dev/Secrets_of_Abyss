@@ -1,0 +1,53 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+using SoA.Common.Graphics.Particles;
+
+namespace SoA.Content.Projectiles.LavaWorm
+{
+    // Лава, что льётся с червя в прыжке: падает прямо вниз, на земле горит недолго
+    public class LavaDrip : ModProjectile
+    {
+        private const float Gravity = 0.22f, MaxFall = 11f;
+
+        public override void SetDefaults()
+        {
+            Projectile.width = 12;
+            Projectile.height = 18;
+            Projectile.hostile = true;
+            Projectile.ignoreWater = true;
+            Projectile.timeLeft = 240;
+        }
+
+        public override void AI()
+        {
+            Projectile.velocity.Y = MathHelper.Min(Projectile.velocity.Y + Gravity, MaxFall);
+            Lighting.AddLight(Projectile.Center, 0.8f, 0.35f, 0.1f);
+            if (!Main.dedServ)
+                SoAParticles.SpawnMolten(Projectile.Top + new Vector2(Main.rand.NextFloat(-5f, 5f), 0f), new Vector2(0f, 1f), 2f * Main.rand.Next(1, 3), 26);
+            Tile here = Framing.GetTileSafely(Projectile.Center);
+            if (here.LiquidAmount > 0 && here.LiquidType == LiquidID.Lava)
+                Projectile.Kill();
+        }
+
+        public override bool OnTileCollide(Vector2 oldVelocity)
+        {
+            if (Projectile.owner == Main.myPlayer)
+                LavaPuddle.Pour(Projectile, Projectile.damage, small: true);
+            return true;
+        }
+
+        public override void OnHitPlayer(Player target, Player.HurtInfo info) => target.AddBuff(BuffID.OnFire, 90);
+
+        public override void OnKill(int timeLeft)
+        {
+            if (Main.dedServ)
+                return;
+            for (int i = 0; i < 6; i++)
+                SoAParticles.SpawnMolten(Projectile.Bottom, new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-3f, -0.6f)), 2f, 40);
+        }
+
+        public override Color? GetAlpha(Color lightColor) => Color.White;
+    }
+}

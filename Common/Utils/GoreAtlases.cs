@@ -35,6 +35,7 @@ namespace SoA.Common.Utils
             ("DrownedHauler", ["Coil", "Hat"]),
             ("DrownedVillager", Names(BodyGores.DrownedVillager)),
             ("Eel", ["Head", "Body", "Tail"]),
+            ("LavaWorm", ["Stone1", "Stone2", "Stone3", "Stone4", "Stone5", "Stone6", "HookUp", "HookLow"]),
             ("LighthouseKeeper", Names(BodyGores.LighthouseKeeper)),
             ("SwampPiranha", Names(BodyGores.SwampPiranha)),
             ("TideCrab", Names(BodyGores.TideCrab)),

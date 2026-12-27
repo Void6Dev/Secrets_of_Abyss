@@ -87,6 +87,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             UpdateDeathScene();
             UpdateFeast();
             UpdateStaggerFx();
+            UpdateClashFx();
             UpdateDirection();
             UpdateBreachFx();
         }
@@ -333,6 +334,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Детект «в воздухе» с гистерезисом + привязкой к явным воздушным стадиям —
             // иначе мелкие подскоки/шаг-апы дёргают лапки между «стоит» и «висит»
             bool stateAir = (State == CrabState.JumpCrush && SubState >= 1f)
+                         || PounceAirborne
                          || (State == CrabState.Burrow && SubState >= BurrowSubSink) // с провала лапы уже не на грунте
                          || (State == CrabState.SandVolley && SubState >= SandSubSink)
                          || AscentAirborne

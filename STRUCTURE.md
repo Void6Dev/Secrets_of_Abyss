@@ -47,7 +47,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 |---|---|
 | `Items/Weapons` | оружие, парами код+спрайт |
 | `Items/Accessories` | аксессуары плоско; папка — если есть слои отрисовки и прочее (`BoneToPick`, `MermaidsWreath`, `GamblingGlove`); семейства одной папкой: `AnglerTags`, `FightTackle` |
-| `Items/Consumables` | `Potions`, `Food`, `Keys` (печати, каюта, дома деревни); плоско — `DepthPearl`, `CinderCrystal`, `OnyxDye`, мешки (`KingCrabBag`, основа мини-боссов `MiniBossBag`, `ElderCatch`), приманка Короля-краба |
+| `Items/Consumables` | `Potions`, `Food`, `Keys` (печати, каюта, дома деревни); плоско — `DepthPearl`, `CinderCrystal`, `OnyxDye`, мешки (`KingCrabBag`, `VoidWandererBag`, основа мини-боссов `MiniBossBag`, `ElderCatch`), приманка Короля-краба |
 | `Items/Materials` | `Fishes`, `Ores`, `MonsterDrops`, `FishingDrops` |
 | `Items/Tools` | `FishingRods` (основа — `RingRod`); плоско — `HarpoonHook`, `PortalStone`, `PocketVoid`, `KeepersLogbook`, `TreasureDetector` |
 | `Items/Placeables` | всё, что ставится: блоки, стены (`TideWalls`), мебель, ящики (`TideCrate`, `AbyssCrate`, общий лут `CrateMetals`), бочки (`Casks`), трофеи |
@@ -55,6 +55,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | `Projectiles` | снаряд из одного класса — плоско; иначе `Projectiles/<Владелец>/` (оружие или босс) |
 | `NPCs/Bosses/KingCrab` | Король-краб, `partial class King_crab` по подпапкам с общим неймспейсом: корень — `King_crab.cs` (состояние, AI, сеть), спрайты, `CrabSounds`, `KingCrabStorm`; `Body/` — тело и анимация (Rig, Clips, Legs, Claws…); `Combat/` — механика боя; `Staging/` — интро, кино, смерть, VFX; `Court/` — свита `CrabKnight`, `CrabMage`; `Summon/` — призыв и арена. Хуки сборки разработчика — `King_crab.DevHooks.cs` |
 | `NPCs/Bosses/DrownedElder` | мини-босс кровавой луны, `partial`: `.Attacks`, `.Visuals`, `.Swell` |
+| `NPCs/Bosses/LavaWorm` | лавовый червь, элитный враг Преисподней (не мини-босс), `partial`: корень — состояния, сеть, добыча (шапка), `.Pose` (позы по состоянию и таймеру), `.Attacks`, `.Visuals`; `LavaWormBody` — попадания по телу, `LavaWormGripPlayer` — игрок в крючьях, `LavaPools` — где вынырнуть |
 | `NPCs/Bosses/VoidWanderer` | секретный босс, ~35 файлов `partial class VoidWanderer`; карта файлов — в шапке `VoidWanderer.cs` |
 | `NPCs/Town` | жители: `LighthouseKeeper` (системы — `Common/Systems/Keeper*`, `LighthouseKeeperSystem`) |
 | `NPCs/Enemies` | враги; `TideBeast` — оболочка чудовища для списков NPC (само — `Graphics/Atmosphere/DeepBeast`) |
@@ -68,19 +69,20 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | `Walls` | стены биома (основа `TideWall`, узор — `Common/Utils/PatternWall`), `VoidMasonryWall` |
 | `Biomes` | биом Ничьего берега |
 | `Water` | стили воды: Ничий берег, болото |
-| `Buffs`, `Dusts` | плоско |
+| `Buffs`, `Cooldowns`, `Dusts` | плоско |
 
 ### Common — механика и инфраструктура
 
 | Папка | Что внутри |
 |---|---|
 | `Players` | ModPlayer'ы плоско; `Accessories/` — игроки аксессуаров, `Fishing/`, `RoyalSpear/`, `Tide/` (течения, давление, вода) |
-| `Systems` | системы плоско: `SoASystem` (шейдеры), `DownedBossSystem`, `BloodTideSystem`, `SunkenShipSystem`, `VillageLockSystem`, `SightZoneSystem`, `SwampWater`, `Keeper*`/`LighthouseKeeperSystem`, `AmbientSoundscape`, `BossChecklistSystem` |
-| `Systems/Fishing` | рыбалка: этапы, схватка с рыбой, удочки (позы, изгиб, статы), подарки за бирки, воды и шансы журнала смотрительницы (`FishingWaters`, `CatchOdds`; окно — `UI/LogbookUI`) |
-| `Systems/Tide` | Ничий берег: печати, течения, находки на берегу, физика водорослей, возмущения воды |
-| `Systems/Loot` | `BagRounds` (честные мешки), `DropPerPlayerRule` |
+| `Systems` | системы плоско: `SoASystem` (шейдеры), `DownedBossSystem`, `BloodTideSystem`, `SunkenShipSystem`, `VillageLockSystem`, `SightZoneSystem`, `SwampWater`, `Keeper*`/`LighthouseKeeperSystem`, `AmbientSoundscape`, `BossChecklistSystem` (`.Elite` — Шлакоед, элитный враг) |
+| `Systems/Fishing` | рыбалка: этапы, схватка с рыбой, удочки (позы, изгиб, статы), подарки за бирки, воды и шансы журнала смотрительницы (`FishingWaters`, `CatchOdds`, биомы других модов — `ModdedWaters`; окно — `UI/LogbookUI`) |
+| `Systems/Tide` | Ничий берег: печати, течения, находки на берегу, физика водорослей, возмущения воды, запрет спавна ниже порта (`DeepSeaSpawns`) |
+| `Systems/Loot` | `BagRounds` (честные мешки), `DropPerPlayerRule`, `TavernkeepGrapes` (виноград у Трактирщика) |
 | `Systems/Telescope` | вид в телескоп (затмение, фонарики и метеорит — `TelescopeView.Events`), призыв Скитальца, его запись в Boss Checklist (`WandererEntry`) |
 | `Systems/CloakArena` | арена второй фазы Скитальца (`Assets/Structures/CloakArena.str`) |
+| `Systems/Cooldowns` | перезарядки, которые не снимают смерть и перезаход: `Cooldown` (основа), `CooldownPlayer` (отсчёт, сохранение), `CooldownRack` (ряд под баффами); сами перезарядки — `Content/Cooldowns` |
 | `Systems/PocketRoom` | комнаты Карманной пустоты: раскрытие, снимок места, `PocketVoidFx` |
 | `Systems/Worldgen` | генерация: `NobodysShoreWorldgen`, `SunkenShipWorldgen`, `TideOcean/`, `JungleLake/` |
 | `Graphics` | плоско — `SoAVfx`, `SoATrail`, `PixelLightning`, `VerletRope`, `SpriteSpine`, `WorldIconPing`, `SightVision`, луч маяка, глоу-маски |
@@ -101,11 +103,14 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | Чудовище глубины и «Дурной глаз» | `Graphics/Atmosphere/DeepBeast*.cs` (шапка в `DeepBeast.cs`), `Graphics/Screen/DeepBeastScreenFx`, `NPCs/Enemies/TideBeast`, `Items/Weapons/EvilEye`, `Projectiles/EvilEye/` |
 | Перчатка азарта | `Items/Accessories/GamblingGlove/` (шапка в `GamblingGlove.cs`) |
 | Карманная пустота | `Items/Tools/PocketVoid`, `Projectiles/PocketVoid/`, `Systems/PocketRoom/`, `Tiles/VoidMasonry`, `Walls/VoidMasonryWall`, шейдер `PocketSpace.fx` |
-| Портальный камень | `Items/Tools/PortalStone` (шапка), `Players/PortalStonePlayer` (свой портал, сеть), `Systems/PortalStoneView` (портал в мире и на карте), `Graphics/PortalRiftFx` (разрыв телепорта, шейдер `PortalRift.fx`) |
+| Портальный камень | `Items/Tools/PortalStone` (шапка), `Players/PortalStonePlayer` (свой портал, сеть), `Systems/PortalStoneView` (портал в мире и на карте), `Graphics/PortalRiftFx` (разрыв телепорта, шейдер `PortalRift.fx`), `Graphics/PortalStoneCharge` (перезарядка на иконке) |
 | Металлоискатель и раскопки | `Items/Tools/TreasureDetector`, `Projectiles/TreasureDetector/` (писк, позы, лопата), `Systems/BuriedFindSystem` (точки в мире, сеть; шапка), `Systems/Loot/BuriedFindLoot` (что лежит), `Players/BuriedFindPlayer` (счёт ям до первого мушкетона), находки — `Items/Accessories/WeddingRing`, `Items/Weapons/PirateBlunderbuss` |
 | Пустотный скиталец | `NPCs/Bosses/VoidWanderer/`, `Projectiles/VoidWanderer/`, `Systems/Telescope/`, `Systems/CloakArena/`, `Assets/Music/WandererTheme.ogg` |
+| Музыка боссов | `Common/Audio/PartedSong` (песня из частей: петли, обрыв с эхом), `Common/Audio/SongTrack` (она же как трек игры, пауза); что и когда играть — `WandererScore`/`WandererMusic` и `KingCrabScore`/`KingCrabMusic` + `King_crab.Song.cs`; ноты и стенды — `Docs/art_sources/*Music` |
 | Затонувший корабль и ключи | `Systems/SunkenShipSystem`, `Worldgen/SunkenShipWorldgen`, `Items/Consumables/Keys`, `NPCs/Enemies/KeyThiefCrab`, `Systems/SightZoneSystem` |
 | Камера с мерцанием и эфириевый грот | `Systems/ShimmerVaultSystem` (шапка), `Worldgen/ShimmerVaultPass`, `Worldgen/AetherGrottoPass`, `Tiles/Shrines/AetherGate_tile` (свет и рельеф — `Effects/AetherGate.fx` + `AetherGate_Map.png`), `Items/Consumables/Keys/AetherKey` |
+| Лавовое озеро и червь | `Worldgen/LavaLairPass` (скалы и клинья лавы; шапка), `Systems/LavaLairSystem` (место озера, появление червя), `NPCs/Bosses/LavaWorm/`, `Projectiles/LavaWorm/`; эссенция лавы падает только с него |
+| Комната проклятого черепа | `Worldgen/SkullRoomPass` (зал в данже), `Systems/SkullRoomSystem` (место, сеть), `Tiles/Shrines/CursedSkull_tile`, `Graphics/Atmosphere/BoneCageView` (решётка с горой костей — намёк на босса; шапка) |
 | Кровавая луна | `Systems/BloodTideSystem`, `Atmosphere/BloodMoonEye`, `NPCs/Bosses/DrownedElder`, `NPCs/Enemies/DrownedVillager`, `DrownedHauler`, `MooringLine` |
 | Смотрительница маяка | `NPCs/Town/LighthouseKeeper`, `Systems/Keeper*`, `LighthouseKeeperSystem`, `UI/KeeperDialogue*`, `Tiles/Lighthouse` |
 
@@ -116,7 +121,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 
 | Папка | Что внутри |
 |---|---|
-| `Commands` | отладочные команды (`/soacrab`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`…) |
+| `Commands` | отладочные команды (`/soacrab`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`, `/soaworm`…) |
 | `Crab` | Rig Lab (F7), лаборатория и отладка Короля-краба |
 | `DevMenu` | доска задач разработчика (ё), меню, снимки, `SoADevConfig` |
 | `StructureTool` | жезл структур и его интерфейс |

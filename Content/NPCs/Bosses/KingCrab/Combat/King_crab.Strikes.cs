@@ -110,7 +110,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     GripPincerWidth, GripPincerHeight);
                 return true;
             }
-            return false;
+            return CrownHandHitbox(out box); // атаки за корону (King_crab.CrownSnatch.cs)
         }
 
         // Туша на рывке и выпаде безвредна — ранит клешня (ClawStrikeTick)
@@ -132,10 +132,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // после чужого удара хвату не мешает — иначе захлоп «проходил бы сквозь» игрока
             if (State == CrabState.CrushingGrip && TryGripCatch(me))
                 return;
+            // Хватка ищет корону: носителя втягивает в схватку, остальных не трогает
+            if (State == CrabState.CrownSnatch)
+            {
+                if (WearsCrown(me))
+                    TryBeginClash(me);
+                return;
+            }
             if (me.immune)
                 return;
 
-            int damage = State == CrabState.ClawSweep ? ClawSweepContactDamage : GripContactDamage;
+            int damage = State switch
+            {
+                CrabState.ClawSweep => ClawSweepContactDamage,
+                CrabState.CrownSwipes => SwipeDamage,
+                CrabState.CrownPounce => PounceDamage,
+                _ => GripContactDamage,
+            };
             int hitDir = Math.Sign(me.Center.X - NPC.Center.X);
             me.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.GetAttackDamage_ScaledByStrength(damage),
                 hitDir == 0 ? NPC.spriteDirection : hitDir);

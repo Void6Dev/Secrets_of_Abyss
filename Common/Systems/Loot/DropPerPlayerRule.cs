@@ -12,20 +12,24 @@ namespace SoA.Common.Systems.Loot
     // для мешка это нужно (монеты лежат в нём), а в Classic босс остался бы без денег.
     // restPoint (необязательно) — точка на грунте, куда положить предмет низом и без подскока:
     // так король кладёт Ключ Врат туда, где он лёг в сцене смерти. null — ванильно, в хитбокс.
+    // min..max — сколько штук в стопке.
     // setup (необязательно) — донастроить предмет до рассылки игрокам
     public class DropPerPlayerRule : IItemDropRule
     {
         private readonly int itemId;
         private readonly Func<NPC, Vector2?> restPoint;
         private readonly Action<NPC, Item> setup;
+        private readonly int min, max;
 
         public List<IItemDropRuleChainAttempt> ChainedRules { get; } = new();
 
-        public DropPerPlayerRule(int itemId, Func<NPC, Vector2?> restPoint = null, Action<NPC, Item> setup = null)
+        public DropPerPlayerRule(int itemId, Func<NPC, Vector2?> restPoint = null, Action<NPC, Item> setup = null, int min = 1, int max = 1)
         {
             this.itemId = itemId;
             this.restPoint = restPoint;
             this.setup = setup;
+            this.min = min;
+            this.max = max;
         }
 
         public bool CanDrop(DropAttemptInfo info) => info.npc != null;
@@ -34,7 +38,7 @@ namespace SoA.Common.Systems.Loot
         {
             NPC npc = info.npc;
             Vector2? rest = restPoint?.Invoke(npc);
-            int slot = Item.NewItem(npc.GetSource_Loot(), npc.Hitbox, itemId, 1, noBroadcast: Main.netMode == NetmodeID.Server);
+            int slot = Item.NewItem(npc.GetSource_Loot(), npc.Hitbox, itemId, info.rng.Next(min, max + 1), noBroadcast: Main.netMode == NetmodeID.Server);
             Item item = Main.item[slot];
             if (rest is Vector2 bottom)
             {
@@ -58,7 +62,7 @@ namespace SoA.Common.Systems.Loot
 
         public void ReportDroprates(List<DropRateInfo> drops, DropRateInfoChainFeed ratesInfo)
         {
-            drops.Add(new DropRateInfo(itemId, 1, 1, ratesInfo.parentDroprateChance, ratesInfo.conditions));
+            drops.Add(new DropRateInfo(itemId, min, max, ratesInfo.parentDroprateChance, ratesInfo.conditions));
             Chains.ReportDroprates(ChainedRules, 1f, drops, ratesInfo);
         }
     }

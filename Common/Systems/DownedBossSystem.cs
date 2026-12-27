@@ -10,6 +10,7 @@ namespace SoA.Common.Systems
         public static bool downedKingCrab;
         public static bool downedDrownedElder;
         public static bool downedVoidWanderer;
+        public static bool downedLavaWorm;
         // Полное появление короля уже показано в этом мире: дальше — короткая версия,
         // даже если победы ещё не было (иначе каждая попытка начиналась с 10 с сцены)
         public static bool seenKingCrabIntro;
@@ -19,6 +20,7 @@ namespace SoA.Common.Systems
             downedKingCrab = false;
             downedDrownedElder = false;
             downedVoidWanderer = false;
+            downedLavaWorm = false;
             seenKingCrabIntro = false;
         }
 
@@ -30,6 +32,8 @@ namespace SoA.Common.Systems
                 tag["downedDrownedElder"] = true;
             if (downedVoidWanderer)
                 tag["downedVoidWanderer"] = true;
+            if (downedLavaWorm)
+                tag["downedLavaWorm"] = true;
             if (seenKingCrabIntro)
                 tag["seenKingCrabIntro"] = true;
         }
@@ -39,6 +43,7 @@ namespace SoA.Common.Systems
             downedKingCrab = tag.ContainsKey("downedKingCrab");
             downedDrownedElder = tag.ContainsKey("downedDrownedElder");
             downedVoidWanderer = tag.ContainsKey("downedVoidWanderer");
+            downedLavaWorm = tag.ContainsKey("downedLavaWorm");
             seenKingCrabIntro = tag.ContainsKey("seenKingCrabIntro");
         }
 
@@ -48,6 +53,7 @@ namespace SoA.Common.Systems
             writer.Write(seenKingCrabIntro);
             writer.Write(downedDrownedElder);
             writer.Write(downedVoidWanderer);
+            writer.Write(downedLavaWorm);
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -56,6 +62,7 @@ namespace SoA.Common.Systems
             seenKingCrabIntro = reader.ReadBoolean();
             downedDrownedElder = reader.ReadBoolean();
             downedVoidWanderer = reader.ReadBoolean();
+            downedLavaWorm = reader.ReadBoolean();
         }
     }
 }

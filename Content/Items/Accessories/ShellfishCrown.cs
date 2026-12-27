@@ -12,7 +12,7 @@ namespace SoA.Content.Items.Accessories
 {
     // Крабья корона — предмет Expert из мешка Короля-краба (Т14): подъём на струе воды, пока держишь клавишу.
     // Со Щитом Ктулху собирается в «Золочёная эгида» (GildedAegis).
-    // Вся механика — в ShellfishCrownPlayer. Спрайт — арт пользователя (уменьшенная корона короля).
+    // Вся механика — в ShellfishCrownPlayer. Спрайт — уменьшенная корона короля (KingCrabCrown.png), в её палитре.
     // На персонаже — на макушке (ShellfishCrown_Face.png).
     // На земле камни светятся сами и мягко пульсируют: в мире предмет читается, спрайт не трогаем
     [AutoloadEquip(EquipType.Face)]
@@ -23,7 +23,7 @@ namespace SoA.Content.Items.Accessories
         public override void SetDefaults()
         {
             Item.width = 30;
-            Item.height = 24;
+            Item.height = 26;
             Item.accessory = true;
             Item.expert = true;
             Item.value = Item.sellPrice(gold: 3);
@@ -58,7 +58,7 @@ namespace SoA.Content.Items.Accessories
             spriteBatch.Draw(mask, center, null, Color.White * (0.55f + 0.35f * pulse), rotation, tex.Size() / 2f, scale, SpriteEffects.None, 0f);
         }
 
-        // Камни — фиолетово-розовые пиксели спрайта; маска пересобирается, если спрайт сменили
+        // Камень — фиолетовые пиксели спрайта (тени жемчужин и контур не в счёт); маска пересобирается, если спрайт сменили
         private static Texture2D GemMask(Texture2D tex)
         {
             if (tex == null)
@@ -70,7 +70,7 @@ namespace SoA.Content.Items.Accessories
             for (int i = 0; i < px.Length; i++)
             {
                 Color c = px[i];
-                bool gem = c.A > 0 && c.R > c.G && c.B > c.G * 1.15f;
+                bool gem = c.A > 0 && c.R > c.G && c.B > c.G * 1.25f && c.B > 80;
                 px[i] = gem ? new Color(c.R, c.G, c.B, 0) : Color.Transparent; // A = 0 — ложится аддитивно
             }
             _gemMask = new Texture2D(Main.graphics.GraphicsDevice, tex.Width, tex.Height);

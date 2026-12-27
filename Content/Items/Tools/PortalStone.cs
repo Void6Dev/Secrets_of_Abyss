@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -22,7 +21,8 @@ namespace SoA.Content.Items.Tools
     // и списывает зелье.
     // Для одиночки — свой портал: правая кнопка открывает его там, где стоит игрок, левая (или
     // значок на карте) возвращает к нему. Портал один, новый закрывает прежний. Состояние, перенос
-    // перезарядки и сеть — PortalStonePlayer, вид портала и карта — PortalStoneView.
+    // перезарядки и сеть — PortalStonePlayer, вид портала и карта — PortalStoneView,
+    // перезарядка на иконке — PortalStoneCharge.
     // Вид: в дыре камня крутятся два рукава червоточины (8 кадров, листает ваниль везде). На земле
     // рукава светятся своим цветом в темноте, вокруг — фиолетовый ореол.
     // Телепорт с камнем (ваниль шлёт его всем клиентам стилем RecallPotion, а инвентарь игрока
@@ -126,20 +126,21 @@ namespace SoA.Content.Items.Tools
             WorldIconPing.ShowItem(player.Top - new Vector2(0f, 22f), ModContent.ItemType<PortalStone>(), glow: PortalRim);
         }
 
-        // Строки о перезарядке видны, только пока она идёт
-        public override void ModifyTooltips(List<TooltipLine> tooltips)
+        // Перезарядка видна на самой иконке, словами — только на карте
+        public override void PostDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor,
+            Color itemColor, Vector2 origin, float scale)
         {
+            if (Main.gameMenu)
+                return;
             var portal = Main.LocalPlayer.GetModPlayer<PortalStonePlayer>();
-            if (!portal.OpenReady)
-                tooltips.Add(new TooltipLine(Mod, "OpenCooldown", CooldownText("OpenCooldown", portal.OpenCooldown)));
-            if (!portal.TeleportReady)
-                tooltips.Add(new TooltipLine(Mod, "TeleportCooldown", CooldownText("TeleportCooldown", portal.TeleportCooldown)));
+            PortalStoneCharge.Draw(spriteBatch, TextureAssets.Item[Type].Value, position - origin * scale, scale, drawColor.A / 255f,
+                portal.TeleportCharge, portal.OpenCharge, portal.TeleportFlash, portal.OpenFlash);
         }
 
-        public static string CooldownText(string key, int ticks)
+        public static string TeleportCooldownText(int ticks)
         {
             int seconds = (ticks + 59) / 60;
-            return Language.GetTextValue("Mods.SoA.Misc.PortalStone." + key, $"{seconds / 60}:{seconds % 60:00}");
+            return Language.GetTextValue("Mods.SoA.Misc.PortalStone.TeleportCooldown", $"{seconds / 60}:{seconds % 60:00}");
         }
 
         // ---------- бесконечная червоточина ----------

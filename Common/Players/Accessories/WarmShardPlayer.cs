@@ -10,27 +10,30 @@ using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Graphics.Screen;
+using SoA.Common.Systems.Cooldowns;
 using SoA.Content.Buffs;
+using SoA.Content.Cooldowns;
 
 namespace SoA.Common.Players
 {
-    // ТЁПЛЫЙ ОСКОЛОК. Смертельный удар не убивает: герой на DrownTicks становится утопленником.
-    // Здоровья 1, ударить его нельзя, лечиться тоже. Убил врага — всплыл с SurfaceLife здоровья.
-    // Убивать некого, кроме босса, — хватит снять ему BossShare здоровья.
-    // Не успел — SinkTicks осколок тянет на дно, и это уже смерть.
-    // Всплыл — осколок остывает на CooldownTicks (ColdShardDebuff); смерть перезарядку снимает.
+    // ТЁПЛЫЙ ОСКОЛОК. Погибший от врага не умирает: на DrownTicks он становится утопленником.
+    // Здоровья 1, ударить его нельзя, лечиться тоже. Умер один из его убийц — всплыл с SurfaceLife здоровья;
+    // боссу хватит снять BossShare здоровья. Остальные враги не в счёт (список убийц — WarmShardPlayer.Killers).
+    // Убили не враги (лава, падение) — осколок не помогает.
+    // Не успел или убийцы ушли — SinkTicks осколок тянет на дно, и это уже смерть.
+    // Всплыл — осколок остывает на CooldownTicks (ColdShardCooldown): ни смерть, ни перезаход его не греют.
     //
     // Решает всё владелец, остальным уходит только фаза (пакет DrownedPhase): по ней они ведут тот же
-    // отсчёт и рисуют то же самое. Вид: герой — WarmShardLayer, экран владельца — DrownedScreenFx
-    public class WarmShardPlayer : AccessoryPlayer
+    // отсчёт и рисуют то же самое. Вид: герой — WarmShardLayer, экран владельца — DrownedScreenFx,
+    // убийцы — WarmShardMarks
+    public partial class WarmShardPlayer : AccessoryPlayer
     {
         public enum Phase : byte { None, Drowned, Sinking, Surfaced }
 
         public const int DrownTicks = 360;
         private const int SinkTicks = 54;
-        private const int CooldownTicks = 3 * 60 * 60;
+        private const int CooldownTicks = 5 * 60 * 60;
         private const float SurfaceLife = 0.35f;
-        private const float BossShare = 0.04f;
         private const int SurfaceImmune = 90;
         private const int RemoteSlack = 90;              // чужой герой: пакет о конце потерялся — гаснем сами
 
@@ -49,7 +52,6 @@ namespace SoA.Common.Players
 
         private Phase _phase;
         private int _timer;
-        private float _bossHurt;         // доля здоровья босса, снятая за это время
         private float _beat;
         private bool _dying;             // смерть от самого осколка: PreKill её пропускает
         private bool _wasCold;
@@ -69,6 +71,7 @@ namespace SoA.Common.Players
         public float Wet { get; private set; }
 
         private bool Local => Player.whoAmI == Main.myPlayer;
+        private CooldownPlayer Cooldowns => Player.GetModPlayer<CooldownPlayer>();
         private Vector2 Chest => Player.MountedCenter + new Vector2(Player.direction * 2f, -3f * Player.gravDir + Player.gfxOffY);
         private Vector2 Mouth => Player.MountedCenter + new Vector2(Player.direction * 6f, -10f * Player.gravDir + Player.gfxOffY);
 
@@ -92,7 +95,7 @@ namespace SoA.Common.Players
                 Player.statLife = 1;
                 return false;
             }
-            if (!Equipped || Player.HasBuff<ColdShardDebuff>())
+            if (!Equipped || Cooldowns.Has<ColdShardCooldown>() || !MarkKillers(damageSource))
                 return true;
 
             Player.statLife = 1;
@@ -122,31 +125,13 @@ namespace SoA.Common.Players
             Player.controlHook = Player.controlMount = Player.controlThrow = false;
         }
 
-        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-        {
-            if (!Local || _phase != Phase.Drowned || target.friendly || target.immortal || target.SpawnedFromStatue
-                || target.CountsAsACritter)
-                return;
-            if (target.life <= 0)
-            {
-                Surface(target.Center);
-                return;
-            }
-            NPC body = target.realLife >= 0 ? Main.npc[target.realLife] : target;
-            if (!body.boss && !target.boss)
-                return;
-            _bossHurt += damageDone / (float)Math.Max(1, body.lifeMax);
-            if (_bossHurt >= BossShare)
-                Surface(target.Center);
-        }
-
         // Жизнь убитого возвращается к осколку
         private void Surface(Vector2 from)
         {
             LifeStream(from);
             SetPhase(Phase.Surfaced);
             Player.ClearBuff(ModContent.BuffType<DrownedHeartDebuff>());
-            Player.AddBuff(ModContent.BuffType<ColdShardDebuff>(), CooldownTicks);
+            Cooldowns.Start<ColdShardCooldown>(CooldownTicks);
             Player.Heal(Math.Max(1, (int)(Player.statLifeMax2 * SurfaceLife)));
             Player.SetImmuneTimeForAllTypes(SurfaceImmune);
             Player.immuneNoBlink = false;
@@ -165,7 +150,6 @@ namespace SoA.Common.Players
             _timer = 0;
             if (phase == Phase.Drowned)
             {
-                _bossHurt = 0f;
                 _beat = 1f;
                 Player.GetModPlayer<BoneToPickPlayer>().WashAway();
                 if (Local)
@@ -184,7 +168,10 @@ namespace SoA.Common.Players
         public override void PostUpdate()
         {
             if (Local)
+            {
                 NoticeWarm();
+                TrackKillers();
+            }
             if (!Drowned)
             {
                 if (_phase == Phase.Surfaced)
@@ -215,7 +202,7 @@ namespace SoA.Common.Players
                     _phase = Phase.None;
                 return;
             }
-            if (_phase == Phase.Drowned && _timer >= DrownTicks)
+            if (_phase == Phase.Drowned && (_timer >= DrownTicks || _killers.Count == 0))
                 SetPhase(Phase.Sinking);
             else if (_phase == Phase.Sinking && _timer >= SinkTicks)
                 Drown();
@@ -232,6 +219,7 @@ namespace SoA.Common.Players
         {
             Glow = 0f;
             Wet = 0f;
+            ForgetAll();
             if (_phase != Phase.Sinking)
                 _phase = Phase.None;
             else
@@ -244,6 +232,7 @@ namespace SoA.Common.Players
         {
             _phase = Phase.None;
             _wasCold = false;
+            ForgetAll();
         }
 
         // ---------- сеть ----------
@@ -391,7 +380,7 @@ namespace SoA.Common.Players
         // Осколок снова тёплый: искра на груди вместо слов
         private void NoticeWarm()
         {
-            bool cold = Player.HasBuff<ColdShardDebuff>();
+            bool cold = Cooldowns.Has<ColdShardCooldown>();
             if (_wasCold && !cold && Equipped && !Player.dead)
             {
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.2f, Volume = 0.4f }, Player.Center);

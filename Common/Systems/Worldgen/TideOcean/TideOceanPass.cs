@@ -255,25 +255,30 @@ namespace SoA.Common.Systems.TideOcean
         private static float WorldScale
             => Math.Clamp(0.34f + 0.66f * (Main.maxTilesX / 8400f), 0.6f, 1.15f);
 
+        private const int WorldEdge = 40;
+
+        private static int OceanWidth(int side)
+            => Math.Max(160, side == -1 ? GenVars.leftBeachEnd - WorldEdge : Main.maxTilesX - WorldEdge - GenVars.rightBeachStart);
+
+        // Сколько столбцов от края мира берег займёт в самом широком месте. Нужно тем, кто
+        // выбирает себе место до того, как он построен (ThoriumDepths)
+        internal static int PlannedReach(int side)
+        {
+            int oceanWidth = OceanWidth(side);
+            int surface = Math.Max(oceanWidth + BeachWidth, (int)(oceanWidth * SurfaceWidthScale) + BeachWidth - BeachWidthInScale);
+            int deep = Math.Max(surface + 60, (int)(oceanWidth * DeepWidthScale * WorldScale));
+            return WorldEdge + deep + ShellThickness + CaveRoundingReach;
+        }
+
         // Замеры мира и раскладка зон. Всё, что дальше, считается от этих чисел
         private bool ComputeBounds()
         {
             int jungleDir = -GenVars.dungeonSide;   // океан со стороны джунглей
             NobodysShoreWorldData.OceanSide = jungleDir;
 
-            int oceanWidth;
-            if (jungleDir == -1)
-            {
-                _edgeX = 40;
-                _dir = 1;
-                oceanWidth = Math.Max(160, GenVars.leftBeachEnd - _edgeX);
-            }
-            else
-            {
-                _edgeX = Main.maxTilesX - 40;
-                _dir = -1;
-                oceanWidth = Math.Max(160, _edgeX - GenVars.rightBeachStart);
-            }
+            _edgeX = jungleDir == -1 ? WorldEdge : Main.maxTilesX - WorldEdge;
+            _dir = -jungleDir;
+            int oceanWidth = OceanWidth(jungleDir);
 
             _waterTopY = FindOceanWaterTop();
             if (_waterTopY == -1)

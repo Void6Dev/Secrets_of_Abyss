@@ -8,6 +8,7 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
+using SoA.Common.UI;
 
 namespace SoA.Content.Items.Accessories
 {
@@ -141,13 +142,7 @@ namespace SoA.Content.Items.Accessories
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
         {
             if (LocalBet)
-            {
-                foreach (GameInterfaceLayer layer in layers)
-                {
-                    if (!Keeps(layer.Name))
-                        layer.Active = false;
-                }
-            }
+                layers.HideExcept(Keeps);
             if (!GloveRouletteDraw.Needed)
                 return;
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Entity Health Bars");

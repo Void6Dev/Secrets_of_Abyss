@@ -72,11 +72,13 @@ namespace SoA.Common.Graphics.Screen
             Vector2 half = new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f;
             Vector2 origin = Main.screenPosition + half * (Vector2.One - Vector2.One / Main.GameViewMatrix.Zoom);
             Vector2 hero = player.Center - origin;
+            float viewHeight = Main.screenHeight / Main.GameViewMatrix.Zoom.Y;
             if (player.gravDir < 0f)
-                hero.Y = Main.screenHeight / Main.GameViewMatrix.Zoom.Y - hero.Y;
+                hero.Y = viewHeight - hero.Y;
 
             EffectParameterCollection parameters = filter.GetShader().Shader.Parameters;
             parameters["uHero"]?.SetValue(hero);
+            parameters["uKillers"]?.SetValue(WarmShardMarks.ScreenLights(origin, player.gravDir < 0f, viewHeight));
             // Остаток, а не сама координата: синусам в шейдере не хватает точности на больших числах
             parameters["uOrigin"]?.SetValue(new Vector2(MathF.Floor(origin.X) % 8400f, MathF.Floor(origin.Y) % 8400f));
             parameters["uLevel"]?.SetValue(MathHelper.SmoothStep(0f, 1f, _level));

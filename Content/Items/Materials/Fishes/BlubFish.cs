@@ -2,22 +2,24 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Consumables.Food
+namespace SoA.Content.Items.Materials.Fishes
 {
+    // Рыба-капля: идёт в Рыбий жир и морской ужин. Сырой не едят
     public class BlubFish : ModItem
     {
-        private const int WellFedTicks = 8 * 60 * 60;
-
         public override void SetStaticDefaults()
         {
-            ItemID.Sets.IsFood[Type] = true;
+            Item.ResearchUnlockCount = 3;
         }
 
         public override void SetDefaults()
         {
-            Item.DefaultToFood(24, 16, BuffID.WellFed, WellFedTicks);
+            Item.width = 24;
+            Item.height = 16;
+            Item.maxStack = Item.CommonMaxStack;
             Item.value = Item.sellPrice(silver: 5);
             Item.rare = ItemRarityID.Blue;
+            Item.material = true;
         }
     }
 }

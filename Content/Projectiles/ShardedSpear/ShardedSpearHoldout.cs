@@ -161,6 +161,9 @@ namespace SoA.Content.Projectiles
             if (_age++ == 0 && Projectile.ai[1] == CatchMode)
                 _paid = false; // копьё подняли ради возврата: первый бросок ещё не оплачен
             Projectile.timeLeft = 60;
+            // Бонусы героя меняются и посреди стрельбы (бустеры туманности, зелья), как у Last Prism
+            if (IsMine)
+                Projectile.damage = player.GetWeaponDamage(player.HeldItem);
             _fireFlash *= 0.93f;
             _throwKick *= 0.8f;
             _dockFlash *= 0.85f;

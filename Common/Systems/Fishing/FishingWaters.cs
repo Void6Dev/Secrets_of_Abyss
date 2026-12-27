@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
-using Terraria.DataStructures;
+using Terraria.ModLoader;
 using SoA.Common.Players;
 using SoA.Common.Systems.JungleLake;
 using SoA.Content.Biomes;
@@ -9,22 +10,29 @@ using SoA.Content.Biomes;
 namespace SoA.Common.Systems.Fishing
 {
     // Слой мира в пределах одних вод: на поверхности и в пещерах клюёт разное.
-    // Ice — ледяные пещеры, заражённые порчей, багрянцем или освящением: чешуйчатый трюфель
+    // Ice — ледяные пещеры, заражённые порчей, багрянцем или освящением: чешуйчатый трюфель.
+    // Sky, Lava, Honey — только у биомов других модов: у своих вод на это отдельные страницы
     public enum WaterDepth : byte
     {
         Surface,
         Cavern,
         Ice,
+        Sky,
+        Lava,
+        Honey,
     }
 
     // Воды для журнала смотрительницы. Place ставит рыбака в эти воды — включает ему те же
     // флаги зон, по которым улов выбирает ванилла. Zone — зона Ничьего берега, 0 — не он.
     // Icon — значок биома из бестиария: кадр Icon_Tags_Shadow или ShoreIcon — значок Ничьего берега.
     // У мёда и лавы своих нет: у них подземные джунгли, где ульи, и ад.
-    // Open — открыты ли воды по ходу мира; закрытые видны только тем, кто там уже ловил
+    // Open — открыты ли воды сейчас; закрытые стоят в книге под замком. OpensAt — ступень мира,
+    // раньше которой туда не попасть: улов закрытых вод считается с неё.
+    // Biome — биом другого мода (ModdedWaters)
     public sealed record FishingWater(string Key, int Icon)
     {
         public const int ShoreIcon = -1;
+        public const int NoIcon = -2;
 
         public int Zone { get; init; }
         public bool Shore { get; init; }
@@ -33,28 +41,26 @@ namespace SoA.Common.Systems.Fishing
         public bool Honey { get; init; }
         public bool Ocean { get; init; }
         public bool Sky { get; init; }
+        public bool LiveWire { get; init; }     // клюёт угорь — Живой провод (TideFishingPlayer.OpenWaterCatch)
         public WaterDepth[] Depths { get; init; } = [WaterDepth.Surface];
         public Action<Player> Place { get; init; } = _ => { };
         public Func<bool> Open { get; init; } = () => true;
+        public WorldStage OpensAt { get; init; } = WorldStage.Now;
+        public ModBiome Biome { get; init; }
 
-        public string Name => Terraria.Localization.Language.GetTextValue($"Mods.SoA.Logbook.Waters.{Key}");
+        public string Name => Biome?.DisplayName.Value
+            ?? Terraria.Localization.Language.GetTextValue($"Mods.SoA.Logbook.Waters.{Key}");
 
-        public bool ShownTo(Player player) => Open() || player.GetModPlayer<LogbookPlayer>().HasFished(Key);
-
-        // Слои, которые есть смысл показывать: трюфель клюёт только в хардмоде
-        public List<WaterDepth> ShownDepths()
-        {
-            var shown = new List<WaterDepth>(Depths);
-            if (!Main.hardMode)
-                shown.Remove(WaterDepth.Ice);
-            return shown;
-        }
+        public bool LavaAt(WaterDepth depth) => Lava || depth == WaterDepth.Lava;
+        public bool HoneyAt(WaterDepth depth) => Honey || depth == WaterDepth.Honey;
 
         // Слой высоты в счёте ваниллы: 0 — небо, 1 — поверхность, 2 — подземелье, 3 — пещеры, 4 — ад
         public int HeightLevel(WaterDepth depth)
         {
-            if (Sky)
+            if (Sky || depth == WaterDepth.Sky)
                 return 0;
+            if (LavaAt(depth))
+                return 4;
             if (Zone > 1 && NobodysShoreWorldData.HasBounds)
                 return FishingWaters.HeightAt(NobodysShoreWorldData.ZoneBottomY[Zone - 1]);
             return depth == WaterDepth.Surface && Zone <= 1 ? 1 : 3;
@@ -80,28 +86,29 @@ namespace SoA.Common.Systems.Fishing
                 Shore = true, VillageLake = true, Place = p => p.ZoneJungle = true, Open = () => JungleLakeWorldData.Exists
             },
 
-            new("Forest", 0),
+            new("Forest", 0) { LiveWire = true },
             new("Caverns", 2) { Depths = CavernOnly },
             new("Sky", 26) { Sky = true },
-            new("Ocean", 28) { Ocean = true, Place = p => p.ZoneBeach = true },
+            new("Ocean", 28) { Ocean = true, LiveWire = true, Place = p => p.ZoneBeach = true },
             new("Jungle", 22) { Depths = Layers, Place = p => p.ZoneJungle = true },
             new("Snow", 5) { Depths = Layers, Place = p => p.ZoneSnow = true },
             new("Desert", 3) { Depths = Layers, Place = p => p.ZoneDesert = true },
+            // Чужое для мира зло в хардмоде можно посеять: семена продаёт Дриада на кладбище
             new("Corruption", 7)
             {
-                Depths = LayersAndIce, Place = p => p.ZoneCorrupt = true, Open = () => !WorldGen.crimson || Main.drunkWorld
+                Depths = LayersAndIce, Place = p => p.ZoneCorrupt = true, Open = () => !WorldGen.crimson || Main.drunkWorld || Main.hardMode
             },
             new("Crimson", 12)
             {
-                Depths = LayersAndIce, Place = p => p.ZoneCrimson = true, Open = () => WorldGen.crimson || Main.drunkWorld
+                Depths = LayersAndIce, Place = p => p.ZoneCrimson = true, Open = () => WorldGen.crimson || Main.drunkWorld || Main.hardMode
             },
             new("Hallow", 17)
             {
-                Depths = LayersAndIce, Place = p => p.ZoneHallow = true, Open = () => Main.hardMode
+                Depths = LayersAndIce, Place = p => p.ZoneHallow = true, Open = () => Main.hardMode, OpensAt = WorldStage.Hardmode
             },
             new("Dungeon", 32)
             {
-                Depths = CavernOnly, Place = p => p.ZoneDungeon = true, Open = () => NPC.downedBoss3
+                Depths = CavernOnly, Place = p => p.ZoneDungeon = true, Open = () => NPC.downedBoss3, OpensAt = WorldStage.Skeletron
             },
             new("Mushroom", 25) { Depths = CavernOnly, Place = p => p.ZoneGlowshroom = true },
             new("Honey", 23) { Honey = true, Depths = CavernOnly },
@@ -116,26 +123,26 @@ namespace SoA.Common.Systems.Fishing
             Ocean = zone == 1,
             Place = p => p.ZoneBeach = zone == 1,
             Open = () => NobodysShoreWorldData.HasBounds && (zone == 1 || TideSealSystem.IsOpened(zone - 1)),
+            // Печать города ломается в хардмоде, Разлома — после Плантеры, дна — после Лунного лорда
+            OpensAt = zone switch { <= 2 => WorldStage.Now, 3 => WorldStage.Hardmode, _ => WorldStage.MoonLord },
         };
 
         public static FishingWater Find(string key) => Array.Find(All, water => water.Key == key);
 
-        // В каких водах лежит поплавок. Порядок — как у ваниллы: кто раньше, того и улов
-        public static FishingWater At(Player player, in FishingAttempt attempt)
-            => At(player, attempt.X, attempt.Y, attempt.inLava, attempt.inHoney);
+        // Свои воды и биомы других модов, которые уже нашлись
+        public static IEnumerable<FishingWater> Known => All.Concat(ModdedWaters.Found);
 
-        public static FishingWater At(Player player, int tileX, int tileY, bool lava = false, bool honey = false)
+        // В каких водах стоит игрок. Порядок — как у ваниллы: кто раньше, того и улов
+        public static FishingWater At(Player player)
         {
-            if (lava)
-                return Find("Lava");
-            if (honey)
-                return Find("Honey");
-
+            (int tileX, int tileY) = player.Center.ToTileCoordinates();
             int zone = TideFishingPlayer.TideZoneAt(player, tileX, tileY);
             if (zone > 0)
                 return Array.Find(All, water => water.Zone == zone);
             if (JungleLakeWorldData.IsNear(tileX, tileY, 0))
                 return Find("VillageLake");
+            if (ModdedWaters.At(player) is { } modded)
+                return modded;
 
             int height = HeightAt(tileY);
             bool edge = tileX < OceanEdgeTiles || tileX > Main.maxTilesX - OceanEdgeTiles;

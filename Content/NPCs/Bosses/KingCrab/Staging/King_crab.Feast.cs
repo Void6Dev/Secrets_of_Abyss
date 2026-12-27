@@ -151,9 +151,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private Vector2 FeastReach(Vector2 wrist, LayerPose pose)
         {
             float weight = FeastReachWeight();
-            if (weight <= 0f)
-                return wrist;
+            return weight <= 0f ? wrist : Vector2.Lerp(wrist, WristFor(_feastPearl, pose), weight);
+        }
 
+        // Запястье передней клешни, при котором зазор пинцера лежит в этой точке мира
+        private Vector2 WristFor(Vector2 grip, LayerPose pose)
+        {
             float dirSign = NPC.spriteDirection * ClawDirFix;
             bool flip = dirSign > 0f;
             float side = flip ? 1f : -1f;
@@ -165,9 +168,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             Vector2 shoulderLocal = new(ClawShoulderX, ClawShoulderY);
             Vector2 shoulderWorld = BodyAnchorToWorld(shoulderLocal);
-            Vector2 v = (_feastPearl - gripOffset - shoulderWorld).RotatedBy(-bodyRot) / NPC.scale;
-            Vector2 target = new Vector2(v.X * dirSign, v.Y) + shoulderLocal;
-            return Vector2.Lerp(wrist, target, weight);
+            Vector2 v = (grip - gripOffset - shoulderWorld).RotatedBy(-bodyRot) / NPC.scale;
+            return new Vector2(v.X * dirSign, v.Y) + shoulderLocal;
         }
 
         #endregion

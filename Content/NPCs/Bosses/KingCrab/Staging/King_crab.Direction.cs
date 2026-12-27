@@ -43,6 +43,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (!LocalPlayerInFight())
                 return;
 
+            DirectClash();
             if (DirectCrownCall())
                 return;
 

@@ -16,6 +16,7 @@ namespace SoA.Content.NPCs.Bosses
         private const int IntroSlam = 108;          // удар
         private const float IntroRange = 2000f;     // кому показывать
         private bool _introShown;
+        private int _introGuard;                    // тики до чистого экрана: столько он неуязвим
 
         private static readonly BossIntroStyle IntroStyle = new()
         {
@@ -36,6 +37,16 @@ namespace SoA.Content.NPCs.Bosses
 
         // Уже побеждали — только имя, коротко
         private static bool IntroBrief => DownedBossSystem.downedVoidWanderer;
+
+        // Считается на каждой машине от Arrive, по сети не шлётся
+        private bool TickIntroGuard()
+        {
+            if (State == EState.Arrive)
+                _introGuard = IntroSlam + BossIntro.LengthTicks(IntroBrief) - (int)Timer;
+            else if (_introGuard > 0)
+                _introGuard--;
+            return _introGuard > 0;
+        }
 
         private void IntroCard()
         {

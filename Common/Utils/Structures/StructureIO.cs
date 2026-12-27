@@ -347,10 +347,12 @@ namespace SoA.Common.Utils
         }
 
         // Сущности модовых блоков (лампа маяка) ставит хук ручной постановки, а постройка
-        // кладёт тайлы напрямую — без этого лампа стоит, но не светит и не крутится
+        // кладёт тайлы напрямую — без этого лампа стоит, но не светит и не крутится.
+        // Спрашиваем только свои: чужие (проектор Calamity) падают на простых блоках, а в карманной
+        // комнате чужие сущности возвращает сам снимок (PocketSnapshot)
         private static void PlaceTileEntities(int x0, int y0, int w, int h)
         {
-            var entities = new List<ModTileEntity>(ModContent.GetContent<ModTileEntity>());
+            var entities = new List<ModTileEntity>(ModContent.GetInstance<SoA>().GetContent<ModTileEntity>());
             if (entities.Count == 0)
                 return;
 

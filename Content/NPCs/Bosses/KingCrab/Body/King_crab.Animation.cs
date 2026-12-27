@@ -372,7 +372,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return 6f; // лежал — клип начинается с той же позы; стоял — удар валит его сразу
             // Захват: пинцер смыкается на игроке сразу; удар об землю начинается с той же позы,
             // которой кончается удержание; вырывание — откуда угодно, поэтому мягче
-            if (to == "grip_hold")
+            if (to is "grip_hold" or "crown_clash" or "crown_lift" or "crown_flung")
                 return 4f;
             if (to is "grip_smash" or "grip_reslam")
                 return 3f;
@@ -380,7 +380,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return 7f;
             if (IsRecoverClip(to))
                 return 6f;
-            if (to is "sweep_dash" or "grip_lunge" or "burrow_erupt" or "ascent_rise" or "sand_rise" or "water_dash")
+            if (to is "sweep_dash" or "grip_lunge" or "crown_lunge" or "crown_reach" or "burrow_erupt" or "ascent_rise" or "sand_rise" or "water_dash")
                 return 5f;
             if (to is "sand_duck")
                 return 4f;
@@ -403,11 +403,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private static bool IsRecoverClip(string name) => name
             is "slam_recover" or "grip_recover" or "clap_recover" or "jump_land" or "roar_release"
-            or "grip_smash" or "grip_escape";
+            or "grip_smash" or "grip_escape" or "crown_flung";
 
         private static bool IsWindupClip(string name) => name
             is "claw_slam" or "sweep_windup" or "grip_windup" or "bubble_volley" or "tide_call" or "roar"
-            or "tsunami_clap" or "jump_crouch" or "burrow_prep" or "rage_ignite" or "ascent_crouch";
+            or "tsunami_clap" or "jump_crouch" or "burrow_prep" or "rage_ignite" or "ascent_crouch"
+            or "crown_snatch" or "crown_swipes";
 
         // Ноги ходят по пройденному пути, и ритм корпуса и клешней обязан идти с ними:
         // раньше цикл walk крутился одинаково и на 1 px/тик, и на 7
@@ -458,6 +459,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case CrabState.CrownCall:
                 case CrabState.CrownDon:
                 case CrabState.CrownTaken:
+                case CrabState.CrownSnatch:
+                case CrabState.CrownSwipes:
+                case CrabState.CrownPounce:
                     return CrownWarClip();
                 case CrabState.ClawSlam:
                     return SubState == 0f ? "claw_slam" : "slam_recover";
@@ -608,7 +612,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Color target = State switch
             {
                 CrabState.TideCall or CrabState.BubbleVolley or CrabState.TsunamiClap => new Color(110, 190, 255),
-                CrabState.RoyalRoar or CrabState.RoyalAscent => new Color(255, 200, 90), // корона и приказ — золото
+                CrabState.RoyalRoar or CrabState.RoyalAscent
+                    or CrabState.CrownSnatch or CrabState.CrownSwipes or CrabState.CrownPounce
+                    or CrabState.CrownDon => new Color(255, 200, 90), // корона и приказ — золото
                 CrabState.OceanRage => new Color(255, 45, 25),
                 CrabState.CrushingGrip when GripCommitted && !_swimming => PearlPink, // сигнал захвата: глаза в цвет вспышки
                 CrabState.ClawSlam or CrabState.ClawSweep or CrabState.CrushingGrip

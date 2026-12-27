@@ -7,6 +7,7 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
+using SoA.Common.UI;
 
 namespace SoA.Common.Systems.Telescope
 {
@@ -118,11 +119,7 @@ namespace SoA.Common.Systems.Telescope
         {
             if (_show <= 0f && !HidesInterface)
                 return;
-            foreach (GameInterfaceLayer layer in layers)
-            {
-                if (!Keeps(layer.Name))
-                    layer.Active = false;
-            }
+            layers.HideExcept(Keeps);
             if (_show <= 0f)
                 return;
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Player Chat");

@@ -139,8 +139,8 @@ namespace SoA.Content.Items.Consumables.Potions
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient(ItemID.BottledHoney)
                 .AddIngredient(ItemID.Mug)
+                .AddIngredient(ItemID.BottledHoney)
                 .AddIngredient(ItemID.Grapes)
                 .AddTile(TileID.Bottles)
                 .Register();

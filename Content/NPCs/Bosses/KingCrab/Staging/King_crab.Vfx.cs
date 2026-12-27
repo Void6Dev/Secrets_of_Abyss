@@ -52,7 +52,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return false;
             if (State == CrabState.ClawSweep && SubState != 0f)
                 return true;
-            if (State == CrabState.JumpCrush && SubState >= 1f)
+            if (State == CrabState.JumpCrush && SubState >= 1f || PounceAirborne)
                 return true;
             if (State == CrabState.Burrow && SubState >= 2f)
                 return true;
@@ -505,6 +505,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Рамки — только у прыжка и рывков (решение пользователя 2026-11-22): остальные удары
             // читаются по телу короля, сигналам и частицам. Безопасная зона (брешь) — не удары
             DrawLandingZone(sb);
+            DrawPounceZone(sb); // прыжок за короной: куда придёт клешня (King_crab.CrownSnatch.cs)
             DrawAscentZones(sb); // взлёт — тоже прыжок: полоса вверх и зона посадки (King_crab.Ascent.cs)
             DrawSweepZone(sb);
             DrawTideGapZone(sb);

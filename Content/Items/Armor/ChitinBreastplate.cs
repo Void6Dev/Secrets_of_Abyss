@@ -28,16 +28,19 @@ namespace SoA.Content.Items.Armor
             Item.height = 28;
             Item.value = Item.sellPrice(gold: 1, silver: 50);
             Item.rare = ItemRarityID.Green;
-            Item.defense = 7;
+            Item.defense = 6;
         }
 
-        public override void UpdateEquip(Player player) => player.GetDamage(DamageClass.Generic) += 0.05f;
+        public override void UpdateEquip(Player player)
+        {
+            player.endurance += 0.05f;
+            player.lifeRegen += 1; // 0,5 здоровья в секунду
+        }
 
         public override void AddRecipes()
         {
             CreateRecipe()
                 .AddIngredient(ModContent.ItemType<RoyalChitin>(), 8)
-                .AddIngredient(ModContent.ItemType<Tidesand>(), 20)
                 .AddTile(TileID.Anvils)
                 .Register();
         }

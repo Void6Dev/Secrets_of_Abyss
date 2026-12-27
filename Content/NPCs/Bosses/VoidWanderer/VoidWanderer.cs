@@ -8,6 +8,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Systems;
 using SoA.Common.Systems.CloakArena;
+using SoA.Content.Items.Consumables;
 using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.Items.Placeables;
 using SoA.Content.Items.Tools;
@@ -219,7 +220,7 @@ namespace SoA.Content.NPCs.Bosses
         {
             Player target = FindTarget();
             NPC.hide = false;                       // под пустотой спрячет Cover
-            NPC.dontTakeDamage = State is EState.Arrive or EState.Swallow or EState.Release or EState.Pole || Scattered || Far > 0.3f;
+            NPC.dontTakeDamage = TickIntroGuard() || State is EState.Arrive or EState.Swallow or EState.Release or EState.Pole || Scattered || Far > 0.3f;
             NPC.takenDamageMultiplier = State == EState.Dazed ? DazedDamage : 1f;
             Timer++;
             TickTurn();
@@ -511,7 +512,9 @@ namespace SoA.Content.NPCs.Bosses
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<PocketVoid>()));
+            // Expert и Master — мешок, каждому игроку свой (VoidWandererBag); Classic — всё напрямую
+            npcLoot.Add(ItemDropRule.BossBag(ModContent.ItemType<VoidWandererBag>()));
+            npcLoot.Add(ItemDropRule.ByCondition(new Conditions.NotExpert(), ModContent.ItemType<PocketVoid>()));
             npcLoot.Add(ItemDropRule.ByCondition(new AetherKeyDrop(), ModContent.ItemType<AetherKey>()));
             npcLoot.Add(ItemDropRule.MasterModeCommonDrop(ModContent.ItemType<VoidWandererRelic>()));
         }

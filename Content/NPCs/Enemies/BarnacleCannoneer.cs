@@ -316,7 +316,7 @@ namespace SoA.Content.NPCs.Enemies
                         int j = step == 0 ? 0 : step == 1 ? -1 : 1;
                         int x = _anchor.X + t.X * along + n.X * j;
                         int y = _anchor.Y + t.Y * along + n.Y * j;
-                        if (!Fits(x, y, Side) || Occupied(CenterOn(x, y, Side)))
+                        if (!Fits(x, y, Side) || Occupied(CenterOn(x, y, Side)) || NobodysShoreWorldData.BelowPort(x, y))
                             continue;
                         Vector2 at = CenterOn(x, y, Side);
                         int index = NPC.NewNPC(NPC.GetSource_FromAI(), (int)at.X, (int)at.Y + NPC.height / 2, Type);

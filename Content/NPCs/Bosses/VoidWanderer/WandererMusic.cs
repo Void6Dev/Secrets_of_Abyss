@@ -1,8 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Audio;
+using SoA.Common.Audio;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ModLoader;
 using Cue = SoA.Content.NPCs.Bosses.WandererScore.Cue;
 
@@ -13,14 +12,12 @@ namespace SoA.Content.NPCs.Bosses
     //   Sack     — внутри мешка: его мотив в зеркале, 174 удара;
     //   Ascent   — вознесение: 160 ударов, доля — ровно ступень (StepTicks);
     //   Farewell — прощание по тикам сцены (_farewell); доигрывает, когда его уже нет.
-    // Как части переходят друг в друга — WandererScore. Здесь — его связь с игрой: что сейчас играть, громкость, пауза.
+    // Как части переходят друг в друга — WandererScore. Здесь — что сейчас играть и громкость; общее с игрой — SongTrack.
     public class WandererMusic : ModSystem
     {
         private const int FramesPerTick = WandererScore.Rate / 60;
         private const string Path = "Assets/Music/WandererTheme";
         private const int FarewellTicks = 1400;         // дальше в прощании тишина
-        private const float Leave = 0.04f;              // как быстро уходит музыка мира
-        private const int RainTrack = 28, WindTrack = 45;
         private const float Quiet = 0.05f;              // совсем в ноль нельзя: замолчавший трек ваниль заводит с начала
 
         private static int _afterglow;                  // тиков прощанию ещё звучать
@@ -56,7 +53,7 @@ namespace SoA.Content.NPCs.Bosses
         internal static int ToPhrase(int bars, int least)
         {
             long ahead = least * (long)FramesPerTick, left = -1;
-            if (!Main.dedServ && Main.curMusic == Slot && (Main.audioSystem as LegacyAudioSystem)?.AudioTracks[Slot] is WandererTrack track)
+            if (!Main.dedServ && Main.curMusic == Slot && SongTrack.At(Slot) is WandererTrack track)
                 left = track.ToPhrase(ahead, bars);
             if (left < 0)
                 left = _cue == Cue.None ? 0 : _map.ToPhrase(_cue, _again, Since + ahead, bars);
@@ -75,15 +72,8 @@ namespace SoA.Content.NPCs.Bosses
         public override void PostSetupContent()
         {
             _map = new WandererScore.Map(Mod.GetFileBytes(Path + ".ogg"));
-            if (Main.dedServ)
-                return;
-            Slot = MusicLoader.GetMusicSlot(Mod, Path);
-            if (Main.audioSystem is not LegacyAudioSystem audio)
-                return;
-            // Игра открыла файл своим проигрывателем: он умеет только петлю. Выгрузит наш она сама, как любой трек мода
-            var track = new WandererTrack(Mod.GetFileBytes(Path + ".ogg"));
-            audio.AudioTracks[Slot]?.Dispose();
-            audio.AudioTracks[Slot] = track;
+            if (!Main.dedServ)
+                Slot = SongTrack.Install(Mod, Path, ogg => new WandererTrack(ogg));
         }
 
         public override void Unload() => _map = null;
@@ -106,78 +96,28 @@ namespace SoA.Content.NPCs.Bosses
 
         private static void Conduct(On_Main.orig_UpdateAudio orig, Main self)
         {
-            var audio = Main.audioSystem as LegacyAudioSystem;
-            var track = audio?.AudioTracks[Slot] as WandererTrack;
-            // Игра на паузе — вознесение, прощание и любой переход тоже: иначе доли разойдутся со сценой. Ваниль каждый кадр
-            // будит треки, которые слышно, а молчащий запускает с начала — от этого нулевая громкость и задержка
-            bool hold = Main.gamePaused && !Main.gameMenu && Main.curMusic == Slot && track is { Timed: true };
-            if (hold)
-            {
-                Main.musicFade[Slot] = 0f;
-                audio.MusicReplayDelay = Math.Max(audio.MusicReplayDelay, 3);
-            }
-
-            orig(self);
-
-            if (track == null)
-                return;
-            if (Main.gameMenu || Main.curMusic != Slot)
-            {
-                if (track.IsStopped)
-                    _cue = Cue.None;                    // песня ушла; новый бой начнёт её сначала
-                return;
-            }
-            if (hold && track.IsPlaying)
-                track.Pause();
-            Main.musicFade[Slot] = MathHelper.Lerp(1f, Quiet, _duck);
-            for (int i = 1; i < Main.musicFade.Length; i++)
-            {
-                if (i != Slot && i is not (RainTrack or WindTrack))
-                    Main.musicFade[i] = Math.Max(0f, Main.musicFade[i] - Leave);
-            }
+            if (!SongTrack.Conduct(orig, self, Slot, MathHelper.Lerp(1f, Quiet, _duck)))
+                _cue = Cue.None;
         }
 
-        // Песня как трек игры: отдаёт ей звук порциями и вовремя узнаёт о смене части
-        private sealed class WandererTrack : ASoundEffectBasedAudioTrack
+        private sealed class WandererTrack : SongTrack
         {
             private readonly WandererScore _score;
 
-            internal WandererTrack(byte[] ogg)
+            internal WandererTrack(byte[] ogg) : this(new WandererScore(ogg))
             {
-                _score = new WandererScore(ogg);
-                CreateSoundEffect(WandererScore.Rate, AudioChannels.Stereo);
             }
 
-            // Звучит то, что обязано совпадать со сценой
-            internal bool Timed => _score.Turning || _score.Now is Cue.Ascent or Cue.Farewell;
+            private WandererTrack(WandererScore score) : base(score) => _score = score;
 
-            // Отдано, но ещё не прозвучало
-            private long Queued => _soundEffectInstance.PendingBufferCount * (long)(_temporaryBuffer.Length / 2);
+            internal override bool Timed => base.Timed || _score.Now is Cue.Ascent or Cue.Farewell;
 
-            // Кадров от места «через ahead» до начала фразы; меньше нуля — песню не слышно или она ещё в другой части
-            internal long ToPhrase(long ahead, int bars)
-                => !IsPlaying || _score.Now != _cue ? -1 : _score.PhraseAfter(Math.Max(_score.Head, _score.Head - Queued + ahead), bars);
+            internal long ToPhrase(long ahead, int bars) => !IsPlaying || _score.Now != _cue ? -1 : PhraseAfter(ahead, bars);
 
-            public override void Reuse() => _score.Reset();
-
-            protected override void ReadAheadPutAChunkIntoTheBuffer()
+            protected override void Follow()
             {
                 if (_cue != _score.Now)
                     _score.Play(_cue, Since, Queued);
-                _score.Read(_temporaryBuffer);
-                for (int i = 0; i < _temporaryBuffer.Length; i++)
-                {
-                    short sample = (short)(_temporaryBuffer[i] * short.MaxValue);
-                    _bufferToSubmit[i * 2] = (byte)sample;
-                    _bufferToSubmit[i * 2 + 1] = (byte)(sample >> 8);
-                }
-                _soundEffectInstance.SubmitBuffer(_bufferToSubmit);
-            }
-
-            public override void Dispose()
-            {
-                _soundEffectInstance.Dispose();
-                _score.Dispose();
             }
         }
     }

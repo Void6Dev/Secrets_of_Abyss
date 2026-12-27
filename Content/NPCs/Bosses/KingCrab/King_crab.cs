@@ -13,6 +13,7 @@ using SoA.Common.Graphics.Particles;
 using SoA.Common.Systems;
 using SoA.Common.Utils;
 using SoA.Common.Systems.Loot;
+using SoA.Common.UI;
 using SoA.Content.Items.Consumables;
 using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.Items.Materials.MonsterDrops;
@@ -47,6 +48,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrownCall,        // борьба за корону: вступление, корону сбивает молния (King_crab.CrownCall.cs)
             CrownDon,         // надевает подобранную корону
             CrownTaken,       // большая волна уносит короля
+            CrownSnatch,      // хватает корону с головы носителя; достал — схватка (King_crab.CrownSnatch.cs)
+            CrownSwipes,      // три маха клешнёй за короной
+            CrownPounce,      // прыжок с вытянутой клешнёй за короной
         }
 
         // ---------- СТАТЫ ----------
@@ -367,6 +371,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.HitSound = CrabSounds.KingHit;
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.value = Item.buyPrice(gold: 5);
+            if (!Main.dedServ)
+                Music = KingCrabMusic.Slot;
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -423,6 +429,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         public override void AI()
         {
             Sync.Tick(); // King_crab.Net.cs: стадия, которую прислал сервер
+            ConductSong(); // King_crab.Song.cs
             if (!AcquireTarget())
                 return;
 
@@ -449,20 +456,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Ждём конца текущей атаки: раньше переход обрывал её на ходу и гасил скорость —
             // рывок вставал как вкопанный
             if (Main.netMode != NetmodeID.MultiplayerClient && Phase2 && !_phase2Announced
-                && State is CrabState.Scuttle or CrabState.Stagger && !PassingThroughTiles)
+                && State is CrabState.Scuttle or CrabState.Stagger && !PassingThroughTiles && AwaitBar(war: false))
                 BeginPhase2Transition();
 
             // Финал — борьба за корону: один раз, между атаками
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                if (FinaleReady)
-                    BeginCrownWar();
+                if (FinaleReady && (!SongCalled || _songWar)) // не раньше свиты, если та уже назначена
+                {
+                    if (AwaitBar(war: true))
+                        BeginCrownWar();
+                }
                 else
                     UpdateFinaleWait();
             }
 
             // В кат-сценах владения не сторожатся: появление ещё и задаёт, где «дом» короля
-            if (State != CrabState.Phase2Transition && State != CrabState.Intro && !InCrownWar)
+            if (State != CrabState.Phase2Transition && State != CrabState.Intro && !IntroGuarded && !InCrownWar && !SongCalled)
                 UpdateTerritoryWatch(target); // сторож владений: может перебить обычный AI яростью
 
             if (Sync.Awaiting)
@@ -512,6 +522,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case CrabState.CrownCall: AICrownCall(target); break;
                 case CrabState.CrownDon: AICrownDon(); break;
                 case CrabState.CrownTaken: AICrownTaken(); break;
+                case CrabState.CrownSnatch: AICrownSnatch(target); break;
+                case CrabState.CrownSwipes: AICrownSwipes(target); break;
+                case CrabState.CrownPounce: AICrownPounce(target); break;
             }
         }
 
@@ -579,8 +592,18 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.EncourageDespawn(30);
         }
 
+        // Имя ещё на экране, игроки замерли: король стоит, неуязвим и не ранит. Считается на каждой
+        // машине от конца появления, по сети не шлётся
+        private int _introGuard;
+        private bool IntroGuarded => _introGuard > 0;
+
         private void UpdateStats()
         {
+            if (State == CrabState.Intro)
+                _introGuard = BossIntro.LengthTicks(IntroShort);
+            else if (_introGuard > 0)
+                _introGuard--;
+
             NPC.defense = Phase2 ? DefensePhase2 : Defense;
 
             // Контактный урон зависит от стадии: разгон и приземление больнее обычной ходьбы.
@@ -601,6 +624,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 CrabState.OceanRage => 0,
                 CrabState.Stagger => 0, // оглушённый не наказывает за то, что к нему подошли
                 CrabState.CrownCall or CrabState.CrownDon or CrabState.CrownTaken => 0,
+                CrabState.CrownSnatch or CrabState.CrownSwipes or CrabState.CrownPounce => 0, // ранит клешня (ClawStrikeTick)
                 CrabState.Scuttle when WarBodyHarmless => 0, // борьба за корону (King_crab.CrownWar.cs)
                 _ => ContactDamage,
             });
@@ -609,7 +633,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // ещё на поверхности: это телеграф, и бить по нему можно
             // В ярости король неуязвим: пока нарушитель не в воде, бить его бесполезно —
             // об этом игроку говорит сама аура
-            bool cutscene = State == CrabState.Phase2Transition || State == CrabState.Intro;
+            bool cutscene = State == CrabState.Phase2Transition || State == CrabState.Intro || IntroGuarded;
             NPC.dontTakeDamage = State == CrabState.Dying || BurrowHidden || InOceanRage || cutscene
                 || State is CrabState.CrownCall or CrabState.CrownTaken;
             if (BurrowHidden || cutscene)
@@ -649,6 +673,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     SwimToShore();
                 else
                     SwimToward(target.Center, target.Bottom.Y);
+            }
+            else if (IntroGuarded)
+            {
+                ApplyGravity();
+                Brake();
             }
             else
             {
@@ -808,6 +837,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.RoyalRoar => RoarWindupTicks,
             CrabState.SandVolley => BurrowPrepTicks,
             CrabState.RoyalAscent => AscentCrouchTicks,
+            CrabState.CrownSnatch => SnatchWindupTicks,
+            CrabState.CrownSwipes => SwipesTicks,
+            CrabState.CrownPounce => JumpCrouchTicks,
             _ => PauseBetweenAttacks(),
         };
 
@@ -826,6 +858,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 _queuedCombo = CrabState.Scuttle;
                 _comboLength = 0;
                 int stagger = StaggerDuration();
+                if (InCrownWar && _warOwner >= 0)
+                    stagger = Math.Min(stagger, WarChaseStagger);
                 _vulnerableTimer = Math.Max(_vulnerableTimer, stagger + 30); // ShellCrack на всё оглушение
                 EnterState(CrabState.Stagger, stagger);
                 return;
@@ -2222,6 +2256,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             writer.Write(_keyLand.Y);
             writer.Write(_phase2Announced); // фаза 2 после хила в бою свиты — по флагу, клиенту он тоже нужен
             writer.Write(_lessonAttack);    // урок фазы 2: телеграф медленнее на всех машинах
+            writer.Write(_songIn);          // смена музыки назначена (King_crab.Song.cs)
+            writer.Write(_songWar);
             SendWar(writer);                // борьба за корону (King_crab.CrownWar.cs)
         }
 
@@ -2247,6 +2283,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _keyLand = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             _phase2Announced = reader.ReadBoolean();
             _lessonAttack = reader.ReadBoolean();
+            _songIn = reader.ReadByte();
+            _songWar = reader.ReadBoolean();
             ReceiveWar(reader);
             Sync.Resolve();
         }

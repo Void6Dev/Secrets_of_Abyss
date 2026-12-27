@@ -13,7 +13,7 @@ using SoA.Content.Items.Accessories;
 namespace SoA.Content.Tiles.Shrines
 {
     // Проклятый череп 3x3 со свечами, один на мир: комнату под него строит SkullRoomPass.
-    // Задел под босса следующей версии. Ломается любой киркой, пока вместо себя роняет «Кость в горле»
+    // Задел под босса следующей версии: он уже лежит за решёткой позади черепа (BoneCageView). Ломается любой киркой, пока вместо себя роняет «Кость в горле»
     public class CursedSkull_tile : ModTile
     {
         public const int Size = 3;

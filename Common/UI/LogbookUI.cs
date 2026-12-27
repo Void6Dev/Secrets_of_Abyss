@@ -22,16 +22,19 @@ using SoA.Content.Items.Tools;
 namespace SoA.Common.UI
 {
     // Журнал смотрительницы (Items/Tools/KeepersLogbook): раскрытая книга. Слева воды — Ничий берег
-    // и остальной мир, справа их улов с шансами при базовой силе рыбалки (CatchOdds.BasePower).
+    // и остальной мир с биомами других модов (ModdedWaters), справа их улов с шансами при базовой
+    // силе рыбалки (CatchOdds.BasePower). Замок — чего сейчас не поймать: закрытые воды, улов
+    // следующих ступеней мира, чужая квестовая рыба, кровавая луна в обычную ночь.
     // Мышь на шансе — плашка над ним: на сколько процентов его меняет снасть игрока сейчас и каким
-    // он выходит. Видны только открытые воды и те, где герой уже ловил (FishingWater.ShownTo).
+    // он выходит.
+    // Знак вопроса у названия — биом другого мода: книга знает о нём не всё, подсказка говорит, что именно.
     // Книга не держит игрока на месте. Закрыть: Esc, крестик, предмет ещё раз, разговор, сундук.
     // Арт: ~/.cache/soa-art/logbook/book.py
     public class LogbookUI : ModSystem
     {
         // ---------- раскладка, пиксели интерфейса от угла книги ----------
         private const int BookWidth = 760, BookHeight = 524;
-        private const int WatersTop = 44, WaterRow = 28;
+        private const int WatersTop = 44, WatersBottom = 484, WaterRow = 28, WaterHeader = 24;
         private const int ShoreX = 46, WorldX = 204, WaterWidth = 150;
         private const int PageX = 404, PageWidth = 304;
         private const int TitleY = 40, SubtitleY = 70, ListY = 104, ListRow = 26, ListRows = 14;
@@ -44,6 +47,9 @@ namespace SoA.Common.UI
         private static readonly Rectangle Thumb = new(172, 526, 8, 26);        // бегунок прокрутки
         private static readonly Rectangle Flourish = new(182, 526, 10, 10);    // ромбик по краям заголовка группы
         private static readonly Rectangle Sketch = new(194, 526, 130, 190);    // маяк пером
+        private static readonly Rectangle Lock = new(328, 526, 14, 16);
+        private static readonly Rectangle Question = new(344, 526, 18, 18);
+        private const float LockedInk = 0.5f;   // под замком всё бледнее
 
         private const int OpenTicks = 12;
         private const int InkTicks = 10;        // строка проступает
@@ -71,13 +77,24 @@ namespace SoA.Common.UI
         private static int _inkFrom;            // когда страница начала проступать
         private static int _scroll;
         private static string _hover;
-        private static bool _mouseOver;
+        private static bool _mouseOver, _mouseOnWaters;
+        private static int _watersScroll;
+        private static bool _revealWater;       // докрутить список до выбранных вод
+        private static bool _chosenByHand;
         private static CatchOdds.Tackle _tackle;
         private static readonly Dictionary<(string, WaterDepth), CatchOdds> _pages = new();
 
         // Строка правой страницы: заголовок группы или улов
         private readonly record struct Row(string Header, CatchOdds.Entry Entry);
         private static readonly List<Row> _rows = new();
+
+        // Строка левой страницы: чьи воды или сами воды
+        private readonly record struct WaterLine(string Header, FishingWater Water)
+        {
+            public int Height => Header != null ? WaterHeader : WaterRow;
+        }
+
+        private static readonly Dictionary<ModBiome, Asset<Texture2D>> _modIcons = new();
 
         public override void Load()
         {
@@ -86,6 +103,8 @@ namespace SoA.Common.UI
             _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/LogbookSheet");
             _biomes = ModContent.Request<Texture2D>("Terraria/Images/UI/Bestiary/Icon_Tags_Shadow");
         }
+
+        public override void Unload() => _modIcons.Clear();
 
         public override void ClearWorld()
         {
@@ -116,14 +135,19 @@ namespace SoA.Common.UI
             Main.playerInventory = false;
             _pages.Clear();     // мир мог шагнуть дальше: хардмод, новые моды в улове, найденный ключ
 
-            // Книга открывается там, где стоишь; если эта страница закрыта — на прежней
-            Point tile = player.Center.ToTileCoordinates();
-            FishingWater here = FishingWaters.At(player, tile.X, tile.Y);
-            if (!here.ShownTo(player))
-                here = _water != null && _water.ShownTo(player) ? _water : FishingWaters.Find("Forest");
-            WaterDepth depth = FishingWaters.HeightAt(tile.Y) >= 2 ? WaterDepth.Cavern : WaterDepth.Surface;
-            Select(here, here.ShownDepths().Contains(depth) ? depth : here.Depths[0]);
+            _chosenByHand = false;
+            OpenHere(player);
             SoundEngine.PlaySound(SoundID.MenuOpen with { Pitch = -0.2f });
+        }
+
+        // Книга открывается там, где стоишь
+        private static void OpenHere(Player player)
+        {
+            FishingWater here = FishingWaters.At(player);
+            int height = FishingWaters.HeightAt(player.Center.ToTileCoordinates().Y);
+            WaterDepth depth = height == 0 ? WaterDepth.Sky : height == 1 ? WaterDepth.Surface : WaterDepth.Cavern;
+            Select(here, here.Depths.Contains(depth) ? depth : here.Depths[0]);
+            _revealWater = true;
         }
 
         private static void Close()
@@ -164,7 +188,15 @@ namespace SoA.Common.UI
             if (!_open)
                 return;
 
-            _odds.Advance();
+            // Чужие биомы ищем, когда страница уже готова. Нашёлся тот, где стоит игрок, — открываем его
+            if (_odds.Entries == null)
+                _odds.Advance();
+            else if (!ModdedWaters.Done)
+            {
+                ModdedWaters.Advance();
+                if (ModdedWaters.Done && !_chosenByHand && ModdedWaters.At(player) != null)
+                    OpenHere(player);
+            }
             if (_odds.Entries != null && _rows.Count == 0)
                 BuildRows();
             _tackle = CatchOdds.Tackle.Of(player);
@@ -172,7 +204,11 @@ namespace SoA.Common.UI
             if (_mouseOver)
             {
                 PlayerInput.LockVanillaMouseScroll(nameof(LogbookUI));
-                _scroll -= Math.Sign(PlayerInput.ScrollWheelDeltaForUI) * 2;
+                int turn = Math.Sign(PlayerInput.ScrollWheelDeltaForUI) * 2;
+                if (_mouseOnWaters)
+                    _watersScroll -= turn;
+                else
+                    _scroll -= turn;
             }
             _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - ListRows));
         }
@@ -235,6 +271,7 @@ namespace SoA.Common.UI
 
             _mouseOver = _open && _show >= 1f && !PlayerInput.IgnoreMouseInterface
                 && new Rectangle(left, top, BookWidth, BookHeight).Contains(mouse);
+            _mouseOnWaters = mouse.X < left + BookWidth / 2;
             if (_mouseOver)
                 Main.LocalPlayer.mouseInterface = true;
 
@@ -286,62 +323,120 @@ namespace SoA.Common.UI
             return true;
         }
 
-        // Левая страница: слева Ничий берег, справа остальной мир
+        // Левая страница: слева Ничий берег, справа остальной мир и биомы других модов
         private static void DrawWaters(SpriteBatch sb, Vector2 origin, Point mouse, float alpha, ref string hover)
         {
-            Player player = Main.LocalPlayer;
-            foreach (bool shore in new[] { true, false })
+            var shore = new List<WaterLine>();
+            var world = new List<WaterLine>();
+            string owner = null;
+            foreach (FishingWater water in FishingWaters.Known)
             {
-                FishingWater[] waters = FishingWaters.All.Where(water => water.Shore == shore && water.ShownTo(player)).ToArray();
-                int x = (int)origin.X + (shore ? ShoreX : WorldX);
-                int y = (int)origin.Y + WatersTop;
-                if (waters.Length > 0)
-                {
-                    WriteFit(sb, Text(shore ? "Shore" : "World"), new Vector2(x + 4, y), InkSoft * alpha, HeaderScale, WaterWidth - 8);
-                    y += WaterRow - 4;
-                }
+                List<WaterLine> column = water.Shore ? shore : world;
+                string header = water.Biome?.Mod.DisplayNameClean ?? Text(water.Shore ? "Shore" : "World");
+                if (header != owner)
+                    column.Add(new WaterLine(owner = header, null));
+                column.Add(new WaterLine(null, water));
+            }
 
-                foreach (FishingWater water in waters)
-                {
-                    var row = new Rectangle(x, y, WaterWidth, WaterRow - 2);
-                    bool chosen = water == _water;
-                    bool over = Hovered(row, mouse);
-                    if (chosen)
-                        sb.Draw(_sheet.Value, new Vector2(x, y), Marker, Color.White * alpha);
-                    else if (over)
-                        SoAHudDraw.Fill(sb, row, RowHover * alpha);
+            int bottom = DrawColumn(sb, shore, 0, origin + new Vector2(ShoreX, WatersTop), mouse, alpha, ref hover);
 
-                    DrawBiomeIcon(sb, water.Icon, new Vector2(x + 2, y - 2), alpha);
-                    WriteFit(sb, water.Name, new Vector2(x + 34, y + 3), (chosen ? InkBlue : Ink) * alpha, NameScale, WaterWidth - 40);
+            // Под короткой колонкой берега — рисунок пером
+            int sketchTop = (int)origin.Y + SketchBottom - Sketch.Height;
+            if (bottom <= sketchTop)
+                sb.Draw(_sheet.Value, new Vector2((int)origin.X + ShoreX + 8, sketchTop), Sketch, Color.White * (0.8f * alpha));
 
-                    if (over)
-                    {
-                        hover = water.Key;
-                        if (!chosen && Clicked())
-                        {
-                            Select(water, water.Depths[0]);
-                            SoundEngine.PlaySound(SoundID.MenuOpen with { Pitch = 0.2f, Volume = 0.6f });
-                        }
-                    }
-                    y += WaterRow;
-                }
+            // Дальше последнего экрана не крутим
+            int last = world.Count;
+            for (int room = WatersBottom - WatersTop; last > 0 && room >= world[last - 1].Height; last--)
+                room -= world[last - 1].Height;
+            if (_revealWater)
+            {
+                _revealWater = false;
+                int chosen = world.FindIndex(line => line.Water != null && line.Water == _water);
+                _watersScroll = chosen < last ? 0 : chosen;
+            }
+            _watersScroll = Math.Clamp(_watersScroll, 0, last);
+            DrawColumn(sb, world, _watersScroll, origin + new Vector2(WorldX, WatersTop), mouse, alpha, ref hover);
 
-                // Под короткой колонкой берега — рисунок пером
-                int sketchTop = (int)origin.Y + SketchBottom - Sketch.Height;
-                if (shore && y <= sketchTop)
-                    sb.Draw(_sheet.Value, new Vector2(x + 8, sketchTop), Sketch, Color.White * (0.8f * alpha));
+            if (last > 0)
+            {
+                int track = WatersBottom - WatersTop - Thumb.Height;
+                var at = new Vector2(origin.X + WorldX - Thumb.Width, origin.Y + WatersTop + track * _watersScroll / last / 2 * 2);
+                sb.Draw(_sheet.Value, at, Thumb, Color.White * alpha);
             }
         }
+
+        // Возвращает низ колонки
+        private static int DrawColumn(SpriteBatch sb, List<WaterLine> lines, int from, Vector2 corner, Point mouse, float alpha, ref string hover)
+        {
+            int x = (int)corner.X, y = (int)corner.Y;
+            int bottom = y + WatersBottom - WatersTop;
+            foreach (WaterLine line in lines.Skip(from))
+            {
+                if (y + line.Height > bottom)
+                    break;
+                if (line.Header != null)
+                    WriteFit(sb, line.Header, new Vector2(x + 4, y), InkSoft * alpha, HeaderScale, WaterWidth - 8);
+                else
+                    DrawWater(sb, line.Water, new Rectangle(x, y, WaterWidth, WaterRow - 2), mouse, alpha, ref hover);
+                y += line.Height;
+            }
+            return y;
+        }
+
+        private static void DrawWater(SpriteBatch sb, FishingWater water, Rectangle row, Point mouse, float alpha, ref string hover)
+        {
+            bool chosen = water == _water;
+            bool open = water.Open();
+            bool over = Hovered(row, mouse);
+            if (chosen)
+                sb.Draw(_sheet.Value, new Vector2(row.X, row.Y), Marker, Color.White * alpha);
+            else if (over)
+                SoAHudDraw.Fill(sb, row, RowHover * alpha);
+
+            DrawBiomeIcon(sb, water, new Vector2(row.X + 2, row.Y - 2), open ? alpha : alpha * LockedInk);
+            if (!open)
+                DrawLock(sb, new Vector2(row.X + 20, row.Y + 10), alpha);
+            Color ink = chosen ? InkBlue : open ? Ink : InkSoft;
+            WriteFit(sb, water.Name, new Vector2(row.X + 36, row.Y + 3), ink * alpha, NameScale, WaterWidth - 42);
+
+            if (!over)
+                return;
+            hover = water.Key;
+            if (!chosen && Clicked())
+            {
+                _chosenByHand = true;
+                Select(water, water.Depths[0]);
+                SoundEngine.PlaySound(SoundID.MenuOpen with { Pitch = 0.2f, Volume = 0.6f });
+            }
+        }
+
+        private static void DrawLock(SpriteBatch sb, Vector2 position, float alpha)
+            => sb.Draw(_sheet.Value, position, Lock, Color.White * alpha);
 
         private static void DrawPage(SpriteBatch sb, Vector2 origin, Point mouse, float alpha, ref string hover)
         {
             Vector2 page = origin + new Vector2(PageX, 0f);
-            WriteFit(sb, _water.Name, page + new Vector2(0f, TitleY), Ink * alpha, TitleScale, PageWidth - 40);
+            Action badge = null;
+            bool guessed = _water.Biome != null;
+            float titleWidth = WriteFit(sb, _water.Name, page + new Vector2(0f, TitleY), Ink * alpha, TitleScale, PageWidth - (guessed ? 66 : 40));
+            if (guessed)
+            {
+                var mark = new Rectangle((int)(page.X + titleWidth) / 2 * 2 + 8, (int)page.Y + TitleY + 4, Question.Width, Question.Height);
+                bool asked = Hovered(mark, mouse, 4);
+                sb.Draw(_sheet.Value, mark, Question, (asked ? Color.White : Color.White * 0.75f) * alpha);
+                if (asked)
+                {
+                    hover = "question";
+                    int right = (int)origin.X + BookWidth - 20;
+                    badge = () => DrawNote(sb, mark, right, Text("Guessed"));
+                }
+            }
 
             // Слои: поверхность, пещеры, заражённый лёд
-            List<WaterDepth> depths = _water.ShownDepths();
+            WaterDepth[] depths = _water.Depths;
             float x = page.X;
-            for (int i = 0; i < depths.Count && depths.Count > 1; i++)
+            for (int i = 0; i < depths.Length && depths.Length > 1; i++)
             {
                 WaterDepth depth = depths[i];
                 string name = Text($"Depths.{depth}");
@@ -357,6 +452,7 @@ namespace SoA.Common.UI
                     hover = $"depth{depth}";
                     if (!chosen && Clicked())
                     {
+                        _chosenByHand = true;
                         Select(_water, depth);
                         SoundEngine.PlaySound(SoundID.MenuOpen with { Pitch = 0.3f, Volume = 0.5f });
                     }
@@ -369,13 +465,12 @@ namespace SoA.Common.UI
             Vector2 powerSize = SoAHudDraw.Measure(power, 0.72f);
             var powerAt = new Rectangle((int)(origin.X + ShareRight - powerSize.X), (int)page.Y + SubtitleY + 2, (int)powerSize.X, 18);
             // Длинные названия слоёв теснят подпись — тогда она уходит под список
-            if (x > powerAt.X && depths.Count > 1)
+            if (x > powerAt.X && depths.Length > 1)
                 powerAt.Y = (int)page.Y + ListY + ListRow * ListRows + 6;
             Write(sb, power, new Vector2(powerAt.X, powerAt.Y), InkSoft * alpha, 0.72f);
 
             SoAHudDraw.Fill(sb, new Rectangle((int)page.X, (int)page.Y + ListY - 6, PageWidth - 12, 2), InkSoft * (0.45f * alpha));
 
-            Action badge = null;
             if (Hovered(powerAt, mouse, 2))
                 badge = () => DrawBadge(sb, powerAt, _tackle.Power / (float)CatchOdds.BasePower, _tackle.Power.ToString());
 
@@ -422,11 +517,15 @@ namespace SoA.Common.UI
             if (overRow)
                 SoAHudDraw.Fill(sb, area, RowHover * ink);
 
-            DrawIcon(sb, entry.Item, new Vector2(area.X + 14, area.Y + 13), ink);
-            float nameWidth = WriteFit(sb, item.Name, new Vector2(area.X + 32, area.Y + 3), Ink * ink, NameScale, area.Width - 44 - shareWidth);
+            bool open = _odds.CanCatch(entry, Main.LocalPlayer);
+            Color letters = (open ? Ink : InkSoft) * ink;
+            DrawIcon(sb, entry.Item, new Vector2(area.X + 14, area.Y + 13), open ? ink : ink * LockedInk);
+            if (!open)
+                DrawLock(sb, new Vector2(area.X + 16, area.Y + 9), ink);
+            float nameWidth = WriteFit(sb, item.Name, new Vector2(area.X + 32, area.Y + 3), letters, NameScale, area.Width - 44 - shareWidth);
             for (float x = area.X + 38 + nameWidth; x < shareAt.X - 6; x += 6f)
                 SoAHudDraw.Fill(sb, new Rectangle((int)x / 2 * 2, area.Y + 18, 2, 2), InkSoft * (0.55f * ink));
-            Write(sb, share, new Vector2(shareAt.X, area.Y + 3), (overShare ? InkBlue : Ink) * ink, NameScale);
+            Write(sb, share, new Vector2(shareAt.X, area.Y + 3), overShare ? InkBlue * ink : letters, NameScale);
 
             if (!overRow)
                 return;
@@ -457,6 +556,19 @@ namespace SoA.Common.UI
             SoAHudDraw.Text(sb, result, new Vector2(card.X + 20 + size.X, card.Y + 7), SoAHudDraw.BodyText, 0.8f);
         }
 
+        // Записка под значком в несколько строк, не правее края страницы
+        private static void DrawNote(SpriteBatch sb, Rectangle under, int right, string text)
+        {
+            const float scale = 0.8f;
+            const int lineHeight = 22;
+            string[] lines = text.Split('\n');
+            int width = (int)lines.Max(line => SoAHudDraw.Measure(line, scale).X) + 24;
+            var card = new Rectangle(Math.Min(under.X - 10, right - width), under.Bottom + 6, width, lines.Length * lineHeight + 12);
+            SoAHudDraw.Card(sb, card, SoAHudDraw.CardFill, SoAHudDraw.CardBorderHot);
+            for (int i = 0; i < lines.Length; i++)
+                SoAHudDraw.Text(sb, lines[i], new Vector2(card.X + 12, card.Y + 8 + i * lineHeight), SoAHudDraw.BodyText, scale);
+        }
+
         private static string Percent(float share)
         {
             float percent = share * 100f;
@@ -466,16 +578,39 @@ namespace SoA.Common.UI
             return percent.ToString(format, CultureInfo.InvariantCulture) + "%";
         }
 
-        private static void DrawBiomeIcon(SpriteBatch sb, int icon, Vector2 position, float alpha)
+        private static void DrawBiomeIcon(SpriteBatch sb, FishingWater water, Vector2 position, float alpha)
         {
-            if (icon == FishingWater.ShoreIcon)
+            if (water.Biome != null)
+            {
+                if (!_modIcons.TryGetValue(water.Biome, out Asset<Texture2D> asset))
+                    _modIcons[water.Biome] = asset = FindIcon(water.Biome);
+                if (asset == null)
+                    return;
+                Texture2D icon = asset.Value;
+                float scale = Math.Min(1f, BiomeSide / (float)Math.Max(icon.Width, icon.Height));
+                sb.Draw(icon, position + new Vector2(BiomeSide / 2f), null, Color.White * alpha, 0f, icon.Size() / 2f, scale,
+                    SpriteEffects.None, 0f);
+                return;
+            }
+            if (water.Icon == FishingWater.ShoreIcon)
             {
                 _shoreIcon ??= ModContent.Request<Texture2D>(ModContent.GetInstance<NobodysShoreBiome>().BestiaryIcon);
                 sb.Draw(_shoreIcon.Value, position, Color.White * alpha);
                 return;
             }
-            var frame = new Rectangle(icon % BiomeColumns * BiomeSide, icon / BiomeColumns * BiomeSide, BiomeSide, BiomeSide);
+            var frame = new Rectangle(water.Icon % BiomeColumns * BiomeSide, water.Icon / BiomeColumns * BiomeSide, BiomeSide, BiomeSide);
             sb.Draw(_biomes.Value, position, frame, Color.White * alpha);
+        }
+
+        // Значок биома из бестиария, а без него — значок самого мода
+        private static Asset<Texture2D> FindIcon(ModBiome biome)
+        {
+            foreach (string path in new[] { biome.BestiaryIcon, $"{biome.Mod.Name}/icon_small" })
+            {
+                if (!string.IsNullOrEmpty(path) && ModContent.HasAsset(path))
+                    return ModContent.Request<Texture2D>(path);
+            }
+            return null;
         }
 
         private static void DrawIcon(SpriteBatch sb, int type, Vector2 center, float alpha)

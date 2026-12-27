@@ -16,9 +16,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // «БОРЬБА ЗА КОРОНУ» — финал боя, на 20% HP. Сразу к борьбе — /soacrabcrown (dev-сборка).
     //
     // Море слушается того, на ком корона. С короля её сбивают — дальше за неё дерутся:
-    //   • корона на игроке — король гонится за ним и разгоняется, любое его попадание её выбивает;
+    //   • корона на игроке — король гонится за ним, разгоняется и отбирает её клешнями
+    //     (King_crab.CrownSnatch.cs), любое его попадание её выбивает;
     //     его волны разворачиваются, и море шлёт на короля новые;
-    //   • корона на песке — король бежит к ней (спина открыта) и надевает; схватить её можно до последнего;
+    //   • корона на песке — король бежит к ней (спина открыта), берёт клешнёй и несёт на голову;
+    //     выхватить её можно до последнего;
     //   • корона на короле — он бьёт волнами;
     //   • короля держит водяной щит: удары его трескают, лопнул — король оглушён, без короны, и только
     //     теперь теряет здоровье. Совсем убить его уроном нельзя;
@@ -48,7 +50,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // ---------- КОРОЛЬ ----------
         private const float WarHealthFloor = 0.05f;    // ниже не падает: добивает его только волна
-        private const int WarDonTicks = 120;           // надевает корону: окно для урона, и потерявший успевает её выхватить
         private const float WarShieldShare = 0.18f;    // доля здоровья, которую держит щит
         private const int WarBreakTicks = 90;          // щит лопнул: столько король оглушён и без щита
         private const int WarShieldGrowTicks = 20;
@@ -60,22 +61,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float WarShieldLeanMax = 44f;                      // верхушка отстаёт от бегущего короля, px
         private const int WarSnatchStaggerTicks = 60;  // корону выхватили из-под клешни — опешил
         private const int WarGrabGraceTicks = 40;      // только что схватил — касание туши ещё не ранит
-        private const float WarDonReach = 120f;
+        private const float WarDonReach = 160f;        // корона под клешнёй
         private const float WarDonHeight = 260f;
-        private const float WarChaseSpeedMin = 4.5f;
+        private const float WarChaseSpeedMin = 6f;
         private const float WarChaseSpeedMax = 11f;
-        private const float WarFetchSpeed = 6f;        // бежит к короне на песке
+        private const float WarFetchSpeed = 8f;        // бежит к короне на песке
         private const float WarCrownedSpeed = 4f;
         private const float WarExhaustedSpeed = 0.7f;  // выбит до пола здоровья
         private const float WarAccel = 0.35f;
         private const int WarKeepAliveTicks = 60;      // носитель убегает далеко за экран — король не исчезает
         private const int WarFrenzyTicks = 720;        // за столько разгоняется до предела на одном носителе
         private const float WarFrenzyPerPlayer = 0.2f; // и настолько быстрее за каждого лишнего игрока
-        private const float WarPauseCalm = 70f;
-        private const float WarPauseFrenzy = 22f;
+        private const float WarPauseCalm = 48f;
+        private const float WarPauseFrenzy = 18f;
         private const float WarPauseCrowned = 55f;
-        private const float WarJumpHeight = 140f;      // носитель выше — прыжок
-        private const float WarJumpRange = 700f;       // и если убежал далеко
 
         // ---------- МОРЕ ----------
         private const int WarTideDamage = 60;
@@ -174,8 +173,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         internal bool WearsCrown(Player player) => InCrownWar && _warOwner == player.whoAmI;
 
-        // Корона у игроков — море за них: каждый участник в пузыре (PlayerBubbles)
-        internal bool SeaFavours(Player player) => InCrownWar && _warOwner >= 0 && InWarArena(player);
+        // Корона у игроков — море за них: каждый участник в пузыре (PlayerBubbles). Клешня в схватке его прокалывает
+        internal bool SeaFavours(Player player) => InCrownWar && _warOwner >= 0 && InWarArena(player) && ClashHolder != player.whoAmI;
 
         #region Вход и главный тик
 
@@ -239,6 +238,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             NPC.DiscourageDespawn(WarKeepAliveTicks);
             if (_warLockTicks > 0)
                 _warLockTicks--;
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                _clashCooldown = Math.Max(0, _clashCooldown - 1);
+                _digCooldown = Math.Max(0, _digCooldown - 1);
+                _snatchAge = State == CrabState.CrownSnatch && SubState == SnatchSubLunge ? 0 : Math.Min(_snatchAge + 1, ClashLateTicks);
+            }
 
             TickWarCrown();
             TickWarDamage();
@@ -273,6 +278,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     SendTamedWave(bearer);
                 return;
             }
+            if (_warOwner == CrownInClaw)
+            {
+                CarryCrown();
+                if (server && !ClawLostCrown())
+                    TouchWarCrown();
+                return;
+            }
             if (_warOwner != CrownLoose)
                 return;
 
@@ -291,14 +303,25 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
-            Rectangle box = new((int)_warPos.X - WarCrownWidth / 2 - 4, (int)_warPos.Y - WarCrownHeight - 6, WarCrownWidth + 8, WarCrownHeight + 10);
+            if (!TouchWarCrown() && State == CrabState.CrownPounce && SubState >= 1f && PounceBox().Intersects(WarCrownBox()))
+                TakeCrownInClaw();
+        }
+
+        private Rectangle WarCrownBox()
+            => new((int)_warPos.X - WarCrownWidth / 2 - 4, (int)_warPos.Y - WarCrownHeight - 6, WarCrownWidth + 8, WarCrownHeight + 10);
+
+        // Коснулся — надел. Только сервер
+        private bool TouchWarCrown()
+        {
+            Rectangle box = WarCrownBox();
             foreach (Player p in Main.ActivePlayers)
             {
                 if (!InWarArena(p) || (p.whoAmI == _warLockedPlayer && _warLockTicks > 0) || !p.Hitbox.Intersects(box))
                     continue;
                 GiveCrown(p.whoAmI);
-                return;
+                return true;
             }
+            return false;
         }
 
         private void FlyWarCrown()
@@ -358,7 +381,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         internal void ThrowCrown(int player, Vector2 aim)
         {
-            if (!InCrownWar || _warOwner != player || !float.IsFinite(aim.X + aim.Y))
+            if (!InCrownWar || _warOwner != player || InClash || !float.IsFinite(aim.X + aim.Y))
                 return;
             Player p = Main.player[player];
             Vector2 velocity = aim.SafeNormalize(new Vector2(p.direction, 0f)) * WarThrowSpeed + p.velocity * 0.3f;
@@ -381,7 +404,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             bool byKing = source.SourceNPCIndex == NPC.whoAmI
                 || proj == ModContent.ProjectileType<KingCrabWave>()
                 || proj == ModContent.ProjectileType<KingCrabShockwave>()
-                || proj == ModContent.ProjectileType<KingCrabBubble>();
+                || proj == ModContent.ProjectileType<KingCrabBubble>()
+                || proj == ModContent.ProjectileType<KingCrabSandClaw>();
             if (!byKing)
                 return;
             int away = Math.Sign(player.Center.X - NPC.Center.X);
@@ -398,6 +422,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             bool server = Main.netMode != NetmodeID.MultiplayerClient;
             int taken = Math.Max(0, _warLifeSeen - NPC.life);
+            if (server && _warOwner == CrownInClaw)
+                _warClawHurt += taken;
+            if (taken > 0 && !Main.dedServ && ClashHolder == Main.myPlayer)
+                Main.LocalPlayer.GetModPlayer<CrownClashPlayer>().AllyStrike(taken / (float)NPC.lifeMax);
             if (_warShieldDown > 0)
             {
                 _warShieldDown--;
@@ -416,21 +444,21 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private bool WarShieldUp => InCrownWar && _warShieldDown <= 0;
         private float WarShieldCracks => MathHelper.Clamp(_warShieldDamage / (NPC.lifeMax * WarShieldShare), 0f, 1f);
 
-        // В прыжке и с игроком в клешне атаку не обрываем: щит лопнет, когда король встанет на лапы
-        private bool CanBeStaggered => !_swimLeap && !InGripCatchStage && (_swimming || (!NPC.noTileCollide && Landed()));
+        // В прыжке, с игроком в клешне и в схватке за корону атаку не обрываем: щит лопнет, когда король встанет на лапы
+        private bool CanBeStaggered => !_swimLeap && !InGripCatchStage && !InClash && (_swimming || (!NPC.noTileCollide && Landed()));
 
         // Щит лопнул: король оглушён и открыт, корона с него слетает
         private void BreakWarShield()
         {
             _warShieldDamage = 0;
             _warShieldDown = WarBreakTicks;
-            if (WarCrownWorn)
+            if (WarCrownWorn || _warOwner == CrownInClaw)
             {
                 Player target = Main.player[NPC.target];
                 int toPlayer = Math.Sign(target.Center.X - NPC.Center.X);
                 Vector2 launch = State == CrabState.CrownCall ? new Vector2(CallLaunchSpeed, -CallLaunchLift) : new Vector2(6f, -9f);
                 launch.X *= toPlayer == 0 ? NPC.spriteDirection : toPlayer;
-                LoosenCrown(NPC.Top - new Vector2(0f, 10f), launch, -1, 0);
+                LoosenCrown(WarCrownWorn ? NPC.Top - new Vector2(0f, 10f) : _warPos, launch, -1, 0);
             }
             _vulnerableTimer = Math.Max(_vulnerableTimer, WarBreakTicks);
             EnterState(CrabState.Stagger, WarBreakTicks);
@@ -623,7 +651,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 if (_warVel == Vector2.Zero && !_swimming && Landed()
                     && Math.Abs(_warPos.X - NPC.Center.X) < WarDonReach && Math.Abs(_warPos.Y - NPC.Bottom.Y) < WarDonHeight)
-                    EnterState(CrabState.CrownDon, WarDonTicks);
+                    EnterState(CrabState.CrownDon, DonReachTicks);
+                else if (_warVel == Vector2.Zero)
+                    TryPounceForCrown();
                 return;
             }
             if (Timer <= 0f)
@@ -633,7 +663,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void WarWalk(float goalX)
         {
             float dx = goalX - NPC.Center.X;
-            float stop = _warOwner >= 0 ? 20f : _warOwner == CrownLoose ? WarDonReach * 0.5f : KeepDistance;
+            float stop = _warOwner >= 0 ? 20f : _warOwner == CrownLoose ? WarDonReach * 0.85f : KeepDistance;
             if (Math.Abs(dx) < stop)
             {
                 Brake();
@@ -665,11 +695,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (_warOwner >= 0)
             {
-                bool above = NPC.Bottom.Y - target.Bottom.Y > WarJumpHeight;
-                if (above || dist > WarJumpRange)
-                    StartAttack(CrabState.JumpCrush);
-                else if (AttackReady(CrabState.ClawSweep, dist))
-                    StartAttack(CrabState.ClawSweep);
+                CrabState grab = PickCrownAttack(target);
+                if (grab != CrabState.Scuttle)
+                    StartAttack(grab);
                 return;
             }
 
@@ -679,27 +707,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (attack != _lastAttack && AttackReady(attack, dist))
                     ready[count++] = attack;
             StartAttack(ready[Main.rand.Next(count)]);
-        }
-
-        // Надевает корону. Она всё ещё лежит на песке — её можно выхватить из-под клешни
-        private void AICrownDon()
-        {
-            ApplyGravity();
-            Brake();
-            _vulnerableTimer = Math.Max(_vulnerableTimer, 2);
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-
-            // Корона отлетела — снова за ней
-            if (_warOwner != CrownLoose || Math.Abs(_warPos.X - NPC.Center.X) > WarDonReach * 1.5f)
-            {
-                EnterState(CrabState.Scuttle, WarPauseFrenzy);
-                return;
-            }
-            if (Timer > 0f)
-                return;
-            GiveCrown(CrownOnKing);
-            EnterState(CrabState.Scuttle, WarPauseCrowned);
         }
 
         // Волна слушается игрока: крутит короля в трубе и роняет. Дальше — обычная сцена смерти
@@ -747,6 +754,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             writer.Write(_warShieldDamage);
             writer.Write((short)_warShieldDown);
             writer.Write(_warLifeSeen);
+            writer.WriteVector2(_warClawFrom);
         }
 
         private void ReceiveWar(BinaryReader reader)
@@ -767,6 +775,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             _warShieldDamage = reader.ReadInt32();
             _warShieldDown = reader.ReadInt16();
             _warLifeSeen = reader.ReadInt32();
+            _warClawFrom = reader.ReadVector2();
         }
 
         #endregion
@@ -776,7 +785,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private string CrownWarClip() => State switch
         {
             CrabState.CrownCall => "crown_call",
-            CrabState.CrownDon => "guard_crown",
+            CrabState.CrownDon => SubState == DonSubReach ? "crown_reach" : "crown_lift",
+            CrabState.CrownSnatch => SubState switch
+            {
+                SnatchSubWindup => "crown_snatch",
+                SnatchSubLunge => "crown_lunge",
+                SnatchSubClash => "crown_clash",
+                SnatchSubFlung => "crown_flung",
+                _ => "grip_recover",
+            },
+            CrabState.CrownSwipes => "crown_swipes",
+            CrabState.CrownPounce => SubState == 0f ? "jump_crouch" : SubState == 1f ? "crown_pounce" : "jump_land",
             _ => "jump_fall",
         };
 
@@ -794,7 +813,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_warSeenOwner != _warOwner)
             {
                 Vector2 at = WarCrownWorn ? NPC.Top : _warPos;
-                SoundEngine.PlaySound(_warOwner == CrownLoose ? SoundID.Item35 with { Pitch = -0.2f, Volume = 0.8f }
+                SoundEngine.PlaySound(_warOwner is CrownLoose or CrownInClaw ? SoundID.Item35 with { Pitch = -0.2f, Volume = 0.8f }
                     : SoundID.Item29 with { Pitch = WarCrownWorn ? -0.4f : 0.5f, Volume = 0.6f }, at);
                 SpawnFlash(at - new Vector2(0f, 16f), 120f, CrownGoldColor, 4);
                 if (WarCrownWorn)
@@ -863,7 +882,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Поверх туши: вода перед королём, а не за ним
         private void DrawWarShield(SpriteBatch sb)
         {
-            if (!InCrownWar || DrawCallWater(sb))
+            if (!InCrownWar || BurrowHidden || DrawCallWater(sb))
                 return;
             bool popping = !WarShieldUp;
             if (popping && _warShieldAge >= WarShieldPopTicks)

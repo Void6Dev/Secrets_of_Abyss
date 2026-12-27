@@ -94,6 +94,16 @@ Mods: {
 				Tooltip: Heavy, cold and strangely filling
 			}
 
+			GrouperChunks: {
+				DisplayName: Grouper Chunks
+				Tooltip: ""
+			}
+
+			GrouperSoup: {
+				DisplayName: Grouper Soup
+				Tooltip: ""
+			}
+
 			TidecallerRod: {
 				DisplayName: Tidecaller Rod
 				Tooltip:
@@ -490,19 +500,28 @@ Mods: {
 					'''
 					Going {0} seconds without a hit of {2} or more damage regrows your shell
 					It weakens the next such hit by {1}% and bursts into shards that fly at enemies
+					Hold {3} to brace on crab legs, release to spring toward the cursor
 					'''
 				DisplayName: Chitin Helmet
-				Tooltip: 4% increased critical strike chance
+				Tooltip:
+					'''
+					6% increased damage
+					4% increased critical strike chance
+					'''
 			}
 
 			ChitinBreastplate: {
 				DisplayName: Chitin Breastplate
-				Tooltip: 5% increased damage
+				Tooltip:
+					'''
+					Reduces damage taken by 5%
+					Slightly increases life regeneration
+					'''
 			}
 
 			ChitinGreaves: {
 				DisplayName: Chitin Greaves
-				Tooltip: 8% increased movement speed
+				Tooltip: Slightly increases jump height
 			}
 
 			RoyalChitin: {
@@ -523,6 +542,11 @@ Mods: {
 
 			KingCrabBag: {
 				DisplayName: Treasure Bag (King Crab)
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			VoidWandererBag: {
+				DisplayName: Treasure Bag (Void Wanderer)
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
@@ -597,6 +621,15 @@ Mods: {
 					'''
 					Your dashes leave sand and foam behind
 					You smell like a crab by the way
+					'''
+			}
+
+			FriedWorm: {
+				DisplayName: Fried Worm
+				Tooltip:
+					'''
+					Cast it into deep lava in the Underworld
+					Only the Slag Eater bites
 					'''
 			}
 
@@ -755,10 +788,10 @@ Mods: {
 				DisplayName: Warm Shard
 				Tooltip:
 					'''
-					A killing blow drowns you instead: nothing can hurt you for 6 seconds
-					Kill an enemy or wound a boss to surface
+					Killed by an enemy, you drown instead: nothing can hurt you for 6 seconds
+					Kill one of your glowing killers to surface. A boss only needs to be wounded
 					Run out of time and you sink
-					Takes 3 minutes to warm up again
+					Takes 5 minutes to warm up again
 					'''
 			}
 
@@ -955,6 +988,9 @@ Mods: {
 			StolenCannonball.DisplayName: Stolen Cannonball
 			TossedLuggage.DisplayName: Tumbling Luggage
 			StarMote.DisplayName: Comet Dust
+			LavaGlob.DisplayName: Molten Spit
+			LavaPuddle.DisplayName: Burning Puddle
+			LavaDrip.DisplayName: Lava Drip
 			ElderWave.DisplayName: Red Wave
 			ElderSmash.DisplayName: Mooring Post
 			MooringPostClub.DisplayName: Mooring Post
@@ -978,15 +1014,22 @@ Mods: {
 			Drowned: "{0} took the scenic route to the seabed"
 		}
 
+		Cooldowns: {
+			ColdShardCooldown: {
+				DisplayName: Cold Shard
+				Description: Still too cold to keep you afloat
+			}
+
+			StoneTeleportCooldown: {
+				DisplayName: Waystone Teleport
+				Description: The Waystone is still recharging
+			}
+		}
+
 		Buffs: {
 			DrownedHeartDebuff: {
 				DisplayName: One More Chance
-				Description: Kill something. Earn your way back to the surface
-			}
-
-			ColdShardDebuff: {
-				DisplayName: Cold Shard
-				Description: Still too cold to keep you afloat
+				Description: Kill whoever did this to you. Earn your way back to the surface
 			}
 
 			NettedDebuff: {
@@ -1145,11 +1188,7 @@ Mods: {
 				Unbound: No wings bound
 			}
 
-			PortalStone: {
-				OpenCooldown: Portal recharging: {0}
-				TeleportCooldown: Teleport recharging: {0}
-			}
-
+			PortalStone.TeleportCooldown: Teleport recharging: {0}
 			KingCrabTitle: King Crab
 			KingCrabSubtitle: Lord of the Seas
 			DrownedElderSubtitle: Strongest in the Village
@@ -1203,6 +1242,14 @@ Mods: {
 			ConstellationStar.DisplayName: Constellation Star
 			VoidWanderer.DisplayName: Void Wanderer
 
+			LavaWorm: {
+				DisplayName: Slag Eater
+				Bestiary: It lies under the lava and listens with its feelers for footsteps on the shore. The stone on its back is nothing but slag it never bothered to shake off.
+				NoLava: There is no deep lava here for the Slag Eater.
+			}
+
+			LavaWormBody.DisplayName: Slag Eater
+
 			DrownedElder: {
 				DisplayName: Drowned Elder
 				Bestiary: He gave the order to haul, and they still obey it. The post he drags held the longest pier in the village until that night.
@@ -1223,6 +1270,11 @@ Mods: {
 			DrownedHarpooner: {
 				DisplayName: Drowned Harpooner
 				Bestiary: He went down in a brass helmet to look for the lost expedition and never came back up. The air in his tank ran out long ago, but the harpoon gun is still loaded.
+			}
+
+			FriedWormNPC: {
+				DisplayName: Fried Worm
+				Bestiary: Lives in the hot ash at the edge of the lava. Stand around too long and it digs in and bolts, straight through the rock.
 			}
 
 			HermitCrab: {
@@ -1363,6 +1415,9 @@ Mods: {
 		}
 
 		BossChecklist: {
+			Elite: Elite enemy
+			LavaWorm.SpawnInfo: Lives in the deep lava lakes of the Underworld and rises on its own when someone walks the shore, most often at the great lake with stone islands. Or cast a Fried Worm into deep lava there.
+
 			DrownedElder: {
 				SpawnInfo: Be at the drowned village's lake after midnight on a night when the moon opens its eye. The first such night comes before the Eye of Cthulhu.
 				Despawn: The Drowned Elder wades back into the lake...
@@ -1494,6 +1549,7 @@ Mods: {
 			RigLab.DisplayName: Rig Lab
 			ShellfishCrownJet.DisplayName: Shellfish Crown jet (rise / dash)
 			GamblingGlove.DisplayName: Gambling Glove: place a bet
+			ArmorAbility.DisplayName: Armor set ability
 		}
 
 		StructureTool: {
@@ -1699,6 +1755,13 @@ Mods: {
 		Logbook: {
 			Shore: Nobody's Shore
 			World: Other waters
+			Guessed:
+				'''
+				This biome comes from another mod.
+				The book can't tell if this world has it, or where,
+				so the common fish may differ.
+				Catches behind that mod's bosses appear once they fall.
+				'''
 
 			Waters: {
 				Port: Sunken Port
@@ -1727,6 +1790,9 @@ Mods: {
 				Surface: Surface
 				Cavern: Caverns
 				Ice: Ice caves
+				Sky: Sky
+				Lava: Lava
+				Honey: Honey
 			}
 
 			Groups: {

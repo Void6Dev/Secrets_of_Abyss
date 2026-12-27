@@ -6,7 +6,9 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Graphics;
+using SoA.Common.Systems.Cooldowns;
 using SoA.Common.Systems.PocketRoom;
+using SoA.Content.Cooldowns;
 using SoA.Content.Items.Tools;
 
 namespace SoA.Common.Players
@@ -22,10 +24,14 @@ namespace SoA.Common.Players
         private const float SamePlace = 4f;
         private const int OpenCooldownTicks = 2 * 60 * 60;   // новый портал
         private const int TeleportCooldownTicks = 15 * 60;   // перенос к порталу или к союзнику
+        private const int FlashTicks = 24;                   // вспышка иконки, когда перезарядка кончилась
 
         private static readonly Vector3 PortalLight = new(0.45f, 0.2f, 0.75f);
 
         private Guid portalWorld;                // пусто — портала нет
+        private int openFlash;
+        private int teleportFlash;
+        private bool teleportCharging;
 
         public Vector2 PortalFeet { get; private set; }   // низ игрока в момент открытия
         public Vector2 PortalCenter => PortalFeet - new Vector2(0f, PortalRiftFx.DiscHalfHeight);
@@ -33,13 +39,21 @@ namespace SoA.Common.Players
         public int KickAge { get; private set; } = SettledAge;   // тики с последнего выхода из портала
 
         // Перезарядки на игроке, а не на предмете: второй камень их не обходит. Считает только владелец,
-        // с персонажем сохраняются — перезаход их не сбрасывает
+        // с персонажем сохраняются — перезаход их не сбрасывает. Перенос — в общем ряду под баффами
+        // (StoneTeleportCooldown), портал — только на иконке камня
         public int OpenCooldown { get; private set; }
-        public int TeleportCooldown { get; private set; }
+        public int TeleportCooldown => Player.GetModPlayer<CooldownPlayer>().Left<StoneTeleportCooldown>();
         public bool OpenReady => OpenCooldown <= 0;
         public bool TeleportReady => TeleportCooldown <= 0;
 
-        public void StartTeleportCooldown() => TeleportCooldown = TeleportCooldownTicks;
+        // Для иконки: сколько зарядилось (1 — готово) и вспышка готовности, гаснет от 1 к 0
+        public float OpenCharge => 1f - OpenCooldown / (float)OpenCooldownTicks;
+        public float TeleportCharge => 1f - TeleportCooldown / (float)TeleportCooldownTicks;
+        public float OpenFlash => openFlash / (float)FlashTicks;
+        public float TeleportFlash => teleportFlash / (float)FlashTicks;
+
+        public void StartTeleportCooldown()
+            => Player.GetModPlayer<CooldownPlayer>().Start<StoneTeleportCooldown>(TeleportCooldownTicks);
 
         public bool PortalHere => portalWorld != Guid.Empty && portalWorld == PocketRoomSystem.WorldId;
 
@@ -136,10 +150,13 @@ namespace SoA.Common.Players
 
         public override void PreUpdate()
         {
-            if (OpenCooldown > 0)
-                OpenCooldown--;
-            if (TeleportCooldown > 0)
-                TeleportCooldown--;
+            openFlash = Math.Max(0, openFlash - 1);
+            teleportFlash = Math.Max(0, teleportFlash - 1);
+            if (OpenCooldown > 0 && --OpenCooldown == 0)
+                openFlash = FlashTicks;
+            if (teleportCharging && TeleportReady)
+                teleportFlash = FlashTicks;
+            teleportCharging = !TeleportReady;
             if (Main.dedServ || !PortalHere)
                 return;
             PortalAge++;
@@ -153,8 +170,6 @@ namespace SoA.Common.Players
         {
             if (OpenCooldown > 0)
                 tag["portalOpenCooldown"] = OpenCooldown;
-            if (TeleportCooldown > 0)
-                tag["portalTeleportCooldown"] = TeleportCooldown;
             if (portalWorld == Guid.Empty)
                 return;
             tag["portalWorld"] = portalWorld.ToString();
@@ -167,7 +182,6 @@ namespace SoA.Common.Players
             PortalFeet = tag.Get<Vector2>("portalFeet");
             PortalAge = SettledAge;
             OpenCooldown = tag.GetInt("portalOpenCooldown");
-            TeleportCooldown = tag.GetInt("portalTeleportCooldown");
         }
 
         // --- Сеть ---

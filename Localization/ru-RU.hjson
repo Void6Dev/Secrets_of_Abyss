@@ -102,6 +102,16 @@ Mods: {
 					'''
 			}
 
+			GrouperChunks: {
+				DisplayName: Куски групера
+				Tooltip: ""
+			}
+
+			GrouperSoup: {
+				DisplayName: Уха из групера
+				Tooltip: ""
+			}
+
 			TidecallerRod: {
 				DisplayName: Удочка прилива
 				Tooltip:
@@ -499,19 +509,28 @@ Mods: {
 					'''
 					Если {0} секунд не получать ударов на {2} урона и больше, панцирь нарастает
 					Он ослабляет следующий такой удар на {1}% и разлетается осколками во врагов
+					Удерживайте {3}, чтобы встать на крабьи ноги; отпустите, и они вытолкнут вас к курсору
 					'''
 				DisplayName: Хитиновый шлем
-				Tooltip: Увеличивает шанс критического удара на 4%
+				Tooltip:
+					'''
+					Увеличивает урон на 6%
+					Увеличивает шанс критического удара на 4%
+					'''
 			}
 
 			ChitinBreastplate: {
 				DisplayName: Хитиновый нагрудник
-				Tooltip: Увеличивает урон на 5%
+				Tooltip:
+					'''
+					Уменьшает получаемый урон на 5%
+					Немного ускоряет восстановление здоровья
+					'''
 			}
 
 			ChitinGreaves: {
 				DisplayName: Хитиновые поножи
-				Tooltip: Увеличивает скорость передвижения на 8%
+				Tooltip: Немного увеличивает высоту прыжка
 			}
 
 			RoyalChitin: {
@@ -532,6 +551,11 @@ Mods: {
 
 			KingCrabBag: {
 				DisplayName: Мешок с сокровищами (Король-краб)
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			VoidWandererBag: {
+				DisplayName: Мешок с сокровищами (Пустотный скиталец)
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
@@ -610,6 +634,15 @@ Mods: {
 					'''
 					Ваши рывки оставляют за собой песок и пену
 					Кстати, от вас пахнет крабом
+					'''
+			}
+
+			FriedWorm: {
+				DisplayName: Жареный червяк
+				Tooltip:
+					'''
+					Забросьте в глубокую лаву Преисподней
+					Клюёт только Шлакоед
 					'''
 			}
 
@@ -768,10 +801,10 @@ Mods: {
 				DisplayName: Тёплый осколок
 				Tooltip:
 					'''
-					Смертельный удар не убивает, а топит: 6 секунд тебя нельзя ранить
-					Убей врага или рань босса, чтобы всплыть
+					Погибнув от врага, ты не умираешь, а тонешь: 6 секунд тебя нельзя ранить
+					Убей одного из своих убийц, чтобы всплыть: они светятся. Босса хватит ранить
 					Не успеешь — уйдёшь на дно
-					После этого остывает 3 минуты
+					После этого остывает 5 минут
 					'''
 			}
 
@@ -967,6 +1000,9 @@ Mods: {
 			StolenCannonball.DisplayName: Краденое ядро
 			TossedLuggage.DisplayName: Добро из мешка
 			StarMote.DisplayName: Пыль кометы
+			LavaGlob.DisplayName: Плевок лавы
+			LavaPuddle.DisplayName: Горящая лужа
+			LavaDrip.DisplayName: Капля лавы
 			ElderWave.DisplayName: Красная волна
 			ElderSmash.DisplayName: Причальная свая
 			MooringPostClub.DisplayName: Причальная свая
@@ -990,15 +1026,22 @@ Mods: {
 			Drowned: "{0} не всплыл"
 		}
 
+		Cooldowns: {
+			ColdShardCooldown: {
+				DisplayName: Остывший осколок
+				Description: Осколок ещё холодный и не удержит тебя
+			}
+
+			StoneTeleportCooldown: {
+				DisplayName: Телепорт
+				Description: Портальный камень ещё заряжается
+			}
+		}
+
 		Buffs: {
 			DrownedHeartDebuff: {
 				DisplayName: Не утонул
-				Description: Убей кого-нибудь, чтобы всплыть
-			}
-
-			ColdShardDebuff: {
-				DisplayName: Остывший осколок
-				Description: Осколок ещё холодный и не удержит тебя
+				Description: Убей того, кто тебя потопил, чтобы всплыть
 			}
 
 			NettedDebuff: {
@@ -1157,11 +1200,7 @@ Mods: {
 				Unbound: Крылья не привязаны
 			}
 
-			PortalStone: {
-				OpenCooldown: Портал перезаряжается: {0}
-				TeleportCooldown: Телепорт перезаряжается: {0}
-			}
-
+			PortalStone.TeleportCooldown: Телепорт перезаряжается: {0}
 			KingCrabTitle: Король-краб
 			KingCrabSubtitle: Повелитель морей
 			DrownedElderSubtitle: Сильнейший в деревне
@@ -1215,6 +1254,14 @@ Mods: {
 			ConstellationStar.DisplayName: Звезда созвездия
 			VoidWanderer.DisplayName: Пустотный скиталец
 
+			LavaWorm: {
+				DisplayName: Шлакоед
+				Bestiary: Лежит под лавой и слушает усиками, не идёт ли кто по берегу. Камень на его спине — просто нагар, который ему лень стряхнуть.
+				NoLava: Шлакоеду негде вынырнуть: рядом нет глубокой лавы.
+			}
+
+			LavaWormBody.DisplayName: Шлакоед
+
 			DrownedElder: {
 				DisplayName: Утонувший староста
 				Bestiary: Когда-то он велел тянуть, и его до сих пор слушаются. На свае, которую он волочит, до той ночи держался самый длинный причал деревни.
@@ -1235,6 +1282,11 @@ Mods: {
 			DrownedHarpooner: {
 				DisplayName: Утонувший гарпунщик
 				Bestiary: Спустился в латунном шлеме искать пропавшую экспедицию и не поднялся. Воздух в баллоне давно кончился, а ружьё всё ещё заряжено.
+			}
+
+			FriedWormNPC: {
+				DisplayName: Жареный червяк
+				Bestiary: Живёт в горячем пепле у самой лавы. Если долго стоять рядом, зарывается и удирает прямо сквозь камень.
 			}
 
 			HermitCrab: {
@@ -1375,6 +1427,9 @@ Mods: {
 		}
 
 		BossChecklist: {
+			Elite: Элитный враг
+			LavaWorm.SpawnInfo: Живёт в глубоких лавовых озёрах Преисподней и всплывает сам, когда кто-то ходит по берегу, — чаще всего в большом озере с каменными островами. Ещё его можно выудить там на Жареного червяка.
+
 			DrownedElder: {
 				SpawnInfo: Будь у озера утонувшей деревни после полуночи, когда луна открыла глаз. Первая такая ночь приходит раньше Глаза Ктулху.
 				Despawn: Утонувший староста уходит обратно в озеро...
@@ -1506,6 +1561,7 @@ Mods: {
 			// RigLab.DisplayName: Rig Lab
 			ShellfishCrownJet.DisplayName: Струя Крабьей короны (подъём / рывок)
 			GamblingGlove.DisplayName: Перчатка азарта: сделать ставку
+			ArmorAbility.DisplayName: Способность комплекта брони
 		}
 
 		StructureTool: {
@@ -1712,6 +1768,13 @@ Mods: {
 		Logbook: {
 			Shore: Ничий берег
 			World: Другие воды
+			Guessed:
+				'''
+				Биом из другого мода, книга знает о нём не всё.
+				Есть ли он в этом мире и где, неизвестно,
+				поэтому обычная рыба может быть другой.
+				Улов после боссов этого мода появится, когда их победишь.
+				'''
 
 			Waters: {
 				Port: Затопленный порт
@@ -1740,6 +1803,9 @@ Mods: {
 				Surface: Поверхность
 				Cavern: Пещеры
 				Ice: Лёд
+				Sky: Небо
+				Lava: Лава
+				Honey: Мёд
 			}
 
 			Groups: {

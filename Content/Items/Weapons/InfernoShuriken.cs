@@ -6,13 +6,13 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Players;
-using SoA.Content.Items.Materials.Ores;
 using SoA.Content.Projectiles;
 
 namespace SoA.Content.Items.Weapons
 {
     // Инферно-сюрикен: зажал — сюрикен раскаляется в руке, отпустил — бросок. Зарядку,
-    // замах и вид броска ведёт InfernoShurikenHeld, полёт — InfernoShurikenProjectile
+    // замах и вид броска ведёт InfernoShurikenHeld, полёт — InfernoShurikenProjectile.
+    // Не крафтится: падает со Шлакоеда (LavaWorm)
     public class InfernoShuriken : ModItem
     {
         public const int MaxThrown = 3;   // сколько сюрикенов одновременно в воздухе
@@ -23,8 +23,8 @@ namespace SoA.Content.Items.Weapons
             // берут от неё урезанные доли, так что по толпе сюрикен сильнее не стал
             Item.damage = 50;
             Item.DamageType = DamageClass.Ranged;
-            Item.width = 30;
-            Item.height = 30;
+            Item.width = 34;
+            Item.height = 34;
             Item.useTime = 12;
             Item.useAnimation = 12;
             Item.useStyle = ItemUseStyleID.Shoot;
@@ -68,16 +68,6 @@ namespace SoA.Content.Items.Weapons
                     line.OverrideColor = Color.Lerp(new Color(255, 80, 0), new Color(255, 220, 60), pulse);
                 }
             }
-        }
-
-        public override void AddRecipes()
-        {
-            Recipe recipe = CreateRecipe();
-            recipe.AddIngredient(ModContent.ItemType<LavaShard>(), 10);
-            recipe.AddIngredient(ItemID.HellstoneBar, 15);
-            recipe.AddIngredient(ItemID.Bone, 80);
-            recipe.AddTile(TileID.Hellforge);
-            recipe.Register();
         }
     }
 }

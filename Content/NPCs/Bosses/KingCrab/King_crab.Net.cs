@@ -34,7 +34,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         bool IStagedNpc.StageEndsByEvent => State switch
         {
-            CrabState.JumpCrush => SubState == 1f,
+            CrabState.JumpCrush or CrabState.CrownPounce => SubState == 1f,
             CrabState.Burrow => SubState == BurrowSubTravel || SubState >= BurrowSubErupt,
             CrabState.SandVolley => SubState == SandSubErupt,
             CrabState.RoyalAscent => SubState == AscentSubLaunch || SubState == AscentSubFall,
@@ -57,6 +57,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.Dying or CrabState.Phase2Transition or CrabState.CrownCall or CrabState.CrownTaken => true,
             CrabState.CrushingGrip => subState == GripSubHold || subState == GripSubEscape, // схватил или упустил
             CrabState.OceanRage => subState == RageSubCalm,
+            CrabState.CrownSnatch => subState is SnatchSubClash or SnatchSubFlung, // решилось на машине носителя
+            CrabState.CrownDon => subState == DonSubLift,
             _ => false,
         };
 
@@ -79,6 +81,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         float IStagedNpc.MergeStageData(float local, float server) => State switch
         {
+            CrabState.CrownSnatch when SubState == SnatchSubClash => server, // номер игрока, и ноль — тоже игрок
             CrabState.BubbleVolley => local,       // счёт выстрелов у каждого свой: по нему только высота щелчка
             _ => server != 0f ? server : local,    // точка прыжка, выхода, захлопа
         };
@@ -172,6 +175,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // Ход между ложным и настоящим выходом длится тик, клиент его проскакивал — и второй выход шёл без кочки
             if (State == CrabState.Burrow && SubState is BurrowSubFeint or BurrowSubWarn)
                 _swellSpawned = false;
+
+            CrownHandEntered(); // борьба за корону (King_crab.CrownSnatch.cs)
 
             switch (State)
             {

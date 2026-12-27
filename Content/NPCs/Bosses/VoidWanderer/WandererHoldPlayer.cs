@@ -41,6 +41,9 @@ namespace SoA.Content.NPCs.Bosses
         internal Key KeyAt(int i) => _keys[i];
         internal bool InNoose => _since > 0;
 
+        // Движением распоряжается босс: петля, невесомость или звёздный круг. Знает только владелец персонажа
+        internal bool Carried => InNoose || _boss != null && (_boss.Weightless(Player) || _boss.Rides(Player));
+
         private VoidWanderer _boss;
         private int _aloft;                     // был на звёздном круге и ещё не приземлился
 

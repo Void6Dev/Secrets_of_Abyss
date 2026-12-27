@@ -204,7 +204,8 @@ namespace SoA.Content.NPCs.Enemies
             for (int i = 0; i < count; i++)
             {
                 Vector2 at = NPC.Center + Main.rand.NextVector2Circular(SchoolSpread, SchoolSpread);
-                if (!Collision.WetCollision(at - new Vector2(8f), 16, 16) || Collision.SolidCollision(at - new Vector2(12f), 24, 24))
+                if (!Collision.WetCollision(at - new Vector2(8f), 16, 16) || Collision.SolidCollision(at - new Vector2(12f), 24, 24)
+                    || NobodysShoreWorldData.BelowPort(at))
                     continue;
                 NPC.NewNPC(NPC.GetSource_FromThis(), (int)at.X, (int)at.Y, Type);
             }

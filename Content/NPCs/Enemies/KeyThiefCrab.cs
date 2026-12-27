@@ -625,7 +625,7 @@ namespace SoA.Content.NPCs.Enemies
                 {
                     Tile tile = Framing.GetTileSafely(x, y);
                     if (!tile.HasTile || !TileID.Sets.Falling[tile.TileType] || !Clear(x, y - 3, 3, 3)
-                        || Framing.GetTileSafely(x, y - 1).LiquidAmount < 128)
+                        || Framing.GetTileSafely(x, y - 1).LiquidAmount < 128 || NobodysShoreWorldData.BelowPort(x, y))
                         continue;
                     Vector2 at = new(x * 16f + 8f, y * 16f);
                     float d = Vector2.Distance(at, player.Center);

@@ -149,7 +149,7 @@ namespace SoA.Common.Systems
 
             text = Lang.GetItemNameValue(stone);
             if (!portal.TeleportReady)
-                text += "\n" + PortalStone.CooldownText("TeleportCooldown", portal.TeleportCooldown);
+                text += "\n" + PortalStone.TeleportCooldownText(portal.TeleportCooldown);
             if (!Main.mapFullscreen || !ready)
                 return;
             Main.cancelWormHole = true;

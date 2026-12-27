@@ -23,7 +23,7 @@ namespace SoA.Content.Items.Weapons
 
         public override void SetDefaults()
         {
-            Item.damage = 90;
+            Item.damage = 180;
             Item.width = 30;
             Item.height = 30;
             Item.useTime = 20;

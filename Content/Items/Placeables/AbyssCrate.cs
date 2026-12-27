@@ -5,7 +5,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Content.Items.Accessories;
 using SoA.Content.Items.Ammo;
-using SoA.Content.Items.Consumables.Food;
+using SoA.Content.Items.Materials.Fishes;
 using SoA.Content.Items.Materials.MonsterDrops;
 using SoA.Content.Items.Tools.FishingRods;
 using SoA.Content.Tiles.Furniture;

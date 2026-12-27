@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
@@ -52,6 +53,8 @@ namespace SoA.Common.Systems.JungleLake
         // может подниматься на весь допустимый разброс высот
         private const int ClearAboveHeight = 64;
         private const int NoiseChannel = 77;
+
+        private static bool[] _anyTile;
 
         // Мель под камыш и открытая вода под кувшинки
         private const int ReedMaxDepth = 5;
@@ -282,7 +285,24 @@ namespace SoA.Common.Systems.JungleLake
             // берег вниз, иначе озеро вкапывается в склон
             Array.Sort(heights);
             bankY = heights[length / 2];
+            if (HitsStructure(left, length, bankY))
+            {
+                reject = RejectReason.Structure;
+                return false;
+            }
             return true;
+        }
+
+        // Постройки, занявшие место в общей карте генерации (мастерская белок из Fargo's Souls):
+        // IsProtected узнаёт только сундуки и храм, а стены чужого дома приняла бы за землю
+        private static bool HitsStructure(int left, int length, int bankY)
+        {
+            if (GenVars.structures == null)
+                return false;
+            _anyTile ??= TileID.Sets.Factory.CreateBoolSet(true);
+            int top = bankY - ClearAboveHeight, bottom = bankY + MaxLakeDepth + SpringDepth + BedLining;
+            return !GenVars.structures.CanPlace(new Rectangle(left - BankBlendColumns, top,
+                length + BankBlendColumns * 2, bottom - top), _anyTile);
         }
 
         // Возвращает Y самой глубокой точки чаши

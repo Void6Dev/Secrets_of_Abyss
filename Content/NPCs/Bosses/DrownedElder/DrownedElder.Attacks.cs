@@ -76,6 +76,8 @@ namespace SoA.Content.NPCs.Bosses
         {
             Vector2 surface = _hop.From - new Vector2(0f, HideDepth);
             NPC.noGravity = NPC.noTileCollide = true;
+            if (_hop.Ticks == 0)
+                return;   // клиент ещё не получил дугу
             if (Timer <= RiseBoilTicks)
             {
                 NPC.velocity = Vector2.Zero;

@@ -27,7 +27,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
 
             Player.controlThrow = false; // бросают корону, а не предмет из рук
-            if (!pressed || Main.drawingPlayerChat)
+            if (!pressed || Main.drawingPlayerChat || king.ClashHolder == Player.whoAmI)
                 return;
             Vector2 aim = Main.MouseWorld - Player.Center;
             if (Main.netMode != NetmodeID.MultiplayerClient)
@@ -73,7 +73,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private static void Draw(SpriteBatch sb)
         {
-            if (Main.gameMenu || King_crab.FindCrownWar() is not { } king || !king.WearsCrown(Main.LocalPlayer))
+            if (Main.gameMenu || King_crab.FindCrownWar() is not { } king || !king.WearsCrown(Main.LocalPlayer)
+                || king.ClashHolder == Main.myPlayer)
                 return;
             string key = PlayerInput.GenerateInputTag_ForCurrentGamemode(true, TriggerNames.Throw);
             if (string.IsNullOrEmpty(key))

@@ -52,8 +52,13 @@ namespace SoA
         AetherGateOpen,    // клиент -> сервер: игрок отпер ключом врата камеры с мерцанием
         CrabCrownThrow,    // клиент -> сервер: игрок с короной Короля-краба бросил её к курсору
         ChitinBreak,       // клиент -> сервер -> клиенты: панцирь хитинового комплекта принял удар и лопнул
+        ChitinLegs,        // клиент -> сервер -> клиенты: крабьи ноги хитинового комплекта вышли, толкнули или убрались
         BuriedFindDig,     // клиент -> сервер: игрок с металлоискателем выкопал находку
         BuriedFindDug,     // сервер -> клиент: яма засчитана, был ли в ней мушкетон
+        CrabClashStart,    // клиент -> сервер: клешня Короля-краба вцепилась в корону этого игрока
+        CrabClashEnd,      // клиент -> сервер: схватка за корону кончилась, пересилил ли игрок
+        LavaWormCatch,     // клиент -> сервер: лавовый червь схватил этого игрока
+        LavaWormEscape,    // клиент -> сервер: игрок вырвался из крючьев лавового червя
     }
 
     public class SoA : Mod
@@ -152,17 +157,30 @@ namespace SoA
                 case SoAPacketType.ChitinBreak:
                     ChitinSetPlayer.ReceiveBreak(reader, whoAmI);
                     break;
+                case SoAPacketType.ChitinLegs:
+                    ChitinLegsPlayer.Receive(reader, whoAmI);
+                    break;
                 case SoAPacketType.CinderCrystals:
                     CinderCrystalPlayer.ReceiveCrystals(reader, whoAmI);
                     break;
                 case SoAPacketType.CrabCrownThrow:
                     King_crab.ReceiveCrownThrow(reader, whoAmI);
                     break;
+                case SoAPacketType.CrabClashStart:
+                    King_crab.ReceiveClashStart(whoAmI);
+                    break;
+                case SoAPacketType.CrabClashEnd:
+                    King_crab.ReceiveClashEnd(reader.ReadBoolean(), whoAmI);
+                    break;
                 case SoAPacketType.BuriedFindDig:
                     BuriedFindSystem.ReceiveDig(reader, whoAmI);
                     break;
                 case SoAPacketType.BuriedFindDug:
                     BuriedFindSystem.ReceiveDug(reader);
+                    break;
+                case SoAPacketType.LavaWormCatch:
+                case SoAPacketType.LavaWormEscape:
+                    LavaWorm.ReceivePacket(type, reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

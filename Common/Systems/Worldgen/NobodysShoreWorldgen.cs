@@ -10,7 +10,7 @@ namespace SoA.Common.Systems
     // Регистрирует генпассы мода в строгом порядке. Каждый следующий работает
     // по готовому рельефу предыдущего, поэтому переставлять их нельзя:
     // лепка биома → галеон → камера с мерцанием → арка-ориентир → чистка обрезанных кораллов →
-    // породы по зонам → озеро в джунглях → деревня на озере → эфириевый грот → череп в данже
+    // породы по зонам → озеро в джунглях → деревня на озере → эфириевый грот → череп в данже → лава в озере червя
     public class NobodysShoreWorldgen : ModSystem
     {
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
@@ -32,6 +32,11 @@ namespace SoA.Common.Systems
             if (dungeonIndex != -1)
                 tasks.Insert(dungeonIndex + 1, new SkullRoomPass("SoA Skull Room", 20f));
 
+            // Озеро лавового червя — сразу за ванильной Преисподней: горшки и горны лягут уже на его острова
+            int underworldIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Underworld"));
+            if (underworldIndex != -1)
+                tasks.Insert(underworldIndex + 1, new LavaLairPass("SoA Lava Lair", 20f));
+
             int cleanupIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Final Cleanup"));
             if (cleanupIndex == -1)
                 return;
@@ -48,6 +53,7 @@ namespace SoA.Common.Systems
                 new FishingVillagePass("SoA Fishing Village", 90f, Mod),
                 new AetherGrottoPass("SoA Aether Grotto", 20f),
                 new SkullPlacePass("SoA Skull", 1f),
+                new LavaLairFillPass("SoA Lava Lair Fill", 1f),
             });
         }
     }
