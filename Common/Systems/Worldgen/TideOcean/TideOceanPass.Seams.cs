@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Utils;
 using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Common.Systems.TideOcean
@@ -215,24 +216,12 @@ namespace SoADev.Common.Systems.TideOcean
         }
 
         private static bool IsRoundableRock(ushort type, ushort tidestoneType, ushort tidesandType)
-            => type == tidestoneType || type == tidesandType || IsNaturalRock(type)
+            => type == tidestoneType || type == tidesandType || GenTiles.IsNaturalRock(type)
                || type is TileID.Grass or TileID.JungleGrass or TileID.Marble or TileID.Granite
                    or TileID.CorruptHardenedSand or TileID.CrimsonHardenedSand or TileID.HallowHardenedSand;
 
-        // Трава без открытого воздуха не живёт, а сыпучая порода в тупике
-        // обвалится при первом касании — заливаем устойчивым родственником
         private static ushort CaveFillTypeFor(ushort type, ushort tidestoneType, ushort tidesandType)
-        {
-            if (type == tidesandType)
-                return tidestoneType;
-
-            return type switch
-            {
-                TileID.Grass => TileID.Dirt,
-                TileID.JungleGrass => TileID.Mud,
-                _ => StableRock(type)
-            };
-        }
+            => type == tidesandType ? tidestoneType : GenTiles.StableRock(type);
 
         private static ushort MostCommon(ReadOnlySpan<ushort> types)
         {

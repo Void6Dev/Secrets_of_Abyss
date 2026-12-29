@@ -405,6 +405,9 @@ namespace SoADev.Common.Systems.TideOcean
         // Спуск из леса начинается в дальнем от моря конце, поэтому город и траншея висят под ним,
         // а не у края мира. Город уходит от выхода в сторону моря с этим наклоном: положе —
         // и колодец в узких местах сплющивается в щель
+        private const int WellEndRound = 14;            // строк, на которых колодец и траншея сходятся к своим концам
+        private const float WallWarpWide = 13f, WallWarpFine = 5f;   // размах рваных стен: крупная волна и зубцы
+
         private const float CitySlant = 1.1f;           // столбцов на строку
         private const float TrenchDriftShare = 0.22f;   // на столько ширины биома траншею сносит вбок за весь спуск
         private const float TrenchWander = 52f;         // и ещё на столько в обе стороны её водит шумом
@@ -460,7 +463,7 @@ namespace SoADev.Common.Systems.TideOcean
             for (int gy = top; gy <= bottom; gy++)
             {
                 float axis = CityAxisAt(gy);
-                float half = CityHalfWidthAt(gy);
+                float half = CityHalfWidthAt(gy) * EndRounding(gy, top, bottom);
 
                 for (int gx = (int)(axis - half); gx <= (int)(axis + half); gx++)
                     CarveIfAllowed(gx, gy, TideGrid.Water);
@@ -469,6 +472,23 @@ namespace SoADev.Common.Systems.TideOcean
             CarveCityHouses(top, bottom);
             _cityCarved = true;
         }
+
+        // Доля ширины у верха и низа колодца: он сходится сводом, а не обрублен ровным потолком
+        private static float EndRounding(int gy, int top, int bottom)
+        {
+            float t = TideNoise.Clamp01((Math.Min(gy - top, bottom - gy) + 1f) / WellEndRound);
+            return MathF.Sqrt(t * (2f - t));
+        }
+
+        // Стены спуска: город и траншея резались построчно, и их края ложились прямыми отрезками.
+        // Пережим с печатью не трогаем: он уже самой волны
+        private void RoughenDescentWalls()
+            => _grid.Warp(_gForestBottom, _gAbyssBottom, (gx, gy) => WallWarpAt(gx, gy)
+                * TideNoise.SmoothStep(WellEndRound, WellEndRound + 14f, Math.Abs(gy - _gRiftBottom)), CanCarve);
+
+        private static float WallWarpAt(int gx, int gy)
+            => (TideNoise.Fbm(gx * 0.05f, gy * 0.05f, ChCave + 91, 3) - 0.5f) * WallWarpWide
+             + (TideNoise.Fbm(gx * 0.19f, gy * 0.19f, ChCave + 97, 2) - 0.5f) * WallWarpFine;
 
         // Ось колодца: сверху садится на шахту из леса, снизу — на устье траншеи.
         // Так спуск получается сквозным по построению, а не по удаче шума
@@ -494,13 +514,16 @@ namespace SoADev.Common.Systems.TideOcean
             return TideNoise.Lerp(CityHalfWidthMin, CityHalfWidthMax, pulse);
         }
 
-        // Дома: прямоугольные комнаты, врубленные в обе стены колодца, и карниз
+        // Дома: комнаты со сводом, врубленные в обе стены колодца, и карниз
         // под каждой — иначе к дому не подойти, а спуск превращается в падение.
         // Ярусы идут парами: слева и справа на одной высоте — это одна улица
         private void CarveCityHouses(int top, int bottom)
         {
             const int FloorStep = 22;       // высота яруса
             const int LedgeThickness = 3;
+            const int LedgeReach = 4;       // на столько карниз выступает в колодец
+            const float VaultRound = 5f;    // на столько свод отступает от дальней стены
+            const float VaultWave = 6f;
 
             for (int gy = top + FloorStep; gy < bottom - FloorStep; gy += FloorStep)
             {
@@ -517,19 +540,29 @@ namespace SoADev.Common.Systems.TideOcean
                     int roomWidth = WorldGen.genRand.Next(10, 19);
                     int roomHeight = WorldGen.genRand.Next(7, 13);
                     int wallGx = (int)(axis + side * half);
-                    int from = side < 0 ? wallGx - roomWidth : wallGx;
-                    int roomTop = gy - roomHeight;
+                    int farGx = wallGx + side * roomWidth;
 
-                    for (int gx = from; gx < from + roomWidth; gx++)
-                        for (int gy2 = roomTop; gy2 < gy; gy2++)
-                            CarveIfAllowed(gx, gy2, TideGrid.Water);
+                    // Каждая строка начинается от стены колодца на своей высоте: колодец наклонный,
+                    // и комната, отмеренная от одной строки, оставалась глухим карманом в породе
+                    for (int up = 0; up < roomHeight; up++)
+                    {
+                        int row = gy - 1 - up;
+                        float rise = up / (float)(roomHeight - 1);
+                        int nearGx = (int)(CityAxisAt(row) + side * CityHalfWidthAt(row)) - side;
+                        int endGx = farGx - side * (int)(VaultRound * rise * rise * rise
+                            + TideNoise.Fbm(row * 0.4f, ChCanyon + 83 + gy, 2) * 3f);
+                        for (int gx = nearGx; (endGx - gx) * side >= 0; gx += side)
+                        {
+                            // Свод неровный: на наклонном колодце комната длинная, и ровный тянулся чертой
+                            if (up < roomHeight - (int)(TideNoise.Fbm(gx * 0.17f, ChCanyon + 89 + gy, 2) * VaultWave))
+                                CarveIfAllowed(gx, row, TideGrid.Water);
+                        }
+                    }
 
                     // Карниз перед домом выступает в колодец: по нему и идёт улица
-                    int ledgeFrom = side < 0 ? from : wallGx;
-                    int ledgeTo = side < 0 ? wallGx + 4 : wallGx + roomWidth;
-                    for (int gx = ledgeFrom; gx < ledgeTo; gx++)
-                        for (int gy2 = gy; gy2 < gy + LedgeThickness; gy2++)
-                            _grid.Set(gx, gy2, TideGrid.Stone);
+                    for (int step = -LedgeReach; step < roomWidth; step++)
+                        for (int d = 0; d < LedgeThickness - (step < 1 - LedgeReach ? 1 : 0); d++)
+                            _grid.Set(wallGx + side * step, gy + d, TideGrid.Stone);
                 }
             }
         }
@@ -544,7 +577,7 @@ namespace SoADev.Common.Systems.TideOcean
                 float axis = TrenchAxisAt(gy);
                 float halfWidth = TideNoise.Lerp(14f, 30f, TideNoise.Fbm(gy * 0.028f, ChTrench + 7, 3))
                                   * (0.55f + 0.45f * TideNoise.Ridged(gy * 0.019f, ChTrench + 11, 2))
-                                  * PinchAt(gy);
+                                  * PinchAt(gy) * EndRounding(gy, _trenchTopGy, _gAbyssBottom);
 
                 int from = (int)(axis - halfWidth);
                 int to = (int)(axis + halfWidth);
@@ -609,10 +642,12 @@ namespace SoADev.Common.Systems.TideOcean
 
             for (int i = 0; i < Tries && count > 0; i++)
             {
-                int gy = WorldGen.genRand.Next(_gRiftBottom + 12, _gAbyssBottom - 14);
+                float radius = WorldGen.genRand.NextFloat(maxRadius * 0.55f, maxRadius);
+                // Камеру под самой границей перемычка резала бы пополам, и верх оставался глухим карманом
+                int highest = _gRiftBottom + (int)(radius * 1.35f + BarrierWave);
+                int gy = WorldGen.genRand.Next(highest, Math.Max(highest + 1, _gAbyssBottom - 14));
                 float axis = TrenchAxisAt(gy);
                 float offset = WorldGen.genRand.Next(45, 120);
-                float radius = WorldGen.genRand.NextFloat(maxRadius * 0.55f, maxRadius);
                 // Камера у самой оболочки срезалась бы ею по прямой
                 float reach = radius * 1.4f + ShellThickness;
                 float chamberGx = Math.Clamp(axis + offset * _descentDir, reach, Math.Max(reach, InlandEdgeAt(gy) - reach));

@@ -26,11 +26,13 @@ namespace SoADev.Common.Systems.TideOcean
         private const int ShaftRadius = 5;
         private const int SealRectWidth = 20;
         private const int SealRectHeight = 10;
+        private const float BarrierWave = 9f, BarrierCalm = 26f;   // провис перемычки между зонами и ровный участок у печати
 
-        // Полка галеона уже есть в профиле дна; здесь с неё только снимается шум рельефа.
-        // Скат короткий: длинный срезал бы соседние склоны и делал их круче
+        // Полка галеона уже есть в профиле дна; здесь с неё только снимается шум рельефа
         private const int ShipTerraceHalfWidth = 40;
-        private const int ShipTerraceRamp = 8;
+        private const float ShipTerraceCutGrade = 1.4f;    // откос вверх по склону, рядов на столбец
+        private const float ShipTerraceFillGrade = 0.8f;   // насыпь вниз по склону
+        private const float ShipTerraceWave = 1.8f;
         private const int ShipTerraceSandDepth = 5;
         private const int ShipMinHullDepth = 34;
 
@@ -173,19 +175,20 @@ namespace SoADev.Common.Systems.TideOcean
 
             int floorGy = _seaFloorGy[Math.Clamp(gxCenter, 0, _seaFloorGy.Length - 1)];
 
-            // Полка врезана в склон: в середине ровно, по краям скаты к настоящему дну.
-            // Выше по склону порода срезается, ниже — насыпается до самого дна. Прежняя
-            // плита в 14 тайлов на одной высоте висела над склоном, и под носом корабля
-            // оставались ступенька и пустоты
-            int from = Math.Max(ShellThickness + 4, gxCenter - ShipTerraceHalfWidth - ShipTerraceRamp);
-            int to = Math.Min(_shoreGx - 6, gxCenter + ShipTerraceHalfWidth + ShipTerraceRamp);
+            // Полка врезана в склон: под корпусом почти ровно, дальше откосы, пока не сойдутся
+            // с настоящим дном. Выше по склону порода срезается, ниже — насыпается до самого дна.
+            // Откос не круче ShipTerrace*Grade: скат в восемь столбцов при большом перепаде
+            // превращался в отвесную стену
+            int from = ShellThickness + 4, to = _shoreGx - 6;
             for (int gx = from; gx <= to; gx++)
             {
-                int fromCenter = Math.Abs(gx - gxCenter);
-                float flatness = 1f - TideNoise.SmoothStep(ShipTerraceHalfWidth,
-                    ShipTerraceHalfWidth + ShipTerraceRamp, fromCenter);
+                int run = Math.Max(0, Math.Abs(gx - gxCenter) - ShipTerraceHalfWidth);
+                float ledgeGy = floorGy + TideNoise.Signed(gx * 0.07f, ChDetail + 83, 2) * ShipTerraceWave;
                 int originalGy = _seaFloorGy[gx];
-                int shapedGy = (int)MathF.Round(TideNoise.Lerp(originalGy, floorGy, flatness));
+                int shapedGy = (int)MathF.Round(Math.Clamp(originalGy,
+                    ledgeGy - run * ShipTerraceCutGrade, ledgeGy + run * ShipTerraceFillGrade));
+                if (shapedGy == originalGy && run > 0)
+                    continue;
 
                 for (int gy = _gWater; gy < shapedGy; gy++)
                     CarveIfAllowed(gx, gy, TideGrid.Water);
@@ -289,12 +292,10 @@ namespace SoADev.Common.Systems.TideOcean
 
             foreach (int boundary in boundaries)
             {
-                for (int gy = boundary - 2; gy <= boundary + 2; gy++)
+                for (int gx = 0; gx < _grid.Width; gx++)
                 {
-                    if (gy < 0 || gy >= _grid.Height)
-                        continue;
-
-                    for (int gx = 0; gx < _grid.Width; gx++)
+                    int middle = boundary + BarrierSag(gx, boundary);
+                    for (int gy = middle - 2; gy <= middle + 2; gy++)
                     {
                         if (_grid.Get(gx, gy) == TideGrid.Untouched || InsideSealRect(gx, gy))
                             continue;
@@ -304,6 +305,19 @@ namespace SoADev.Common.Systems.TideOcean
             }
 
             SealHeartShell();
+        }
+
+        // Перемычка провисает волной: ровная срезала бы своды и полости по линейке. Только вниз — над ней
+        // пол зала с площадками. У печати она ровная, иначе разошлась бы с её прямоугольником
+        private int BarrierSag(int gx, int boundary)
+        {
+            float calm = 1f;
+            foreach ((int rx, int ry, int rw, int rh) in _sealRects)
+            {
+                if (boundary >= ry && boundary < ry + rh)
+                    calm = Math.Min(calm, TideNoise.SmoothStep(2f, BarrierCalm, Math.Max(rx - gx, gx - rx - rw + 1)));
+            }
+            return (int)MathF.Round(TideNoise.Fbm(gx * 0.05f, ChFloor + 79 + boundary, 3) * BarrierWave * calm);
         }
 
         private bool InsideSealRect(int gx, int gy)
@@ -339,7 +353,7 @@ namespace SoADev.Common.Systems.TideOcean
                 for (int y = _topY; y <= bottom; y++)
                 {
                     Tile tile = Main.tile[x, y];
-                    if (!tile.HasTile || !IsSandFamily(tile.TileType))
+                    if (!tile.HasTile || !GenTiles.IsSandFamily(tile.TileType))
                         continue;
 
                     if (TideNoise.Fbm(x * 0.07f, y * 0.07f, ChDetail + 53, 3) < share)
@@ -352,6 +366,7 @@ namespace SoADev.Common.Systems.TideOcean
         private const int InlandBlendReach = 22;
         private const float InlandBlendMaxShare = 0.85f;   // у кромки немного нашей породы остаётся
         private const int NeighbourRowJitter = 7;          // разброс по высоте, откуда берётся порода
+        private const int NeighbourMirrorGap = 2;          // у самой кромки порода уже смешана
         private const int OutwardBlendReach = 16;           // насколько наша порода выходит в чужую землю
         private const float OutwardBlendMaxShare = 0.7f;
 
@@ -369,15 +384,14 @@ namespace SoADev.Common.Systems.TideOcean
             // один на строку и применялся ко всей полосе: полоса раскладывалась
             // горизонтальными брусками в один тайл высотой и в двадцать длиной,
             // с ровными торцами по кромке. Именно это и было видно в игре
-            int rows = Math.Max(1, _gAbyssBottom - _gWater + 1);
-            var neighbourByRow = new ushort[rows];
-            for (int i = 0; i < rows; i++)
-            {
-                int gy = _gWater + i;
-                neighbourByRow[i] = SampleNeighbourRock(InlandEdgeAt(gy), _topY + gy);
-            }
+            // Над берегом соседа нет, там берётся порода строкой ниже
+            var neighbourByRow = new ushort[_gAbyssBottom + 1];
+            ushort below = TileID.Stone;
+            for (int gy = _gAbyssBottom; gy >= 0; gy--)
+                neighbourByRow[gy] = below = SampleNeighbourRock(InlandEdgeAt(gy), _topY + gy) ?? below;
 
-            for (int gy = _gWater; gy <= _gAbyssBottom; gy++)
+            // От самого верха, а не от зеркала воды: берег выше моря, и над водой шов оставался прямым
+            for (int gy = 0; gy <= _gAbyssBottom; gy++)
             {
                 int y = _topY + gy;
                 if (y < 20 || y >= Main.maxTilesY - 20)
@@ -397,7 +411,7 @@ namespace SoADev.Common.Systems.TideOcean
                         continue;
 
                     Tile tile = Main.tile[x, y];
-                    if (!tile.HasTile || (tile.TileType != tidestoneType && tile.TileType != tidesandType))
+                    if (!tile.HasTile || (tile.TileType != tidestoneType && tile.TileType != tidesandType) || NearLandSurface(x, y))
                         continue;
 
                     // У самой кромки замещается почти всё, вглубь биома — всё реже.
@@ -408,10 +422,14 @@ namespace SoADev.Common.Systems.TideOcean
                     if (TideNoise.Fbm(x * 0.085f, y * 0.085f, ChDetail + 137, 3) >= share)
                         continue;
 
-                    // Порода берётся с соседних высот, а не строго со своей строки
+                    // Порода — отражение той, что за кромкой: её пятна продолжаются внутрь биома.
+                    // Где за кромкой пещера, берётся порода с соседних высот, а не строго со своей строки
+                    int mirrorX = _grid.ToWorldX(edge + NeighbourMirrorGap + edge - gx);
+                    Tile mirror = Main.tile[Math.Clamp(mirrorX, 12, Main.maxTilesX - 13), y];
                     int jitter = (int)(TideNoise.Signed(x * 0.13f, ChDetail + 77, 2) * NeighbourRowJitter);
-                    int row = Math.Clamp(gy - _gWater + jitter, 0, rows - 1);
-                    tile.TileType = neighbourByRow[row];
+                    tile.TileType = mirror.HasTile && GenTiles.IsNaturalRock(mirror.TileType)
+                        ? GenTiles.StableRock(mirror.TileType)
+                        : neighbourByRow[Math.Clamp(gy + jitter, 0, _gAbyssBottom)];
                 }
 
                 // Зубцы наружу: наша порода языками уходит в ванильную землю. Без этого
@@ -420,6 +438,10 @@ namespace SoADev.Common.Systems.TideOcean
                 ReachIntoNeighbourRock(edge, y, tidestoneType, tidesandType);
             }
         }
+
+        // Верхние ряды берега не смешиваем: на пляже земля вместо песка, на суше камень вместо травы
+        private static bool NearLandSurface(int x, int y)
+            => !Main.tile[x, y - 1].HasTile || !Main.tile[x, y - 2].HasTile || !Main.tile[x, y - 3].HasTile;
 
         // Меняем твёрдое на твёрдое и только природные породы: воздух не появляется,
         // герметичность не страдает, ванильные постройки не задеваются
@@ -432,7 +454,7 @@ namespace SoADev.Common.Systems.TideOcean
                     return;
 
                 Tile tile = Main.tile[x, y];
-                if (!tile.HasTile || !IsNaturalRock(tile.TileType))
+                if (!tile.HasTile || !GenTiles.IsNaturalRock(tile.TileType) || NearLandSurface(x, y))
                     continue;
 
                 float fade = 1f - step / (float)OutwardBlendReach;
@@ -440,23 +462,13 @@ namespace SoADev.Common.Systems.TideOcean
                 if (TideNoise.Fbm(x * 0.06f, y * 0.06f, ChDetail + 211, 3) >= share)
                     continue;
 
-                tile.TileType = IsSandFamily(tile.TileType) ? tidesandType : tidestoneType;
+                tile.TileType = GenTiles.IsSandFamily(tile.TileType) ? tidesandType : tidestoneType;
             }
         }
 
-        private static bool IsNaturalRock(ushort type) => type switch
-        {
-            TileID.Dirt or TileID.Stone or TileID.Mud or TileID.ClayBlock or TileID.Silt
-                or TileID.Slush or TileID.SnowBlock or TileID.IceBlock => true,
-            _ => IsSandFamily(type)
-        };
-
-        private static bool IsSandFamily(ushort type)
-            => type is TileID.Sand or TileID.HardenedSand or TileID.Sandstone;
-
         // Что лежит сразу за следом биома на этой высоте: у поверхности земля,
         // глубже камень, со стороны джунглей грязь
-        private ushort SampleNeighbourRock(int edgeGx, int y)
+        private ushort? SampleNeighbourRock(int edgeGx, int y)
         {
             for (int offset = 6; offset <= 34; offset += 4)
             {
@@ -466,24 +478,10 @@ namespace SoADev.Common.Systems.TideOcean
 
                 Tile tile = Main.tile[x, y];
                 if (tile.HasTile && Main.tileSolid[tile.TileType])
-                    return StableRock(tile.TileType);
+                    return GenTiles.StableRock(tile.TileType);
             }
-            return TileID.Stone;
+            return null;
         }
-
-        // Сыпучие породы в оболочку не пускаем: заменив ими стенку, мы бы уронили
-        // её при первом касании и вскрыли биом. Но и подменять песок КАМНЕМ нельзя —
-        // именно от этого в песчаном берегу появлялись серые плиты. Берём затвердевший
-        // песок: он держится сам и выглядит как песок
-        private static ushort StableRock(ushort type) => type switch
-        {
-            TileID.Sand => TileID.HardenedSand,
-            TileID.Ebonsand => TileID.CorruptHardenedSand,
-            TileID.Crimsand => TileID.CrimsonHardenedSand,
-            TileID.Pearlsand => TileID.HallowHardenedSand,
-            TileID.Silt or TileID.Slush => TileID.Stone,
-            _ => type
-        };
 
         // Декор дна. Ракушки работают навигацией: их заметно больше на маршрутах
         // спуска и в тёмных зонах, где ориентироваться больше не по чему

@@ -73,6 +73,7 @@ namespace SoADev.Common.Systems
                 _cave.Top - ShellThickness, _cave.Bottom + ShellThickness);
             BuildShell(area);
             CarveCave(area);
+            ClearMouthDebris();
             Rectangle gate = FillColumn(_gateFrom, GateWidth, (ushort)ModContent.TileType<AetherGate_tile>());
             Rectangle film = FillColumn(_filmFrom, FilmWidth, TileID.Bubble);
             Rectangle hall = OpenBounds(_cave.From, _cave.HallTop, _cave.Bottom);
@@ -160,7 +161,7 @@ namespace SoADev.Common.Systems
         }
 
         private bool ShellFits(int distance, int y)
-            => y > _seabed[distance - _firstColumn] && !SunkenShipSystem.Area.Contains(ToX(distance), y);
+            => y > _seabed[distance - _firstColumn] && !SunkenShipSystem.Contains(ToX(distance), y);
 
         // Верх грунта под водой или под пляжем
         private static int SeabedY(int x)
@@ -208,7 +209,7 @@ namespace SoADev.Common.Systems
                 int distance = (x - _mouthX) * _inland;
                 for (int y = Math.Max(area.Top, _seabed[distance - _firstColumn]); y < area.Bottom; y++)
                 {
-                    if (SunkenShipSystem.Area.Contains(x, y) || _cave.IsOpen(distance, y))
+                    if (SunkenShipSystem.Contains(x, y) || _cave.IsOpen(distance, y))
                         continue;
 
                     int depth = Depth(distance, y, ShellThickness, _cave.IsSealed);
@@ -251,7 +252,7 @@ namespace SoADev.Common.Systems
                     bool dry = _cave.IsSealed(distance, y);
                     // Выше дна — открытая вода перед устьем, там менять нечего
                     if (!_cave.IsOpen(distance, y)
-                        || !dry && (y < _seabed[distance - _firstColumn] || SunkenShipSystem.Area.Contains(x, y)))
+                        || !dry && (y < _seabed[distance - _firstColumn] || SunkenShipSystem.Contains(x, y)))
                         continue;
 
                     Tile tile = Main.tile[x, y];
@@ -264,6 +265,15 @@ namespace SoADev.Common.Systems
                 }
             }
             SmoothEdges(area);
+        }
+
+        // Устье срезает карниз склона, и его остатки повисали глыбами в воде перед входом
+        private void ClearMouthDebris()
+        {
+            const int Reach = 26, Up = 34, Down = 14;
+            int top = Math.Max(NobodysShoreWorldData.WaterTopY + 1, _corridorY - Up);
+            Rectangle area = Span(-Reach, _gateFrom - 1, top, _corridorY + Down);
+            GenTiles.FloodFloating(area, SunkenShipSystem.Contains);
         }
 
         // Скосы на ступеньках, как в ванильных пещерах. Проём врат остаётся ровным

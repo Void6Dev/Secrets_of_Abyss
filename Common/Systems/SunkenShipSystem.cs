@@ -47,7 +47,9 @@ namespace SoADev.Common.Systems
         // Индекс x * h + y внутри Area
         private static bool[] _shipTiles;
         private static bool[] _shipWalls;
-        private static bool[] _cabin;
+        private static bool[] _hull;       // всё, что внутри обводов: и пустые клетки трюма
+        private static bool[] _cabin;      // каюта вместе со стенами
+        private static bool[] _cabinAir;   // только воздух внутри неё
 
         private static uint _lastRefuse;
 
@@ -129,7 +131,7 @@ namespace SoADev.Common.Systems
 
         private static void Forget()
         {
-            _shipTiles = _shipWalls = _cabin = null;
+            _shipTiles = _shipWalls = _hull = _cabin = _cabinAir = null;
             Area = Rectangle.Empty;
             CabinArea = Rectangle.Empty;
             Hatch = Array.Empty<Point>();
@@ -149,6 +151,7 @@ namespace SoADev.Common.Systems
             Area = new Rectangle(Origin.X, Origin.Y, w, h);
             _shipTiles = new bool[w * h];
             _shipWalls = new bool[w * h];
+            _hull = new bool[w * h];
 
             var hatch = new List<Point>();
             for (int dx = 0; dx < w; dx++)
@@ -159,6 +162,7 @@ namespace SoADev.Common.Systems
                     if (!data.InStructure(idx))
                         continue;
                     int local = LocalIndex(WorldDx(dx, w), dy);
+                    _hull[local] = true;
                     _shipTiles[local] = data.TileTypes[idx] != StructureData.NoType;
                     _shipWalls[local] = data.WallTypes[idx] != StructureData.NoType;
                     if (data.TileTypes[idx] == TileID.TrapdoorClosed)
@@ -173,6 +177,14 @@ namespace SoADev.Common.Systems
         private static int WorldDx(int dx, int width) => Mirrored ? width - 1 - dx : dx;
 
         private static int LocalIndex(int lx, int ly) => lx * Area.Height + ly;
+
+        // Клетка внутри обводов корабля. Area шире: в её углах пустое море и дно
+        public static bool Contains(int x, int y)
+            => _hull != null && Area.Contains(x, y) && _hull[LocalIndex(x - Area.X, y - Area.Y)];
+
+        // Воздух каюты: единственное сухое место на корабле
+        public static bool IsCabinAir(int x, int y)
+            => _cabinAir != null && Area.Contains(x, y) && _cabinAir[LocalIndex(x - Area.X, y - Area.Y)];
 
         // Силуэт корабля в этом столбце: верхняя и нижняя его клетки, в тайлах мира
         public static bool ColumnAt(int x, out int top, out int bottom)
@@ -240,9 +252,11 @@ namespace SoADev.Common.Systems
             }
 
             _cabin = new bool[w * h];
+            _cabinAir = new bool[w * h];
             int minX = w, minY = h, maxX = 0, maxY = 0;
             foreach (Point c in inside)
             {
+                _cabinAir[LocalIndex(c.X, c.Y)] = true;
                 for (int ox = -CabinShell; ox <= CabinShell; ox++)
                 {
                     for (int oy = -CabinShell; oy <= CabinShell; oy++)

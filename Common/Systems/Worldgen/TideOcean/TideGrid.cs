@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 using SoADev.Common.Utils;
@@ -102,6 +103,58 @@ namespace SoADev.Common.Systems.TideOcean
             {
                 float t = i / (float)steps;
                 Disc(x0 + dx * t, y0 + dy * t, radius, value, channel, roughness, footprintOnly);
+            }
+        }
+
+        // Сдвигает рисунок в каждой строке на shift столбцов: ровные стены и скаты, проведённые
+        // формулой, становятся рваными, а полы и настилы остаются на своей высоте.
+        // Воду пускаем только туда, где резать можно
+        public void Warp(int fromGy, int toGy, Func<int, int, float> shift, Func<int, int, bool> canCarve)
+        {
+            var row = new byte[Width];
+            for (int gy = Math.Max(0, fromGy); gy <= Math.Min(toGy, Height - 1); gy++)
+            {
+                _cells.AsSpan(gy * Width, Width).CopyTo(row);
+                for (int gx = 0; gx < Width; gx++)
+                {
+                    int from = gx + (int)MathF.Round(shift(gx, gy));
+                    if (row[gx] == Untouched || from < 0 || from >= Width || row[from] == Untouched)
+                        continue;
+                    if (IsSolid(row[from]) || canCarve(gx, gy))
+                        _cells[gy * Width + gx] = row[from];
+                }
+            }
+        }
+
+        // Порода, которая ни на чём не держится: обломки между карнизами и нишами висели в воде.
+        // Опора — всё, что связано с породой в строке bottomGy
+        public void DropFloating(int bottomGy, int waterGy)
+        {
+            var held = new bool[Width * (bottomGy + 1)];
+            var queue = new Queue<int>();
+            void Hold(int gx, int gy)
+            {
+                if (gx < 0 || gy < 0 || gx >= Width || gy > bottomGy || held[gy * Width + gx] || !IsSolid(_cells[gy * Width + gx]))
+                    return;
+                held[gy * Width + gx] = true;
+                queue.Enqueue(gy * Width + gx);
+            }
+
+            for (int gx = 0; gx < Width; gx++)
+                Hold(gx, bottomGy);
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue(), gx = cell % Width, gy = cell / Width;
+                Hold(gx - 1, gy);
+                Hold(gx + 1, gy);
+                Hold(gx, gy - 1);
+                Hold(gx, gy + 1);
+            }
+
+            for (int cell = 0; cell < held.Length; cell++)
+            {
+                if (!held[cell] && _cells[cell] is (Stone or Sand))
+                    _cells[cell] = cell / Width < waterGy ? Air : Water;
             }
         }
 

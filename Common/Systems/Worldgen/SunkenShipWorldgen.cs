@@ -7,6 +7,7 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.WorldBuilding;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 using SoADev.Common.Utils;
 using SoADev.Content.Items.Accessories;
 using SoADev.Content.Items.Consumables;
@@ -16,9 +17,10 @@ using SoADev.Content.Tiles.Nature;
 namespace SoADev.Common.Systems
 {
     // Затонувший корабль Ничьего берега: стамп готовой постройки из Assets/Structures/sunken_ship.str
-    // (обломки, собранные автором 2026-12-09). Каюта капитана наверху юта — воздушный карман:
-    // единственный вход в неё — люк снизу, и вода туда не поднимается (жидкость в Террарии
-    // вверх не течёт). Люк заперт до ключа, а весь корабль не ломается, пока жив Король-краб
+    // (обломки, собранные автором 2026-12-09). Порядок: море уже налито (TideOceanPass), корпус
+    // встаёт в него, под киль насыпается дно, и вода заходит внутрь. Сухой остаётся одна каюта
+    // капитана наверху юта: единственный вход в неё — люк снизу, и вода туда не поднимается
+    // (жидкость в Террарии вверх не течёт). Люк заперт до ключа, а весь корабль не ломается, пока жив Король-краб
     // (SunkenShipSystem). По умолчанию нос смотрит вправо; если океан слева от центра мира —
     // постройка отражается по горизонтали. Сундуки структура не хранит,
     // поэтому после установки регистрируем их заново и наполняем кодом.
@@ -32,6 +34,14 @@ namespace SoADev.Common.Systems
         private const int ScanStart = 90;       // от края мира вглубь океана
         private const int ScanEnd = 360;
         private const int FallbackOffset = 220;
+
+        // Насыпь под килем: ровно под днищем, дальше откос, который становится всё круче
+        private const int KeelRise = 6;         // днище выше стольких рядов от нижнего уже не киль
+        private const int BedReach = 70;
+        private const int BedSandDepth = 5;
+        private const float BedSlope = 0.5f;
+        private const float BedSlopeGrowth = 0.008f;
+        private const int BedNoise = 1401;
 
         private readonly Mod _mod;
 
@@ -91,14 +101,18 @@ namespace SoADev.Common.Systems
             // В мелком море (малый мир: полка всего в ~40 тайлах под водой) ют и обломок
             // мачты торчали над водой. Корабль лежит на дне — сажаем его глубже в ил,
             // но не больше MaxExtraBury: трюм внутри корпуса остаётся, снаружи его заносит песком
-            int surfaceY = WaterSurfaceAbove(bestCx, bestFloor);
+            // Биом знает своё зеркало сам: по столбу воды его не найти, если над площадкой висит козырёк
+            int surfaceY = TideOcean.TideOceanPass.ShipAnchorX != 0
+                ? TideOcean.TideOceanPass.SeaWaterTopY : WaterSurfaceAbove(bestCx, bestFloor);
             topLeftY += Math.Clamp(surfaceY + WaterOverTop - topLeftY, 0, MaxExtraBury);
 
-            FillSeabedUnder(topLeftX, w, topLeftY + h);
             if (!StructureIO.Place(_mod, StructureName, topLeftX, topLeftY, mirror))
                 return;
             SunkenShipSystem.Register(new Point(topLeftX, topLeftY), mirror);
-            PopulateChests(new Rectangle(topLeftX, topLeftY, w, h));
+            var area = new Rectangle(topLeftX, topLeftY, w, h);
+            BuildBedUnder(area);
+            FloodHull(area, surfaceY);
+            PopulateChests(area);
 
             WorldGen.RangeFrame(topLeftX - 2, topLeftY - 2, topLeftX + w + 2, topLeftY + h + 2);
         }
@@ -170,22 +184,71 @@ namespace SoADev.Common.Systems
             return waterTop != -1 && floor != -1;
         }
 
-        // Засыпаем пустоты под корпусом до грунта, чтобы корабль не висел над полостью
-        private static void FillSeabedUnder(int leftX, int width, int bottomRowY)
+        // Дно под килем, чтобы корабль не висел над полостью. Нос и корма висят над склоном сами:
+        // пока до грунта засыпались все столбцы постройки, под носом вырастала отвесная стена
+        private static void BuildBedUnder(Rectangle area)
         {
+            int from = area.Right, to = area.Left - 1;
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                if (!SunkenShipSystem.ColumnAt(x, out _, out int bottom) || bottom < area.Bottom - KeelRise)
+                    continue;
+                from = Math.Min(from, x);
+                to = Math.Max(to, x);
+            }
+
+            for (int x = from; x <= to; x++)
+                FillBedColumn(x, area.Bottom);
+            FillBedSlope(from, -1, area.Bottom);
+            FillBedSlope(to, 1, area.Bottom);
+        }
+
+        // Откос тянется, пока не сойдётся с настоящим дном. Дальше идти нельзя: под дном зал леса
+        private static void FillBedSlope(int fromX, int dir, int topY)
+        {
+            for (int step = 1; step <= BedReach; step++)
+            {
+                if (!FillBedColumn(fromX + step * dir, topY + (int)(step * (BedSlope + step * BedSlopeGrowth))))
+                    return;
+            }
+        }
+
+        // false — дно здесь и так не ниже насыпи
+        private static bool FillBedColumn(int x, int topY)
+        {
+            if (x < GenTiles.WorldEdgeMargin || x >= Main.maxTilesX - GenTiles.WorldEdgeMargin)
+                return false;
+
             ushort sand = (ushort)ModContent.TileType<Tidesand_tile>();
             ushort stone = (ushort)ModContent.TileType<Tidestone_tile>();
             int maxY = (int)Main.worldSurface + 140;
+            topY += (int)MathF.Round(TideNoise.Signed(x * 0.13f, BedNoise, 2) * 1.6f);
+            if (SunkenShipSystem.ColumnAt(x, out _, out int hullBottom))
+                topY = Math.Max(topY, hullBottom + 1);
+            if (GenTiles.IsSolid(x, topY))
+                return false;
 
-            for (int x = leftX; x < leftX + width; x++)
+            for (int y = topY; y < maxY && !GenTiles.IsSolid(x, y); y++)
+                GenTiles.PlaceSolid(x, y, y < topY + BedSandDepth ? sand : stone);
+            return true;
+        }
+
+        // Море заходит в корпус: вода во всех клетках ниже зеркала, кроме каюты капитана. Файл
+        // постройки помнит воду там, где её оставили в мастерской, и без этого корабль стоял сухим,
+        // а море при загрузке мира стекало в него. Свечи и лампы под водой гаснут сразу, иначе
+        // игра сбила бы их при первом же движении воды, рассыпав предметами
+        private static void FloodHull(Rectangle area, int surfaceY)
+        {
+            for (int x = area.Left; x < area.Right; x++)
             {
-                for (int y = bottomRowY; y < maxY; y++)
+                for (int y = Math.Max(area.Top, surfaceY); y < area.Bottom; y++)
                 {
                     Tile tile = Main.tile[x, y];
-                    if (tile.HasTile && Main.tileSolid[tile.TileType])
-                        break;
-                    tile.ResetToType(y < bottomRowY + 5 ? sand : stone);
-                    tile.LiquidAmount = 0;
+                    bool dry = SunkenShipSystem.IsCabinAir(x, y) || GenTiles.IsSolid(x, y) && !Main.tileSolidTop[tile.TileType];
+                    tile.LiquidType = LiquidID.Water;
+                    tile.LiquidAmount = (byte)(dry ? 0 : 255);
+                    if (!dry && tile.HasTile && TileObjectData.CheckWaterDeath(tile))
+                        tile.HasTile = false;
                 }
             }
         }

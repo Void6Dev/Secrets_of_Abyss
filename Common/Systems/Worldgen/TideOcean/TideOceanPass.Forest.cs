@@ -104,6 +104,7 @@ namespace SoADev.Common.Systems.TideOcean
         // Карниз с пузырницей под самым входом: до дна высокого яруса на остатке воздуха не дотянуть
         private const int LedgeDrop = 11, LedgeFrom = -17, LedgeTo = -7, LedgeThickness = 4;
         private const int LedgeBubbleOffset = -10;
+        private const int StemSearch = 26, StemRoot = 8;   // где искать низкий свод для опоры и насколько она уходит в него
 
         private int _forestLimit;                      // последний столбец зала со стороны суши
         private int _forestEntryGx, _forestExitGx;
@@ -203,7 +204,7 @@ namespace SoADev.Common.Systems.TideOcean
             {
                 while (gy > _gPortBottom && gx < InlandEdgeAt(gy) - ShellThickness - 2)
                     gy--;
-                limit = Math.Max(limit - LandRoofSlope, gy);
+                limit = Math.Max(limit - LandRoofSlope * (0.5f + TideNoise.Fbm(gx * 0.11f, ChRoof + 57, 2)), gy);
                 // Выше неровность не поднимает: там оболочка, и срез снова вышел бы прямым
                 _landRoofGy[gx] = limit <= _gPortBottom ? 0 : (int)(limit + TideNoise.Fbm(gx * 0.045f, ChRoof + 53, 3) * LandRoofWander);
             }
@@ -277,11 +278,20 @@ namespace SoADev.Common.Systems.TideOcean
             LayDecks();
             CarveLair();
             AddCavernRelief();
+            _grid.Warp(_gPortBottom, _gForestBottom, (gx, gy) => WallWarpAt(gx, gy) * HallWarpShare(gx, gy), CanCarve);
             HangEntryLedge();
             CarvePits();
             if (_levels == 1)
                 BuildNest();
             LayFallenTrunks();
+        }
+
+        // Логово остаётся ровно там, где размечено: змей ползёт по его профилю
+        private float HallWarpShare(int gx, int gy)
+        {
+            const float Fade = 14f;
+            int toMouth = gx - _lairMouthGx, toRoof = LairRoofGyAt(Math.Clamp(gx, ShellThickness, _lairMouthGx)) - LairRockThickness - gy;
+            return TideNoise.SmoothStep(4f, 4f + Fade, Math.Max(toMouth, toRoof));
         }
 
         // В торцах свод опускается к полу: в тупик заходят по дну
@@ -327,7 +337,9 @@ namespace SoADev.Common.Systems.TideOcean
         private float CavernPinchAt(int gx)
         {
             float ridge = TideNoise.Ridged(gx * CavernPinchFrequency, ChRoof + 41, 1);
-            return TideNoise.Clamp01((ridge - CavernPinchThreshold) / (1f - CavernPinchThreshold));
+            float pinch = TideNoise.SmoothStep(CavernPinchThreshold, 1f, ridge);
+            // Сам гребень — ломаная из двух прямых: без волны свод и пол сходились ровным треугольником
+            return TideNoise.Clamp01(pinch + TideNoise.Signed(gx * 0.06f, ChRoof + 43, 3) * pinch * (1f - pinch) * 1.2f);
         }
 
         private float RawDeepRoofGy(int gx)
@@ -433,14 +445,15 @@ namespace SoADev.Common.Systems.TideOcean
                     {
                         int length = WorldGen.genRand.Next(4, Math.Min(dell ? 26 : 18, height / 3));   // свод с полом не смыкаются
                         float baseRadius = WorldGen.genRand.NextFloat(2.2f, 4.5f);
+                        float lean = TideNoise.Signed(gx * 0.31f, ChColumn + 73, 2) * 0.45f;
                         int anchor = fromRoof ? roofGy : floorGy;
                         int tip = fromRoof ? roofGy + length : floorGy - length;
 
                         for (int gy = Math.Min(anchor, tip); gy <= Math.Max(anchor, tip); gy++)
                         {
                             float taper = Math.Abs(gy - tip) / (float)length;
-                            _grid.Disc(gx, gy, Math.Max(1.6f, baseRadius * taper), TideGrid.Stone, ChColumn + 71,
-                                footprintOnly: true);
+                            _grid.Disc(gx + lean * Math.Abs(gy - anchor), gy, Math.Max(1.2f, baseRadius * taper), TideGrid.Stone,
+                                ChColumn + 71, footprintOnly: true);
                         }
                     }
 
@@ -456,8 +469,19 @@ namespace SoADev.Common.Systems.TideOcean
             if (!HasEntryLedge)
                 return;
             int ledgeGy = DeepRoofGyAt(_forestEntryGx) + LedgeDrop;
-            int stemGx = _forestEntryGx + LedgeFrom + 1;
-            _grid.Capsule(stemGx, DeepRoofGyAt(stemGx) - 2, stemGx, ledgeGy + 1, 2.6f, TideGrid.Stone, ChColumn + 113, 0.2f, footprintOnly: true);
+            // Держится там, где свод ниже всего: прямо над карнизом он бывает и на полсотни строк выше,
+            // и опора выходила длинной ровной палкой
+            int footGx = _forestEntryGx + LedgeFrom + 2, stemGx = footGx;
+            for (int gx = footGx - StemSearch; gx <= footGx; gx++)
+            {
+                if (gx > ShellThickness && DeepRoofGyAt(gx) + (footGx - gx) / 2 > DeepRoofGyAt(stemGx) + (footGx - stemGx) / 2)
+                    stemGx = gx;
+            }
+            int stemGy = Math.Min(DeepRoofGyAt(stemGx), ledgeGy) - StemRoot;
+            float girth = 2.6f + (ledgeGy - stemGy) * 0.05f;
+            float kneeGx = TideNoise.Lerp(stemGx, footGx, 0.35f), kneeGy = TideNoise.Lerp(stemGy, ledgeGy, 0.6f);
+            _grid.Capsule(stemGx, stemGy, kneeGx, kneeGy, girth, TideGrid.Stone, ChColumn + 113, 0.35f, footprintOnly: true);
+            _grid.Capsule(kneeGx, kneeGy, footGx, ledgeGy + 1, 2.6f, TideGrid.Stone, ChColumn + 113, 0.25f, footprintOnly: true);
             for (int dx = LedgeFrom; dx <= LedgeTo; dx++)
             {
                 for (int dy = 0; dy < LedgeThickness; dy++)

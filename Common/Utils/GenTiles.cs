@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
@@ -76,6 +78,83 @@ namespace SoADev.Common.Utils
             tile.HasTile = false;
             tile.LiquidType = liquidType;
             tile.LiquidAmount = 255;
+        }
+
+        public static bool IsNaturalRock(ushort type) => type switch
+        {
+            TileID.Dirt or TileID.Stone or TileID.Mud or TileID.ClayBlock or TileID.Silt
+                or TileID.Slush or TileID.SnowBlock or TileID.IceBlock => true,
+            _ => IsSandFamily(type)
+        };
+
+        public static bool IsSandFamily(ushort type)
+            => type is TileID.Sand or TileID.HardenedSand or TileID.Sandstone;
+
+        // Чем заменить сыпучую породу в стенке: сама она упала бы при первом касании и вскрыла её.
+        // Песок меняем не на камень (в песчаном берегу появлялись серые плиты), а на затвердевший:
+        // он держится сам и выглядит как песок. Трава в толще не живёт
+        public static ushort StableRock(ushort type) => type switch
+        {
+            TileID.Sand => TileID.HardenedSand,
+            TileID.Ebonsand => TileID.CorruptHardenedSand,
+            TileID.Crimsand => TileID.CrimsonHardenedSand,
+            TileID.Pearlsand => TileID.HallowHardenedSand,
+            TileID.Grass or TileID.CorruptGrass or TileID.CrimsonGrass or TileID.HallowedGrass => TileID.Dirt,
+            TileID.JungleGrass or TileID.MushroomGrass => TileID.Mud,
+            TileID.Silt or TileID.Slush => TileID.Stone,
+            _ => type
+        };
+
+        // Чем подсыпать землю, на поверхности которой лежит surface: порода и её верхний ряд
+        public static (ushort Body, ushort Top) SoilUnder(ushort surface) => surface switch
+        {
+            TileID.CorruptGrass or TileID.CrimsonGrass or TileID.HallowedGrass => (TileID.Dirt, surface),
+            TileID.JungleGrass or TileID.Mud => (TileID.Mud, TileID.JungleGrass),
+            TileID.MushroomGrass => (TileID.Mud, TileID.MushroomGrass),
+            TileID.Sand or TileID.Ebonsand or TileID.Crimsand or TileID.Pearlsand => (surface, surface),
+            TileID.SnowBlock or TileID.IceBlock => (TileID.SnowBlock, TileID.SnowBlock),
+            _ => (TileID.Dirt, TileID.Grass)
+        };
+
+        // Порода внутри рамки, не связанная с породой на её границе, — обломок, висящий в воде: заливаем.
+        // keep — клетки, которые трогать нельзя (чужая постройка)
+        public static void FloodFloating(Rectangle area, Func<int, int, bool> keep)
+        {
+            var held = new HashSet<Point>();
+            var queue = new Queue<Point>();
+            void Hold(int x, int y)
+            {
+                if (area.Contains(x, y) && IsSolid(x, y) && held.Add(new Point(x, y)))
+                    queue.Enqueue(new Point(x, y));
+            }
+
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                Hold(x, area.Top);
+                Hold(x, area.Bottom - 1);
+            }
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                Hold(area.Left, y);
+                Hold(area.Right - 1, y);
+            }
+            while (queue.Count > 0)
+            {
+                Point p = queue.Dequeue();
+                Hold(p.X - 1, p.Y);
+                Hold(p.X + 1, p.Y);
+                Hold(p.X, p.Y - 1);
+                Hold(p.X, p.Y + 1);
+            }
+
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                for (int y = area.Top; y < area.Bottom; y++)
+                {
+                    if (IsSolid(x, y) && !held.Contains(new Point(x, y)) && !keep(x, y))
+                        Flood(x, y);
+                }
+            }
         }
 
         // Пустота выше этой считается небом. Запас щедрый: даже большая пещера

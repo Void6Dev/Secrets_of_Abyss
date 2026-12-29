@@ -43,7 +43,7 @@ namespace SoADev.Common.Systems.TideOcean
 
         private int _lairMouthGx, _lairCrackGx;
         private float _lairDepthGy;                              // дно в глубине логова
-        private bool _hasLoft;
+        private bool _hasLoft, _hasCrack;
 
         private int FirstLevel => _hasLoft ? Loft : 0;
 
@@ -135,6 +135,7 @@ namespace SoADev.Common.Systems.TideOcean
         {
             int topGx = _lairCrackGx, topGy;
             float narrow = 1.9f, wide = 2.7f;
+            _hasCrack = false;
             if (_hasLoft || _levels > 1)
                 topGy = LevelFloorGyAt(_lairCrackGx, LevelOverLair) - 3;
             else
@@ -150,6 +151,7 @@ namespace SoADev.Common.Systems.TideOcean
             }
             CarveTunnel(topGx, topGy, _lairCrackGx + WorldGen.genRand.Next(-7, 8), LairRoofGyAt(_lairCrackGx) + 3,
                 narrow, wide, TideGrid.Water, ChCanyon + 211, 0.5f);
+            _hasCrack = true;
         }
 
         // Ребро встаёт со дна и клонится: под ним прячутся и от света сбоку, и от света сверху.

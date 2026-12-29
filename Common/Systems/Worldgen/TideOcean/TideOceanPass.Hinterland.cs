@@ -227,15 +227,7 @@ namespace SoADev.Common.Systems.TideOcean
                 }
             }
 
-            return surface switch
-            {
-                TileID.CorruptGrass or TileID.CrimsonGrass or TileID.HallowedGrass => (TileID.Dirt, surface),
-                TileID.JungleGrass or TileID.Mud => (TileID.Mud, TileID.JungleGrass),
-                TileID.MushroomGrass => (TileID.Mud, TileID.MushroomGrass),
-                TileID.Sand or TileID.Ebonsand or TileID.Crimsand or TileID.Pearlsand => (surface, surface),
-                TileID.SnowBlock or TileID.IceBlock => (TileID.SnowBlock, TileID.SnowBlock),
-                _ => (TileID.Dirt, TileID.Grass)
-            };
+            return GenTiles.SoilUnder(surface);
         }
 
         // Ступеньки склона скашиваются, как это делает ванильный проход Smooth World

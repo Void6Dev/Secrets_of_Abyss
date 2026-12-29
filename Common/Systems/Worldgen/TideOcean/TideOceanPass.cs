@@ -194,6 +194,7 @@ namespace SoADev.Common.Systems.TideOcean
             progress.Value = 0.46f;
 
             CarveAbyss();
+            RoughenDescentWalls();
             CarveHeartCavity();
             progress.Value = 0.60f;
 
@@ -203,8 +204,10 @@ namespace SoADev.Common.Systems.TideOcean
 
             _grid.Smooth(2, ShellThickness - 2, 2);
             _grid.Erode(ShellThickness - 2, 2);
+            _grid.DropFloating(_gPortBottom, _gWater);
             RaiseLighthouseCape();
             LevelForestSites();
+            EnsureForestPaths();
             progress.Value = 0.82f;
 
             _grid.SealRim(InlandEdgeAt, ShellThickness, _gWater);
@@ -259,6 +262,9 @@ namespace SoADev.Common.Systems.TideOcean
             => Math.Clamp(0.34f + 0.66f * (Main.maxTilesX / 8400f), 0.6f, 1.15f);
 
         private const int WorldEdge = 40;
+        private const int InlandEdgeSpare = 34;      // запас сетки: волна стенки не должна упираться в её край
+        private const float InlandEdgeAway = 13f;    // на столько стенка отходит от берега, чтобы было куда гулять
+        private const int BottomWave = 20;           // размах волны низа монолита
 
         private static int OceanWidth(int side)
             => Math.Max(160, side == -1 ? GenVars.leftBeachEnd - WorldEdge : Main.maxTilesX - WorldEdge - GenVars.rightBeachStart);
@@ -270,7 +276,7 @@ namespace SoADev.Common.Systems.TideOcean
             int oceanWidth = OceanWidth(side);
             int surface = Math.Max(oceanWidth + BeachWidth, (int)(oceanWidth * SurfaceWidthScale) + BeachWidth - BeachWidthInScale);
             int deep = Math.Max(surface + 60, (int)(oceanWidth * DeepWidthScale * WorldScale));
-            return WorldEdge + deep + ShellThickness + CaveRoundingReach;
+            return WorldEdge + deep + ShellThickness + InlandEdgeSpare + CaveRoundingReach;
         }
 
         // Замеры мира и раскладка зон. Всё, что дальше, считается от этих чисел
@@ -328,8 +334,8 @@ namespace SoADev.Common.Systems.TideOcean
             _trenchTopGy = _gCityBottom + 16;
             _gAbyssBottom = _gWater + _depthBudget;
 
-            int width = _deepWidth + ShellThickness;
-            int height = _gAbyssBottom + ShellThickness + 6;
+            int width = _deepWidth + ShellThickness + InlandEdgeSpare;
+            int height = _gAbyssBottom + ShellThickness + BottomWave + 6;
             _grid = new TideGrid(width, height, _edgeX, _topY, _dir);
 
             CacheInlandEdge();
@@ -365,7 +371,7 @@ namespace SoADev.Common.Systems.TideOcean
                 if (topGy < 0)
                     continue;
 
-                int bottomGy = Math.Min(_grid.Height - 1, _gAbyssBottom + ShellThickness);
+                int bottomGy = Math.Min(_grid.Height - 1, MonolithBottomGy(gx));
                 if (topGy > bottomGy)
                     continue;
 
@@ -378,6 +384,15 @@ namespace SoADev.Common.Systems.TideOcean
                     _grid.Set(gx, gy, TideGrid.Stone);
                 }
             }
+        }
+
+        // Низ монолита волнистый: ровный читался на карте чертой через весь биом и срезал пещеры
+        // под собой по линейке. К стороне суши волна сходит на нет и скругляет угол
+        private int MonolithBottomGy(int gx)
+        {
+            int toEdge = InlandEdgeAt(_gAbyssBottom + ShellThickness) - gx;
+            float wave = TideNoise.Fbm(gx * 0.03f, ChFloor + 71, 4) * 0.8f + TideNoise.Fbm(gx * 0.13f, ChFloor + 73, 2) * 0.2f;
+            return _gAbyssBottom + ShellThickness + (int)(wave * BottomWave * TideNoise.SmoothStep(0f, BottomWave, toEdge));
         }
 
         // Кровля монолита: в море — от самого неба, под сушей — ниже ванильной земли
@@ -420,7 +435,12 @@ namespace SoADev.Common.Systems.TideOcean
                 float jitter = TideNoise.Signed(gy * 0.17f, ChRoof + 7, 2) * 7f
                              + TideNoise.Signed(gy * 0.43f, ChRoof + 19, 2) * 3f;
 
-                _inlandEdge[gy] = Math.Clamp((int)(baseWidth + wobble + jitter), _shoreGx, _grid.Width - 1);
+                // Ближе берега стенке нельзя: там дно моря. Жёсткий предел раскатывал её в прямую
+                // на десятки строк, поэтому волна отодвинута вглубь суши и поджимается мягко
+                float depth = gy - _gWater;
+                float away = InlandEdgeAway * TideNoise.SmoothStep(0f, 34f, depth);
+                float edge = baseWidth + away + (wobble + jitter) * TideNoise.SmoothStep(0f, 10f, depth);
+                _inlandEdge[gy] = Math.Clamp((int)TideNoise.SoftMax(edge, _shoreGx, 7f), _shoreGx, _grid.Width - 1);
             }
         }
 
@@ -601,8 +621,9 @@ namespace SoADev.Common.Systems.TideOcean
                 new() { Gx = _basinTopGx, Depth = seaDepth, Exponent = 1f }
             };
 
-            _crestGx.Add(_shelfBreakGx);   // кромки: под ними нависает карниз
-            _crestGx.Add(_ledgeEndGx);
+            // Кромка: под ней нависает карниз. Под краем полки галеона карниза нет: насыпь под
+            // кораблём запирала его в глухой водяной карман
+            _crestGx.Add(_shelfBreakGx);
 
             // Профиль обязан дойти до самой оболочки. За последним узлом SampleProfile
             // возвращает константу, и дно раскатывается в плоскую плиту на всю ширину
