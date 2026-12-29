@@ -13,8 +13,8 @@ namespace SoA.Common.UI
     //   - при открытии по латуни проходит блеск;
     //   - камни на рамке и кольце по очереди вспыхивают пиксельной звёздочкой;
     //   - в окне медленно поднимаются редкие пылинки, как в луче маяка;
-    //   - кнопка под мышью подчёркивается латунной чертой, она вырастает от середины;
-    //     у темы с новым — сиреневая искорка.
+    //   - по низу окна идут волны в тон полю: в ветер и дождь выше, в кровавую луну красные;
+    //   - плашка кнопки под мышью наливается латунью слева направо.
     // Всё рисуется пикселями 2x2 по сетке интерфейса, свечение — цветом с A = 0
     public partial class KeeperDialogue
     {
@@ -35,15 +35,13 @@ namespace SoA.Common.UI
         private const int GlintLife = 22;
         private const int MaxMotes = 9;
         private const int MoteEvery = 20;
-        private const int FreshTwinkleEvery = 150;
-        private const int FreshTwinkleTicks = 14;
         private static readonly Color GemGlint = new(170, 240, 255);
         private static readonly Color StarGlint = new(255, 240, 190);
         private static readonly Color MoteColor = new(255, 226, 170);
         private static readonly Color BloodMote = new(255, 110, 100);
 
         // Камни: в координатах кольца иллюминатора и накладок (по листу DialogSheet.png)
-        private static readonly Vector2[] RingGems = { new(64f, 11f), new(12f, 63f), new(120f, 63f), new(64f, 119f) };
+        private static readonly Vector2[] RingGems = { new(79f, 11f), new(13f, 77f), new(149f, 77f), new(79f, 147f) };
         private static readonly Vector2 TopStar = new(66f, 26f);     // в FrameTop
         private static readonly Vector2 BottomGem = new(47f, 16f);   // в FrameBottom
 
@@ -103,7 +101,7 @@ namespace SoA.Common.UI
             {
                 _uiMotes.Add(new UiMote
                 {
-                    Pos = new Vector2(Main.rand.NextFloat(Inset + 6, PanelWidth - Inset - 6), Main.rand.NextFloat(TextTop, _height - BottomClear)),
+                    Pos = new Vector2(Main.rand.NextFloat(Inset + 6, PanelWidth - Inset - 6), Main.rand.NextFloat(TextTop, Math.Max(TextTop + 2f, _height - BottomClear))),
                     Phase = Main.rand.NextFloat(MathHelper.TwoPi),
                     Life = Main.rand.Next(160, 260)
                 });
@@ -134,8 +132,11 @@ namespace SoA.Common.UI
             sb.Draw(_fill, new Vector2(x, y), new Rectangle(0, 0, FillArtW, baked), tint, 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
             if (rows > baked)
                 sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(x, y + baked * 2, FillArtW * 2, (rows - baked) * 2), FillBottom.MultiplyRGBA(tint));
+        }
 
-            // Тень от планок рамки на поле: сверху три ряда, по бокам по одному
+        // Тень от планок рамки на поле: сверху три ряда, по бокам по одному
+        private static void DrawFillShade(SpriteBatch sb, Rectangle panel, float a)
+        {
             Texture2D px = TextureAssets.MagicPixel.Value;
             var inner = new Rectangle(panel.X + Inset, panel.Y + Inset, panel.Width - Inset * 2, panel.Height - Inset * 2);
             for (int r = 0; r < 3; r++)
@@ -257,34 +258,96 @@ namespace SoA.Common.UI
             sb.Draw(px, new Rectangle(x, y + 2, 2, arm), c);
         }
 
-        // ---------- кнопки ----------
+        // ---------- волны ----------
 
-        private static void DrawButtonDecor(SpriteBatch sb, Button b, int x, int rowY, Vector2 size, bool hover, float a)
+        private const int WaveArtH = 30;
+        private const int WaveEveryTicks = 4;        // волна живёт кадрами, а не плывёт гладко
+        private static readonly Color[] WaveColors = { new(27, 32, 74), new(21, 26, 64), new(16, 20, 52) };
+        private static readonly Color WaveCrest = new(52, 64, 120);
+        private static readonly Color[] BloodWaveColors = { new(62, 20, 38), new(48, 14, 32), new(36, 10, 26) };
+        private static readonly Color BloodWaveCrest = new(140, 40, 56);
+        private static Texture2D _waves;
+        private static readonly Color[] _wavePixels = new Color[FillArtW * WaveArtH];
+
+        private static void UpdateWaves()
+        {
+            bool missing = _waves == null || _waves.IsDisposed;
+            if (!missing && _time % WaveEveryTicks != 0)
+                return;
+            if (missing)
+                _waves = new Texture2D(Main.graphics.GraphicsDevice, FillArtW, WaveArtH);
+
+            Array.Clear(_wavePixels);
+            float rough = MathHelper.Clamp(Math.Abs(Main.windSpeedCurrent) * 1.6f + (Main.raining ? 0.3f : 0f), 0.15f, 1f);
+            bool blood = BloodShare > 0f;
+            for (int layer = 0; layer < WaveColors.Length; layer++)
+            {
+                float speed = 0.022f + layer * 0.012f, phase = layer * 2.1f;
+                float height = MathHelper.Lerp(1.2f, 3.6f, rough) * (1f - layer * 0.12f);
+                Color body = blood ? BloodWaveColors[layer] : WaveColors[layer], crest = blood ? BloodWaveCrest : WaveCrest;
+                for (int x = 0; x < FillArtW; x++)
+                {
+                    float swell = MathF.Sin(x * 0.062f + _time * speed + phase) + 0.45f * MathF.Sin(x * 0.17f - _time * speed * 1.4f + phase * 2f);
+                    int top = 7 + layer * 6 - (int)MathF.Round(swell * height);
+                    for (int y = Math.Max(0, top); y < WaveArtH; y++)
+                    {
+                        // гребень светлее там, где волна поднялась; у дна слой гуще
+                        Color c = y == top && swell > 0.25f ? crest * 0.8f : body;
+                        _wavePixels[y * FillArtW + x] = c * (0.8f + layer * 0.1f);
+                    }
+                }
+            }
+            _waves.SetData(_wavePixels);
+        }
+
+        private static void DrawWaves(SpriteBatch sb, Rectangle panel, float a)
+        {
+            if (_waves == null || _waves.IsDisposed)
+                UpdateWaves();
+            sb.Draw(_waves, new Vector2(panel.X + FillInset, panel.Bottom - FillInset - WaveArtH * 2), null, Color.White * a, 0f, Vector2.Zero, 2f,
+                SpriteEffects.None, 0f);
+        }
+
+        // ---------- плашки кнопок ----------
+
+        private static readonly Color PlaqueFill = new(7, 8, 24);
+        private static readonly Color PlaqueEdge = new(58, 66, 116);
+        private static readonly Color PlaqueFresh = new(112, 86, 178);
+        private static readonly Color PlaqueGlow = new(150, 100, 34);
+        private const int PlaqueGlowSteps = 8;
+
+        private static float HoverOf(int id) => _hoverAnim.TryGetValue(id, out float k) ? 1f - (1f - k) * (1f - k) : 0f;
+
+        // Тёмная плашка со срезанными углами; k — насколько мышь её «налила» латунью
+        private static void DrawPlaque(SpriteBatch sb, Rectangle r, Color edge, float k, float a)
         {
             Texture2D px = TextureAssets.MagicPixel.Value;
-            _hoverAnim.TryGetValue(b.Id, out float k);
-            if (hover && k <= 0f)
-                k = 1f / 6f;
+            sb.Draw(px, new Rectangle(r.X + 2, r.Y + 2, r.Width - 4, r.Height - 4), PlaqueFill * (0.62f * a));
             if (k > 0f)
             {
-                float e = 1f - (1f - k) * (1f - k);
-                int w = (int)(size.X * e / 2f) * 2;
-                int mid = x + (hover ? 2 : 0) + (int)(size.X / 2f);
-                mid -= mid % 2;
-                int y = rowY + (int)size.Y - 6;
-                y -= y % 2;
-                sb.Draw(px, new Rectangle(mid - w / 2, y, w, 2), DividerLight * (0.9f * a));
-                sb.Draw(px, new Rectangle(mid - w / 2, y + 2, w, 2), DividerColor * (0.7f * a));
+                // латунный отсвет ступенями: у левого края ярче
+                int step = (r.Width - 4) / PlaqueGlowSteps / 2 * 2;
+                for (int i = 0; i < PlaqueGlowSteps; i++)
+                    sb.Draw(px, new Rectangle(r.X + 2 + i * step, r.Y + 2, i == PlaqueGlowSteps - 1 ? r.Width - 4 - i * step : step, r.Height - 4),
+                        Glow(PlaqueGlow, MathHelper.Clamp(k * PlaqueGlowSteps - i, 0f, 1f) * (0.55f - i * 0.055f) * a));
             }
+            Color c = Color.Lerp(edge, DividerLight, k) * a;
+            sb.Draw(px, new Rectangle(r.X + 2, r.Y, r.Width - 4, 2), c);
+            sb.Draw(px, new Rectangle(r.X + 2, r.Bottom - 2, r.Width - 4, 2), Color.Lerp(edge, DividerColor, k) * (0.7f * a));
+            sb.Draw(px, new Rectangle(r.X, r.Y + 2, 2, r.Height - 4), c);
+            sb.Draw(px, new Rectangle(r.Right - 2, r.Y + 2, 2, r.Height - 4), Color.Lerp(edge, DividerColor, k) * (0.7f * a));
+        }
 
-            // Есть новое: сиреневая точка дышит, изредка вспыхивает звёздочкой
-            if (b.Fresh && !hover)
+        // Сколько она уже рассказала по теме (латунь) и сколько ещё может (сирень, дышит). Рисует вправо от at
+        private static void DrawPips(SpriteBatch sb, Vector2 at, int heard, int total, float a)
+        {
+            for (int i = 0; i < total; i++)
             {
-                float pulse = 0.5f + 0.5f * MathF.Sin(_time * 0.07f + b.Id);
-                int cycle = (_time + b.Id * 37) % FreshTwinkleEvery;
-                int arm = cycle < FreshTwinkleTicks ? (int)MathF.Round(MathF.Sin(MathF.PI * cycle / FreshTwinkleTicks) * 2f) * 2 : 0;
-                var at = Snap(new Vector2(x + size.X + 6f, rowY + 6f));
-                DrawPixelStar(sb, at, arm, AccentColor, (0.4f + 0.4f * pulse + (arm > 0 ? 0.2f : 0f)) * a, AccentColor);
+                bool fresh = i >= heard;
+                Vector2 pos = Snap(at + new Vector2(i * PipStep, 0f));
+                sb.Draw(_sheet.Value, pos, fresh ? PipFresh : PipHeard, Color.White * a);
+                if (fresh && i == heard)
+                    DrawPixelStar(sb, pos + new Vector2(5f), 0, AccentColor, (0.35f + 0.35f * MathF.Sin(_time * 0.08f)) * a, AccentColor);
             }
         }
 

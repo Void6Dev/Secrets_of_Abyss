@@ -24,7 +24,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
             => drawInfo.shadow == 0f && !drawInfo.drawPlayer.dead && !Main.gameMenu
-                && King_crab.FindCrownWar() is { } king && king.WearsCrown(drawInfo.drawPlayer);
+                && King_crab.FindCrownWar() is { } king && king.ShowsCrown(drawInfo.drawPlayer);
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {

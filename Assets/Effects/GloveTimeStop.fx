@@ -1,6 +1,6 @@
 // fxc: /Op
-// Остановленное время Перчатки азарта (GloveTimeFx.cs). Экранный фильтр, без волн — тождество.
-// От игрока расходится волна остановки: за ней мир гаснет в тёмное вино и теряет цвет, а пятно, где
+// Круг вязкого времени Перчатки азарта (GloveTimeFx.cs). Экранный фильтр, без волн — тождество.
+// От игрока расходится волна и замирает кромкой круга: внутри него мир гаснет в тёмное вино и теряет цвет, а пятно, где
 // стоит игрок, остаётся живым. Поверх погасшего мира проступает рубашка игральной карты: решётка с мастями
 // вокруг колеса, по ней кругами ходит свет, в воздухе висят золотые пылинки. Когда шарик лёг, идёт вторая
 // волна — и возвращает цвет.
@@ -10,12 +10,13 @@ sampler uSuits : register(s1);     // четыре масти 9×9 в ряд (Gl
 float2 uScreenResolution;
 
 float2 uCenter;
-float uStop;       // радиус волны остановки, px
+float uStop;       // радиус круга, px
 float uResume;     // радиус волны возврата, px
+float2 uRims;      // 0..1 — сила кромки круга и кромки возврата
 float uHole;       // радиус живого пятна вокруг игрока, px
 float uWheel;      // радиус колеса, px: решётка начинается за ним
 float3 uEdge;      // цвет кромки возврата: золото, багрянец или пепел
-float uFlash;      // 0..1 — короткая вспышка цвета кромки по всему кадру
+float uFlash;      // 0..1 — короткая вспышка цвета кромки по всему кругу
 float uClock;      // секунды с начала ставки
 float uTension;    // 0..1 — шарик вот-вот ляжет: темнота подступает к колесу
 float uMood;       // +1 золото, -1 багрянец: чем светится решётка после исхода
@@ -42,9 +43,9 @@ float4 TimePS(float2 uv : TEXCOORD0) : COLOR0
     float resumeAt = (uResume - dist) / 60.0;
     float stopRim = stopAt > 0.0 && stopAt < 1.0 ? 1.0 - stopAt : 0.0;
     float resumeRim = uResume > 0.0 && resumeAt > 0.0 && resumeAt < 1.0 ? 1.0 - resumeAt : 0.0;
-    float rims = max(stopRim, resumeRim);
+    float rims = max(stopRim * uRims.x, resumeRim * uRims.y);
     float open = smoothstep(30.0, 130.0, dist);          // у самого героя волна ещё не гнёт картинку
-    float push = (14.0 * stopRim * stopRim + 20.0 * resumeRim * resumeRim) * open;
+    float push = (14.0 * stopRim * stopRim * uRims.x + 20.0 * resumeRim * resumeRim * uRims.y) * open;
     float2 texel = 2.0 / uScreenResolution;
     float2 at = uv - floor(outward * push / 2.0) * texel;
     float3 col = tex2Dlod(uImage0, float4(saturate(at), 0.0, 0.0)).rgb;
@@ -60,9 +61,8 @@ float4 TimePS(float2 uv : TEXCOORD0) : COLOR0
     if (frozen > 0.5)
     {
         float lum = dot(col, Luma);
-        float3 still = lerp(Dark, Wine, saturate(lum * 1.15)) + col * 0.10;
-        still *= 1.0 - 0.45 * smoothstep(180.0, 900.0, dist);       // углы темнее
-        still *= 1.0 - uTension * 0.75 * smoothstep(uWheel * 0.9, uWheel * 2.6, dist);
+        float3 still = lerp(Dark, Wine, saturate(lum * 1.15)) + col * 0.30;    // снаряды должны читаться
+        still *= 1.0 - uTension * 0.35 * smoothstep(uWheel * 0.9, uWheel * 1.4, dist);
 
         // Рубашка карты: двойная решётка и масть в каждом ромбе
         float2 diag = float2(art.x + art.y, art.x - art.y);
@@ -82,7 +82,7 @@ float4 TimePS(float2 uv : TEXCOORD0) : COLOR0
         float wave = 1.0 - abs(frac(away / 620.0 - uClock * 0.22) * 2.0 - 1.0);
         wave = floor(pow(wave, 5.0) * 4.0 + 0.5) / 4.0;
         float beat = uBeat * saturate(1.5 - away / 900.0);
-        float shown = smoothstep(uWheel + 24.0, uWheel + 260.0, dist) * (1.0 - uTension * 0.8);
+        float shown = smoothstep(uWheel + 8.0, uWheel + 60.0, dist) * (1.0 - uTension * 0.8);
         float3 ink = uMood > 0.0 ? float3(1.0, 0.74, 0.28) : uMood < 0.0 ? float3(1.0, 0.10, 0.18) : float3(0.86, 0.30, 0.42);
         still += ink * shown * (lines * (0.050 + 0.07 * wave + 0.20 * beat) + mark * (0.075 + 0.26 * wave + 0.55 * beat));
 
@@ -102,12 +102,12 @@ float4 TimePS(float2 uv : TEXCOORD0) : COLOR0
     }
 
     // Кромки: две ступени яркости, без размытия
-    col += StopEdge * (stopRim > 0.86 ? 0.85 : stopRim > 0.62 ? 0.28 : 0.0);
-    col += uEdge * (resumeRim > 0.88 ? 0.95 : resumeRim > 0.66 ? 0.38 : resumeRim > 0.4 ? 0.12 : 0.0);
-    // Волна остановки несёт двенадцать делений часов
+    col += StopEdge * uRims.x * (stopRim > 0.86 ? 0.85 : stopRim > 0.62 ? 0.28 : 0.0);
+    col += uEdge * uRims.y * (resumeRim > 0.88 ? 0.95 : resumeRim > 0.66 ? 0.38 : resumeRim > 0.4 ? 0.12 : 0.0);
+    // Кромка круга несёт двенадцать делений часов
     float hour = frac(atan2(cell.y, cell.x) / 6.2831853 * 12.0 + 0.5) - 0.5;
-    col += StopEdge * (stopAt > 0.0 && stopAt < 1.9 && abs(hour) * dist * 0.5236 < 3.0 ? 0.55 : 0.0);
-    col += uEdge * uFlash;
+    col += StopEdge * uRims.x * (stopAt > 0.0 && stopAt < 1.9 && abs(hour) * dist * 0.5236 < 3.0 ? 0.55 : 0.0);
+    col += uEdge * uFlash * (1.0 - smoothstep(uStop * 0.7, uStop, dist));
     return float4(col, 1.0);
 }
 

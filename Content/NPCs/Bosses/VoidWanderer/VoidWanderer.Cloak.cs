@@ -7,6 +7,8 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Graphics;
+using SoA.Common.Graphics.Particles;
 using SoA.Common.Systems.CloakArena;
 using SoA.Content.Projectiles.VoidWandererFight;
 
@@ -122,7 +124,8 @@ namespace SoA.Content.NPCs.Bosses
         // в последнем залпе в кольце взрывов остаётся одна дыра.
 
         private const int CannonCount = 6;
-        private const int CannonPull = 34, CannonLock = 26;
+        private const int CannonPull = 34;
+        internal const int CannonLock = 26;
         // Когда стреляют и кто (биты)
         private static readonly (int At, int Who)[] CannonVolleys =
         {
@@ -137,10 +140,18 @@ namespace SoA.Content.NPCs.Bosses
         {
             public Vector2 At, Mark;
             public float Aim, Kick;
+            public Vector2 FiredAt, FiredWay;       // где и куда выстрелила: вспышка остаётся там, а пушка уезжает
+            public int Since;                       // тиков после выстрела
         }
 
+        private const float GunMuzzle = 48f;        // от середины пушки до среза дула, px
+        private const float GunSpawn = 44f;         // откуда вылетает ядро
+        private const int FlashTicks = 28;
+        private const float FlashLong = 116f;
+        private static readonly Vector2 GunFuse = new(-20f, -26f);      // запал в спрайте, от середины
+
         private readonly Gun[] _guns = new Gun[CannonCount];
-        private static Asset<Texture2D> _gunSprite;
+        private static Asset<Texture2D> _gunSprite, _gunHeat;
 
         private void SendGuns(BinaryWriter writer)
         {
@@ -196,8 +207,9 @@ namespace SoA.Content.NPCs.Bosses
             {
                 ref Gun gun = ref _guns[i];
                 if (Timer == 1f)
-                    gun = new Gun { At = NPC.Center, Aim = Roll(i, 0f, MathHelper.TwoPi) };
+                    gun = new Gun { At = NPC.Center, Aim = Roll(i, 0f, MathHelper.TwoPi), Since = FlashTicks };
                 gun.Kick *= 0.86f;
+                gun.Since++;
                 float wait = CannonWait(i, out int volley);
                 if (wait < 0f)
                 {
@@ -222,11 +234,15 @@ namespace SoA.Content.NPCs.Bosses
                 if (wait != 0f)
                     continue;
                 gun.Kick = 1f;
+                gun.Since = 0;
+                Vector2 shot = gun.Mark - gun.At;
+                gun.FiredWay = shot.SafeNormalize(Vector2.UnitY);
+                gun.FiredAt = gun.At + gun.FiredWay * GunMuzzle;
+                ShotFx(gun);
                 if (Server)
                 {
-                    Vector2 way = gun.Mark - gun.At;
-                    float flight = MathF.Max(way.Length() / StolenCannonball.Speed, 8f);
-                    Throw(ModContent.ProjectileType<StolenCannonball>(), gun.At + way.SafeNormalize(Vector2.UnitY) * 44f, way / flight, BallDamage, NPC.whoAmI, gun.Mark.X, gun.Mark.Y);
+                    float flight = BallFlight(shot);
+                    Throw(ModContent.ProjectileType<StolenCannonball>(), gun.At + gun.FiredWay * GunSpawn, shot / flight, BallDamage, NPC.whoAmI, gun.Mark.X, gun.Mark.Y);
                 }
             }
             if (Timer >= CannonEnd)
@@ -243,6 +259,9 @@ namespace SoA.Content.NPCs.Bosses
                 return target.Center + target.velocity * 14f;
             return target.Center + target.velocity * 14f + ((i + Roll(95, 0f, 1f)) / CannonCount * MathHelper.TwoPi + Roll(96, 0f, 6f)).ToRotationVector2() * CannonRing;
         }
+
+        // Сколько тиков ядро летело бы от середины пушки
+        private static float BallFlight(Vector2 way) => MathF.Max(way.Length() / StolenCannonball.Speed, 8f);
 
         // Своё же ядро: больно и обидно
         internal void HitByBall(int direction)
@@ -261,28 +280,65 @@ namespace SoA.Content.NPCs.Bosses
             foreach ((int at, int who) in CannonVolleys)
             {
                 if (Timer == at - CannonLock)
-                    SoundEngine.PlaySound(SoundID.Item37 with { Pitch = at == CannonAll ? -0.3f : 0.3f, Volume = at == CannonAll ? 1f : 0.6f, MaxInstances = 4 }, NPC.Center);
+                    SoundEngine.PlaySound(WandererSounds.CannonLock with { Pitch = at == CannonAll ? -0.35f : 0.1f, Volume = at == CannonAll ? 1f : 0.7f }, NPC.Center);
                 else if (Timer == at)
                     Shake(Main.LocalPlayer.Center, who == 63 ? 9f : 3f);
             }
         }
 
+        // Перед выстрелом к дулу стягиваются искры
         private void CannonsDust()
         {
             for (int i = 0; i < CannonCount; i++)
             {
-                if (CannonWait(i, out _) is < CannonLock and >= 0f && Main.rand.NextBool(2))
-                    Dust.NewDustPerfect(_guns[i].At + _guns[i].Aim.ToRotationVector2() * 46f, DustID.Torch, _guns[i].Aim.ToRotationVector2() * 1.5f, 60, default, 1.2f).noGravity = true;
+                if (CannonWait(i, out _) is not (< CannonLock and > 4f) || !Main.rand.NextBool(2))
+                    continue;
+                Vector2 muzzle = _guns[i].At + _guns[i].Aim.ToRotationVector2() * GunMuzzle;
+                Vector2 off = Main.rand.NextVector2CircularEdge(34f, 34f) * Main.rand.NextFloat(0.7f, 1.2f);
+                Dust.NewDustPerfect(muzzle + off, DustID.Torch, -off * 0.09f, 60, default, 1.2f).noGravity = true;
             }
+        }
+
+        private static void ShotFx(in Gun gun)
+        {
+            if (Main.dedServ)
+                return;
+            SoAParticles.AddLight(gun.FiredAt, new Color(255, 170, 90), 2.2f, 10);
+            for (int i = 0; i < 7; i++)
+                SoAParticles.SpawnEmber(gun.FiredAt, gun.FiredWay.RotatedByRandom(0.55f) * Main.rand.NextFloat(3f, 11f), new Color(255, 118, 44), i < 3 ? 4f : 2f, Main.rand.Next(26, 46));
         }
 
         private void DrawCannons(SpriteBatch sb)
         {
             _gunSprite ??= ModContent.Request<Texture2D>("SoA/Content/Projectiles/VoidWanderer/WandererCannon");
+            _gunHeat ??= ModContent.Request<Texture2D>("SoA/Content/Projectiles/VoidWanderer/WandererCannon_Glow");
             float grown = Ease(Ramp(Timer, 12f, CannonPull)) * (1f - Ramp(Timer, CannonAll + 30, CannonAll + 46));
             float fade = 1f - Ramp(Timer, CannonAll + 34, CannonEnd - 8);
+            if (Timer < CannonPull)
+            {
+                Shaded(sb, () =>
+                {
+                    if (AscentBlaze.WarmUp(sb))
+                        WandererGunFx.WarmUp(sb);
+                });
+            }
             if (Timer < 2f || fade <= 0f)
                 return;
+
+            WandererGunFx.Fire(sb, () =>
+            {
+                for (int i = 0; i < CannonCount; i++)
+                {
+                    float wait = CannonWait(i, out _);
+                    if (wait is < 0f or > CannonLock)
+                        continue;
+                    // Кольцо сходится весь прицел и весь полёт; дальше его ведёт само ядро
+                    Vector2 way = _guns[i].Mark - _guns[i].At;
+                    float flight = BallFlight(way) * MathF.Max(0f, 1f - GunSpawn / MathF.Max(way.Length(), 1f)), locked = CannonLock - wait;
+                    WandererGunFx.Mark(sb, _guns[i].Mark, StolenCannonball.Blast, locked / (CannonLock + flight), locked / 6f);
+                }
+            });
+
             Vector2 corner = CornerAt(NPC.Center, _facing);
             for (int i = 0; i < CannonCount; i++)
             {
@@ -290,41 +346,79 @@ namespace SoA.Content.NPCs.Bosses
                 float wait = CannonWait(i, out _);
                 float hot = wait is >= 0f and <= CannonLock ? 1f - wait / CannonLock : 0f;
                 Vector2 hand = Snap(PointIn(corner, _facing, StarAt(_frame, (int)(i % 2 == 0 ? Star.HandNear : Star.HandFar))));
-                Vector2 at = Snap(gun.At - gun.Aim.ToRotationVector2() * gun.Kick * 22f);
+                Vector2 way = gun.Aim.ToRotationVector2();
+                Vector2 at = gun.At - way * gun.Kick * 22f;
+                if (hot > 0.55f)
+                    at += new Vector2((int)Timer % 4 < 2 ? 2f : -2f, 0f).RotatedBy(gun.Aim + MathHelper.PiOver2) * (hot - 0.55f) * 2f;      // дрожит
+                at = Snap(at);
                 if (grown > 0f)
-                {
-                    if (hot > 0f)
-                        DrawLink(sb, hand, at, grown, RayTip * (0.6f * hot), 2);
-                    DrawLink(sb, hand, at, grown, Color.Lerp(LineColor * 0.45f, Color.White, hot), 0);
-                    // бусины-звёзды бегут от руки к пушке, перед выстрелом — быстрее
-                    for (int k = 0; k < 4; k++)
-                    {
-                        float t = (k / 4f + Timer * (hot > 0f ? 0.05f : 0.018f)) % 1f;
-                        if (t < grown)
-                            Cross(sb, Snap(Vector2.Lerp(hand, at, t)), 1, RayColor);
-                    }
-                }
-                if (hot > 0f)
-                    DrawMark(sb, gun.Mark, hot);
-                if (_gunSprite.IsLoaded)
-                {
-                    Texture2D sprite = _gunSprite.Value;
-                    bool left = MathF.Cos(gun.Aim) < 0f;
-                    float scale = Ramp(Timer, 6f, CannonPull);
-                    sb.Draw(sprite, at - Main.screenPosition, null, Color.White * fade, gun.Aim, sprite.Size() / 2f, scale, left ? SpriteEffects.FlipVertically : SpriteEffects.None, 0f);
-                }
-                if (hot > 0f)
-                    DrawStar(sb, Snap(at + gun.Aim.ToRotationVector2() * 50f), 3, true, 1f, hot, fade);
+                    DrawCannonThread(sb, gun, hand, at, wait, hot, grown);
+                DrawGun(sb, gun, at, way, hot, fade);
             }
+
+            WandererGunFx.Fire(sb, () =>
+            {
+                foreach (Gun gun in _guns)
+                    WandererGunFx.Muzzle(sb, gun.FiredAt, gun.FiredWay, gun.Since / (float)FlashTicks, FlashLong);
+            });
         }
 
-        // Куда упадёт ядро: звезда, к которой сходится круг
-        internal static void DrawMark(SpriteBatch sb, Vector2 at, float close)
+        private void DrawGun(SpriteBatch sb, in Gun gun, Vector2 at, Vector2 way, float hot, float fade)
         {
-            Color hot = new(255, 138, 60);
-            float radius = MathHelper.Lerp(StolenCannonball.Blast * 1.5f, StolenCannonball.Blast, Ease(MathF.Min(1f, close * 1.4f)));
-            DrawArc(sb, at, radius, 0f, MathHelper.TwoPi, hot * (0.25f + 0.55f * close), 0);
-            DrawStar(sb, Snap(at), 3, true, 0.5f + 0.5f * MathF.Sin(close * 22f), close * 0.6f, 1f);
+            if (!_gunSprite.IsLoaded || !_gunHeat.IsLoaded)
+                return;
+            Texture2D sprite = _gunSprite.Value;
+            bool left = way.X < 0f;
+            SpriteEffects flip = left ? SpriteEffects.FlipVertically : SpriteEffects.None;
+            Vector2 scale = new Vector2(1f - 0.16f * gun.Kick, 1f + 0.12f * gun.Kick) * Ramp(Timer, 6f, CannonPull);      // отдача сплющивает
+            sb.Draw(sprite, at - Main.screenPosition, null, Color.White * fade, gun.Aim, sprite.Size() / 2f, scale, flip, 0f);
+            // дуло калится к выстрелу и остывает после него
+            float heat = MathF.Max(hot * hot, 1f - gun.Since / 20f);
+            if (heat > 0f)
+                sb.Draw(_gunHeat.Value, at - Main.screenPosition, null, Color.White * (MathF.Min(heat, 1f) * fade), gun.Aim, sprite.Size() / 2f, scale, flip, 0f);
+            if (hot <= 0f)
+                return;
+            // фитиль: огонёк догорает к выстрелу
+            Vector2 fuse = at + new Vector2(GunFuse.X, left ? -GunFuse.Y : GunFuse.Y).RotatedBy(gun.Aim);
+            DrawStar(sb, Snap(fuse), (int)Timer % 6 < 3 ? 2 : 1, true, 1f, 0f, fade);
+            DrawStar(sb, Snap(at + way * (GunMuzzle + 2f)), 2, true, 1f, hot * 0.8f, fade);
+        }
+
+        // Звёздная нить от руки к пушке: перед выстрелом накаляется, по ней бежит рывок; после — дрожит, как струна
+        private void DrawCannonThread(SpriteBatch sb, in Gun gun, Vector2 hand, Vector2 at, float wait, float hot, float grown)
+        {
+            const int yank = 10;
+            float swing = MathF.Max(0f, 1f - gun.Since / 16f) * 9f;
+            if (hot > 0f)
+                DrawString(sb, hand, at, grown, RayTip * (0.6f * hot), 2, swing);
+            DrawString(sb, hand, at, grown, Color.Lerp(LineColor * 0.45f, Color.White, hot), 0, swing);
+            for (int k = 0; k < 4 && swing < 1f; k++)
+            {
+                float t = (k / 4f + Timer * (hot > 0f ? 0.05f : 0.018f)) % 1f;
+                if (t < grown)
+                    Cross(sb, Snap(Vector2.Lerp(hand, at, t)), 1, RayColor);
+            }
+            if (wait is >= 0f and <= yank)
+                DrawStar(sb, Snap(Vector2.Lerp(at, hand, wait / yank)), 3, false, 1f, 0.4f, 1f);
+        }
+
+        private void DrawString(SpriteBatch sb, Vector2 a, Vector2 b, float grown, Color color, int edge, float swing)
+        {
+            if (swing < 1f)
+            {
+                DrawLink(sb, a, b, grown, color, edge);
+                return;
+            }
+            Vector2 along = b - a, side = along.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
+            int steps = (int)(along.Length() / 1.5f);
+            var pen = new Pen(sb, color, edge);
+            for (int i = 0; i <= steps * grown; i++)
+            {
+                float t = i / (float)steps;
+                Vector2 p = a + along * t + side * (MathF.Sin(t * MathHelper.Pi) * MathF.Sin(t * 19f - Timer * 1.3f) * swing);
+                pen.Put((int)MathF.Floor(p.X / 2f), (int)MathF.Floor(p.Y / 2f));
+            }
+            pen.Lift();
         }
     }
 }

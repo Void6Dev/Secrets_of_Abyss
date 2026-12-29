@@ -1,4 +1,4 @@
-// Финал боя с Королём-крабом: большая волна и луч сквозь тучи над копьём.
+// Финал боя с Королём-крабом: большая волна.
 // Прототип формы и цвета снят в numpy, перед портом сюда сверен картинкой.
 // Пиксели 2x2, как у спрайтов: всё считается по центрам клеток.
 //
@@ -10,13 +10,6 @@
 //   • белая вода у подножия, кипит под кончиком завитка;
 //   • uHole — воздушный купол: в нём воды нет, по кромке пена.
 // Рисовать в Immediate + AlphaBlend (premultiplied).
-//
-// RaysPass — широкий наклонный столб света сквозь тучи на копьё, пылинки в свету и
-// пятно света вокруг копья. Рисовать аддитивно (SoAVfx.GlowBlend).
-//
-// RainbowPass — радуга над морем после шторма: шесть ровных полос, концы тают к горизонту
-// Рисовать в AlphaBlend (premultiplied), квад — описанный прямоугольник
-// видимой дуги.
 
 sampler uImage0 : register(s0); // квад, не читается
 sampler uImage1 : register(s1); // WaveNoise.png, wrap (SoAVfx.BindNoise)
@@ -136,71 +129,6 @@ float Hash21(float2 p)
     return frac((q.x + q.y) * q.z);
 }
 
-// Один широкий столб света сквозь тучи, наклонный, упирается в копьё. Квад — описанный
-// прямоугольник столба; сам столб считается здесь, чтобы пиксельная сетка осталась
-// экранной (повёрнутый квад повернул бы и пиксели).
-// uBeam: x — X верха оси, y — X низа оси (px квада), z — полуширина вверху, w — внизу.
-// uWave.x — длина оси столба по вертикали (px), ниже неё — только пятно света вокруг копья
-// Байер 2x2 по клеткам арт-пикселей: мягкий переход ступенями в шахматку, как в пиксель-арте
-float Bayer2(float2 cell)
-{
-    float2 m = fmod(cell, 2.0);
-    return (m.x * 2.0 + abs(m.x - m.y)) * 0.25 + 0.125; // 0.125, 0.625, 0.875, 0.375
-}
-
-float4 RaysPS(float2 uv : TEXCOORD0) : COLOR0
-{
-    float2 cellId = floor(uv * uSizePx / PixelPx);
-    float2 px = (cellId + 0.5) * PixelPx;
-    float len = uWave.x;
-    float v = px.y / len;                 // 0 — тучи, 1 — копьё
-    float t = uTime;
-
-    float vc = saturate(v);
-    float center = lerp(uHole.x, uHole.y, vc);
-    float half_ = lerp(uHole.z, uHole.w, vc);
-    float a = (px.x - center) / half_;    // -1..1 поперёк столба
-    float across = saturate(1.0 - abs(a));
-
-    // Внутри столба вдоль оси скользят узкие яркие полосы и тёмные просветы —
-    // объём света в пыльном воздухе, а не заливка
-    float s1 = N(float2(a * 0.55 + t * 0.015, v * 0.06 - t * 0.01));
-    float s2 = N(float2(a * 1.3 - t * 0.02 + 0.37, v * 0.04));
-    float shafts = smoothstep(0.58, 0.72, s1) * 0.45 + smoothstep(0.62, 0.78, s2) * 0.3
-                 - smoothstep(0.32, 0.18, s1) * 0.3;
-
-    float profile = pow(across, 0.8);
-    float fromClouds = smoothstep(0.0, 0.35, v);
-    float breathe = 0.93 + 0.07 * sin(t * 1.3);
-    float light = saturate(profile * (0.62 + shafts) * fromClouds * (0.75 + 0.25 * vc) * breathe) * step(v, 1.0);
-
-    // Ореол и пятно у копья: ниже конца столба свет не обрывается, а растекается по песку
-    float2 toEnd = float2((px.x - uHole.y) / (uHole.w * 1.6), (px.y - len) / 36.0);
-    float pool = exp(-dot(toEnd, toEnd)) * 0.75;
-    float2 toHalo = float2(px.x - uHole.y, (px.y - len + 30.0) * 1.3) / 70.0;
-    float halo = exp(-dot(toHalo, toHalo)) * 0.6 * breathe;
-
-    // Ступени с дизерингом: 6 уровней, переходы шахматкой. К бокам и низу квада всё гаснет
-    // в ноль — пятно света не режется прямоугольником
-    float border = saturate(min(min(px.x, uSizePx.x - px.x), uSizePx.y - px.y) / 40.0);
-    float total = saturate(light + pool + halo) * border;
-    float level = floor(total * 6.0 + Bayer2(cellId)) / 6.0;
-
-    // Пылинки: одна точка 2 px на редкую клетку, медленно опускаются, мерцают
-    float2 drift = float2(px.x, px.y - t * 18.0);
-    float2 cell = floor(drift / 12.0);
-    float2 inCell = drift - cell * 12.0;
-    float twinkle = 0.6 + 0.4 * sin(t * 4.0 + Hash21(cell) * 40.0);
-    float mote = step(0.982, Hash21(cell)) * step(abs(inCell.x - 6.0), 1.0) * step(abs(inCell.y - 6.0), 1.0)
-               * step(0.15, light) * twinkle;
-
-    // Ядро — тёплое белое, края — золото
-    float3 core = float3(1.0, 0.96, 0.84);
-    float3 edge = float3(1.0, 0.70, 0.36);
-    float3 col = lerp(edge, core, saturate(pow(across, 1.6) + halo));
-    return float4((col * level * 0.85 + core * mote) * uOpacity, 1.0);
-}
-
 // SpritePass — большая волна-клешня (KingCrabTidalWall.png и KingCrabTidalWallHuge.png),
 // уложенная на рельеф. Пиксель листа — ровно 2 px мира; логическая клетка снаряда (uSprite.z px мира)
 // крупнее: по ней идут рельеф и урон.
@@ -211,6 +139,7 @@ float4 RaysPS(float2 uv : TEXCOORD0) : COLOR0
 // uSprite: x, y — размер квада в мире, z — логическая клетка, w — кадр.
 // uSheet: x, y — размер листа, z — высота кадра (px листа), w — сколько верхних строк видно (подъём).
 // uWave.x — длина волны (px мира): квад выступает вперёд за передний край, там только пена.
+// uWave.y — размер клубов пены у грунта 0..1: рухнувшая волна растеклась — они гаснут.
 // uQuadTop — сколько px мира от верха квада до основания волны (без сдвига).
 // Купол — в осях без сдвига: x вперёд от переднего края, y вверх от основания.
 // Рисовать в Immediate + AlphaBlend
@@ -359,7 +288,7 @@ float4 SpritePS(float2 uv : TEXCOORD0) : COLOR0
     // Пена есть и впереди края: волна гонит её перед собой
     float f = wx - uWave.x;
     float k = art / 4.0;
-    float grow = saturate(uSheet.w / uSheet.z * 1.2);
+    float grow = max(saturate(uSheet.w / uSheet.z * 1.2) * uWave.y, 0.02);
     float2 p1 = SurfPuffs(f, hg, 40.0 * k, 54.0 * k * grow, 28.0 * k, 38.0, 1.0);
     float2 p2 = SurfPuffs(f, hg, 24.0 * k, 26.0 * k * grow, 8.0 * k, 74.0, 5.0);
     float2 pf = lerp(p1, p2, p2.x);
@@ -420,46 +349,11 @@ float4 BeaconPS(float2 uv : TEXCOORD0) : COLOR0
     return float4(col * a, a);
 }
 
-// uArc: xy — центр дуги (px квада), z — внешний радиус, w — ширина одной полосы.
-// uHorizonPx — y горизонта в px квада: к нему концы дуги гаснут
-float4 uArc;
-float uHorizonPx;
-
-float4 RainbowPS(float2 uv : TEXCOORD0) : COLOR0
-{
-    float2 cellId = floor(uv * uSizePx / PixelPx);
-    float2 px = (cellId + 0.5) * PixelPx;
-    float d = length(px - uArc.xy);
-    float t = (uArc.z - d) / uArc.w;            // 0 — внешний край, 6 — внутренний
-    if (t < 0.0 || t >= 6.0)
-        return 0;
-
-    // Шесть ровных полос, без смешения соседей: чёткая пиксельная радуга
-    float3 col = t < 1.0 ? float3(0.95, 0.22, 0.24)
-               : t < 2.0 ? float3(1.00, 0.55, 0.16)
-               : t < 3.0 ? float3(1.00, 0.86, 0.24)
-               : t < 4.0 ? float3(0.32, 0.80, 0.36)
-               : t < 5.0 ? float3(0.26, 0.56, 1.00)
-               :           float3(0.56, 0.32, 0.88);
-    float edge = (t < 1.0 || t >= 5.0) ? 0.85 : 1.0;
-    // Концы уходят в дымку над морем — ступенями шахматки, сама дуга залита ровно
-    float fade = saturate((uHorizonPx - px.y) / (uArc.z * 0.45));
-    float a = uOpacity * edge;
-    if (fade < 0.999)
-        a = floor(a * fade * 4.0 + Bayer2(cellId)) / 4.0;
-    // Обычное наложение, а не сложение: на светлом небе сложение выцветало в белое
-    return float4(col * a, a);
-}
-
 technique Technique1
 {
     pass WavePass
     {
         PixelShader = compile ps_3_0 WavePS();
-    }
-    pass RaysPass
-    {
-        PixelShader = compile ps_3_0 RaysPS();
     }
     pass SpritePass
     {
@@ -468,9 +362,5 @@ technique Technique1
     pass BeaconPass
     {
         PixelShader = compile ps_3_0 BeaconPS();
-    }
-    pass RainbowPass
-    {
-        PixelShader = compile ps_3_0 RainbowPS();
     }
 }

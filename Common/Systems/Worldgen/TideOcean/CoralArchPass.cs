@@ -64,6 +64,41 @@ namespace SoA.Common.Systems.TideOcean
                 => TideNoise.Lerp(LeftFloor, RightFloor, TideNoise.Clamp01((x - (CenterX - HalfSpan)) / (HalfSpan * 2f)));
         }
 
+        // Миры, созданные до этой версии пасса: арка могла встать пятами на палубу галеона.
+        // Такая арка снимается целиком при загрузке мира, стоящие в стороне остаются.
+        // Коралловую стену игрок поставить не может — задеть его постройку нельзя.
+        // Рамки стен не хранятся в мире и считаются позже, обновлять их здесь не нужно
+        internal static void RemoveFromShip(Rectangle ship)
+        {
+            ushort wall = ArchWallType;
+            var queue = new Queue<Point>();
+            int removed = 0;
+
+            void Take(int x, int y)
+            {
+                if (!GenTiles.InBounds(x, y) || Main.tile[x, y].WallType != wall)
+                    return;
+                GenTiles.SetWall(x, y, WallID.None);
+                queue.Enqueue(new Point(x, y));
+                removed++;
+            }
+
+            for (int x = ship.Left; x < ship.Right; x++)
+                for (int y = ship.Top; y < ship.Bottom; y++)
+                    Take(x, y);
+
+            while (queue.Count > 0)
+            {
+                Point c = queue.Dequeue();
+                for (int ox = -1; ox <= 1; ox++)
+                    for (int oy = -1; oy <= 1; oy++)
+                        Take(c.X + ox, c.Y + oy);
+            }
+
+            if (removed > 0)
+                SoALog.Info("CoralArch", $"старая арка снята с галеона, клеток: {removed}");
+        }
+
         // Столбцы моря: навес сверху и дно под ним, в тайлах мира
         private int _left, _waterTop;
         private int[] _roof, _floor;

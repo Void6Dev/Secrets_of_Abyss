@@ -50,6 +50,8 @@ namespace SoA.Content.NPCs.Town
                 return;
 
             DrawLullabyAura(spriteBatch, screenPos);
+            if (PlaysFlute)
+                DrawFlute(spriteBatch, screenPos, drawColor);
             if (ClockRunning)
                 DrawClock(spriteBatch, screenPos);
             if (_errand == Errand.Tend && _tendLit && _tendTimer < TendTicks / 2 && !TalkedTo(out _))

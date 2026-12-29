@@ -12,13 +12,14 @@ namespace SoA.Content.NPCs.Bosses
     //   2) Доделав атаку, он узнаёт у песни, когда начнётся следующая фраза (PlanTurn), и до неё мечется
     //      рывками: сколько влезет, столько и будет (AwaitTurn). На лестнице просто дерётся дальше.
     //      С Полярной звезды он уходит без рывков: её последняя доля и есть граница фразы (.Pole.cs).
-    //   3) За TurnCall тиков о смене узнаёт музыка (_turnCalled): у неё в очереди уже лежит 0,2 с звука.
+    //   3) За TurnCall тиков о смене узнаёт музыка (_turnCalled): у неё в очереди уже лежит 0,2 с звука,
+    //      а подводка к новой части начинается за такт до смены.
     // Фраза — PhraseBars такта, меньше шести секунд; перед прощанием — LastBars, меньше трёх.
     // Решает сервер. Одиночная игра слушает саму песню, сервер считает её по тикам (WandererMusic.ToPhrase).
     public partial class VoidWanderer
     {
         private const int PhraseBars = 4, LastBars = 2;
-        private const int TurnCall = 45, TurnLeast = 30;
+        private const int TurnCall = 108, TurnLeast = 30;
         private const int TurnShift = 90;           // песня ушла от тиков (пауза, рывок кадров) — ищем фразу заново в этих пределах
         private const int TurnBreath = 22, TurnRest = 40;   // шагает перед рывком и перед самой сменой
         private const int TurnChain = 1;            // рывков следом за первым

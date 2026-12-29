@@ -7,6 +7,7 @@
 sampler uImage0 : register(s0); // экран
 sampler uImage1 : register(s1);  // маска воды, точечно
 sampler uImage2 : register(s2);  // та же маска со сглаживанием
+sampler uImage3 : register(s3);  // высоты волн шторма: столбцы моря, R — доля uSwell.w
 float3 uColor;          // оттенок толщи воды
 float3 uSecondaryColor; // цвет света с поверхности (день тёплый, ночь холодная)
 float uOpacity;
@@ -36,6 +37,9 @@ float2 uScreenPixels;   // размер кадра в пикселях экра�
 // читаются точечно, плавные величины (свет, близость воды) — из uImage2 со сглаживанием
 float2 uMaskOriginTiles;
 float2 uMaskSizeTiles;
+// Волны шторма (TideSwellView): левый край столбцов (px мира), 1/ширина, ровный уровень моря (px мира),
+// самый высокий гребень (px). Волн нет — высота 0
+float4 uSwell;
 
 static const float TilePx = 16.0;
 static const float RaySlant = 0.3;          // наклон лучей: столбцов на тайл глубины
@@ -53,6 +57,7 @@ static const int ReflectScanTiles = 3;      // глубже кромки отр�
 static const float ReflectStrength = 0.32;
 static const float ReflectFadePx = 18.0;    // отражение гаснет вглубь за столько px
 static const float ReflectWobblePx = 1.6;   // рябь искажает отражение
+static const float SwellStretchPx = 64.0;   // = TideSwellView.StretchPx
 static const float3 Luma = float3(0.299, 0.587, 0.114);
 
 float Band(float x, float sharpness)
@@ -154,7 +159,7 @@ float SurfaceAbove(float2 tile, out float found)
 }
 
 // Отражение того, что над водой: зеркалим пиксель относительно кромки и берём кадр оттуда
-float3 Reflection(float2 world, float3 col, out float weight)
+float3 Reflection(float2 world, float swellDrop, float3 col, out float weight)
 {
     weight = 0.0;
     float found;
@@ -166,12 +171,22 @@ float3 Reflection(float2 world, float3 col, out float weight)
     float2 wobble = float2(sin(world.y * 0.35 + uTime * 3.1) + sin(world.x * 0.05 - uTime * 1.3) * 0.5,
                            sin(world.x * 0.11 + uTime * 2.4) * 0.5) * ReflectWobblePx;
     float2 mirrored = float2(world.x, surfaceTiles * TilePx - depthPx) + wobble;
+    mirrored.y -= swellDrop;
     float2 mirroredUv = (mirrored - uWorldTopLeft) / uWorldViewSize;
 
     // У верхнего края кадра отражать нечего — гасим, а не тянем край
     float onScreen = saturate(mirroredUv.y * 20.0);
     weight = exp(-depthPx / ReflectFadePx) * onScreen;
     return tex2D(uImage0, clamp(mirroredUv, 0.0, 1.0)).rgb;
+}
+
+// Волна подняла зеркало, а маска воды — по тайлам, ровная. На сколько px опустить точку кадра, чтобы
+// попасть в то же место ровного моря: у гребня — на всю волну, на глубине SwellStretchPx — уже никуда
+float SwellDrop(float2 world)
+{
+    float raise = tex2D(uImage3, float2((world.x - uSwell.x) * uSwell.y, 0.5)).r * uSwell.w;
+    float below = world.y - uSwell.z + raise;
+    return raise * saturate(1.0 - below / (SwellStretchPx + raise));
 }
 
 float4 TidePS(float2 uv : TEXCOORD0) : COLOR0
@@ -185,6 +200,8 @@ float4 TidePS(float2 uv : TEXCOORD0) : COLOR0
     float3 col = tex2D(uImage0, sampleUv).rgb;
 
     float2 world = uWorldTopLeft + uv * uWorldViewSize;
+    float swellDrop = SwellDrop(world);
+    world.y += swellDrop;
     float depthTiles = (world.y - uWaterTopY) / TilePx;
     float lum = dot(col, Luma);
 
@@ -212,7 +229,7 @@ float4 TidePS(float2 uv : TEXCOORD0) : COLOR0
 
     // Отражение надводного: сверху заметно, из-под воды почти нет, под крышей тусклее
     float reflectWeight;
-    float3 reflected = Reflection(world, col, reflectWeight);
+    float3 reflected = Reflection(world, swellDrop, col, reflectWeight);
     reflectWeight *= water.x * ReflectStrength * uOpacity * (1.0 - 0.7 * uSubmerge) * sunlight;
     col = lerp(col, reflected, reflectWeight);
 

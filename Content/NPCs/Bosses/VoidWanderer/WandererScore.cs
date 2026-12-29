@@ -8,7 +8,8 @@ namespace SoA.Content.NPCs.Bosses
 {
     // Песня Пустотного скитальца целиком: одна дорожка, внутри — части боя и связки между ними (карта — в тегах .ogg).
     // О смене узнаёт заранее, и босс сам начинает её на границе фразы (PhraseAfter). Смена части:
-    //   1) старая доигрывает до ближайшей тактовой черты (вознесение — до половины такта, прощание — до доли);
+    //   1) старая доигрывает до ближайшей тактовой черты (вознесение — до половины такта, прощание — до доли), а последний
+    //      такт уходит под подводку связки: тише и глуше. Узнала поздно — подводка короче, без предупреждения — её нет;
     //   2) на черте — удар связки, а от старой остаётся только эхо (Echo);
     //   3) новая вступает исподтишка заранее, чтобы её сильная доля пришлась на событие сцены (Turn.Land).
     //      Дороге после мешка события не нужно: связка ровно в такт, и за ней сразу тема.
@@ -47,14 +48,15 @@ namespace SoA.Content.NPCs.Bosses
             }
         }
 
-        private readonly record struct Turn(string Link, double Step, int Land);
+        // Step — где можно оборвать старую; Land — тик события; Rest и Muffle — громкость и верх (Гц), с которыми она доходит до черты
+        private readonly record struct Turn(string Link, double Step, int Land, float Rest, float Muffle);
 
         private static Turn To(Cue cue) => cue switch
         {
-            Cue.Sack => new("TOSACK", 0, 248),          // мешок раскрылся изнутри
-            Cue.Ascent => new("TOASCENT", 2, 160),      // первая ступень (LadderStart)
-            Cue.Farewell => new("TOFAREWELL", 1, 170),  // врата (FarewellGate)
-            _ => new("TOROAD", 0, -1),
+            Cue.Sack => new("TOSACK", 0, 248, 0.75f, 3000f),          // мешок раскрылся изнутри
+            Cue.Ascent => new("TOASCENT", 2, 160, 0.95f, 12000f),      // первая ступень (LadderStart)
+            Cue.Farewell => new("TOFAREWELL", 1, 170, 0.8f, 5000f),  // врата (FarewellGate)
+            _ => new("TOROAD", 0, -1, 0.96f, 12000f),
         };
 
         internal Cue Now { get; private set; }
@@ -88,8 +90,9 @@ namespace SoA.Content.NPCs.Bosses
             Turn turn = To(cue);
             Part link = _parts[turn.Link];
             long cut = CutAll(turn.Step, due);
-            Voice hit = Start(link, link.Start, cut);
-            hit.Link = true;
+            long lead = link.At(link.EnterBeat) - link.Start, late = Math.Max(0, Head - (cut - lead));
+            LeaveBefore(cut, lead, turn.Rest, turn.Muffle);
+            Start(link, link.Start + late, cut - lead + late).Link = true;
             if (turn.Land < 0)
             {
                 long enter = cut + (long)Math.Round(link.LandBeat * link.Beat);

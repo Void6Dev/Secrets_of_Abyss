@@ -36,7 +36,7 @@ namespace SoA.Content.Items.Accessories
         // Колесо вокруг героя, но целиком на экране. Чётный сдвиг от угла спрайта — сетка арт-пикселей героя
         public static Vector2 WheelCenter(Player player)
         {
-            Vector2 corner = (player.position - Main.screenPosition).Floor();
+            Vector2 corner = (player.position + new Vector2(0f, player.gfxOffY) - Main.screenPosition).Floor();
             Vector2 center = corner + new Vector2(10f, 20f);
             if (player.gravDir < 0f)
                 center.Y = Half.Y * 2f - center.Y;

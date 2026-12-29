@@ -5,7 +5,7 @@
 1. **Верхний уровень — по типу контента** (как ждёт tML и как устроены пути к ассетам):
    `Content/Items`, `Content/Projectiles`, `Content/NPCs`, `Content/Tiles`, `Content/Buffs`.
 2. **Внутри типа — подпапка на владельца**, если файлов больше одного:
-   `Content/Projectiles/ScytheOfFireStorm/`, `Common/Players/RoyalSpear/`.
+   `Content/Projectiles/ScytheOfFireStorm/`, `Common/Players/RoyalRegalia/`.
 3. **Пара «код + одноимённый спрайт» — это один файл, а не группа**: `Aquasaw.cs` +
    `Aquasaw.png` лежат плоско в `Content/Items/Weapons`, папку под них не создаём.
 4. **Спрайт едет вместе с кодом.** Отсюда единственная ловушка — см. ниже.
@@ -13,12 +13,12 @@
 ## ⚠️ Ловушка: путь к спрайту берётся из пространства имён
 
 tML ищет текстуру по `namespace + имя класса`, **не по расположению файла**. Пространства
-имён здесь не совпадают с папками (иначе `namespace ...Projectiles.RoyalSpear` конфликтовал
-бы с классом `RoyalSpear` — `CS0118`), поэтому у каждого класса, чей спрайт лежит в
+имён здесь не совпадают с папками (иначе `namespace ...Projectiles.RoyalRegalia` конфликтовал
+бы с классом `RoyalRegalia` — `CS0118`), поэтому у каждого класса, чей спрайт лежит в
 подпапке владельца, стоит явный оверрайд:
 
 ```csharp
-public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpearProjectile";
+public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 ```
 
 У категорий предметов (`Items/Materials/Ores`, `Items/Tools/FishingRods` и т. п.) наоборот:
@@ -50,18 +50,19 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 | `Items/Consumables` | `Potions`, `Food`, `Keys` (печати, каюта, дома деревни); плоско — `DepthPearl`, `CinderCrystal`, `OnyxDye`, мешки (`KingCrabBag`, `VoidWandererBag`, основа мини-боссов `MiniBossBag`, `ElderCatch`), приманка Короля-краба |
 | `Items/Materials` | `Fishes`, `Ores`, `MonsterDrops`, `FishingDrops` |
 | `Items/Tools` | `FishingRods` (основа — `RingRod`); плоско — `HarpoonHook`, `PortalStone`, `PocketVoid`, `KeepersLogbook`, `TreasureDetector` |
-| `Items/Placeables` | всё, что ставится: блоки, стены (`TideWalls`), мебель, ящики (`TideCrate`, `AbyssCrate`, общий лут `CrateMetals`), бочки (`Casks`), трофеи |
+| `Items/Placeables` | всё, что ставится: блоки, стены (`TideWalls`), мебель, ящики (`TideCrate`, `AbyssCrate`, общий лут `CrateMetals`), бочки (`Casks`), трофеи, предметы мебельных наборов (`FurnitureItem`: цена и рецепты; иконки — в папке набора `Tidestone`, `RiftSlate`) |
 | `Items/Ammo`, `Items/Armor` | по назначению (маски — в `Armor`) |
 | `Projectiles` | снаряд из одного класса — плоско; иначе `Projectiles/<Владелец>/` (оружие или босс) |
 | `NPCs/Bosses/KingCrab` | Король-краб, `partial class King_crab` по подпапкам с общим неймспейсом: корень — `King_crab.cs` (состояние, AI, сеть), спрайты, `CrabSounds`, `KingCrabStorm`; `Body/` — тело и анимация (Rig, Clips, Legs, Claws…); `Combat/` — механика боя; `Staging/` — интро, кино, смерть, VFX; `Court/` — свита `CrabKnight`, `CrabMage`; `Summon/` — призыв и арена. Хуки сборки разработчика — `King_crab.DevHooks.cs` |
 | `NPCs/Bosses/DrownedElder` | мини-босс кровавой луны, `partial`: `.Attacks`, `.Visuals`, `.Swell` |
-| `NPCs/Bosses/LavaWorm` | лавовый червь, элитный враг Преисподней (не мини-босс), `partial`: корень — состояния, сеть, добыча (шапка), `.Pose` (позы по состоянию и таймеру), `.Attacks`, `.Visuals`; `LavaWormBody` — попадания по телу, `LavaWormGripPlayer` — игрок в крючьях, `LavaPools` — где вынырнуть |
-| `NPCs/Bosses/VoidWanderer` | секретный босс, ~35 файлов `partial class VoidWanderer`; карта файлов — в шапке `VoidWanderer.cs` |
+| `NPCs/Bosses/LavaWorm` | лавовый червь, элитный враг Преисподней (не мини-босс), `partial`: корень — состояния, сеть, добыча (шапка), `.Pose` (позы по состоянию и таймеру), `.Attacks`, `.Visuals`, `.Fire` (грива, жар, огонь Инферно), `.Death` (распад по кольцам); `LavaWormFx` — шейдер `LavaWorm.fx`, всплески и взрывы; `LavaWormBody` — попадания по телу, `LavaWormGripPlayer` — игрок в крючьях, `LavaPools` — где вынырнуть, `LavaWormSounds` — все его звуки |
+| `NPCs/Bosses/VoidWanderer` | секретный босс, ~35 файлов `partial class VoidWanderer`; карта файлов — в шапке `VoidWanderer.cs`; свои звуки пушек и лучей — `WandererSounds`, остальные ванильные |
 | `NPCs/Town` | жители: `LighthouseKeeper` (системы — `Common/Systems/Keeper*`, `LighthouseKeeperSystem`) |
 | `NPCs/Enemies` | враги; `TideBeast` — оболочка чудовища для списков NPC (само — `Graphics/Atmosphere/DeepBeast`) |
 | `NPCs/Critters` | зверушки; пойманная зверушка-предмет лежит рядом |
 | `Tiles/Nature` | природа биома: грунт, кораллы (основа `CoralTile`), ракушки, пальмы, коряги, находки, водоросли, `Sealstone`, породы зон (`ZoneStones`, `ZoneStoneTile`) |
 | `Tiles/Furniture` | мебель и утварь: факел, костёр, ящик, бочки, колокол, телескоп |
+| `Tiles/Furniture/Sets` | мебельные наборы: `FurnitureSet` — список наборов и регистрация, `FurnitureShape` — виды мебели, `FurnitureTile` — общая основа, остальное — поведение (`SeatTile`, `BedTile`, `ContainerTile`, `DoorTile`, `LightTile`, `ClockTile`). Листы — рядом, `Tiles/Furniture/<набор>` |
 | `Tiles/Lighthouse` | маяк: лампа (+ TileEntity), цепь и пилон Ничьего берега (+ TileEntity) |
 | `Tiles/Shrines` | сюжетные тайлы: алтарь краба, святилище жемчужины, печати и их барьер |
 | `Tiles/Trophies` | реликвии боссов (общее — `BossRelicTile`) и трофей Короля-краба |
@@ -75,7 +76,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 
 | Папка | Что внутри |
 |---|---|
-| `Players` | ModPlayer'ы плоско; `Accessories/` — игроки аксессуаров, `Fishing/`, `RoyalSpear/`, `Tide/` (течения, давление, вода) |
+| `Players` | ModPlayer'ы плоско; `Accessories/` — игроки аксессуаров, `Fishing/`, `RoyalRegalia/`, `Tide/` (течения, давление, вода) |
 | `Systems` | системы плоско: `SoASystem` (шейдеры), `DownedBossSystem`, `BloodTideSystem`, `SunkenShipSystem`, `VillageLockSystem`, `SightZoneSystem`, `SwampWater`, `Keeper*`/`LighthouseKeeperSystem`, `AmbientSoundscape`, `BossChecklistSystem` (`.Elite` — Шлакоед, элитный враг) |
 | `Systems/Fishing` | рыбалка: этапы, схватка с рыбой, удочки (позы, изгиб, статы), подарки за бирки, воды и шансы журнала смотрительницы (`FishingWaters`, `CatchOdds`, биомы других модов — `ModdedWaters`; окно — `UI/LogbookUI`) |
 | `Systems/Tide` | Ничий берег: печати, течения, находки на берегу, физика водорослей, возмущения воды, запрет спавна ниже порта (`DeepSeaSpawns`) |
@@ -132,7 +133,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalSpear/RoyalSpear
 |---|---|
 | `Effects` | шейдеры: `.fx` (источник), `.fxc` (собранный, его грузит игра), `Compiler/`. Устаревшие `.fxc` пересобираются сами при сборке мода; флаги fxc — строка `// fxc: …` в начале `.fx` |
 | `Textures` | `Vfx/` — шумы и листы эффектов; `UI/`; `Ambience/` — живой мир |
-| `Sounds` | `Weapons/` — всё оружие одной папкой, имя начинается с оружия; `KingCrab/`, `Keeper/`, `Glove/` (Перчатка азарта, список — `GloveSounds.cs`), `Swamp/`, `Tide/` (эмбиент — ogg из Sonniss GDC 2026, авторство не требуется) |
+| `Sounds` | `Weapons/` — всё оружие одной папкой, имя начинается с оружия; `KingCrab/`, `Keeper/`, `Glove/` (Перчатка азарта, список — `GloveSounds.cs`), `Wanderer/` (пушки и лучи, `WandererSounds.cs`), `LavaWorm/` (`LavaWormSounds.cs`), `Swamp/`, `Tide/` (эмбиент — ogg из Sonniss GDC 2026, авторство не требуется) |
 | `Music` | музыка |
 | `Gores` | горы, по атласу на моба: ряд одинаковых ячеек, по куску в каждой. Порядок и имена кусков — `Common/Utils/GoreAtlases.cs`, зеркальные копии делаются сами |
 | `Structures` | постройки (`.str`, правятся жезлом структур): корабль, маяк, арена Скитальца, дома |

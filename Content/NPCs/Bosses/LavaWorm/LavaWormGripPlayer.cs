@@ -6,7 +6,6 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameInput;
-using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
 using SoA.Common.Graphics.Particles;
@@ -113,7 +112,7 @@ namespace SoA.Content.NPCs.Bosses
         private void Pull()
         {
             _pulls++;
-            SoundEngine.PlaySound(SoundID.NPCHit41 with { Pitch = 0.1f + 0.5f * PullShare, Volume = 0.45f, MaxInstances = 3 }, Player.Center);
+            SoundEngine.PlaySound(LavaWormSounds.Crack with { Pitch = 0.1f + 0.5f * PullShare, Volume = 0.5f }, Player.Center);
             for (int i = 0; i < 4; i++)
                 SoAParticles.SpawnEmber(Player.Center, Main.rand.NextVector2Circular(4f, 4f), LavaWorm.EmberColor, 2f, 24);
             if (_pulls < PullsNeeded)

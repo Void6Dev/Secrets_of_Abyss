@@ -10,6 +10,7 @@ using Terraria.ModLoader.IO;
 using SoA.Common.Config;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Players;
+using SoA.Common.Systems.Tide;
 
 namespace SoA.Common.Systems.Fishing
 {
@@ -545,7 +546,7 @@ namespace SoA.Common.Systems.Fishing
         private static bool HasWater(float worldX, float worldY)
         {
             int x = (int)(worldX / 16f);
-            int y = (int)(worldY / 16f);
+            int y = (int)(TideSwell.Settle(worldX, worldY) / 16f);
             for (int dy = 0; dy <= 1; dy++)
             {
                 Tile tile = Framing.GetTileSafely(x, y + dy);
@@ -559,12 +560,12 @@ namespace SoA.Common.Systems.Fishing
         private static float WaterLineAt(Vector2 center)
         {
             int x = (int)(center.X / 16f);
-            int y = (int)(center.Y / 16f);
+            int y = (int)(TideSwell.Settle(center.X, center.Y) / 16f);
             for (int dy = -1; dy <= 1; dy++)
             {
                 Tile tile = Framing.GetTileSafely(x, y + dy);
                 if (tile.LiquidAmount > 0)
-                    return (y + dy + 1) * 16f - tile.LiquidAmount / 16f;
+                    return TideSwell.Lift(center.X, (y + dy + 1) * 16f - tile.LiquidAmount / 16f);
             }
             return center.Y;
         }

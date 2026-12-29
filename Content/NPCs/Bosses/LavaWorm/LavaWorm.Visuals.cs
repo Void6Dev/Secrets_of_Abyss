@@ -13,14 +13,15 @@ using SoA.Common.Utils;
 namespace SoA.Content.NPCs.Bosses
 {
     // Рисунок червя. Листы собирает ~/.cache/soa-art/lava_beast/export.py, пиксель арта — 2x2:
-    //   _Rings  — 26 колец по столбцам; строки: камень, раздутое 1–3, треснувшее, голая лава, ряд к хвосту;
+    //   _Rings  — 26 колец по столбцам; строки: камень, раздутое 1–3, треснувшее, голая лава, ряд к хвосту, он же треснувший и голый;
     //   _Head   — голова, голова накалённая, крючья: дальние верхний и нижний, ближние верхний и нижний;
     //   _Feeler — девять звеньев усика и уголёк; верхняя строка — контур, нижняя — заливка;
-    //   _Glow   — только лавовые пиксели тех же листов: горят и в темноте
+    //   _Glow   — только лавовые пиксели тех же листов: по ним шейдер греет и студит лаву (LavaWormFx.Piece)
+    // Огонь вокруг тела — .Fire.cs, смерть — .Death.cs
     public partial class LavaWorm
     {
         private const int RingWidth = 132, RingHeight = 40;
-        private const int RowStone = 0, RowCracked = 4, RowBare = 5, RowTapered = 6;
+        private const int RowStone = 0, RowCracked = 4, RowBare = 5, RowTapered = 6, RowTaperedCracked = 7, RowTaperedBare = 8;
         private const int SwollenColumns = 16;
         private const int HeadWidth = 132, HeadHeight = 128;
         private const int FrameHead = 0, FrameHot = 1, FrameFarUp = 2, FrameFarLow = 3, FrameNearUp = 4, FrameNearLow = 5;
@@ -143,37 +144,38 @@ namespace SoA.Content.NPCs.Bosses
         {
             _drawnTicks++;
             UpdateFeelers();
+            UpdateFire();
             GlowOnWorld();
 
             switch (State)
             {
                 case EState.Feel:
                     if (Passed(2f) && FeelTicks == FirstFeelTicks)
-                        Play(SoundID.DD2_EtherianPortalOpen with { Pitch = -0.9f, Volume = 0.5f }, _base);
+                        Play(LavaWormSounds.Rumble, _base);
                     if (Timer > FeelTicks - BoilTicks - 6)
                         Boil(_base, 3);
                     else if (Main.rand.NextBool(9))
                         Boil(_base, 1);
                     if (Passed(FeelTicks - BoilTicks))
-                        Play(SoundID.DD2_OgreGroundPound with { Pitch = -0.6f, Volume = 0.5f }, _base);
+                        Play(LavaWormSounds.Boil, _base);
                     break;
                 case EState.Burst:
                     if (Passed(2f))
                     {
                         Splash(_base, 1f);
-                        Play(SoundID.DD2_BetsyScream with { Pitch = -0.35f, Volume = 0.8f }, _base);
+                        Play(LavaWormSounds.Roar, _base);
                     }
                     Drip(Timer < 40f ? 0.10f : 0.03f);
                     break;
                 case EState.Wind:
                     if (Passed(4f))
-                        Play(SoundID.DD2_BetsyWindAttack with { Pitch = -0.2f, Volume = 0.8f }, NPC.Center);
+                        Play(LavaWormSounds.Inhale, NPC.Center);
                     SuckSparks();
                     Drip(0.03f);
                     break;
                 case EState.Lunge:
                     if (Passed(1f))
-                        Play(SoundID.DD2_BetsyWindAttack with { Pitch = 0.4f, Volume = 0.9f }, NPC.Center);
+                        Play(LavaWormSounds.Lunge, NPC.Center);
                     break;
                 case EState.Hold: HoldEffects(); break;
                 case EState.Stuck:
@@ -184,7 +186,7 @@ namespace SoA.Content.NPCs.Bosses
                     break;
                 case EState.Spit:
                     if (Passed(6f))
-                        Play(SoundID.DD2_BetsyFireballShot with { Pitch = -0.8f, Volume = 0.6f }, NPC.Center);
+                        Play(LavaWormSounds.Inhale with { Pitch = -0.4f }, NPC.Center);
                     if (Timer is > 8f and < 54f)
                         SuckSparks();
                     foreach (int shot in SpitShots)
@@ -207,15 +209,17 @@ namespace SoA.Content.NPCs.Bosses
             }
         }
 
-        private static void Play(SoundStyle sound, Vector2 at) => SoundEngine.PlaySound(sound with { MaxInstances = 3 }, at);
+        private static void Play(SoundStyle sound, Vector2 at) => SoundEngine.PlaySound(sound, at);
 
         private void GlowOnWorld()
         {
             for (int i = 0; i < _rings; i += 3)
                 if (Exposed(i))
-                    Lighting.AddLight(ToWorld(_ringAt[i]), LavaLight.ToVector3() * (_bare ? 0.9f : 0.55f));
+                    Lighting.AddLight(ToWorld(_ringAt[i]), LavaLight.ToVector3() * (0.5f + 0.5f * _burn));
             if (!Hidden)
-                Lighting.AddLight(ToWorld(_pose.Head), LavaLight.ToVector3() * (Hot ? 1.1f : 0.6f));
+                Lighting.AddLight(ToWorld(_pose.Head + Facing(_pose.Angle) * 40f), LavaLight.ToVector3() * (0.55f + 0.4f * _burn));
+            if (State == EState.Feel)
+                Lighting.AddLight(_base - new Vector2(0f, 20f), LavaLight.ToVector3() * (0.5f + 0.7f * Rise(FeelTicks - BoilTicks, FeelTicks)));
         }
 
         private bool Hot => State is EState.Wind || State == EState.Burst && Timer < 24f || State == EState.Lunge && Timer < LungeTicks
@@ -235,25 +239,28 @@ namespace SoA.Content.NPCs.Bosses
 
         private static void Splash(Vector2 at, float power)
         {
-            for (int i = 0; i < (int)(46 * power); i++)
+            LavaWormFx.Crown(at, 92f + 34f * power, 60f + 112f * power, 40 + (int)(16f * power));
+            // Брызги рвутся с гребня короны, а не из середины
+            for (int i = 0; i < (int)(34 * power); i++)
             {
-                var velocity = new Vector2(Main.rand.NextFloat(-3.4f, 3.4f), Main.rand.NextFloat(-8.5f, -2.5f)) * (0.6f + 0.4f * power);
-                SoAParticles.SpawnMolten(at + new Vector2(Main.rand.NextFloat(-34f, 34f), -2f), velocity, 2f * Main.rand.Next(1, 4), 90);
+                float side = Main.rand.NextFloatDirection();
+                SoAParticles.SpawnMolten(at + new Vector2(side * 70f, -8f), new Vector2(side * 4.6f, -Main.rand.NextFloat(4.5f, 10.5f)) * (0.6f + 0.4f * power),
+                    Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(36, 64));
             }
-            for (int i = 0; i < 8; i++)
-                SoAParticles.SpawnEmber(at + new Vector2(Main.rand.NextFloat(-30f, 30f), -6f), new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-5f, -2f)), EmberColor, 2f, 60);
-            SoAParticles.AddLight(at, LavaLight, 2f * power, 18);
+            for (int i = 0; i < 12; i++)
+                SoAParticles.SpawnEmber(at + new Vector2(Main.rand.NextFloat(-50f, 50f), -6f), new Vector2(Main.rand.NextFloat(-2.4f, 2.4f), Main.rand.NextFloat(-7f, -2f)), EmberColor,
+                    Main.rand.NextBool(3) ? 4f : 2f, 80);
+            SoAParticles.AddLight(at, LavaLight, 2.2f * power, 22);
             ScreenShake.Punch(at, -Vector2.UnitY, 7f * power, 6f, 18, 900f);
-            Play(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.5f, Volume = 0.7f * power }, at);
-            Play(SoundID.SplashWeak with { Pitch = -0.6f, Volume = power }, at);
+            Play(power < 0.8f ? LavaWormSounds.Sink : LavaWormSounds.Breach, at);
         }
 
-        // Лава стекает с тела
+        // Лава стекает с тела: только по краям, поверх колец капли рябили бы
         private void Drip(float chance)
         {
             for (int i = 0; i < _rings; i++)
-                if (Exposed(i) && Main.rand.NextFloat() < chance)
-                    SoAParticles.SpawnMolten(ToWorld(_ringAt[i]) + new Vector2(Main.rand.NextFloat(-22f, 22f), 6f), new Vector2(0f, Main.rand.NextFloat(1f)), 2f, 60);
+                if (Exposed(i) && Main.rand.NextFloat() < chance * 0.5f)
+                    SoAParticles.SpawnMolten(ToWorld(_ringAt[i] + new Vector2(Main.rand.NextBool() ? 28f : -28f, 4f).RotatedBy(_ringTurn[i])), new Vector2(0f, Main.rand.NextFloat(1f)), 2f, 60);
         }
 
         private void SuckSparks()
@@ -270,13 +277,14 @@ namespace SoA.Content.NPCs.Bosses
         {
             if (Passed(1f))
             {
+                LavaWormFx.Burst(GripPoint, 74f, 18);
                 for (int i = 0; i < 18; i++)
                     SoAParticles.SpawnEmber(GripPoint, Main.rand.NextVector2Circular(6f, 6f), EmberColor, 2f, 26);
                 ScreenShake.Punch(GripPoint, Facing(_pose.Angle), 8f, 8f, 14, 900f);
-                Play(SoundID.NPCHit41 with { Pitch = -0.6f }, GripPoint);
+                Play(LavaWormSounds.Grab, GripPoint);
             }
             if (Passed(40f) || Passed(84f))
-                Play(SoundID.DD2_BetsyWindAttack with { Pitch = -0.5f, Volume = 0.6f }, NPC.Center);
+                Play(LavaWormSounds.Rumble with { Pitch = 0.2f, Volume = 0.8f }, NPC.Center);
             if (Passed(DunkTick))
                 Splash(_base + new Vector2(-20f * _side, 0f), 0.9f);
             Drip(0.02f);
@@ -286,8 +294,10 @@ namespace SoA.Content.NPCs.Bosses
         {
             Vector2 at = GripPoint;
             KickAsh(at, Param > 0f ? 8 : 18);
+            LavaWormFx.Burst(LavaPools.TryFindGround(at - new Vector2(0f, 40f), 90f, out float ground) ? new Vector2(at.X, ground) : at, 104f, 26, ground: true, tall: 0.4f);
+            SoAParticles.AddLight(at, LavaLight, 1.6f, 14);
             ScreenShake.Punch(at, Vector2.UnitY, 6f, 8f, 14, 900f);
-            Play(SoundID.DD2_MonkStaffGroundImpact with { Pitch = -0.4f }, at);
+            Play(LavaWormSounds.GroundHit, at);
             Point tile = at.ToTileCoordinates();
             for (int x = -2; x <= 2; x++)
                 for (int y = 0; y < 5; y++)
@@ -308,10 +318,11 @@ namespace SoA.Content.NPCs.Bosses
         private void SpitFlash()
         {
             Vector2 way = Facing(_pose.Angle) * new Vector2(_side, 1f);
+            LavaWormFx.Burst(GripPoint + way * 10f, 62f, 16);
             for (int i = 0; i < 12; i++)
                 SoAParticles.SpawnMolten(GripPoint, way.RotatedByRandom(0.5f) * Main.rand.NextFloat(2f, 5f), 2f, 34);
             SoAParticles.AddLight(GripPoint, LavaLight, 1.6f, 12);
-            Play(SoundID.DD2_BetsyFireballShot with { Pitch = -0.3f }, GripPoint);
+            Play(LavaWormSounds.Spit, GripPoint);
         }
 
         private int _divedAt;
@@ -323,7 +334,7 @@ namespace SoA.Content.NPCs.Bosses
             if (Passed(18f))
             {
                 Splash(_base, 1f);
-                Play(SoundID.DD2_BetsyScream with { Pitch = -0.2f, Volume = 0.8f }, _base);
+                Play(LavaWormSounds.Roar with { Pitch = 0.1f }, _base);
             }
             Vector2 land = ToWorld(new Vector2(LandAt, 0f));
             bool diving = _pose.Head.X < LandAt * 0.8f && _pose.Head.Y > -20f;
@@ -337,10 +348,12 @@ namespace SoA.Content.NPCs.Bosses
         private void CrackEffects()
         {
             if (Passed(4f))
-                Play(SoundID.DD2_BetsyScream with { Pitch = -0.6f }, NPC.Center);
+                Play(LavaWormSounds.Roar with { Pitch = -0.4f }, NPC.Center);
             if (Passed(100f))
             {
-                Play(SoundID.DD2_BetsyScream with { Pitch = 0.1f }, NPC.Center);
+                Play(LavaWormSounds.Roar with { Pitch = 0.15f }, NPC.Center);
+                LavaWormFx.Burst(GripPoint, 132f, 26);
+                RoarShockwaveFx.Trigger(GripPoint, 36f, 0.6f);
                 ScreenShake.Punch(NPC.Center, Vector2.UnitY, 9f, 7f, 24, 1100f);
             }
             for (int i = 0; i < _rings; i++)
@@ -349,10 +362,12 @@ namespace SoA.Content.NPCs.Bosses
                     continue;
                 Vector2 at = ToWorld(_ringAt[i]);
                 ShedStone(at, 3);
+                if (i % 2 == 0)
+                    LavaWormFx.Burst(at, 64f, 18, front: i % 4 == 0);
                 for (int k = 0; k < 6; k++)
                     SoAParticles.SpawnMolten(at, Main.rand.NextVector2Circular(3.4f, 3.4f), 2f, 40);
                 if (i % 3 == 0)
-                    Play(SoundID.Item70 with { Pitch = -0.2f + i * 0.02f, Volume = 0.6f }, at);
+                    Play(LavaWormSounds.Crack with { Pitch = -0.2f + i * 0.02f, Volume = 0.8f }, at);
             }
             if (Timer > 100f)
                 for (int i = 0; i < 2; i++)
@@ -361,41 +376,26 @@ namespace SoA.Content.NPCs.Bosses
 
         private const int StonePieces = 6;
 
-        private void ShedStone(Vector2 at, int count)
-        {
-            for (int i = 0; i < count; i++)
-                Gore.NewGorePerfect(NPC.GetSource_FromAI(), at + Main.rand.NextVector2Circular(22f, 8f),
-                    new Vector2(Main.rand.NextFloat(-4f, 4f), Main.rand.NextFloat(-4.5f, -1f)),
-                    Mod.Find<ModGore>("LavaWormStone" + Main.rand.Next(1, StonePieces + 1)).Type);
-        }
-
         // Снизу вверх по телу бегут трещины, потом от головы вниз слетает камень
         private static float CrackTick(int ring) => (20 - ring) * 1.7f;
         private static float ShedTick(int ring) => 43f + ring * 2.2f;
 
-        public override void HitEffect(NPC.HitInfo hit)
+        public override void HitEffect(NPC.HitInfo hit) => Struck(NPC.Center, hit.HitDirection, NPC.life <= 0);
+
+        private bool _burst;
+
+        // Удар по телу игра голове не сообщает, даже последний: его передаёт LavaWormBody
+        internal void Struck(Vector2 at, int direction, bool dead)
         {
             if (Main.netMode == NetmodeID.Server)
                 return;
-            for (int i = 0; i < 3; i++)
-                SoAParticles.SpawnMolten(NPC.Center + Main.rand.NextVector2Circular(20f, 20f), new Vector2(hit.HitDirection * 2f, -2f) + Main.rand.NextVector2Circular(2f, 2f), 2f, 40);
-            if (NPC.life > 0)
+            for (int i = 0; i < 5; i++)
+                SoAParticles.SpawnMolten(at + Main.rand.NextVector2Circular(20f, 20f), new Vector2(direction * 2.4f, -2f) + Main.rand.NextVector2Circular(2.4f, 2.4f),
+                    2f, Main.rand.Next(26, 46));
+            if (!dead || _burst || _ringAt == null)
                 return;
-            for (int i = 0; i < _rings; i++)
-            {
-                if (!Exposed(i))
-                    continue;
-                Vector2 at = ToWorld(_ringAt[i]);
-                ShedStone(at, _bare ? 1 : 2);
-                for (int k = 0; k < 9; k++)
-                    SoAParticles.SpawnMolten(at, Main.rand.NextVector2Circular(5f, 5f) - Vector2.UnitY * 2f, 2f * Main.rand.Next(1, 4), 80);
-            }
-            string mirrored = _side > 0 ? "" : "L";
-            foreach (string hook in (string[])["HookUp", "HookLow"])
-                Gore.NewGorePerfect(NPC.GetSource_Death(), NPC.Center, new Vector2(Main.rand.NextFloat(-3f, 3f), -5f), Mod.Find<ModGore>("LavaWorm" + hook + mirrored).Type);
-            SoAParticles.AddLight(NPC.Center, LavaLight, 2.5f, 26);
-            ScreenShake.Punch(NPC.Center, Vector2.UnitY, 10f, 7f, 26, 1100f);
-            Play(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.3f }, NPC.Center);
+            _burst = true;
+            _corpses.Add(new Corpse(this));
         }
 
         // ---------- рисунок ----------
@@ -404,10 +404,10 @@ namespace SoA.Content.NPCs.Bosses
         {
             if (State == EState.Crack)
                 return Timer >= ShedTick(ring) ? RowBare : Timer >= CrackTick(ring) ? RowCracked : RowStone;
+            if (State == EState.Leap)
+                return _bare ? RowTaperedBare : RowTapered;
             if (_bare)
                 return RowBare;
-            if (State == EState.Leap)
-                return RowTapered;
             return State == EState.Spit && ring < SwollenColumns ? Swelling(ring) : RowStone;
         }
 
@@ -434,63 +434,91 @@ namespace SoA.Content.NPCs.Bosses
             if (_ringAt == null || _feelers == null)
                 return false;
 
-            SoAVfx.BeginPixelDeferred(spriteBatch);
+            if (!LavaWormFx.Open(spriteBatch))
+                return false;
+            LavaWormFx.WarmUp(spriteBatch);
             Vector2 shift = NPC.netOffset - screenPos;
+            DrawFireBehind(spriteBatch);
             if (State == EState.Leap && _rings == LeapRings)
-            {
-                Vector2 last = _ringAt[_rings - 1];
-                float turn = _ringTurn[_rings - 1];
-                Put(spriteBatch, _tailSheet.Value, null, _tailSheet.Value.Bounds, TailOrigin, last + new Vector2(0f, 10f).RotatedBy(turn), turn, shift);
-            }
+                DrawTail(spriteBatch, ToWorld(_ringAt[_rings - 1]), _ringTurn[_rings - 1], _side, LookNow, shift);
             for (int i = _rings - 1; i >= 0; i--)
-                Put(spriteBatch, _ringSheet.Value, _ringGlow.Value, new Rectangle(i * RingWidth, RowOf(i) * RingHeight, RingWidth, RingHeight),
-                    new Vector2(RingWidth, RingHeight) / 2f, _ringAt[i], _ringTurn[i], shift);
+                DrawPart(spriteBatch, _ringSheet.Value, _ringGlow.Value, new Rectangle(i * RingWidth, RowOf(i) * RingHeight, RingWidth, RingHeight),
+                    new Vector2(RingWidth, RingHeight) / 2f, ToWorld(_ringAt[i]), _ringTurn[i], _side, LookOf(i), shift);
 
             float tilt = MathHelper.ToRadians(_pose.Angle) - DrawnAngle;
-            DrawFeeler(spriteBatch, 0, shift);
-            DrawFeeler(spriteBatch, 1, shift);
-            PutHook(spriteBatch, FrameFarUp, FarUpHook, tilt, _pose.Open * 0.8f, shift);
-            PutHook(spriteBatch, FrameFarLow, FarLowHook, tilt, -_pose.Open * 0.8f, shift);
-            Put(spriteBatch, _headSheet.Value, _headGlow.Value, HeadFrame(Hot ? FrameHot : FrameHead), NeckInHead, _pose.Head, tilt, shift);
-            DrawFeeler(spriteBatch, 2, shift);
-            PutHook(spriteBatch, FrameNearUp, NearUpHook, tilt, _pose.Open, shift);
-            PutHook(spriteBatch, FrameNearLow, NearLowHook, tilt, -_pose.Open, shift);
-            SoAVfx.EndPixelBatch(spriteBatch);
+            Vector2 head = ToWorld(_pose.Head);
+            DrawFeeler(spriteBatch, 0, LookNow, shift);
+            DrawFeeler(spriteBatch, 1, LookNow, shift);
+            DrawHeadParts(spriteBatch, head, tilt, _pose.Open, _side, Hot ? FrameHot : FrameHead, LookNow with { Heat = 0.8f * MawPower() }, shift, near: false);
+            DrawFeeler(spriteBatch, 2, LookNow, shift);
+            DrawMaw(spriteBatch);
+            DrawHeadParts(spriteBatch, head, tilt, _pose.Open, _side, FrameHead, LookNow, shift, near: true);
+            DrawSwell(spriteBatch);
+            LavaWormFx.Close(spriteBatch);
             return false;
         }
 
+        // Застрял — остыл: лава под коркой темнеет
+        private LavaWormFx.Look LookNow => new(0f, State == EState.Stuck && Param == 0f ? Rise(4f, 26f) * (1f - Rise(StuckFor - 14f, StuckFor)) : 0f, 0f, _base.Y);
+
+        // По телу к голове бегут толчки жара: кольцо светлеет целиком. Чем горячее, тем они ярче и чаще.
+        // Кольцо, с которого только что слетел камень, вспыхивает
+        private LavaWormFx.Look LookOf(int ring)
+        {
+            float beat = 0.5f + 0.5f * MathF.Sin(ring * 0.62f + _pulse);
+            LavaWormFx.Look look = LookNow with { Heat = -0.55f * (1f - MathHelper.Clamp(_burn * 1.6f, 0f, 1f)) + 0.85f * _burn * beat * beat * beat };
+            if (State == EState.Crack && Timer >= ShedTick(ring))
+                look = look with { Heat = 0.6f, Flash = 0.45f * (1f - Rise(ShedTick(ring), ShedTick(ring) + 14f)) };
+            return look;
+        }
+
+        // Жало за последним кольцом
+        private static void DrawTail(SpriteBatch sb, Vector2 ring, float turn, int side, in LavaWormFx.Look look, Vector2 shift)
+            => DrawPart(sb, _tailSheet.Value, null, _tailSheet.Value.Bounds, TailOrigin, ring + new Vector2(0f, 10f).RotatedBy(turn) * new Vector2(side, 1f), turn, side, look, shift);
+
         private static Rectangle HeadFrame(int frame) => new(frame * HeadWidth, 0, HeadWidth, HeadHeight);
 
-        private void PutHook(SpriteBatch sb, int frame, Vector2 hinge, float tilt, float open, Vector2 shift)
-            => Put(sb, _headSheet.Value, _headGlow.Value, HeadFrame(frame), NeckInHead + hinge, _pose.Head + hinge.RotatedBy(tilt), tilt + open, shift);
-
-        // Кусок в своих координатах; смотрит вправо — зеркалится вместе с опорой
-        private void Put(SpriteBatch sb, Texture2D sheet, Texture2D glow, Rectangle frame, Vector2 origin, Vector2 local, float turn, Vector2 shift)
+        // near: false — дальние крючья и сама голова, true — ближние крючья
+        private static void DrawHeadParts(SpriteBatch sb, Vector2 head, float tilt, float open, int side, int frame, in LavaWormFx.Look look, Vector2 shift, bool near)
         {
-            Vector2 world = ToWorld(local);
-            Color light = Color.Lerp(Lighting.GetColor(world.ToTileCoordinates()), Color.White, 0.25f);
-            SpriteEffects flip = SpriteEffects.None;
-            if (_side < 0)
+            if (near)
             {
-                flip = SpriteEffects.FlipHorizontally;
+                DrawHook(sb, FrameNearUp, NearUpHook, head, tilt, open, side, look, shift);
+                DrawHook(sb, FrameNearLow, NearLowHook, head, tilt, -open, side, look, shift);
+                return;
+            }
+            DrawHook(sb, FrameFarUp, FarUpHook, head, tilt, open * 0.8f, side, look, shift);
+            DrawHook(sb, FrameFarLow, FarLowHook, head, tilt, -open * 0.8f, side, look, shift);
+            DrawPart(sb, _headSheet.Value, _headGlow.Value, HeadFrame(frame), NeckInHead, head, tilt, side, look, shift);
+        }
+
+        private static void DrawHook(SpriteBatch sb, int frame, Vector2 hinge, Vector2 head, float tilt, float open, int side, in LavaWormFx.Look look, Vector2 shift)
+            => DrawPart(sb, _headSheet.Value, _headGlow.Value, HeadFrame(frame), NeckInHead + hinge, head + hinge.RotatedBy(tilt) * new Vector2(side, 1f), tilt + open, side, look, shift);
+
+        // Кусок спрайта: turn — в своих координатах; смотрит вправо — зеркалится вместе с опорой
+        private static void DrawPart(SpriteBatch sb, Texture2D sheet, Texture2D glow, Rectangle frame, Vector2 origin, Vector2 world, float turn, int side,
+            in LavaWormFx.Look look, Vector2 shift)
+        {
+            Color light = Color.Lerp(Lighting.GetColor(world.ToTileCoordinates()), Color.White, 0.25f);
+            if (side < 0)
+            {
                 origin.X = frame.Width - origin.X;
                 turn = -turn;
             }
-            sb.Draw(sheet, world + shift, frame, light, turn, origin, 1f, flip, 0f);
-            if (glow != null)
-                sb.Draw(glow, world + shift, frame, Color.White, turn, origin, 1f, flip, 0f);
+            LavaWormFx.Piece(sb, sheet, glow, frame, origin, world, turn, side < 0, light, look, shift);
         }
 
-        private void DrawFeeler(SpriteBatch sb, int k, Vector2 shift)
+        private void DrawFeeler(SpriteBatch sb, int k, in LavaWormFx.Look look, Vector2 shift)
         {
+            Texture2D sheet = _feelerSheet.Value;
             for (int row = 0; row < 2; row++)
             {
                 for (int i = 0; i < FeelerPoints - 1; i++)
-                    Put(sb, _feelerSheet.Value, null, new Rectangle(i * LinkWidth, row * LinkHeight, LinkWidth, LinkHeight), LinkOrigin,
-                        _feelers[k, i], (_feelers[k, i + 1] - _feelers[k, i]).ToRotation(), shift);
-                Put(sb, _feelerSheet.Value, row == 1 ? _feelerSheet.Value : null,
+                    DrawPart(sb, sheet, null, new Rectangle(i * LinkWidth, row * LinkHeight, LinkWidth, LinkHeight), LinkOrigin,
+                        ToWorld(_feelers[k, i]), (_feelers[k, i + 1] - _feelers[k, i]).ToRotation(), _side, look, shift);
+                DrawPart(sb, sheet, row == 1 ? sheet : null,
                     new Rectangle((FeelerPoints - 1) * LinkWidth, row * LinkHeight, LinkWidth, LinkHeight), new Vector2(LinkWidth, LinkHeight) / 2f,
-                    _feelers[k, FeelerPoints - 1], 0f, shift);
+                    ToWorld(_feelers[k, FeelerPoints - 1]), 0f, _side, look with { Heat = 0f, Cool = 0f }, shift);
             }
         }
     }

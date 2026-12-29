@@ -8,6 +8,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Particles;
 using SoA.Common.Systems;
+using SoA.Common.Systems.Tide;
 using SoA.Common.Utils;
 using SoA.Content.Biomes;
 
@@ -56,7 +57,8 @@ namespace SoA.Common.Graphics.Atmosphere
         // Вода в тайле стоит снизу, поэтому верх — это доля незалитой части верхнего тайла
         public static bool TryFindSurface(Vector2 underwater, out Vector2 surface)
         {
-            Point tile = underwater.ToTileCoordinates();
+            // В шторм точка может быть в гребне, над тайлами с водой (TideSwell)
+            Point tile = new Vector2(underwater.X, TideSwell.Settle(underwater.X, underwater.Y)).ToTileCoordinates();
             surface = default;
             if (!IsWaterTile(tile.X, tile.Y))
                 return false;
@@ -70,7 +72,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 {
                     Tile top = Framing.GetTileSafely(tile.X, tile.Y);
                     float filled = top.LiquidAmount / 255f;
-                    surface = new Vector2(underwater.X, (tile.Y + 1f - filled) * 16f);
+                    surface = new Vector2(underwater.X, TideSwell.Lift(underwater.X, (tile.Y + 1f - filled) * 16f));
                     return true;
                 }
                 tile.Y--;

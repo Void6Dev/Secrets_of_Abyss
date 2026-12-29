@@ -21,7 +21,7 @@ namespace SoA.Content.Items.Weapons
 
         public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
             => drawInfo.shadow == 0f && !Main.gameMenu && !drawInfo.drawPlayer.dead
-                && drawInfo.drawPlayer.HeldItem.type == ModContent.ItemType<ClawsOfLavaShadow>();
+                && drawInfo.drawPlayer.HeldItem.type == ModContent.ItemType<LavaClaw>();
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {

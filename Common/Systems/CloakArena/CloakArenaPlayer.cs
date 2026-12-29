@@ -16,6 +16,7 @@ namespace SoA.Common.Systems.CloakArena
         private const int LostDelay = 50;           // босса нет, а игрок ещё внутри: столько ждём
         private const int OutCover = 34, OutHold = 12, OutReveal = 40;
         private const int HeldImmunity = 40;
+        private const int RopeRefuse = 2;           // тиков игра не даёт взяться за верёвку: один она вычтет до проверки
 
         public Vector2 ReturnTo;                    // где накрыло: сюда же и вернёт
 
@@ -60,6 +61,7 @@ namespace SoA.Common.Systems.CloakArena
 
             Player.RemoveAllGrapplingHooks();
             Player.StopVanityActions();
+            Player.pulley = false;
             Player.Center = center;
             Player.velocity = Vector2.Zero;
             Player.fallStart = Player.fallStart2 = (int)(Player.position.Y / 16f);
@@ -139,6 +141,12 @@ namespace SoA.Common.Systems.CloakArena
 
         public override void PreUpdate()
         {
+            // Верёвки и цепи арены — только вид: в бою «вверх» и «вниз» жмут постоянно, и на них виснешь случайно
+            if (InsideRect)
+            {
+                Player.pulley = false;
+                Player.ropeCount = RopeRefuse;
+            }
             if (_held <= 0)
                 return;
             _held--;

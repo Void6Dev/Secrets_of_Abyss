@@ -7,6 +7,7 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems.Tide;
 using SoA.Content.Biomes;
 
 namespace SoA.Common.Graphics.Atmosphere
@@ -108,6 +109,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int MaskMarginTiles = 2;
         private const int MaskSampler = 1;      // uImage1 в шейдере
         private const int SmoothMaskSampler = 2; // uImage2 — та же маска со сглаживанием
+        private const int SwellSampler = 3;     // uImage3 — высоты волн шторма (TideSwellView)
 
         // Свет с поверхности: сверху вниз под наклоном лучей шейдера (RaySlant в .fx),
         // гаснет на сплошных блоках. Чтобы крыша за верхним краем кадра тоже давала тень,
@@ -154,6 +156,10 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uScreenPixels"]?.SetValue(screenPixels);
             parameters["uMaskOriginTiles"]?.SetValue(maskOrigin.ToVector2());
             parameters["uMaskSizeTiles"]?.SetValue(new Vector2(maskWidth, maskHeight));
+            bool swell = TideSwellView.Visible;
+            parameters["uSwell"]?.SetValue(swell
+                ? new Vector4(TideSwellView.HeightsLeftPx, 1f / (TideSwellView.Heights.Width * TideSwellView.ColumnPx), TideSwell.Level, TideSwell.MaxRaisePx)
+                : new Vector4(0f, 1f, 0f, 0f));
             base.Apply();
 
             // Одна и та же маска дважды: точечно — где ровно кончается вода (граница тайла
@@ -164,6 +170,8 @@ namespace SoA.Common.Graphics.Atmosphere
             device.SamplerStates[MaskSampler] = SamplerState.PointClamp;
             device.Textures[SmoothMaskSampler] = _waterMask;
             device.SamplerStates[SmoothMaskSampler] = SamplerState.LinearClamp;
+            device.Textures[SwellSampler] = swell ? TideSwellView.Heights : _waterMask;
+            device.SamplerStates[SwellSampler] = SamplerState.PointClamp;
         }
 
         // R — доля тайла, залитая водой (у сплошного блока 0: вода за ним не видна;

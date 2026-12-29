@@ -86,7 +86,7 @@ Mods: {
 
 			SunkenTackle: {
 				DisplayName: Sunken Tackle
-				Tooltip: Rusted hooks and netting, still good for rod parts
+				Tooltip: Rusted hooks and netting, still good for rod
 			}
 
 			AbyssGrouper: {
@@ -96,12 +96,12 @@ Mods: {
 
 			GrouperChunks: {
 				DisplayName: Grouper Chunks
-				Tooltip: ""
+				Tooltip: Not that heavy, but still cold
 			}
 
 			GrouperSoup: {
 				DisplayName: Grouper Soup
-				Tooltip: ""
+				Tooltip: God's food
 			}
 
 			TidecallerRod: {
@@ -315,7 +315,7 @@ Mods: {
 					'''
 			}
 
-			ClawsOfLavaShadow: {
+			LavaClaw: {
 				DisplayName: Lava claw
 				Tooltip:
 					'''
@@ -357,6 +357,206 @@ Mods: {
 
 			TidestoneBrick: {
 				DisplayName: Tidestone Brick
+				Tooltip: ""
+			}
+
+			TidestoneTable: {
+				DisplayName: Tidestone Table
+				Tooltip: ""
+			}
+
+			TidestoneWorkBench: {
+				DisplayName: Tidestone Work Bench
+				Tooltip: ""
+			}
+
+			TidestoneChair: {
+				DisplayName: Tidestone Chair
+				Tooltip: ""
+			}
+
+			TidestoneToilet: {
+				DisplayName: Tidestone Toilet
+				Tooltip: ""
+			}
+
+			TidestoneSofa: {
+				DisplayName: Tidestone Sofa
+				Tooltip: ""
+			}
+
+			TidestoneBed: {
+				DisplayName: Tidestone Bed
+				Tooltip: ""
+			}
+
+			TidestoneBathtub: {
+				DisplayName: Tidestone Bathtub
+				Tooltip: ""
+			}
+
+			TidestoneSink: {
+				DisplayName: Tidestone Sink
+				Tooltip: ""
+			}
+
+			TidestoneBookcase: {
+				DisplayName: Tidestone Bookcase
+				Tooltip: ""
+			}
+
+			TidestoneDresser: {
+				DisplayName: Tidestone Dresser
+				Tooltip: ""
+			}
+
+			TidestonePiano: {
+				DisplayName: Tidestone Piano
+				Tooltip: ""
+			}
+
+			TidestoneClock: {
+				DisplayName: Tidestone Clock
+				Tooltip: ""
+			}
+
+			TidestoneChest: {
+				DisplayName: Tidestone Chest
+				Tooltip: ""
+			}
+
+			TidestoneCandle: {
+				DisplayName: Tidestone Candle
+				Tooltip: ""
+			}
+
+			TidestoneCandelabra: {
+				DisplayName: Tidestone Candelabra
+				Tooltip: ""
+			}
+
+			TidestoneChandelier: {
+				DisplayName: Tidestone Chandelier
+				Tooltip: ""
+			}
+
+			TidestoneLantern: {
+				DisplayName: Tidestone Lantern
+				Tooltip: ""
+			}
+
+			TidestoneLamp: {
+				DisplayName: Tidestone Lamp
+				Tooltip: ""
+			}
+
+			TidestonePlatform: {
+				DisplayName: Tidestone Platform
+				Tooltip: ""
+			}
+
+			TidestoneDoor: {
+				DisplayName: Tidestone Door
+				Tooltip: ""
+			}
+
+			RiftSlateTable: {
+				DisplayName: Rift Slate Table
+				Tooltip: ""
+			}
+
+			RiftSlateWorkBench: {
+				DisplayName: Rift Slate Work Bench
+				Tooltip: ""
+			}
+
+			RiftSlateChair: {
+				DisplayName: Rift Slate Chair
+				Tooltip: ""
+			}
+
+			RiftSlateToilet: {
+				DisplayName: Rift Slate Toilet
+				Tooltip: ""
+			}
+
+			RiftSlateSofa: {
+				DisplayName: Rift Slate Sofa
+				Tooltip: ""
+			}
+
+			RiftSlateBed: {
+				DisplayName: Rift Slate Bed
+				Tooltip: ""
+			}
+
+			RiftSlateBathtub: {
+				DisplayName: Rift Slate Bathtub
+				Tooltip: ""
+			}
+
+			RiftSlateSink: {
+				DisplayName: Rift Slate Sink
+				Tooltip: ""
+			}
+
+			RiftSlateBookcase: {
+				DisplayName: Rift Slate Bookcase
+				Tooltip: ""
+			}
+
+			RiftSlateDresser: {
+				DisplayName: Rift Slate Dresser
+				Tooltip: ""
+			}
+
+			RiftSlatePiano: {
+				DisplayName: Rift Slate Piano
+				Tooltip: ""
+			}
+
+			RiftSlateClock: {
+				DisplayName: Rift Slate Clock
+				Tooltip: ""
+			}
+
+			RiftSlateChest: {
+				DisplayName: Rift Slate Chest
+				Tooltip: ""
+			}
+
+			RiftSlateCandle: {
+				DisplayName: Rift Slate Candle
+				Tooltip: ""
+			}
+
+			RiftSlateCandelabra: {
+				DisplayName: Rift Slate Candelabra
+				Tooltip: ""
+			}
+
+			RiftSlateChandelier: {
+				DisplayName: Rift Slate Chandelier
+				Tooltip: ""
+			}
+
+			RiftSlateLantern: {
+				DisplayName: Rift Slate Lantern
+				Tooltip: ""
+			}
+
+			RiftSlateLamp: {
+				DisplayName: Rift Slate Lamp
+				Tooltip: ""
+			}
+
+			RiftSlatePlatform: {
+				DisplayName: Rift Slate Platform
+				Tooltip: ""
+			}
+
+			RiftSlateDoor: {
+				DisplayName: Rift Slate Door
 				Tooltip: ""
 			}
 
@@ -633,6 +833,16 @@ Mods: {
 					'''
 			}
 
+			BorrowedPrayer: {
+				DisplayName: Borrowed Prayer
+				Tooltip: Summons the Lunatic Cultist
+			}
+
+			StrangeMatter: {
+				DisplayName: Strange Matter
+				Tooltip: ""
+			}
+
 			CrabRoyalBait: {
 				DisplayName: Royal Bait
 				Tooltip:
@@ -652,7 +862,7 @@ Mods: {
 					'''
 			}
 
-			RoyalSpear: {
+			RoyalRegalia: {
 				DisplayName: Royal Regalia
 				Tooltip:
 					'''
@@ -730,7 +940,7 @@ Mods: {
 				Tooltip:
 					'''
 					4% increased damage and 3% increased critical strike chance
-					Press %KEY% to stop time and bet on one of twelve pockets
+					Press %KEY% to slow enemy projectiles around you and bet on one of twelve pockets
 					The closer the ball lands to your bet, the more aces you hold, up to four
 					Red aces make you crit harder and more often, black ones make you faster and tougher
 					Bet again to add more, or click the middle of the wheel to throw them at an enemy
@@ -843,6 +1053,16 @@ Mods: {
 				Tooltip: What bites where, and how often
 			}
 
+			ReedFlute: {
+				DisplayName: Reed Flute
+				Tooltip: Playable instrument
+			}
+
+			AlmostGrandmasHat: {
+				DisplayName: Almost Grandma's Hat
+				Tooltip: Just like the Keeper's, except the clock doesn't run
+			}
+
 			PocketVoid: {
 				DisplayName: Pocket Void
 				Tooltip:
@@ -854,7 +1074,7 @@ Mods: {
 				Unfolded: The room is unfolded
 			}
 
-			MooringPost: {
+			Deadweight: {
 				DisplayName: Deadweight
 				Tooltip:
 					'''
@@ -866,7 +1086,7 @@ Mods: {
 					'''
 			}
 
-			HandBell: {
+			MotherTongue: {
 				DisplayName: Mother Tongue
 				Tooltip:
 					'''
@@ -885,7 +1105,7 @@ Mods: {
 					'''
 			}
 
-			LobMortar: {
+			LobbingMortar: {
 				DisplayName: Lobbing Mortar
 				Tooltip:
 					'''
@@ -934,6 +1154,7 @@ Mods: {
 			PelagiumBobber.DisplayName: Pelagium Bobber
 			ConchSoundWave.DisplayName: Sound Wave
 			KeeperBellChime.DisplayName: Bell Chime
+			FluteNote.DisplayName: Flute Note
 			AquasawProjectile.DisplayName: Aquasaw Projectile
 			InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion
@@ -950,15 +1171,15 @@ Mods: {
 			FireTornadoProjectile.DisplayName: Lava Maelstrom
 			TidesandBallFalling.DisplayName: Tidesand Ball
 			AbyssArrowProjectile.DisplayName: Abyss Arrow
-			RoyalSpearProjectile.DisplayName: Royal Regalia
-			RoyalSpearThrown.DisplayName: Royal Regalia
+			RoyalRegaliaProjectile.DisplayName: Royal Regalia
+			RoyalRegaliaThrown.DisplayName: Royal Regalia
 			KingCrabWave.DisplayName: King Crab Wave
 			KingCrabTidalWall.DisplayName: Great Wave
 			TideBobber.DisplayName: Tidecaller Bobber
-			RoyalSpearCharge.DisplayName: Royal Regalia
-			RoyalSpearReforge.DisplayName: Royal Regalia
-			RoyalSpearFlurry.DisplayName: Royal Regalia
-			RoyalSpearDashTrail.DisplayName: Royal Regalia
+			RoyalRegaliaCharge.DisplayName: Royal Regalia
+			RoyalRegaliaReforge.DisplayName: Royal Regalia
+			RoyalRegaliaFlurry.DisplayName: Royal Regalia
+			RoyalRegaliaDashTrail.DisplayName: Royal Regalia
 			LavaClawBurst.DisplayName: Lava Claw Burst
 			LavaClawSlash.DisplayName: Lava Claw Slash
 			ToothbreakerShockwave.DisplayName: Toothbreaker Shockwave
@@ -993,18 +1214,18 @@ Mods: {
 			LavaDrip.DisplayName: Lava Drip
 			ElderWave.DisplayName: Red Wave
 			ElderSmash.DisplayName: Mooring Post
-			MooringPostClub.DisplayName: Mooring Post
-			MooringPostWave.DisplayName: Mooring Post Wave
-			MooringPostPlanted.DisplayName: Planted Mooring Post
-			HandBellHoldout.DisplayName: Mother Tongue
+			DeadweightClub.DisplayName: Mooring Post
+			DeadweightWave.DisplayName: Mooring Post Wave
+			DeadweightPlanted.DisplayName: Planted Mooring Post
+			MotherTongueHoldout.DisplayName: Mother Tongue
 			FallingHellStar.DisplayName: Hell Star
-			HandBellMaw.DisplayName: Maw
+			MotherTongueMaw.DisplayName: Maw
 			VillagerNet.DisplayName: Fishing Net
 			HarpoonHookProjectile.DisplayName: Harpoon Hook
 			LimeShellProjectile.DisplayName: Lime Shell
 			TreasureDetectorHoldout.DisplayName: Treasure Detector
 			PirateBlunderbussHoldout.DisplayName: Pirate Blunderbuss
-			LobMortarHoldout.DisplayName: Lob Mortar Holdout
+			LobbingMortarHoldout.DisplayName: Lob Mortar Holdout
 			ToothbreakerFang.DisplayName: Toothbreaker Fang
 			ArcherfishHoldout.DisplayName: Archerfish Holdout
 		}
@@ -1179,6 +1400,7 @@ Mods: {
 		Misc: {
 			IdeaItem: Idea item
 			CaptainsKeyDrop: Carried by the Thieving Crab while the captain's cabin is locked
+			StrangeMatterDrop: In the Dungeon after Golem is defeated
 			AetherKeyDrop: While the Aether Gate is locked
 			ResidentKeyDrop: While its owner's house is locked
 			AnyWings: Any Wings
@@ -1298,91 +1520,109 @@ Mods: {
 			}
 
 			LighthouseKeeper: {
-				DisplayName: Lighthouse Keeper
+				DisplayName: Keeper
 				Unknown: ???
-				Bestiary: She lives in the lighthouse by the sea of the shadowed tide. The hat with the clock was her grandmother's.
-				Conditions.AfterKingCrab: After the King Crab is defeated
+				Bestiary: An attractive middle-aged woman who lives in the lighthouse. She hides old wounds and the weight of being, and has only 1 part of a whole melody. She's used to being alone by now, but never minds company
+
+				Conditions: {
+					AfterKingCrab: After the King Crab is defeated
+					Catches: After catches: {0}
+					SealOpened: After the first seal is opened
+					WashedAshore: Washed ashore this morning
+				}
 
 				Dialogue: {
-					Common1: The light is on. So everything is as usual.
-					Common2: The light is for people at sea. Nobody has been at sea for a long time. Except you.
-					Common3: Don't drink the water here. Not here, not in the jungle.
-					Common4: I'm no fighter. If they come up, I go upstairs. I'd do the same if I were you.
-					Common5: My grandmother sang, and they didn't come near. I only remember how the song begins.
-					Day: The sea is calm in the daytime. It won't last.
-					Night: At night they climb onto the breakwater. Stay away from the water.
-					Rain: In the rain the beam reaches further. I don't know why.
-					Angler: "{0} is fishing off the railing again. I told him it isn't fish that bites here."
-					BeforeKingCrab: There's an altar with a claw on the sunken ship. Leave it alone until you're ready.
-					AfterKingCrab: There was a piece of metal in the crab's crown. Cold. Keep it with you.
-					SealOpened: Since the seal came off, the water by the shore has gone darker. You see it too?
-					BloodMoon1: The *clock* on my hat is running. Don't leave the lighthouse.
-					BloodMoon2: The water is red. I've seen this before. Stay close.
-					FirstMeet: Alive. It's been a long time since anyone alive came here. Come in, just keep away from the water.
-					GoingToLight: It's getting dark. I have to go up to the lamp. We'll talk later.
-					GoingToDouse: It's light already. I'm going to put it out. Don't stand on the stairs.
-					Dusk: Time to light it soon. The lamp doesn't like to wait.
-					BloodMoon3: Quiet. I'm singing. While I sing, they won't come near.
+					FirstMeet: Who are you? Oh gods, I haven't talked to anyone in so long
+					Common1: Hi, did you get a haircut or am I imagining it? Grandma had the same hairstyle
+					Common2: Oh, you're back? I was already starting to miss you
+					Common3: Don't drink the water, not here, not in the village, or the consequences will be terrible
+					Common4: I love the view of the sea so much, but anyone would get fucking sick of it after this many years. I don't even remember how long I've been here
+					Common5: I miss my granny so much, she was the only one who understood me and loved me
+					Common6: Listen, you're a good guy and I'm a good woman, how about we play the flute together sometime?
+					Day: It's quite a hot day today, surprisingly
+					Day1: I love doing nothing during the day, and what are you going to do about it?
+					Dusk: Night is coming soon, I'll have to light the lamp. Maybe nobody needs it anymore, but I made a promise
+					Night: I like space so much, I wonder if someone could be hiding out there?
+					Rain: The rain is pattering so nicely, it's calming
+					Storm1: Wow, what a wind. Don't leave the lighthouse, it'll be safer here than outside
+					Storm2: That's quite a storm
+					Angler: Thanks for introducing me to the kid. He's a real pain in the ass, of course, but at least he's fun
+					Angler1: The angler was showing off his catch today. I pretended to be surprised, though everyone knows it's really you who catches everything
+					BeforeKingCrab: Have you seen the sunken ship out in the sea? It went down before I ever came here. There's a strange light seeping from the deck, check it out when you have time
+					AfterKingCrab: Unbelievable, you beat that huge crab. I was watching from the lighthouse, you gave him quite a thrashing
+					SealOpened: You opened the ancient seal? I have a feeling no good will come of it, but since you've already started, keep it up
+					AfterElder1: Last night turned red, the last time I saw that was 20 years ago... You didn't happen to meet the elder, did you? He was someone I knew, once
+					AfterWanderer1: What have you done... You DESTROYED A CONSTELLATION? Wow, I didn't think that was possible. Keep growing, I'll be watching
+					GoingToLight: I'm a little busy lighting the lamp, maybe later?
+					GoingToDouse: Stay out of my way, I need to put out the lamp
+					BloodMoon1: <wide>*The eye*, do you see it? It's the eye of the abyss, don't look at it, or you'll turn into a creature yourself
+					BloodMoon2: <wide>*The water is red*. I've seen this before, last time I was the only one who survived. Don't go, I'll be reciting a protective rap /joke\
+					BloodMoon3: <closed>~Quiet. I'm singing.~ While I sing, they can't come near us
 				}
 
 				Ask: {
 					Button: Ask
-					Prompt1: Ask. Keep it short.
-					Prompt2: What do you want to know?
-					Back: Back
+					Prompt1: Ask away, I'm ready to answer anything, it's been so long since I talked
+					Prompt2: What would you like to know?
+					Prompt3: Ask, ask, I can go on for a long time :)
+					Back: Go back
 
 					Topics: {
 						Who: Who are you?
-						Village: The village
-						Grandma: Grandmother
+						Village: The village?
+						Grandma: Grandma?
 						Lighthouse: The lighthouse
-						Seal: The seal
-						Beast: The beast
-						Weather: Weather
+						Seal: The door below
+						Beast: Any dangers?
+						Weather: Forecast
 					}
 
 					Who: {
-						1: The keeper. I light the lighthouse in the evening and put it out in the morning. Call me that.
-						2: I had a name. There's been no one to call me by it for a long time.
+						1: I'm the keeper, that's what you can call me. I look after this lighthouse
+						2: <down>Maybe I had a name once, but even I don't remember it anymore, so just the keeper
 					}
 
 					Village: {
-						1: I'm from the village on the lake, in the jungle. It's gone now.
-						2: The lake water was always bad. People got sick and died young. Everyone thought that was just how it was.
-						3: One night the water turned red. By morning I was the only one left in the village.
+						1: I'm from an old little village on the lake. <down>But it's gone now.
+						2: There used to be so many kind and cheerful people in my village, now all that's left are frogs and herons
+						3: And it's all because of that damned bloody eye, I remember that night like it was yesterday
 					}
 
 					Grandma: {
-						1: My grandmother sang me a *lullaby*. The creatures didn't come near us. I never found her.
-						2: The hat was my grandmother's. The *clock* on it stands still while things are quiet.
+						1: Oh, I miss my grandma so much. She taught me a lullaby that protected me from the monsters, but nobody helped her
+						2: The hat is grandma's. She loved strange things, this is one of the last things I have to remember her by
 					}
 
 					Lighthouse: {
-						1: Every evening I go up and light the *lamp*, and in the morning I put it out. The light is for people at sea.
-						2: One night the lighthouse lit up by itself. There was no one in it. I came to the light and stayed.
+						1: On the night of blood, when I was scared, someone turned the lighthouse beam on me. The creatures wouldn't go into the light, and I decided to find out who had helped me
+						2: But there was no one in the lighthouse. I thought fate itself had helped me, and decided to look after this lighthouse
+						3: This lighthouse once served seafarers, it helped them find the way to us, but ships stopped coming here. Now I'm here, alone...
+						4: Grandma used to work here on the side, and it turned out to be the only place I could go
 					}
 
-					Seal.1: There's something under the *seal*. I don't know what, and I don't want to. Take care of yourself.
+					Seal: {
+						1: There's a whole ecosystem under that door. When you open it we'll be in trouble, but who cares, you'll do it anyway
+						2: That's just your nature, and I don't mind, explore as much as you like
+					}
 
 					Beast: {
-						1: A light in the deep? It's *looking*. Get behind a solid wall and don't move.
-						2: Fishermen used to throw powder at it when it opened its *mouth*. It swallows whatever flies at it. One of them got lucky.
-						3: You have its *eye*. When you shine it, the beast sees too. Don't point it at me.
+						1: Have you seen the serpent? It's best to get out of the water. If you can't, hide and hope for the best
+						2: There's one way to beat it, throw explosives into its mouth, it won't like that
+						3: You knocked out its eye? I don't think it will show up here again. That eye has huge potential, use it
 					}
 				}
 
 				Weather: {
-					BloodMoon: No weather tonight. The *clock* is running. Listen to me, not the wind.
-					Storm: A storm.
+					BloodMoon: <wide>No time for the weather today, don't leave this place and I'll protect you
 
 					RainEnds: {
-						Long: This rain has set in for a long while. More than a day.
-						Soon: The rain will stop soon.
-						Morning: The rain will stop in the morning.
-						Midday: The rain will stop during the day.
-						Evening: The rain will stop by evening.
-						Night: The rain will stop at night.
-						BeforeDawn: The rain will stop before dawn.
+						Soon: The rain will end soon, don't worry
+						Morning: The rain will end when the sun comes up
+						Midday: The rain will end during the day
+						Evening: The rain will end as evening comes
+						Night: The rain will end at night
+						BeforeDawn: The rain will end closer to morning
+						Long: Oh, I think it will keep raining for a long time
 					}
 
 					NoRain: I don't expect rain. Not that the sea asks me.
@@ -1392,24 +1632,43 @@ Mods: {
 						Morning: It will rain in the morning.
 						Midday: It will rain during the day.
 						Evening: It will rain by evening.
-						Night: It will rain tonight.
+						Night: It will rain at night.
 						BeforeDawn: It will rain before dawn.
 					}
 
+					Storm: {
+						Soon: A storm is coming soon.
+						Morning: There will be a storm in the morning.
+						Midday: There will be a storm during the day.
+						Evening: There will be a storm by evening.
+						Night: There will be a storm at night.
+						BeforeDawn: There will be a storm before dawn.
+					}
+
 					Wind: {
-						Calm: No wind, the sea is flat.
-						FromSea: The wind is off the sea.
-						FromShore: The wind is off the shore, out to sea.
-						StrongFromSea: A strong wind off the sea. The waves will hit the breakwater.
-						StrongFromShore: A strong wind off the shore. Anything light will blow out to sea.
+						Day: {
+							Calm: No wind during the day, the sea will be flat.
+							FromSea: During the day the wind will be off the sea.
+							FromShore: During the day the wind will be off the shore, out to sea.
+							StrongFromSea: There will be a strong wind off the sea during the day. The waves will hit the breakwater.
+							StrongFromShore: There will be a strong wind off the shore during the day. Anything light will blow out to sea.
+						}
+
+						Night: {
+							Calm: No wind at night, the sea will be flat.
+							FromSea: At night the wind will be off the sea.
+							FromShore: At night the wind will be off the shore, out to sea.
+							StrongFromSea: There will be a strong wind off the sea at night. The waves will hit the breakwater.
+							StrongFromShore: There will be a strong wind off the shore at night. Anything light will blow out to sea.
+						}
 					}
 
 					Moon: {
-						Full: Full moon tonight. The fish bite better.
-						New: No moon tonight. No bites either.
+						Full: It's a full moon tonight, a great time to fish
+						New: The bites will be bad today, better get some rest
 					}
 
-					FishRain: Fish bite better in the rain.
+					FishRain: Fishing is good in the rain, go on then
 				}
 			}
 		}
@@ -1437,94 +1696,164 @@ Mods: {
 
 		Configs: {
 			SoAClientConfig: {
-				DisplayName: Secrets of Abyss
+				DisplayName: Client Config
 
 				ScreenShake: {
-					Label: Screen shake
-					Tooltip: Camera shake from mod weapons, explosions and bosses. Turn off if it makes you dizzy.
+					Label: "[i:SoA/LobbingMortar] Screen Shake"
+					Tooltip:
+						'''
+						Enables screen shake from the mod's weapons, explosions and bosses.
+						Disable if it makes you dizzy.
+						'''
 				}
 
 				CinematicCamera: {
-					Label: Cinematic boss camera
-					Tooltip: During boss fights the camera leans toward the boss to keep both of you in frame, and heavy blows nudge the zoom. Turn off for a camera that strictly follows your character.
+					Label: "[i:SoA/Telescope] Cinematic Camera"
+					Tooltip:
+						'''
+						During boss fights, the camera leans toward the boss to keep both of you on screen.
+						Heavy blows also nudge the zoom.
+						Disable if you want the camera to always follow your character.
+						'''
 				}
 
 				BossWeather: {
-					Label: Boss weather
-					Tooltip: The sky darkens and a storm builds as a boss fight escalates: rain, lightning over the sea. Visual only, the world weather does not change. Turn off to avoid lightning flashes.
+					Label: "[i:NimbusRod] Boss Weather"
+					Tooltip:
+						'''
+						The sky darkens and a storm with rain and lightning builds up as a boss fight goes on.
+						This is purely visual and does not change the weather in your world.
+						Disable if the lightning bothers you.
+						'''
 				}
 
 				BossScreenEffects: {
-					Label: Boss screen effects
-					Tooltip: Screen-wide effects in boss fights: the roar and heavy impacts refract the screen as a shockwave; in the finale the world beyond the wall of an air dome sways as if seen through water, and the final blow brings an impact frame, a flash and color grading of the death scene. Turn off to avoid screen distortion and flashes.
+					Label: "[i:SoA/SingingConch] Screen Effects"
+					Tooltip:
+						'''
+						Enables full-screen effects such as shockwaves, distortion, flashes and color shifts.
+						They appear in boss fights, with certain items and during some rare encounters.
+						Disable if they make it hard to see.
+						'''
 				}
 
 				FlashIntensity: {
-					Label: Flash intensity
-					Tooltip: Brightness of flashes in boss fights: storm lightning, the final blow, large impact and phase-change flashes. 0 turns them off (photosensitivity).
+					Label: "[i:SoA/LighthouseLamp] Flash Intensity"
+					Tooltip:
+						'''
+						Sets the brightness of flashes in percent: storm lightning, heavy blows and boss entrances.
+						Setting this to 0 removes screen flashes and dims the largest explosions.
+						[c/FF232C:Turn this down if you are photosensitive.]
+						'''
 				}
 
 				DrunkScreen: {
-					Label: Drunkenness
-					Tooltip: How much the screen sways after drinking Vivida. 0 keeps the picture steady, the potion bonuses stay. Lower it if you get motion sick.
+					Label: "[i:SoA/Vivida] Drunkenness"
+					Tooltip:
+						'''
+						Sets how much the screen sways after drinking Vivida, in percent.
+						Setting this to 0 keeps the screen steady. The potion's bonuses still apply.
+						Turn this down if you get motion sick.
+						'''
 				}
 
 				Headers: {
+					Graphics: Graphics
 					Interface: Interface
 					Atmosphere: Atmosphere
 					Fishing: Fishing
-					QualityOfLife: Quality of life
+					QualityOfLife: Quality of Life
 					Experimental: Experimental
 				}
 
 				KeeperDialogue: {
-					Label: Lighthouse Keeper dialogue window
-					Tooltip: Own dialogue window for the Lighthouse Keeper: brass frame, portrait in a porthole, text typed letter by letter to a ticking clock. Click the window to show the whole text at once. Off: the vanilla window.
+					Label: "[i:SoA/KeepersLogbook] Lighthouse Keeper Dialogue Window"
+					Tooltip:
+						'''
+						Replaces the vanilla chat window of the Lighthouse Keeper with a custom one.
+						It shows a portrait, and the text is typed out letter by letter.
+						Click the window to show the whole text at once.
+						'''
 				}
 
 				SwampAtmosphere: {
-					Label: Swamp atmosphere
-					Tooltip: Strength of the haze, ground mist, light shafts and fireflies around the jungle stilt village.
-				}
-
-				SwampBackdrop: {
-					Label: Swamp backdrop
-					Tooltip: Dense swamp forest in the background around the jungle stilt village.
+					Label: "[i:Firefly] Swamp Atmosphere"
+					Tooltip:
+						'''
+						Sets the strength of the swamp effects near the stilt village in the Jungle, in percent.
+						These are haze, mist, light shafts, fireflies and gas bubbles.
+						Setting this to 0 disables them.
+						'''
 				}
 
 				SwampWaterSurface: {
-					Label: Swamp water surface
-					Tooltip: Slow, viscous ripples, duckweed and gas bubbles on the lake by the jungle stilt village.
+					Label: "[i:BottomlessBucket] Swamp Water Surface"
+					Tooltip: Adds slow, heavy ripples and duckweed to the lake near the stilt village in the Jungle.
 				}
 
 				AmbientLife: {
-					Label: Living world
-					Tooltip: Schools of fish and garden eels off Nobody's Shore, fish jumping over the sea and the swamp lake, and rare moments: the thing that hunts in the port, a drowned bell, the swamp falling silent.
+					Label: "[i:SoA/GlowGuppy] Living World"
+					Tooltip:
+						'''
+						Adds schools of fish, garden eels and fish that leap out of the water.
+						Also enables rare events: a bell in the sunken port, a sudden silence in the swamp
+						and an encounter with the thing that hunts in the port.
+						'''
 				}
 
 				FishingFights: {
-					Label: Fish fight back
-					Tooltip: A "!" pops up over your head when a fish bites. After the hook it has to be fought in (5-30 seconds): when it bolts to one side, jerk the mouse the other way; when it dives, jerk up. The sooner you answer, the faster it tires. Once it is worn out, hold the use button to reel it in. Reeling while it still fights heats the line, and a red-hot line snaps. At the shore it leaps - jerk up to pull it out of the air. Now and then something else turns up on the line. Bigger and rarer fish are stronger, and they learn new tricks as the world progresses. Clean fights can bring extra catch. Off - the hook gives the catch at once, like in vanilla.
+					Label: "[i:SoA/FangHook] Fish Fight Back"
+					Tooltip:
+						'''
+						After hooking a fish, you have to pull it in yourself.
+						When it bolts to one side, jerk the mouse the other way. When it dives, jerk the mouse up.
+						Once the fish is tired, hold the use button to reel it in.
+						Reeling while it still fights heats up the line until it snaps.
+						Near the shore the fish leaps out of the water. Jerk the mouse up to catch it in the air.
+						When disabled, you get the catch as soon as you hook it, like in vanilla.
+						'''
 				}
 
 				ChargedCasts: {
-					Label: Charged casts
-					Tooltip: Hold the use button to wind up a cast: the bobber spins at the rod tip and a power meter swings over your head. Let go to cast - the meter sets the distance, and hitting the golden zone boosts fishing power for that cast (x1.15, the bright middle x1.3), on top of potions and bait. Off: the rod casts on click, as in vanilla.
+					Label: "[i:SoA/TidecallerRod] Charged Casts"
+					Tooltip:
+						'''
+						Hold the use button to wind up a cast and release it to throw the line.
+						The meter above your head sets the casting distance.
+						Hitting the golden zone grants 15% more fishing power for that cast, and its bright middle grants 30%.
+						When disabled, the rod casts on click, like in vanilla.
+						'''
 				}
 
 				RespawnSkip: {
-					Label: Skip respawn with Jump
-					Tooltip: After 1.5 seconds of the respawn timer, press Jump to come back right away. Works only when nothing dangerous is near: no boss within 250 tiles, no invasion, pillars or Martian Probe close by, no Frost or Pumpkin Moon or Old One's Army, and the death was not from PvP. Backport of Terraria 1.4.5. Off: wait out the timer as usual.
+					Label: "[i:Tombstone] Respawn with a Jump"
+					Tooltip:
+						'''
+						Press Jump 1.5 seconds after death or later to respawn right away.
+						Does not work near bosses, invasions, Celestial Pillars or a Martian Probe.
+						Also does not work during the Frost Moon, Pumpkin Moon and Old One's Army, or if another player killed you.
+						This feature comes from Terraria 1.4.5.
+						'''
 				}
 
 				BestiaryOneKill: {
-					Label: Bestiary: one kill is enough
-					Tooltip: A single kill fully unlocks an enemy's Bestiary entry: stats, drops and drop chances. Off: the vanilla thresholds (up to 50 kills for common enemies). The world kill counter is not changed, so switching it off brings the old state back.
+					Label: "[i:LifeformAnalyzer] One Kill per Bestiary Entry"
+					Tooltip:
+						'''
+						A single kill fully unlocks an enemy's Bestiary entry, including stats, drops and drop chances.
+						In vanilla, common enemies take up to 50 kills.
+						The world's kill count is not changed, so disabling this brings the vanilla entries back.
+						'''
 				}
 
 				ExperimentalWaterPhysics: {
-					Label: Experimental water physics
-					Tooltip: Inertia, buoyancy and currents in the waters of Nobody's Shore: you glide instead of stopping dead, drift up near the surface, high dives carry you deeper, and the deep zones push you around. Unfinished, may feel off.
+					Label: "[i:Flipper] Experimental Water Physics"
+					Tooltip:
+						'''
+						Adds inertia, buoyancy and currents to the waters of Nobody's Shore.
+						You glide instead of stopping dead, drift up near the surface and get pushed around in the deep zones.
+						[c/F05A5A:This feature is unfinished and may feel off.]
+						'''
 				}
 			}
 
@@ -1532,13 +1861,17 @@ Mods: {
 				DisplayName: SoA Dev Tools
 
 				EnableDevMenu: {
-					Label: Enable dev menu
-					Tooltip: Fullscreen to-do list for the mod author, opened with the tilde key. Click a line to cross it out.
+					Label: "[i:Wrench] Enable Dev Menu"
+					Tooltip:
+						'''
+						Fullscreen to-do list for the mod author, opened with the tilde key.
+						Click a line to cross it out.
+						'''
 				}
 
 				ShowBossHitboxes: {
-					Label: Show boss hitboxes
-					Tooltip: Draws the King Crab's body, crown and claw hitboxes and his projectiles' hitboxes over the world.
+					Label: "[i:LaserRuler] Show Boss Hitboxes"
+					Tooltip: Draws the hitboxes of the King Crab's body, crown, claws and projectiles over the world.
 				}
 			}
 		}

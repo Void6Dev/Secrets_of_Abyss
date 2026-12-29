@@ -16,8 +16,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     //   давится дважды (DeathChokeTick, DeathChoke2Tick) — в сжатой пасти разгорается холодный свет;
     //   плевок (DeathSpitTick) — ключ летит высокой дугой над клешнями (на фоне неба его видно),
     //   бьётся о грунт не долетев, отскакивает вперёд, подскакивает на месте и ложится; лежит
-    //   тусклым, пока на него не упадёт луч
-    //   (DeathSunbeamTick), — тогда разгорается до свечения предмета.
+    //   тусклым, пока тучи не разойдутся (DeathClearTick), — тогда разгорается до свечения предмета.
     //
     // Точку, где ключ ляжет, решает сервер, когда король начинает давиться (ChooseKeyLand из
     // AIDying: игрок к этому времени мог отойти), и шлёт в SendExtraAI:
@@ -282,7 +281,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (!KeyResting)
                 return 0f;
-            float t = MathHelper.Clamp((DeathElapsed - DeathSunbeamTick) / KeyGlowRiseTicks, 0f, 1f);
+            float t = MathHelper.Clamp((DeathElapsed - DeathClearTick) / KeyGlowRiseTicks, 0f, 1f);
             return MathHelper.Lerp(KeyDimGlow, 1f, t * t * (3f - 2f * t));
         }
 

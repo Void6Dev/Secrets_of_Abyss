@@ -22,10 +22,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         Tremor,       // нарастающая дрожь: что-то огромное идёт снизу
         Carry,        // волна накрывает экран, игроки схвачены течением
         Arrive,       // игроки уже на арене, волна отступает
-        Fight,        // король в бою; система только ждёт конца
-        AwaitReturn,  // король пал: время собрать добычу перед обратной дорогой
-        ReturnCarry,
-        ReturnArrive,
         Snatch,       // призыв с переносом: клешня из-под пола хватает призвавшего и швыряет (CrabAltarClaw)
     }
 
@@ -35,8 +31,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // Призыв короля как событие мира. Клиенты только рисуют: всё решает сервер (или одиночная игра),
     // поэтому король не задвоится ни от двух игроков у алтаря, ни от повторных кликов.
     //
-    // Алтарь → проверка площадки (CrabArena) → при необходимости перенос на ближайшую сушу →
-    // король. После боя перенесённых игроков возвращают туда, откуда взяли, если там безопасно.
+    // Алтарь → проверка площадки (CrabArena) → до первой победы при необходимости перенос на ближайшую сушу →
+    // король. На этом призыв закончен: обратно никого не уносит, после боя игроки остаются на месте.
     //
     // Состояние одно на мир и идёт по фазам. Смену фазы сервер рассылает пакетом с длительностью,
     // поэтому клиент не считает расписание сам и не разъезжается с сервером
@@ -52,18 +48,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int CarryShort = 24;
         private const int ArriveFull = 60;
         private const int ArriveShort = 40;
-        private const int VictoryWait = 600;       // король пал: 10 с на добычу
-        private const int FledWait = 180;          // король ушёл сам (несчастный случай, сбой)
-        private const int LootExtendTicks = 300;   // добыча ещё лежит — ждём дольше
-        private const int LootExtendsMax = 3;
-        private const int ReturnCarryTicks = 36;
-        private const int ReturnArriveTicks = 60;
         private const int ClientFailsafeTicks = 1800; // потерялся пакет на клиенте — фаза не повиснет
 
         // ---------- УЧАСТНИКИ ----------
         private const float MaxAltarReachPx = 480f;      // с такого расстояния можно ткнуть в алтарь
         private const float CarryRangePx = 120f * 16f;   // кого уносит вместе с призвавшим
-        private const float ReturnLeaveRangePx = 200f * 16f; // ушёл дальше с арены — решил остаться
         private const float ArrivalSpacingPx = 40f;      // игроков не ставит друг в друга
 
         // ---------- МЕСТО ВЫХОДА ----------
@@ -71,10 +60,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float KingExitPx = 380f;           // как у IntroStopDistance
         private const float KingExitWithPearlPx = 345f;  // король стоит за жемчужиной
         private const int ExitReachTiles = 32;           // сторона короля: выход и туша
-
-        private const int ReturnSearchRows = 3;
-        private const int ReturnSearchColumns = 4;
-        private const float ReturnBossClearPx = 2000f;
 
         private static readonly Color BossColor = new(175, 75, 255);
 
@@ -94,24 +79,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         internal static readonly HashSet<int> Carried = new();
 
         internal static float PhaseProgress => MathHelper.Clamp(PhaseTicks / (float)Math.Max(1, PhaseDuration), 0f, 1f);
-        internal static int PhaseTicksLeft => Math.Max(0, PhaseDuration - PhaseTicks);
 
         internal static bool Busy => CurrentPhase != SummonPhase.Idle;
 
         internal static bool IsCarried(int who)
-            => CurrentPhase is SummonPhase.Carry or SummonPhase.Arrive or SummonPhase.ReturnCarry or SummonPhase.ReturnArrive
-               && Carried.Contains(who);
+            => CurrentPhase is SummonPhase.Carry or SummonPhase.Arrive && Carried.Contains(who);
 
         // Только сервер
         private static int _summoner = -1;
         private static int _side;
         private static bool _groundExit;
-        private static bool _kingSlain;
-        private static int _lootExtends;
         private static CrabSpawnPlan _pendingPlan;
-        private static readonly Dictionary<int, Vector2> Origins = new();
-        private static readonly Dictionary<int, Vector2> ReturnSpots = new();
-        private static Vector2 _deathPoint;
 
         private static int KingType => ModContent.NPCType<King_crab>();
 
@@ -123,11 +101,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             PhaseTicks = 0;
             PhaseDuration = 1;
             Carried.Clear();
-            Origins.Clear();
-            ReturnSpots.Clear();
             _summoner = -1;
-            _kingSlain = false;
-            _lootExtends = 0;
             _pendingPlan = default;
             Pearl = Vector2.Zero;
             Grabbed = -1;
@@ -187,10 +161,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Transfers = transfer;
             Altar = altar;
             Site = site;
-            _kingSlain = false;
-            _lootExtends = 0;
-            Origins.Clear();
-            ReturnSpots.Clear();
 
             Carried.Clear();
             Vector2 altarCenter = CrabRoyalAltar_tile.AltarCenter(altar);
@@ -214,17 +184,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static bool PickArena(Player player, out ArenaReport site, out bool transfer)
         {
             transfer = false;
-            bool hasFloor = CrabArena.FloorUnder(player, out Point feet);
-            if (hasFloor)
-            {
-                site = CrabArena.Evaluate(feet.X, feet.Y);
-                if (site.Suitable)
-                    return true;
-            }
-            else
-            {
-                feet = player.Center.ToTileCoordinates();
-            }
+            if (!CrabArena.FloorUnder(player, out Point feet))
+                feet = player.Bottom.ToTileCoordinates();
+            site = CrabArena.Evaluate(feet.X, feet.Y);
+            // Побеждённый король выходит там, где позвали, какой бы ни была площадка
+            if (site.Suitable || DownedBossSystem.downedKingCrab)
+                return true;
 
             transfer = true;
             return CrabArena.FindLand(feet, out site);
@@ -260,7 +225,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             PhaseTicks++;
 
             DropMissingParticipants();
-            if (Carried.Count == 0 && CurrentPhase != SummonPhase.Fight)
+            if (Carried.Count == 0)
             {
                 // Ритуал некому завершить: все вышли или погибли
                 GoIdle();
@@ -312,24 +277,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     if (PhaseTicks >= PhaseDuration)
                         SpawnKing();
                     break;
-                case SummonPhase.Fight:
-                    if (!NPC.AnyNPCs(KingType))
-                        OnKingGone();
-                    break;
-                case SummonPhase.AwaitReturn:
-                    AwaitReturnTick();
-                    break;
-                case SummonPhase.ReturnCarry:
-                    if (PhaseTicks >= PhaseDuration)
-                    {
-                        CarryHome();
-                        SetPhase(SummonPhase.ReturnArrive, ReturnArriveTicks);
-                    }
-                    break;
-                case SummonPhase.ReturnArrive:
-                    if (PhaseTicks >= PhaseDuration)
-                        GoIdle();
-                    break;
             }
         }
 
@@ -338,11 +285,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.netMode != NetmodeID.MultiplayerClient || CurrentPhase == SummonPhase.Idle)
                 return;
             PhaseTicks++;
-            if (PhaseTicks > ClientFailsafeTicks && CurrentPhase != SummonPhase.Fight)
+            if (PhaseTicks > ClientFailsafeTicks)
                 Reset();
         }
 
-        // Вышел или умер — больше не участвует. Если несло — обратной дороги у него нет
+        // Вышел или умер — больше не участвует
         private static void DropMissingParticipants()
         {
             bool changed = false;
@@ -352,8 +299,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 if (p.active && !p.dead)
                     continue;
                 Carried.Remove(who);
-                Origins.Remove(who);
-                ReturnSpots.Remove(who);
                 changed = true;
             }
             if (changed)
@@ -394,8 +339,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             foreach (int who in Carried.ToArray())
             {
                 Player p = Main.player[who];
-                Origins[who] = p.Bottom;
-
                 float dx = (index + 1) / 2 * ((index & 1) == 0 ? 1f : -1f) * ArrivalSpacingPx;
                 Vector2 bottom = CrabArena.PointOnFloor(Site, Site.FloorWorld.X - _side * 60f + dx, out Vector2 point)
                     ? point : Site.FloorWorld;
@@ -437,22 +380,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             int index = NPC.NewNPC(NPC.GetBossSpawnSource(target.whoAmI), (int)at.X, (int)at.Y, KingType, Target: target.whoAmI);
             _pendingPlan = default;
 
-            // Некуда разместить NPC: бой не начался, а игроков уже перенесло — ведём их обратно
-            if (index >= Main.maxNPCs || !Main.npc[index].active)
-            {
-                if (Transfers && Origins.Count > 0)
-                    BeginReturn(FledWait);
-                else
-                    GoIdle();
-                return;
-            }
-
-            AnnounceAwakened(index);
-
-            if (Transfers)
-                SetPhase(SummonPhase.Fight, 1);
-            else
-                GoIdle(); // на месте следить не за чем: возвращать никого не нужно
+            if (index < Main.maxNPCs && Main.npc[index].active)
+                AnnounceAwakened(index);
+            GoIdle(); // дальше бой ведёт сам король
         }
 
         internal static CrabSpawnPlan TakeSpawnPlan()
@@ -468,152 +398,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 Main.NewText(Language.GetTextValue("Announcement.HasAwoken", Main.npc[npc].TypeName), BossColor.R, BossColor.G, BossColor.B);
             else
                 ChatHelper.BroadcastChatMessage(NetworkText.FromKey("Announcement.HasAwoken", Main.npc[npc].GetTypeNetName()), BossColor);
-        }
-
-        // Король пал: добыча падает с него сразу, на сбор — время (AwaitReturn)
-        internal static void NotifyKingSlain(Vector2 where)
-        {
-            _kingSlain = true;
-            _deathPoint = where;
-        }
-
-        private static void OnKingGone()
-        {
-            if (Carried.Count == 0)
-            {
-                GoIdle();
-                return;
-            }
-            BeginReturn(_kingSlain ? VictoryWait : FledWait);
-        }
-
-        #endregion
-
-        #region Возврат
-
-        // Сколько ждать, игрок видит по течению у ног (CrabSummonFx.ReturnSwirl)
-        private static void BeginReturn(int wait) => SetPhase(SummonPhase.AwaitReturn, wait);
-
-        private static void AwaitReturnTick()
-        {
-            // Ушёл с арены — значит, решил остаться: насильно не утаскиваем
-            if (PhaseTicks % 20 == 0)
-            {
-                bool changed = false;
-                foreach (int who in Carried.ToArray())
-                {
-                    if (Main.player[who].Distance(Site.FloorWorld) <= ReturnLeaveRangePx)
-                        continue;
-                    Carried.Remove(who);
-                    Origins.Remove(who);
-                    changed = true;
-                }
-                if (changed)
-                    SendState();
-                if (Carried.Count == 0)
-                {
-                    GoIdle();
-                    return;
-                }
-            }
-
-            if (PhaseTicks < PhaseDuration)
-                return;
-
-            if (_kingSlain && _lootExtends < LootExtendsMax && LootStillLying())
-            {
-                _lootExtends++;
-                SetPhase(SummonPhase.AwaitReturn, LootExtendTicks);
-                return;
-            }
-            BeginCarryHome();
-        }
-
-        private static bool LootStillLying()
-        {
-            float range = 700f * 700f;
-            foreach (Item item in Main.ActiveItems)
-            {
-                if (item.Center.DistanceSQ(_deathPoint) <= range)
-                    return true;
-            }
-            return false;
-        }
-
-        private static void BeginCarryHome()
-        {
-            foreach (int who in Carried.ToArray())
-            {
-                Player p = Main.player[who];
-                if (Origins.TryGetValue(who, out Vector2 origin) && TryFindSafeReturn(origin, p, out Vector2 spot))
-                {
-                    ReturnSpots[who] = spot;
-                    continue;
-                }
-                Carried.Remove(who);
-                Origins.Remove(who);   // пути назад нет: течение у ног просто стихнет
-            }
-
-            if (Carried.Count == 0)
-            {
-                GoIdle();
-                return;
-            }
-
-            if (Main.netMode == NetmodeID.Server)
-            {
-                foreach (int who in Carried)
-                    RemoteClient.CheckSection(who, ReturnSpots[who], 3);
-            }
-            SetPhase(SummonPhase.ReturnCarry, ReturnCarryTicks);
-        }
-
-        private static void CarryHome()
-        {
-            foreach (int who in Carried.ToArray())
-            {
-                if (ReturnSpots.TryGetValue(who, out Vector2 spot))
-                {
-                    MovePlayer(Main.player[who], spot);
-                    Main.player[who].breath = Main.player[who].breathMax; // прилив вернул, а не утопил
-                    if (Main.netMode == NetmodeID.Server)
-                        NetMessage.SendData(MessageID.PlayerControls, -1, -1, null, who);
-                }
-            }
-        }
-
-        // Туда, откуда взяли, — только если там всё ещё можно стоять. Стенка, лава или новый босс
-        // рядом — лучше остаться на берегу, чем телепортировать игрока в ловушку
-        private static bool TryFindSafeReturn(Vector2 origin, Player player, out Vector2 spot)
-        {
-            foreach (NPC npc in Main.ActiveNPCs)
-            {
-                if (npc.boss && npc.Distance(origin) < ReturnBossClearPx)
-                {
-                    spot = default;
-                    return false;
-                }
-            }
-
-            // Сначала чуть выше той же точки (ноги могли утопать в полу на пару px), потом в стороны
-            for (int column = 0; column <= ReturnSearchColumns; column++)
-            {
-                for (int sign = -1; sign <= 1; sign += 2)
-                {
-                    if (column == 0 && sign > 0)
-                        continue;
-                    for (float lift = 0f; lift <= ReturnSearchRows * 16f; lift += 4f)
-                    {
-                        spot = origin + new Vector2(sign * column * 16f, -lift);
-                        Vector2 topLeft = spot - new Vector2(player.width / 2f, player.height);
-                        if (!Collision.SolidCollision(topLeft, player.width, player.height)
-                            && !Collision.LavaCollision(topLeft, player.width, player.height))
-                            return true;
-                    }
-                }
-            }
-            spot = default;
-            return false;
         }
 
         #endregion

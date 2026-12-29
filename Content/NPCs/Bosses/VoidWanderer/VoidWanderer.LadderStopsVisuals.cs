@@ -80,7 +80,7 @@ namespace SoA.Content.NPCs.Bosses
                         SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.1f, Volume = 0.8f }, GateAt);
                     else if (since == RaysWarn)
                     {
-                        SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.3f, Volume = 0.9f }, GateAt);
+                        SoundEngine.PlaySound(WandererSounds.SunBeams with { Pitch = 0.3f, Volume = 0.8f }, GateAt);
                         Shake(SceneAt, 5f);
                     }
                     break;

@@ -772,6 +772,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         //  АГОНИЯ
         // ------------------------------------------------------------------------------------
 
+        // Зовётся в миг, когда молния дошла до короны (King_crab.CrownRod.cs)
         private void OnDesperateBeat()
         {
             _anim.PlayOnce("hurt_heavy");
@@ -787,7 +788,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SpawnFlash(crown, 360f, new Color(255, 205, 110), 4);
             RoyalBurst(crown, 14, 5f);
             ImpactLight(crown, RoyalLightColor, 2.4f, 22);
-            KingCrabStorm.StrikeAt(NPC.Top - new Vector2(NPC.spriteDirection * 80f, 40f));
             SoundEngine.PlaySound(CrabSounds.KingRoar with { Pitch = -0.1f }, NPC.Center);
         }
     }

@@ -7,6 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics;
 using SoA.Common.Graphics.Particles;
+using SoA.Content.NPCs.Bosses;
 
 namespace SoA.Content.Projectiles.LavaWorm
 {
@@ -16,6 +17,7 @@ namespace SoA.Content.Projectiles.LavaWorm
         internal const float Gravity = 0.14f;
         private const int Frames = 2;
         private const float Spin = 0.2f;
+        private static readonly Color Slag = new(255, 164, 92);      // ком темнее огня вокруг, иначе похож на мяч
 
         public override void SetStaticDefaults() => Main.projFrames[Type] = Frames;
 
@@ -54,9 +56,10 @@ namespace SoA.Content.Projectiles.LavaWorm
 
         public override void OnKill(int timeLeft)
         {
-            SoundEngine.PlaySound(SoundID.Item74 with { Pitch = -0.2f, Volume = 0.55f, MaxInstances = 3 }, Projectile.Center);
+            SoundEngine.PlaySound(LavaWormSounds.Splat, Projectile.Center);
             if (Main.dedServ)
                 return;
+            LavaWormFx.Burst(Projectile.Center + new Vector2(0f, 8f), 86f, 26, ground: Projectile.velocity.Y >= 0f, tall: 0.3f);
             for (int i = 0; i < 16; i++)
                 SoAParticles.SpawnMolten(Projectile.Center, new Vector2(Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-4.4f, -0.8f)), 2f * Main.rand.Next(1, 3), 60);
             SoAParticles.AddLight(Projectile.Center, new Color(255, 120, 40), 1.4f, 12);
@@ -66,8 +69,15 @@ namespace SoA.Content.Projectiles.LavaWorm
         {
             Texture2D texture = TextureAssets.Projectile[Type].Value;
             Rectangle frame = texture.Frame(1, Frames, 0, Projectile.frame);
+            float speed = Projectile.velocity.Length();
+            if (speed > 0.1f && LavaWormFx.Open(Main.spriteBatch))
+            {
+                Vector2 way = Projectile.velocity / speed;
+                LavaWormFx.Tail(Main.spriteBatch, Projectile.Center + way * 5f, way, 54f + speed * 7f, 23f, 0.95f, Projectile.whoAmI * 0.31f);
+                LavaWormFx.Close(Main.spriteBatch);
+            }
             SoAVfx.BeginPixelDeferred(Main.spriteBatch);
-            Main.spriteBatch.Draw(texture, Projectile.Center - Main.screenPosition, frame, Color.White, Projectile.rotation, frame.Size() / 2f, 1f, SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(texture, Projectile.Center - Main.screenPosition, frame, Slag, Projectile.rotation, frame.Size() / 2f, 1f, SpriteEffects.None, 0f);
             SoAVfx.EndPixelBatch(Main.spriteBatch);
             return false;
         }

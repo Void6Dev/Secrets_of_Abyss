@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -122,6 +123,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabGripCatch);
                 packet.Write((byte)NPC.whoAmI);
+                packet.Write(Sync.NextClaim());
                 packet.Send();
             }
             BeginGripHold(me.whoAmI); // клиент — предсказание, сервер подтвердит
@@ -129,10 +131,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         // Сервер: клиент сообщил, что пинцер его достал
-        internal static void ReceiveGripCatch(int npcIndex, int player)
+        internal static void ReceiveGripCatch(BinaryReader reader, int player)
         {
-            if (npcIndex < 0 || npcIndex >= Main.maxNPCs || Main.npc[npcIndex].ModNPC is not King_crab king)
+            int npcIndex = reader.ReadByte();
+            byte claim = reader.ReadByte();
+            if (npcIndex >= Main.maxNPCs || Main.npc[npcIndex].ModNPC is not King_crab king)
                 return;
+            king.Sync.Answer(player, claim); // и при отказе: иначе игрок висел бы в пинцере, которого уже нет
             bool lunging = king.State == CrabState.CrushingGrip && king.SubState == 1f;
             bool justSnapped = king._gripSnapAge < GripCatchLateTicks
                 && (king.State == CrabState.CrushingGrip && king.SubState == 2f || king.State is CrabState.Stagger or CrabState.Scuttle);
@@ -262,16 +267,23 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabGripEscape);
                 packet.Write((byte)NPC.whoAmI);
+                packet.Write(Sync.NextClaim());
                 packet.Send();
             }
             Sync.Claim(GripClaimTicks);
             EnterSubState(GripSubEscape, GripEscapeTicks);
         }
 
-        internal static void ReceiveGripEscape(int npcIndex, int player)
+        internal static void ReceiveGripEscape(BinaryReader reader, int player)
         {
-            if (npcIndex < 0 || npcIndex >= Main.maxNPCs || Main.npc[npcIndex].ModNPC is not King_crab king)
+            int npcIndex = reader.ReadByte();
+            byte claim = reader.ReadByte();
+            if (npcIndex >= Main.maxNPCs || Main.npc[npcIndex].ModNPC is not King_crab king)
                 return;
+            // Вырвался в последний миг, а здесь уже ударили об землю: у него пинцер щёлкнул впустую, и
+            // показывать ему вдобавок удар незачем — доиграет отход и встретится с сервером в конце атаки
+            if (king.State != CrabState.CrushingGrip || king.SubState != GripSubSmash)
+                king.Sync.Answer(player, claim);
             if (king.InGripHold && (int)king.StateData == player)
                 king.EnterSubState(GripSubEscape, GripEscapeTicks);
         }

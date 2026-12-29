@@ -22,7 +22,7 @@ namespace SoA.Content.Projectiles
         private static readonly Vector2 WristOrigin = new(10f, 38f);
         private const float SpriteForward = -0.9f;
 
-        // ClawsOfLavaShadow_Held: кончики вправо, запястье на чётных пикселях — на сетке арт-пикселей 2×2
+        // LavaClaw_Held: кончики вправо, запястье на чётных пикселях — на сетке арт-пикселей 2×2
         private static readonly Vector2 HeldWristOrigin = new(2f, 10f);
 
         public static void DrawSlash(Vector2 pivot, float aim, float side, float arc, float head, float cool,
@@ -139,11 +139,11 @@ namespace SoA.Content.Projectiles
         private const int CoolestLit = 6;
 
         // Большой коготь удара: арт-пиксели 2×2, кончики смотрят вправо-вверх
-        private static readonly Sheet Strike = new("SoA/Content/Items/Weapons/ClawsOfLavaShadow",
+        private static readonly Sheet Strike = new("SoA/Content/Items/Weapons/LavaClaw",
             cell: 2, wrist: new Vector2(5f, 19f), flow: new Vector2(1f, -1f), waveDensity: 0.36f);
 
         // Маленький коготь в руке: арт-пиксели 2×2, как у героя, кончики смотрят вправо
-        private static readonly Sheet Held = new("SoA/Content/Items/Weapons/ClawsOfLavaShadow_Held",
+        private static readonly Sheet Held = new("SoA/Content/Items/Weapons/LavaClaw_Held",
             cell: 2, wrist: new Vector2(1f, 5f), flow: Vector2.UnitX, waveDensity: 0.8f);
 
         public static Texture2D Base => Strike.Base;

@@ -13,15 +13,15 @@ using SoA.Content.Projectiles;
 namespace SoA.Content.Items.Accessories
 {
     // Ставка игрока и её последствия. Выигрыши копят тузов (GloveHand): рискнуть ими ещё раз, держать или сбросить во врага
-    // щелчком по середине колеса. Проигрыш сжигает серию, а с перчаткой на тильте можно отыграться. Колесо тикает: в одиночной — пока время стоит (UpdateAutopause),
-    // в сети — обычным PostUpdate у всех клиентов и сервера по событиям владельца (GlovePacket)
+    // щелчком по середине колеса. Проигрыш сжигает серию, а с перчаткой на тильте можно отыграться. Игра при этом идёт, и герой ходит как обычно,
+    // только руки заняты. Колесо тикает в PostUpdate у всех клиентов и сервера по событиям владельца (GlovePacket)
     public class GamblingGlovePlayer : ModPlayer
     {
         private const int ResultDuration = 60 * 30;
         private const int CooldownDuration = 60 * 35;      // только после проигрыша
         private const int BrokenBetCooldown = 60 * 8;   // ставку сорвал удар
-        private const int CanceledCooldown = 60 * 3;    // в сети остановку нельзя мигать туда-сюда
-        private const int NetChoiceTicks = 60 * 8;      // в сети мир ждёт недолго: потом ставит сама перчатка
+        private const int ClosedCooldown = 60 * 30;     // игрок закрыл колесо без ставки
+        private const int ChoiceTicks = 60 * 6;         // раздумывал дольше — сектор выбирает сама перчатка
 
         private const int FoldCooldown = 60 * 12;       // тузы сброшены
         private const float StakePart = 0.15f;          // цена одной фишки здоровья, доля от полного
@@ -56,7 +56,6 @@ namespace SoA.Content.Items.Accessories
         private int _hoverBefore = -1;
         private int _choiceTicks;
         private bool _mouseWas;
-        private int _directionBefore;
         private bool _wasBroke;
         private int _pullClock;
         private Vector2 _pullDirection;
@@ -82,8 +81,8 @@ namespace SoA.Content.Items.Accessories
         public float CardFlash { get; private set; }    // крит в ударе: карты вспыхивают
         public int CardAge { get; private set; }
 
-        // Доля времени на раздумья: в одиночной игре спешить некуда. По ней гаснут засечки вокруг колеса
-        public float ChoiceLeft => Main.netMode == NetmodeID.SinglePlayer ? 1f : MathHelper.Clamp(1f - _choiceTicks / (float)NetChoiceTicks, 0f, 1f);
+        // Доля времени на раздумья. По ней гаснут засечки вокруг колеса
+        public float ChoiceLeft => MathHelper.Clamp(1f - _choiceTicks / (float)ChoiceTicks, 0f, 1f);
 
         // Нити тильта: 0..1 натяжение перед рывком, 1 — тянет (GloveStringsLayer)
         public float PullTaut => !Tilted || _pullClock > PullWarnTicks ? 0f : Pulling ? 1f : 1f - _pullClock / (float)PullWarnTicks;
@@ -106,8 +105,7 @@ namespace SoA.Content.Items.Accessories
                 return;
             if (Betting)
             {
-                if (Main.netMode != NetmodeID.SinglePlayer)
-                    TryCancel();
+                TryCancel();
                 return;
             }
             if (!Equipped || Player.CCed)
@@ -134,19 +132,11 @@ namespace SoA.Content.Items.Accessories
         {
             _choiceTicks = 0;
             _hoverBefore = -1;
-            _directionBefore = Player.direction;
             _folding = false;
             Stake = 0;
             Roulette.Open();
             if (IsLocal)
-                GloveTimeFx.Stop();
-        }
-
-        // Время стоит: в одиночной игре больше ничего не тикает, а PostUpdate молчит до конца ставки
-        public override void UpdateAutopause()
-        {
-            if (Betting)
-                TickBet();
+                GloveTimeFx.Begin();
         }
 
         public override void PostUpdate()
@@ -184,15 +174,18 @@ namespace SoA.Content.Items.Accessories
         {
             if (IsLocal)
             {
-                if (Player.dead || !Equipped && Main.netMode != NetmodeID.SinglePlayer)
+                // Снял перчатку — всё равно что закрыл колесо
+                if (Player.dead || !Equipped)
                 {
-                    BreakBet(BrokenBetCooldown);
+                    BreakBet(ClosedCooldown);
                     return;
                 }
                 Control();
             }
 
             GloveStage before = Roulette.Stage;
+            if (before == GloveStage.Choosing)
+                _choiceTicks++;
             bool finished = Roulette.Tick();
             if (!Main.dedServ)
                 Celebrate(before);
@@ -224,12 +217,11 @@ namespace SoA.Content.Items.Accessories
                         if (Roulette.Hovered >= 0)
                             SoundEngine.PlaySound(GloveSounds.Tick);
                     }
-                    bool late = Main.netMode != NetmodeID.SinglePlayer && ++_choiceTicks > NetChoiceTicks;
                     if (clicked && Roulette.Hovered >= 0)
                         PlaceBet(Roulette.Hovered);
                     else if (clicked && overHub)
                         Fold();
-                    else if (late)
+                    else if (_choiceTicks >= ChoiceTicks)
                         PlaceBet(Hand.RandomOpenSector());
                     else if (Main.mouseRight)
                         TryCancel();
@@ -299,8 +291,7 @@ namespace SoA.Content.Items.Accessories
             Roulette.Cancel();
             GloveTimeFx.Resume(GloveTimeFx.NoOutcome);
             Send(GlovePacket.Cancel);
-            if (Main.netMode != NetmodeID.SinglePlayer)
-                Player.AddBuff(ModContent.BuffType<EmptyPocketsDebuff>(), CanceledCooldown);
+            Player.AddBuff(ModContent.BuffType<EmptyPocketsDebuff>(), ClosedCooldown);
         }
 
         private void BreakBet(int cooldown)
@@ -308,7 +299,6 @@ namespace SoA.Content.Items.Accessories
             if (!Betting)
                 return;
             Roulette.Abort();
-            Player.ChangeDir(_directionBefore);
             if (!IsLocal)
                 return;
             GloveTimeFx.Resume(GloveTimeFx.NoOutcome);
@@ -317,10 +307,9 @@ namespace SoA.Content.Items.Accessories
                 Player.AddBuff(ModContent.BuffType<EmptyPocketsDebuff>(), cooldown);
         }
 
-        // Колесо сложилось, время пошло: теперь исход настоящий
+        // Колесо сложилось: теперь исход настоящий
         private void Finish()
         {
-            Player.ChangeDir(_directionBefore);
             if (IsLocal && Main.mouseLeft)
                 Player.delayUseItem = true;
             if (_folding)
@@ -485,10 +474,11 @@ namespace SoA.Content.Items.Accessories
                     break;
             }
 
+            // На ходу герой смотрит, куда бежит, а рука всё равно указывает на сектор
             float across = MathF.Cos(aim);
-            if (Math.Abs(across) > 0.15f && Roulette.Stage is GloveStage.Choosing or GloveStage.Spinning)
+            if (Math.Abs(Player.velocity.X) < 0.5f && Math.Abs(across) > 0.15f && Roulette.Stage is GloveStage.Choosing or GloveStage.Spinning)
                 Player.ChangeDir(across > 0f ? 1 : -1);
-            // Это не оружие и время стоит, поэтому поза ставится прямо, мимо WeaponPose и его тиков
+            // Это не оружие, поэтому поза ставится прямо, мимо WeaponPose и его тиков
             Player.SetCompositeArmFront(true, stretch, aim - MathHelper.PiOver2);
         }
 
@@ -553,7 +543,7 @@ namespace SoA.Content.Items.Accessories
             SoundEngine.PlaySound(GloveSounds.CritCard, target.Center);
         }
 
-        // Удар срывает ставку: колесо не укрытие (в одиночной игре бить некому — время стоит)
+        // Удар срывает ставку: колесо не укрытие
         public override void OnHurt(Player.HurtInfo info)
         {
             if (IsLocal)
@@ -570,22 +560,18 @@ namespace SoA.Content.Items.Accessories
 
         public override void SetControls()
         {
-            if (Betting || Pulling)
+            if (Pulling)
             {
                 Player.controlLeft = Player.controlRight = Player.controlUp = Player.controlDown = false;
                 Player.controlJump = Player.controlHook = Player.controlMount = false;
             }
+            // Ходить, прыгать и цепляться крюком можно, а руки заняты колесом
             if (Betting)
                 Player.controlUseItem = Player.controlUseTile = Player.controlThrow = Player.controlInv = false;
         }
 
         public override void PreUpdateMovement()
         {
-            if (Betting)
-            {
-                Player.velocity = Vector2.Zero;
-                return;
-            }
             if (IsLocal)
                 UpdateTilt();
         }

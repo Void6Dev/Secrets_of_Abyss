@@ -63,6 +63,9 @@ namespace SoA.Content.Projectiles
         private bool OnGround => WallIndex == 0;
         private int Sink => IsWall ? WallSinkTicks : SinkTicks;
 
+        // Осесть сейчас, не докатившись (King_crab.TideTaken.cs)
+        internal void Calm() => Projectile.timeLeft = Math.Min(Projectile.timeLeft, Sink);
+
         // Возраст считаем сами: жизнь вала задаётся снаружи (ai[1]), и от timeLeft его не вывести
         private float Age => Projectile.localAI[0];
 

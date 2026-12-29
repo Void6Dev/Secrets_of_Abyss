@@ -356,7 +356,7 @@ namespace SoA.Content.NPCs.Bosses
                 return;
             SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.25f }, at);
             ScreenShake.Punch(at, Vector2.UnitY, 7f, 8f, 18, 1100f, "SoAElderSlam");
-            // Тот же всплеск, что у сваи в руках игрока (MooringPostClub), только крупнее
+            // Тот же всплеск, что у сваи в руках игрока (DeadweightClub), только крупнее
             SoAImpactFx.Crown(at, 280f, 120f, 0f, 32, onGround: false);
             for (int i = 0; i < 36; i++)
             {

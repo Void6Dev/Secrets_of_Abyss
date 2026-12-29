@@ -6,13 +6,16 @@ using SoA.Common.Systems;
 
 namespace SoA.Content.NPCs.Town
 {
-    // «Расспросить»: игрок сам выбирает, о чём спросить. Каждая тема — несколько кусков, она
+    // «Спросить»: игрок сам выбирает, о чём спросить. Каждая тема — несколько кусков, она
     // рассказывает по одному за раз, по порядку; всё рассказала — дальше повторяет по кругу.
     // Сколько кусков игрок уже слышал, хранит LighthouseKeeperPlayer. Тема, где есть новое,
-    // подсвечена в окне (KeeperDialogue). Часть тем и кусков открывается после краба.
+    // подсвечена в окне (KeeperDialogue).
+    //
+    // Кусков в теме столько, сколько строк Ask.<тема>.1, 2, 3… подряд в Localization: дописал
+    // строку — она сама встанет в очередь. Условие открывает кусок не сразу (маяк — после краба).
     //
     // «Кто ты?» — знакомство: до него над ней и в окне вместо звания «???» (ModifyTypeName).
-    // «Погода» — прогноз, его собирает KeeperWeatherSystem.
+    // «Прогноз погоды» собирает KeeperWeatherSystem.
     //
     // В ванильном окне (геймпад или выключенная настройка) выбора нет: кнопка рассказывает
     // следующий новый кусок из первой темы, где он есть, а когда нового нет — погоду
@@ -22,20 +25,31 @@ namespace SoA.Content.NPCs.Town
         {
             public readonly string Id;
             private readonly Func<bool> _available;
-            private readonly Func<int> _pieces;
+            private readonly Func<int, bool> _open;   // открыт ли кусок с этим номером, считая с 1
 
-            public Topic(string id, Func<bool> available, Func<int> pieces)
+            public Topic(string id, Func<bool> available = null, Func<int, bool> open = null)
             {
                 Id = id;
                 _available = available;
-                _pieces = pieces;
+                _open = open;
             }
 
-            public bool Available => _available();
-            public int Pieces => _pieces();
+            public bool Available => _available == null || _available();
             public bool IsWeather => Id == WeatherTopic;
             public string Label => Line($"Ask.Topics.{Id}");
-            public bool Fresh => !IsWeather && Keeper.HeardOf(Id) < Pieces;
+            public int Heard => Math.Min(Keeper.HeardOf(Id), Pieces);
+            public bool Fresh => Keeper.HeardOf(Id) < Pieces;
+
+            public int Pieces
+            {
+                get
+                {
+                    int n = 0;
+                    while (!IsWeather && Has($"Ask.{Id}.{n + 1}") && (_open == null || _open(n + 1)))
+                        n++;
+                    return n;
+                }
+            }
         }
 
         private const string WeatherTopic = "Weather";
@@ -46,13 +60,14 @@ namespace SoA.Content.NPCs.Town
 
         public static readonly Topic[] Topics =
         {
-            new("Who", () => true, () => 2),
-            new("Village", () => true, () => 3),
-            new("Grandma", () => true, () => 2),
-            new("Lighthouse", () => true, () => Crab ? 2 : 1),
-            new("Seal", () => Crab, () => 1),
-            new("Beast", () => Beast.Meetings > 0 || Beast.TookEye, () => Beast.TookEye ? 3 : DeepBeastPlayer.EyeLoose ? 2 : 1),
-            new(WeatherTopic, () => true, () => 0),
+            new("Who"),
+            new("Village"),
+            new("Grandma"),
+            new("Lighthouse", open: piece => piece < 2 || Crab),
+            new("Seal", () => Crab),
+            new("Beast", () => Beast.Meetings > 0 || Beast.TookEye,
+                piece => piece < 2 || Beast.TookEye || piece == 2 && DeepBeastPlayer.EyeLoose),
+            new(WeatherTopic),
         };
 
         // Повтор уже рассказанного идёт по кругу; счётчик на сессию, его не сохраняем
@@ -68,7 +83,7 @@ namespace SoA.Content.NPCs.Town
             return false;
         }
 
-        public static string AskPrompt() => Line($"Ask.Prompt{Main.rand.Next(1, 3)}");
+        public static string AskPrompt() => AnyOf("Ask.Prompt");
 
         public static string Tell(Topic topic)
         {

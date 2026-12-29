@@ -277,7 +277,7 @@ namespace SoA.Content.Items.Weapons
 
     // Раковина в руках при дутье: верхушка у рта, раструб смотрит вперёд и чуть вверх.
     // Иконка 54x60 в руке втрое больше головы, поэтому в руке — свой маленький спрайт
-    // CrabPaladinConch_Held, как у когтей (ClawsOfLavaShadow_Held): горизонтальный, масштаб 1,
+    // CrabPaladinConch_Held, как у когтей (LavaClaw_Held): горизонтальный, масштаб 1,
     // на сетке арт-пикселей героя, поворот плавный. Слой между головой и передней рукой — кисть поверх раковины
     public class CrabPaladinConchLayer : PlayerDrawLayer
     {

@@ -163,8 +163,8 @@ namespace SoA.Common.Systems
                 "RagePass"
             );
 
-            // Удар током в сцене смерти короля: силуэт части, залитый светом разряда
-            GameShaders.Misc["SoA:CrabShock"] = new MiscShaderData(
+            // Короля бьёт током: силуэт части, залитый светом разряда
+            GameShaders.Misc["SoA:CrabElectric"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/CrabRegalia", AssetRequestMode.ImmediateLoad),
                 "ShockPass"
             );
@@ -199,7 +199,7 @@ namespace SoA.Common.Systems
             Asset<Effect> bloodWater = Mod.Assets.Request<Effect>("Assets/Effects/BloodWater",
                 AssetRequestMode.ImmediateLoad);
             GameShaders.Misc["SoA:BloodCrown"] = new MiscShaderData(bloodWater, "CrownPass");
-            // Чаша Злого языка расплывается кровью (HandBellMaw)
+            // Чаша Злого языка расплывается кровью (MotherTongueMaw)
             GameShaders.Misc["SoA:BloodMelt"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/BloodMelt", AssetRequestMode.ImmediateLoad), "MeltPass");
             // Огонь Косы огненной бури (ScytheFireFx)
@@ -210,16 +210,14 @@ namespace SoA.Common.Systems
             GameShaders.Misc["SoA:ClubSweep"] = new MiscShaderData(
                 Mod.Assets.Request<Effect>("Assets/Effects/ClubSweep", AssetRequestMode.ImmediateLoad), "SweepPass");
 
-            // Финал боя с королём: большая волна, луч сквозь тучи над копьём, радуга
+            // Финал боя с королём: большая волна
             Asset<Effect> finale = Mod.Assets.Request<Effect>("Assets/Effects/CrabFinale",
                 AssetRequestMode.ImmediateLoad);
             GameShaders.Misc["SoA:CrabWave"] = new MiscShaderData(finale, "WavePass");
-            GameShaders.Misc["SoA:CrabRays"] = new MiscShaderData(finale, "RaysPass");
             GameShaders.Misc["SoA:CrabWaveSprite"] = new MiscShaderData(finale, "SpritePass");
             GameShaders.Misc["SoA:CrabBeacon"] = new MiscShaderData(finale, "BeaconPass");
-            GameShaders.Misc["SoA:CrabRainbow"] = new MiscShaderData(finale, "RainbowPass");
 
-            // Когти Лавовой Тени: разрезы, взрыв метки, искра попадания, ожог, след рывка
+            // Лавовые когти: разрезы, взрыв метки, искра попадания, ожог, след рывка
             Asset<Effect> lavaClaw = Mod.Assets.Request<Effect>("Assets/Effects/LavaClaw",
                 AssetRequestMode.ImmediateLoad);
             GameShaders.Misc["SoA:LavaSlash"] = new MiscShaderData(lavaClaw, "SlashPass");

@@ -647,6 +647,13 @@ namespace SoA.Common.Graphics.Atmosphere
                 _cells.Add((new Rectangle(left * 16, tileY * 16 + 16 - waterPx, (right - left) * 16, waterPx), Color.White * (Strength * presence)));
         }
 
+        // Гребень волны (TideSwellView): кусок выше клеток с водой, px мира
+        internal static void AddCrest(Rectangle area, float presence)
+        {
+            if (area.X >= _zone.Left * 16 && area.Right <= _zone.Right * 16)
+                _cells.Add((area, Color.White * (Strength * presence)));
+        }
+
         // Блок у воды: сквозь прозрачную кромку его спрайта видно то же, что в соседней воде, —
         // порт под водой, нарисованной сверху с непрозрачностью waterAlpha и светом waterLight
         internal static void AddRim(int tileX, int tileY, Vector3 waterLight, float waterAlpha, float presence)

@@ -10,7 +10,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     //   • кадрирование — камера всегда немного тянется к королю, в постановочных моментах сильнее;
     //   • план — общий на широких атаках (волны), крупный на рёве, смене фазы и смерти;
     //   • толчок зума — на тяжёлых ударах, в такт стоп-кадру (HitStop);
-    //   • шторм — растёт с фазами, борьба за корону — пик, смерть — тучи расходятся, луч на ключ.
+    //   • шторм — растёт с фазами, борьба за корону — пик, смерть — тучи расходятся.
     // Чистая косметика клиента по синхронизированному State/SubState; оба слоя игрок
     // выключает в настройках.
     public partial class King_crab
@@ -19,6 +19,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float FrameCombat = 0.15f;       // фон боя: король чуть ближе к центру кадра
         private const float FrameStaged = 0.45f;       // постановочные моменты
         private const float FrameIntro = 0.6f;         // появление: король — главный в кадре
+        private const float FrameTaken = 0.62f;        // большая волна уносит короля: кадр едет за ним
+        private const float FrameTakenMaxY = 0.34f;    // и вверх, внутрь трубы
         private const float ZoomPunchPerHitStop = 0.006f; // HitStop(8) — наезд на ~5%
 
         private const float StormPhase2 = 0.55f;       // тучи, ветер, дождь
@@ -77,6 +79,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     CameraFocusFx.HoldZoom(1.05f);
                     return;
 
+                case CrabState.CrownTaken:
+                    CameraFocusFx.Frame(NPC.Center, FrameTaken, FrameTakenMaxY);
+                    CameraFocusFx.HoldZoom(0.95f);
+                    return;
+
                 case CrabState.Dying:
                     DirectDeathCamera();
                     return;
@@ -104,7 +111,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        // Смерть: кадр идёт за тактом сцены — корона в воздухе, король с игроком, ключ под лучом
+        // Смерть: кадр идёт за тактом сцены — корона в воздухе, король с игроком, ключ
         private void DirectDeathCamera()
         {
             Vector2 king = NPC.Center - new Vector2(0f, 30f);
@@ -114,7 +121,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 CameraFocusFx.Frame(Vector2.Lerp(king, crown, 0.4f), 0.55f);
                 CameraFocusFx.HoldZoom(1.05f);
             }
-            else if (DeathElapsed < DeathSunbeamTick)
+            else if (DeathElapsed < DeathClearTick)
             {
                 CameraFocusFx.Frame(Vector2.Lerp(king, KeyRestCenter, 0.5f), 0.55f);
                 CameraFocusFx.HoldZoom(1.06f);
@@ -144,12 +151,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (State == CrabState.Dying)
             {
-                // Шторм держится, пока король жив; упал — тучи расходятся, луч на выплюнутый ключ.
+                if (TideDeath)
+                    KingCrabStorm.LandSwell();
+                // Шторм держится, пока король жив; упал — тучи расходятся.
                 // Цвет возвращается в кадр, когда панцирь лопается
-                if (DeathElapsed < DeathSunbeamTick)
+                if (DeathElapsed < DeathClearTick)
+                {
                     KingCrabStorm.Request(StormDying);
-                else
-                    KingCrabStorm.ShineSunbeam(KeyRestCenter);
+                    if (KingCrabStorm.Vortex > 0f)
+                        KingCrabStorm.RequestVortex();
+                }
                 if (DeathElapsed < DeathBurstTick && LocalPlayerInFight())
                     FinaleScreenFx.Desaturate(DeathDesaturate);
                 return;

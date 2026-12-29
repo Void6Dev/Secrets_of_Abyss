@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -9,8 +10,11 @@ using Terraria.Utilities;
 using SoA.Common.Players;
 using SoA.Common.Systems;
 using SoA.Common.Utils;
+using SoA.Content.Items.Armor;
+using SoA.Content.Items.Consumables.Potions;
 using SoA.Content.Items.Placeables;
 using SoA.Content.Items.Tools;
+using SoA.Content.NPCs.Critters;
 using SoA.Content.Projectiles;
 
 namespace SoA.Content.NPCs.Town
@@ -33,7 +37,7 @@ namespace SoA.Content.NPCs.Town
     // Docs/art_refs/lighthouse_keeper/animate_keeper.py; исходник — Docs/art_sources/LighthouseKeeper.aseprite
     //
     // Остальное — в частях класса: LighthouseKeeper.Lamp.cs (вечером зажигает лампу, утром гасит),
-    // LighthouseKeeper.Ask.cs (темы «Расспросить»), LighthouseKeeper.Fx.cs (часы на шляпе, сияние под
+    // LighthouseKeeper.Flute.cs (дуэт на флейте), LighthouseKeeper.Ask.cs (темы «Спросить»), LighthouseKeeper.Fx.cs (часы на шляпе, сияние под
     // колыбельной, огонёк в руке у лампы). Колыбельная в кровавую луну — KeeperLullabySystem
     [AutoloadHead]
     public partial class LighthouseKeeper : ModNPC
@@ -44,6 +48,7 @@ namespace SoA.Content.NPCs.Town
         public static bool HasBell => false;
 
         private static readonly Condition AfterKingCrab = new(Loc + "Conditions.AfterKingCrab", () => DownedBossSystem.downedKingCrab);
+        private static readonly Condition SealOpened = new(Loc + "Conditions.SealOpened", () => TideSealSystem.IsOpened(TideGate.Step));
 
         public override void SetStaticDefaults()
         {
@@ -126,10 +131,15 @@ namespace SoA.Content.NPCs.Town
 
             if (Main.netMode != NetmodeID.MultiplayerClient && _errand == Errand.None)
                 CheckLampDuty();
-            return !RunErrand();
+            return !RunErrand() && !RunFlute();
         }
 
-        public override void FindFrame(int frameHeight) => ErrandFrame(frameHeight);
+        public override void FindFrame(int frameHeight)
+        {
+            ErrandFrame(frameHeight);
+            if (PlaysFlute)
+                NPC.frame.Y = FluteFrame * frameHeight;
+        }
 
         public override void HitEffect(NPC.HitInfo hit)
         {
@@ -148,10 +158,40 @@ namespace SoA.Content.NPCs.Town
 
         private static string Line(string key) => Language.GetTextValue(Loc + key);
 
+        private static bool Has(string key) => Language.Exists(Loc + key);
+
+        // Что она сказала в прошлый раз: два раза подряд одно и то же не говорит
+        private static string _lastLine;
+
+        // Повод для реплики: строка Dialogue.<повод> и её варианты <повод>1, 2, 3… подряд в Localization.
+        // Вариантов сколько угодно, вес повода делится между ними. Строк нет — повода как не было
+        private static void Occasion(WeightedRandom<string> chat, string key, double weight = 1.0)
+        {
+            List<string> lines = Variants("Dialogue." + key);
+            foreach (string line in lines)
+                chat.Add(line, weight / lines.Count);
+        }
+
+        private static List<string> Variants(string key)
+        {
+            var lines = new List<string>();
+            if (Has(key))
+                lines.Add(key);
+            for (int n = 1; Has(key + n); n++)
+                lines.Add(key + n);
+            return lines;
+        }
+
+        private static string AnyOf(string key)
+        {
+            List<string> lines = Variants(key);
+            if (lines.Count > 1)
+                lines.Remove(_lastLine);
+            return lines.Count > 0 ? Line(_lastLine = Main.rand.Next(lines)) : "";
+        }
+
         public override string GetChat()
         {
-            var chat = new WeightedRandom<string>();
-
             LighthouseKeeperPlayer keeper = Main.LocalPlayer.GetModPlayer<LighthouseKeeperPlayer>();
             if (!keeper.Met)
             {
@@ -160,46 +200,44 @@ namespace SoA.Content.NPCs.Town
             }
 
             if (_errand != Errand.None)
-                return Line(_tendLit ? "Dialogue.GoingToLight" : "Dialogue.GoingToDouse");
+                return AnyOf(_tendLit ? "Dialogue.GoingToLight" : "Dialogue.GoingToDouse");
 
+            // Часы на шляпе идут, когда глаз шевелится. В кровавую луну она больше ни о чём не говорит
             if (Main.bloodMoon)
-            {
-                // Часы на шляпе идут, когда глаз шевелится. В кровавую луну она больше ни о чём не говорит
-                chat.Add(Line("Dialogue.BloodMoon1"));
-                chat.Add(Line("Dialogue.BloodMoon2"));
-                chat.Add(Line("Dialogue.BloodMoon3"));
-                return chat;
-            }
+                return AnyOf("Dialogue.BloodMoon");
 
-            chat.Add(Line("Dialogue.Common1"));
-            chat.Add(Line("Dialogue.Common2"));
-            chat.Add(Line("Dialogue.Common3"));
-            chat.Add(Line("Dialogue.Common4"));
-            chat.Add(Line("Dialogue.Common5"));
+            var chat = new WeightedRandom<string>(Main.rand);
+            Occasion(chat, "Common", 5.0);
 
             if (Main.dayTime && Main.time >= LightAt)
-                chat.Add(Line("Dialogue.Dusk"), 2.0);
+                Occasion(chat, "Dusk", 2.0);
             else if (Main.dayTime)
-                chat.Add(Line("Dialogue.Day"));
+                Occasion(chat, "Day");
             else
-                chat.Add(Line("Dialogue.Night"), 2.0);
+                Occasion(chat, "Night", 2.0);
 
             if (Main.raining)
-                chat.Add(Line("Dialogue.Rain"), 2.0);
+                Occasion(chat, Math.Abs(Main.windSpeedCurrent) >= KeeperWeatherSystem.StrongWind && Variants("Dialogue.Storm").Count > 0 ? "Storm" : "Rain", 2.0);
 
             int angler = NPC.FindFirstNPC(NPCID.Angler);
             if (angler >= 0)
-                chat.Add(Language.GetTextValue(Loc + "Dialogue.Angler", Main.npc[angler].GivenName));
+                Occasion(chat, "Angler");
 
-            if (!DownedBossSystem.downedKingCrab)
-                chat.Add(Line("Dialogue.BeforeKingCrab"), 1.5);
-            else
-                chat.Add(Line("Dialogue.AfterKingCrab"), 1.5);
-
+            Occasion(chat, DownedBossSystem.downedKingCrab ? "AfterKingCrab" : "BeforeKingCrab", 1.5);
             if (TideSealSystem.IsOpened(1))
-                chat.Add(Line("Dialogue.SealOpened"), 1.5);
+                Occasion(chat, "SealOpened", 1.5);
+            if (DownedBossSystem.downedDrownedElder)
+                Occasion(chat, "AfterElder", 1.5);
+            if (DownedBossSystem.downedVoidWanderer)
+                Occasion(chat, "AfterWanderer", 1.5);
 
-            return chat;
+            if (chat.elements.Count > 1)
+                chat.elements.RemoveAll(line => line.Item1 == _lastLine);
+            chat.needsRefresh = true;
+            _lastLine = chat.Get();
+            return angler >= 0 && _lastLine.StartsWith("Dialogue.Angler")
+                ? Language.GetTextValue(Loc + _lastLine, Main.npc[angler].GivenName)
+                : Line(_lastLine);
         }
 
         public override void SetChatButtons(ref string button, ref string button2)
@@ -220,21 +258,67 @@ namespace SoA.Content.NPCs.Town
             Main.npcChatText = TellNext();
         }
 
+        // Наживка в лавке одна и растёт вместе с рыбаком: сколько уловов нужно, что она тогда даёт
+        // и почём в серебре: каждая новая на 20 дороже, мастерская — полтора золотых.
+        // Дешевле продажной цены не ставить: рака сдают за 5, червя за 20
+        private static (int Catches, int Bait, int Silver)[] BaitSteps => new (int, int, int)[]
+        {
+            (0, ItemID.ApprenticeBait, 5),
+            (5, ModContent.ItemType<HermitCrabItem>(), 25),
+            (10, ItemID.JourneymanBait, 45),
+            (20, ItemID.EnchantedNightcrawler, 65),
+            (45, ItemID.MasterBait, 150),
+        };
+
+        private static Condition WashedAshore(int find) => new(Loc + "Conditions.WashedAshore", () => KeeperFindSystem.Today == find);
+
+        private static Condition BaitStep(int step)
+        {
+            int from = BaitSteps[step].Catches;
+            int until = step + 1 < BaitSteps.Length ? BaitSteps[step + 1].Catches : int.MaxValue;
+            return new Condition(Language.GetOrRegister(Loc + "Conditions.Catches").WithFormatArgs(from), () =>
+            {
+                int catches = Main.LocalPlayer.GetModPlayer<FishingFightPlayer>().Catches;
+                return catches >= from && catches < until;
+            });
+        }
+
         public override void AddShops()
         {
-            new NPCShop(Type)
+            var shop = new NPCShop(Type)
                 // свет
                 .Add(ModContent.ItemType<Ttorch>())
                 .Add(ItemID.Glowstick)
                 .Add(ModContent.ItemType<LighthouseLamp>())
                 .Add(ModContent.ItemType<LighthouseChain>())
                 // снасти
-                .Add(ModContent.ItemType<KeepersLogbook>())
-                .Add(ItemID.ApprenticeBait)
-                .Add(ItemID.JourneymanBait, AfterKingCrab)
+                .Add(ModContent.ItemType<KeepersLogbook>());
+
+            for (int step = 0; step < BaitSteps.Length; step++)
+            {
+                var bait = new Item(BaitSteps[step].Bait) { shopCustomPrice = Item.buyPrice(silver: BaitSteps[step].Silver) };
+                shop.Add(bait, BaitStep(step));
+            }
+
+            shop
                 .Add(ItemID.FishingPotion)
                 .Add(ItemID.SonarPotion, AfterKingCrab)
                 .Add(ItemID.CratePotion, Condition.Hardmode)
+                // здешнюю воду пить нельзя, поэтому пресная у неё своя
+                .Add(ItemID.BottledWater)
+                .Add(new Item(ModContent.ItemType<DeepBreathPotion>()) { shopCustomPrice = Item.buyPrice(gold: 1) }, SealOpened)
+                // для себя: ночью она смотрит на звёзды, играет на флейте и носит бабушкину шляпу
+                .Add(ModContent.ItemType<Telescope>(), Condition.TimeNight)
+                .Add(ModContent.ItemType<ReedFlute>())
+                .Add(ModContent.ItemType<AlmostGrandmasHat>());
+
+            // Находка с берега: на полке одна, какая — решает KeeperFindSystem
+            foreach (int find in KeeperFindSystem.Usual)
+                shop.Add(find, WashedAshore(find));
+            foreach (int find in KeeperFindSystem.AfterStorm)
+                shop.Add(find, WashedAshore(find));
+
+            shop
                 .Register();
         }
 

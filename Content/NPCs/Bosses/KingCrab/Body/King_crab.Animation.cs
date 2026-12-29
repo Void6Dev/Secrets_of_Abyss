@@ -299,11 +299,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 _anim.PlayOnce("rage");
 
             // Агония (25%) раньше отмечалась только погодой. Теперь — такт без паузы боя:
-            // вздрагивает, корона вспыхивает и сбивается, рёв, молния за спиной
+            // корона копит заряд, в неё бьёт молния — вздрагивает, корона вспыхивает и сбивается, рёв
             if (Desperate && !_desperateSeen && State is not (CrabState.Dying or CrabState.Intro))
             {
                 _desperateSeen = true;
-                OnDesperateBeat();
+                BeginAgonyCharge(); // такт отыграет вместе с молнией (King_crab.CrownRod.cs)
             }
             _prevRageTimer = _rageTimer;
 
@@ -368,7 +368,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // выпадам теперь дают hit-stop и сглаживание позы, а не обрыв перехода
         private float ClipFade(string to)
         {
-            if (to == "death")
+            if (to is "death" or "death_tide")
                 return 6f; // лежал — клип начинается с той же позы; стоял — удар валит его сразу
             // Захват: пинцер смыкается на игроке сразу; удар об землю начинается с той же позы,
             // которой кончается удержание; вырывание — откуда угодно, поэтому мягче
@@ -416,8 +416,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             // Смерть: клип идёт по часам сцены. Отстал (стоп-кадр до удара, сеть) — догоняет,
             // назад не идёт
-            if (State == CrabState.Dying && _anim.CurrentClip == "death")
+            if (State == CrabState.Dying && _anim.CurrentClip is "death" or "death_tide")
                 return MathHelper.Clamp(DeathElapsed - _anim.Time, 0f, 4f);
+            if (State == CrabState.CrownTaken && _anim.CurrentClip == "tide_taken")
+                return MathHelper.Clamp(TakenAge - _anim.Time, 0f, 4f);
             // Удержание: удар об землю наносит AI на конце стадии, клип обязан прийти туда же.
             // Стоп-кадр хвата его задерживает — после него клип догоняет Timer
             if (InGripHold && _anim.CurrentClip is "grip_hold" or "grip_reslam")
@@ -436,7 +438,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             switch (State)
             {
                 case CrabState.Dying:
-                    return "death";
+                    return TideDeath ? "death_tide" : "death";
                 case CrabState.Intro:
                     // Под песком гребёт, наружу — раскрытием и фазами полёта, приземлился — рёв
                     if (SubState < IntroSubErupt)

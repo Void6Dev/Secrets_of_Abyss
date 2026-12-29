@@ -15,14 +15,16 @@ namespace SoA.Content.Projectiles.VoidWandererFight
 {
     // Украденное солнце — главная атака скитальца, раз за бой (VoidWanderer.Sun.cs). Он вытащил звезду из темноты за ареной,
     // и на глазах у игрока она проживает всю жизнь. По тикам от рывка:
-    //   полдень   — огромное, кипящее, идёт по дальнему плану, поднимается и опускается, и жжёт всякого, кого видит. Спасает тень построек, она движется;
-    //   затмение  — он заводит на солнце луну. Светить нечем, но из-за её края бьют лучи и метут арену туда и обратно;
-    //   гигант    — луна лопается, осколки летят сквозь арену (MoonShard), звезда раздувается и краснеет. Не жжёт, но
-    //               уже стоит на месте: тень, которую она сейчас бросает, — та самая, где надо быть в конце;
-    //   дыра      — схлопнулась. Тянет к себе всё: подкладку мешка, пыль, осколки, игрока. Музыка глохнет;
-    //   сверхновая — бьёт всех, кто на свету. На её месте до конца боя в мешке остаётся туманность (StarRemnant).
+    //   полдень   — огромное, кипящее, идёт по дальнему плану, поднимается и опускается, и жжёт всякого, кого видит. Спасает тень построек,
+    //               но она движется, а сами постройки на свету сгорают: из тени в тень приходится перебегать;
+    //   затмение  — он заводит на солнце луну. Светить нечем, но из-за её края бьют лучи и метут арену туда и обратно, прожигая остатки;
+    //   гигант    — луна лопается, осколки летят сквозь арену (MoonShard), звезда раздувается и краснеет. Не жжёт, но уже стоит
+    //               на месте, и вокруг загорается граница будущего взрыва: пора бежать за неё;
+    //   дыра      — схлопнулась. Срывает уцелевшие постройки и тянет к себе всё: подкладку мешка, пыль, осколки, игрока. Музыка глохнет;
+    //   сверхновая — бьёт всех, кого дыра удержала внутри границы. На её месте до конца боя в мешке остаётся туманность (StarRemnant).
     // Дорога, место гибели и лучи — из ai[0], каждый раз другие; ai[1] — босс. Все машины считают одно и то же,
-    // ожоги каждый клиент проверяет по своему игроку. Рисунок — StolenSun.Draw.cs, свет и тень — StolenSun.Light.cs.
+    // ожоги каждый клиент проверяет по своему игроку. Рисунок — StolenSun.Draw.cs, свет и тень — StolenSun.Light.cs,
+    // пожар и тяга дыры — StolenSun.Burn.cs.
     public partial class StolenSun : ModProjectile
     {
         private const int RiseTicks = 70, NoonEnd = 330;
@@ -30,16 +32,18 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         private const int BeamsAt = TotalAt + 22, BeamsFire = BeamsAt + 42, BeamsEnd = BeamsFire + 184;
         private const int CrackAt = BeamsEnd - 34;
         internal const int BurstAt = BeamsEnd + 22;
-        private const int GiantTicks = 78, FallTicks = 20, HoleTicks = 54, NovaTicks = 14, FadeTicks = 56;
+        private const int GiantTicks = 78, FallTicks = 20, HoleTicks = 150, NovaTicks = 14, FadeTicks = 56;
         internal const int FallAt = BurstAt + GiantTicks, HoleAt = FallAt + FallTicks, NovaAt = HoleAt + HoleTicks;
         internal const int LifeTicks = NovaAt + NovaTicks + FadeTicks;
 
         private const int HeatLimit = 46, HeatCool = 2;     // тиков на свету до ожога; в тени остывает быстрее
         private const int BeamHeat = 5;                     // луч затмения жжёт во столько раз быстрее
-        private const int BurnDamage = 34, NovaDamage = 78, ShardDamage = 22;
+        private const int BurnDamage = 34, NovaDamage = 78, HoleDamage = 60, ShardDamage = 22;
         private const float BodyRadius = 264f;              // радиус диска в полный рост, px
         private const float GiantSize = 1.75f;
         internal const float HoleRadius = 92f;
+        internal const float NovaReach = 660f;              // докуда достаёт взрыв, px
+        private const int CollapseSound = 74;               // последний вдох дыры перед взрывом
         private const int Frames = 4;
 
         private const int Beams = 5, Shards = 9;
@@ -126,7 +130,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             _end = Place(0.5f - side * Pick(6, 0.10f, 0.24f), to);
             // дорога проходит через саму эту точку, а не только тянется к ней
             _bend = 2f * Place(0.5f + Pick(7, -0.10f, 0.10f), by) - (_start + _end) / 2f;
-            _nova = Place(0.5f + side * Pick(8, -0.04f, 0.16f), Pick(9, 0.40f, 0.58f));        // гибнет не там, где застало затмение, и на виду
+            _nova = Place(0.5f + side * Pick(8, -0.04f, 0.16f), Pick(9, 0.50f, 0.62f));        // гибнет не там, где застало затмение, и невысоко: пол под ней — тоже внутри взрыва
             _moonSide = -side;      // луна идёт навстречу
 
             Vector2 last = _start;
@@ -214,6 +218,9 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         // 1 — за миг до удара; Nova — сам удар и его угасание
         private float Nova => Age < NovaAt ? 0f : 1f - Ramp(Age, NovaAt + 3, NovaAt + NovaTicks + 22);
 
+        // Докуда докатилась волна взрыва, px
+        private float NovaFront => Age < NovaAt ? 0f : NovaReach * SoAEasing.CubicOut(Ramp(Age, NovaAt - 1, NovaAt + NovaTicks - 2));
+
         // Тепло на блоках арены
         internal float Warmth => MathHelper.Clamp(MathF.Max(0.75f * Power, MathF.Max(0.35f * Giant * (1f - Grip), Nova)), 0f, 1f);
 
@@ -243,16 +250,22 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                 return;
             }
             if (!_placed)
+            {
                 Choose();
+                _torn.Clear();
+            }
             Projectile.velocity = Vector2.Zero;
             float t = Age;
             Move(t);
             if (t == BurstAt && VoidWanderer.Server)
                 ThrowShards();
+            Burn(t);
             if (Main.dedServ)
                 return;
 
             Shine();
+            CloakArenaBurn.Smoulder();
+            FlyTorn();
             Sounds(t);
             Debris(t);
             if (t == NovaAt)
@@ -303,11 +316,10 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                     Play(SoundID.DD2_EtherianPortalDryadTouch, -0.5f);
                     break;
                 case BeamsAt:
-                    Play(SoundID.Item15, -0.5f, 0.9f);
+                    Play(WandererSounds.Hum, 0.1f);
                     break;
                 case BeamsFire:
-                    Play(SoundID.Item122, -0.2f, 0.9f);
-                    Play(SoundID.DD2_BetsyFireballShot, -0.4f);
+                    Play(WandererSounds.SunBeams, 0f);
                     Punch(7f, 16);
                     break;
                 case CrackAt or CrackAt + 18 or CrackAt + 32 or CrackAt + 44:
@@ -321,6 +333,9 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                     break;
                 case FallAt:
                     Play(SoundID.DD2_BetsyWindAttack, -0.8f);
+                    break;
+                case NovaAt - CollapseSound:
+                    Play(SoundID.DD2_BetsyWindAttack, -1f);
                     break;
                 case HoleAt:
                     Play(SoundID.DD2_EtherianPortalOpen, -1f);
@@ -342,6 +357,8 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             // Дыра гудит под ногами и стихает: последние тики — тишина
             if (t > HoleAt && t < NovaAt - 14 && t % 10f == 0f)
                 Punch(2.5f, 10);
+            if (t > HoleAt && t < NovaAt - CollapseSound && (t - HoleAt) % 26f == 6f)
+                Play(SoundID.Item17, -0.8f, 0.35f);         // срывает постройки
         }
 
         private static void Punch(float strength, int ticks) => ScreenShake.Punch(Main.LocalPlayer.Center, Vector2.UnitY, strength, 8f, ticks, -1f, "SoA:StolenSun");
@@ -386,9 +403,14 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         {
             if (!me.active || me.dead || me.ghost)
                 return;
-            // Взрыв бьёт, пока длится вспышка, но один раз: иначе неуязвимость от осколка за миг до него спасала бы вернее тени
-            bool nova = Age >= NovaAt && Age < NovaAt + NovaTicks && !_struck;
-            int heat = nova || Power >= 0.95f ? 1 : BeamPower >= 0.95f && InBeam(me) ? BeamHeat : 0;
+            Swallow(me);
+            // Волна бьёт, пока катится, но один раз: иначе неуязвимость от осколка за миг до неё спасала бы вернее бегства
+            if (NovaFront > 0f && Age < NovaAt + NovaTicks && !_struck && !me.immune && Vector2.Distance(me.Center, Projectile.Center) < NovaFront)
+            {
+                _struck = true;
+                Strike(me, NovaDamage, 9f, 240);
+            }
+            int heat = Power >= 0.95f ? 1 : BeamPower >= 0.95f && InBeam(me) ? BeamHeat : 0;
             if (heat == 0 || !Sees(me))
             {
                 _heat = Math.Max(0, _heat - HeatCool);
@@ -400,14 +422,20 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                 Dust dust = Dust.NewDustDirect(me.position, me.width, me.height, Main.rand.NextBool(3) ? DustID.Smoke : DustID.Torch, 0f, -1.6f, 60, default, 1.1f);
                 dust.noGravity = true;
             }
-            if (!nova && _heat < HeatLimit || me.immune)
+            if (_heat < HeatLimit || me.immune)
                 return;
             _heat = 0;
-            _struck = nova;
+            Strike(me, BurnDamage, 0f, 90);
+        }
+
+        private void Strike(Player me, int damage, float knockback, int fire)
+        {
             NPC owner = Main.npc[(int)Projectile.ai[1]];
-            me.Hurt(PlayerDeathReason.ByProjectile(-1, Projectile.whoAmI), owner.GetAttackDamage_ScaledByStrength(nova ? NovaDamage : BurnDamage),
-                me.Center.X < Projectile.Center.X ? -1 : 1, knockback: nova ? 9f : 0f);
-            me.AddBuff(BuffID.OnFire, nova ? 240 : 90);
+            me.Hurt(PlayerDeathReason.ByProjectile(-1, Projectile.whoAmI), owner.GetAttackDamage_ScaledByStrength(damage),
+                me.Center.X < Projectile.Center.X ? -1 : 1, knockback: knockback);
+            if (fire <= 0)
+                return;
+            me.AddBuff(BuffID.OnFire, fire);
             SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.8f }, me.Center);
         }
 
@@ -423,22 +451,6 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                     return true;
             }
             return false;
-        }
-
-        // Дыра тянет: в воздухе сносит и держит, на земле лишь подталкивает. Бежать и прыгать можно всегда.
-        // Зовёт VoidWanderer.HoldPlayer, у каждого клиента — свой игрок
-        internal void Drag(Player me)
-        {
-            float grip = Grip;
-            if (grip <= 0f)
-                return;
-            Vector2 way = (Projectile.Center - me.Center).SafeNormalize(Vector2.Zero);
-            bool aloft = me.velocity.Y != 0f;
-            float pull = (aloft ? 0.16f : 0.05f) * grip;
-            if (me.velocity.X * way.X < 5f)
-                me.velocity.X += way.X * pull;
-            if (aloft && me.velocity.Y > -4f)
-                me.velocity.Y += MathF.Min(way.Y, 0f) * me.gravity * 0.7f * grip;
         }
     }
 }

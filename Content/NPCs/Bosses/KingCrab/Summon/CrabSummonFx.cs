@@ -36,10 +36,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float LetterboxShare = 0.065f;
         private const float LetterboxEase = 0.08f;
 
-        // ---------- ПОДПИСИ ----------
-        // Последние секунды ожидания возврата у ног закручивается течение — то же, что унесло сюда
-        private const int ReturnWarnTicks = 6 * 60;
-
         private const int BeachPearlLifeTicks = 1800;
 
         private static SummonPhase _seen;
@@ -126,12 +122,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 case SummonPhase.Arrive:
                     OnArrive();
                     break;
-                case SummonPhase.ReturnCarry:
-                    OnReturnCarry();
-                    break;
-                case SummonPhase.ReturnArrive:
-                    OnArrive(returning: true);
-                    break;
             }
         }
 
@@ -165,9 +155,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        private static void OnArrive(bool returning = false)
+        private static void OnArrive()
         {
-            if (!returning && CrabSummonSystem.Pearl != Vector2.Zero)
+            if (CrabSummonSystem.Pearl != Vector2.Zero)
             {
                 _beachPearl = CrabSummonSystem.Pearl;
                 _beachPearlAge = 0;
@@ -181,21 +171,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 Player p = Main.player[who];
                 if (p.active && InScene(p.Center))
                     SpawnWaterBurst(p.Bottom, 20, 7f);
-            }
-        }
-
-        private static void OnReturnCarry()
-        {
-            _wipeDir = KingCrabStorm.SeaDirection(Main.LocalPlayer.Center.X); // на обратном пути — от берега к морю
-            if (Participant)
-            {
-                SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.8f, Pitch = 0.1f });
-            }
-            foreach (int who in CrabSummonSystem.Carried)
-            {
-                Player p = Main.player[who];
-                if (p.active && InScene(p.Center))
-                    SpawnWaterBurst(p.Bottom, 20, 8f);
             }
         }
 
@@ -216,11 +191,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     CrabAltarClaw.Update();
                     break;
                 case SummonPhase.Carry:
-                case SummonPhase.ReturnCarry:
                     CarrySwirl(t);
-                    break;
-                case SummonPhase.AwaitReturn:
-                    ReturnSwirl();
                     break;
             }
         }
@@ -289,40 +260,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        // Вместо отсчёта в строке: у ног тех, кого заберут обратно, течение кружит всё быстрее
-        // и уже, а шум воды нарастает. Ушёл с арены — выпал из Carried, и течение у него стихло
-        private static void ReturnSwirl()
-        {
-            int left = CrabSummonSystem.PhaseTicksLeft;
-            if (left > ReturnWarnTicks)
-                return;
-            float t = 1f - left / (float)ReturnWarnTicks;
-
-            if (Participant && left % 60 == 0)
-                SoundEngine.PlaySound(SoundID.Splash with { Volume = 0.15f + 0.45f * t, Pitch = -0.6f + 0.5f * t },
-                    Main.LocalPlayer.Bottom);
-
-            if (Main.GameUpdateCount % (t < 0.4f ? 3 : t < 0.75f ? 2 : 1) != 0)
-                return;
-            int streams = 1 + (int)(t * 3f);
-            foreach (int who in CrabSummonSystem.Carried)
-            {
-                Player p = Main.player[who];
-                if (!p.active || p.dead || !InScene(p.Center))
-                    continue;
-                for (int i = 0; i < streams; i++)
-                {
-                    float angle = Main.GameUpdateCount * (0.1f + 0.18f * t) + i * MathHelper.TwoPi / streams;
-                    Vector2 dir = angle.ToRotationVector2();
-                    float radius = MathHelper.Lerp(64f, 22f, t);
-                    // Плоский эллипс у ног: вода крутится по земле, а не вокруг головы
-                    Vector2 at = p.Bottom - new Vector2(0f, 6f + 10f * t) + new Vector2(dir.X * radius, dir.Y * radius * 0.3f);
-                    Vector2 tangent = new Vector2(-dir.Y, dir.X * 0.3f) * (1.2f + 2f * t);
-                    SoAParticles.SpawnDroplet(at, tangent + new Vector2(0f, -0.4f - 1.4f * t), new Color(200, 235, 255));
-                }
-            }
-        }
-
         private static void SpawnWaterBurst(Vector2 bottom, int count, float power)
         {
             for (int i = 0; i < count; i++)
@@ -353,7 +290,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             switch (phase)
             {
                 case SummonPhase.Carry:
-                case SummonPhase.ReturnCarry:
                     if (Participant)
                     {
                         _wipeTrail = 0f;
@@ -362,7 +298,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     }
                     break;
                 case SummonPhase.Arrive:
-                case SummonPhase.ReturnArrive:
                     if (Participant)
                     {
                         _wipeLead = 1f;

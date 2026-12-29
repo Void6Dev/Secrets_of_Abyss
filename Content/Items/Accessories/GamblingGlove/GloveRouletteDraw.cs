@@ -4,7 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Config;
 using SoA.Common.Graphics;
 using SoA.Common.Utils;
 
@@ -145,6 +144,7 @@ namespace SoA.Content.Items.Accessories
                 if (glove.Betting)
                     DrawWheel(sb, player, glove.Roulette);
             }
+            DrawThreats(sb);
 
             if (GloveParticles.AnyShards)
             {
@@ -158,6 +158,29 @@ namespace SoA.Content.Items.Accessories
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, null, null, Main.GameViewMatrix.ZoomMatrix);
         }
 
+        // Игра идёт, а колесо закрывает всё вокруг героя: снаряды врагов ещё раз поверх него
+        private static void DrawThreats(SpriteBatch sb)
+        {
+            bool begun = false;
+            foreach (Projectile projectile in Main.ActiveProjectiles)
+            {
+                if (!projectile.hostile || projectile.hide || !GloveSlowField.NearBet(projectile.Center, GloveRoulette.OuterRadius * GloveView.Fit))
+                    continue;
+                if (!begun)
+                {
+                    begun = true;
+                    sb.End();
+                    sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None,
+                        Main.Rasterizer, null, Main.Transform);
+                    Main.CurrentDrawnEntity = null;
+                    Main.CurrentDrawnEntityShader = 0;
+                }
+                Main.instance.DrawProj(projectile.whoAmI);
+            }
+            Main.CurrentDrawnEntity = null;
+            Main.CurrentDrawnEntityShader = 0;
+        }
+
         // Закрывает открытый батч и начинает свой, точечный
         private static void Begin(SpriteBatch sb, SpriteSortMode mode, Matrix local)
         {
@@ -168,14 +191,6 @@ namespace SoA.Content.Items.Accessories
 
         private static void DrawWheel(SpriteBatch sb, Player player, GloveRoulette wheel)
         {
-            if (player.whoAmI == Main.myPlayer && !SoAClientConfig.ScreenFx)
-            {
-                Begin(sb, SpriteSortMode.Deferred, Matrix.Identity);
-                Vector2 corner = GloveView.Corner, view = GloveView.HalfView * 2f;
-                sb.Draw(SoAVfx.Quad, new Rectangle((int)corner.X - 1, (int)corner.Y - 1, (int)view.X + 3, (int)view.Y + 3),
-                    Color.Black * (0.5f * MathHelper.Clamp(wheel.HubOpen * wheel.Scale, 0f, 1f)));
-            }
-
             Matrix local = Matrix.CreateScale(GloveView.Fit, GloveView.Fit, 1f)
                 * Matrix.CreateTranslation(new Vector3(GloveView.WheelCenter(player) + Shake(wheel), 0f));
             Begin(sb, SpriteSortMode.Immediate, local);
@@ -441,7 +456,7 @@ namespace SoA.Content.Items.Accessories
             DrawCell(sb, IconBall, 1, GloveView.Snap(at - new Vector2(0f, height)), Color.White);
         }
 
-        // Рубин на руке горит, пока держит время: крест из пикселей, дышит. На раскрытии и в конце — вспышка
+        // Рубин на руке горит, пока раскрыто колесо: крест из пикселей, дышит. На раскрытии и в конце — вспышка
         private static void DrawRuby(SpriteBatch sb, Player player, GloveRoulette wheel)
         {
             if (!player.compositeFrontArm.enabled)

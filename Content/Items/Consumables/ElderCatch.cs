@@ -21,8 +21,8 @@ namespace SoA.Content.Items.Consumables
 
         public override void ModifyItemLoot(ItemLoot itemLoot)
         {
-            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<MooringPost>()));
-            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<HandBell>()));
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<Deadweight>()));
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<MotherTongue>()));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<WarmShard>()));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<BloodBell>()));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<SunkenTackle>(), 1, 4, 8));

@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Systems.Fishing;
@@ -14,7 +15,9 @@ namespace SoA.Common.Players
     // лески, перестал сообщать — удочка плавно распрямляется (FishingRodPose).
     // GearBonus — множители снасти от аксессуаров, собираются каждый тик.
     // Серия — сколько схваток подряд выиграно чисто; сорвалась рыба или вытащена кое-как —
-    // серия начинается заново. Лучшая серия хранится: за неё рыбак выдаёт бирки
+    // серия начинается заново. Лучшая серия хранится: за неё рыбак выдаёт бирки.
+    // Catches — всего вытащено за жизнь героя, без мусора: по нему смотрительница
+    // меняет наживку в лавке. Считается и с выключенными схватками
     public class FishingFightPlayer : ModPlayer
     {
         public const float MaxBend = 0.55f;
@@ -32,6 +35,10 @@ namespace SoA.Common.Players
 
         public int Streak { get; private set; }
         public int BestStreak { get; private set; }
+        public int Catches { get; private set; }
+
+        // Поплавок выдаёт добавку к улову: вся схватка — один вылов
+        public bool ReceivingExtras;
 
         // Какие бирки рыбак уже выдал: биты по AnglerTags.Thresholds
         public int ClaimedTags;
@@ -50,6 +57,13 @@ namespace SoA.Common.Players
         {
             Streak = clean ? Streak + 1 : 0;
             BestStreak = Math.Max(BestStreak, Streak);
+        }
+
+        // Ваниль зовёт это у владельца поплавка на каждый вытащенный предмет
+        public override void ModifyCaughtFish(Item fish)
+        {
+            if (!ReceivingExtras && ContentSamples.ItemsByType[fish.type].rare != ItemRarityID.Gray)
+                Catches++;
         }
 
         public override void ResetEffects()
@@ -84,6 +98,8 @@ namespace SoA.Common.Players
                 tag["fishingStreak"] = Streak;
             if (BestStreak > 0)
                 tag["fishingBestStreak"] = BestStreak;
+            if (Catches > 0)
+                tag["fishingCatches"] = Catches;
             if (ClaimedTags != 0)
                 tag["anglerTags"] = ClaimedTags;
         }
@@ -92,6 +108,7 @@ namespace SoA.Common.Players
         {
             Streak = tag.GetInt("fishingStreak");
             BestStreak = Math.Max(Streak, tag.GetInt("fishingBestStreak"));
+            Catches = tag.GetInt("fishingCatches");
             ClaimedTags = tag.GetInt("anglerTags");
         }
     }

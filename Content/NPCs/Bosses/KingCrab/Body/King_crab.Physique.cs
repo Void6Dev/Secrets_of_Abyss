@@ -470,7 +470,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 float speed = Vector2.Distance(local, _clawTrailAt[i]);
                 _clawTrailAt[i] = local;
 
-                if (speed >= ClawTrailMinSpeed && speed < ClawTrailMaxStep && !BurrowBuried)
+                // В волне его кувыркает целиком — это не взмах клешни
+                bool tossed = State == CrabState.CrownTaken || TideDeath;
+                if (speed >= ClawTrailMinSpeed && speed < ClawTrailMaxStep && !BurrowBuried && !tossed)
                 {
                     if (_clawTrailFade[i] > 0.4f || _clawTrailCount[i] == 0)
                     {

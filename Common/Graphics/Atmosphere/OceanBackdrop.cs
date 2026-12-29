@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -7,6 +8,7 @@ using Terraria.GameContent;
 using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Systems.Tide;
 using SoA.Content.Biomes;
 using SoA.Content.Water;
 
@@ -27,7 +29,8 @@ namespace SoA.Common.Graphics.Atmosphere
     // Ванильный стиль фона биома (NobodysShoreBackgroundStyle) своих текстур не рисует — только
     // гасит чужие, небо остаётся ванильным. Цвет — как у ванильных задников, по времени суток.
     // «Фон: выкл.» в настройках видео (Main.BackgroundEnabled) убирает море, гряды и корабль, как
-    // ванильные горы. Толща остаётся: это вода мира, а не даль, и в ней плывёт DeepBeast
+    // ванильные горы. Толща остаётся: это вода мира, а не даль, и в ней плывёт DeepBeast. Она же тогда
+    // закрывает пустоты без воды ниже уровня моря (DrawHollows)
     public class OceanBackdrop : ModSystem
     {
         private readonly struct LayerInfo
@@ -71,6 +74,12 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float SeaFarLight = 0.85f;        // яркость моря у горизонта (дальше вниз — до 1)
         private const float SeaGradientPx = 260f;       // столько px от горизонта море светлеет
         private const float SeaCoarseBlendPx = 24f;     // мелкая вода (1x) переходит в крупную (2x) около подножия рифов, ± столько
+        private const float SeaDriftPx = 2.4f;          // в полный шторм рисунок моря едет к берегу: за тик столько × closeness строки
+        private const int SeaCaps = 46;                 // барашки шторма на море задника
+        private const float SeaCapDepthPx = 230f;       // от горизонта вниз, где они бывают
+        private const float SeaCapSeconds = 2.6f;
+        private const float SeaCapAlpha = 0.55f;
+        private static readonly Vector3 SeaCapTint = new(0.72f, 0.86f, 1f);
         private const float SeaMaxCloseness = 0.4f;     // параллакс строк моря ниже рифов растёт до этого
         // Доля подъёма камеры, на которую опускается весь задник. Мало — настоящее море уезжает вниз,
         // а задник висит над ним; много — задник прилипает к миру и теряет даль
@@ -92,6 +101,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static Asset<Texture2D> _water;
         private static Asset<Texture2D> _ship;
         private static float _presence;
+        private static float _seaDrift;                 // px: насколько шторм сдвинул рисунок моря к берегу
 
         public override void Load()
         {
@@ -113,7 +123,7 @@ namespace SoA.Common.Graphics.Atmosphere
             _ship = null;
         }
 
-        public override void OnWorldLoad() => _presence = 0f;
+        public override void OnWorldLoad() => _presence = _seaDrift = _mirrorY = 0f;
 
         public override void PostUpdateEverything()
         {
@@ -122,6 +132,7 @@ namespace SoA.Common.Graphics.Atmosphere
             bool inBiome = !Main.gameMenu && Main.LocalPlayer.active && Main.LocalPlayer.InModBiome<NobodysShoreBiome>();
             float target = inBiome ? 1f : 0f;
             _presence = target > _presence ? Math.Min(_presence + PresenceStep, target) : Math.Max(_presence - PresenceStep, target);
+            _seaDrift += TideStorm.Strength * SeaDriftPx;
         }
 
         internal static bool Visible => _presence > 0.001f && NobodysShoreWorldData.OceanSide != 0 && Ready();
@@ -188,6 +199,8 @@ namespace SoA.Common.Graphics.Atmosphere
             MeasureMurk();
             if (Main.BackgroundEnabled)
                 DrawScenery(sb, half, camera, seaY, color);
+            else
+                DrawHollows(sb, seaY);
 
             DrawMurk(sb, seaY);
             // Затопленный порт в толще I зоны: в тех же клетках с водой
@@ -206,6 +219,8 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void DrawScenery(SpriteBatch sb, Vector2 half, Vector2 camera, float seaY, Color color)
         {
             DrawSea(sb, half, camera, seaY, color);
+            if (TideStorm.Strength > 0f)
+                DrawSeaCaps(sb, half, camera, seaY);
 
             Color mist = new(MistTint * Main.ColorOfTheSkies.ToVector3() * _presence) { A = (byte)(255 * _presence) };
             float time = Main.GlobalTimeWrappedHourly;
@@ -352,6 +367,69 @@ namespace SoA.Common.Graphics.Atmosphere
                     }
                 }
             }
+            if (TideSwellView.Visible)
+                TideSwellView.DrawMurk(sb, new Color(MurkAt(TideSwell.Level, seaY) * sky) { A = alpha }, _presence);
+        }
+
+        private const int MirrorTicks = 120, MirrorStepTiles = 8;
+        private static float _mirrorY;
+        private static uint _mirrorAt;
+
+        // Настоящее зеркало моря, px мира: после генерации море оседает ниже WaterTopY. TideSwell.Level есть
+        // только в шторм, поэтому меряем сами. Не нашли (тайлы ещё не пришли) — самая низкая граница поиска
+        private static float MirrorY()
+        {
+            if (_mirrorY > 0f && Main.GameUpdateCount - _mirrorAt < MirrorTicks)
+                return _mirrorY;
+            _mirrorAt = Main.GameUpdateCount;
+            var found = new List<float>();
+            for (int offset = 1; offset < NobodysShoreWorldData.ZoneWidth[0]; offset += MirrorStepTiles)
+            {
+                int x = NobodysShoreWorldData.EdgeX + NobodysShoreWorldData.InlandDir * offset;
+                float y = x > 1 && x < Main.maxTilesX - 2 ? TideSwell.FindMirror(x) : 0f;
+                if (y > 0f)
+                    found.Add(y);
+            }
+            found.Sort();
+            _mirrorY = found.Count > 0 ? found[found.Count / 2] : (NobodysShoreWorldData.WaterTopY + TideSwell.LookDownTiles) * 16f;
+            return _mirrorY;
+        }
+
+        // «Фон: выкл.»: моря задника нет, и в пустотах без воды (под днищем корабля, в пещерках порта) светило
+        // бы небо. Ниже зеркала закрываем их той же толщей. Ряд под самим зеркалом пропускаем: вода в столбцах стоит неровно
+        private static void DrawHollows(SpriteBatch sb, float seaY)
+        {
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Vector3 sky = Main.ColorOfTheSkies.ToVector3() * _presence;
+            byte alpha = (byte)(255 * _presence);
+            int top = Math.Max(_murkTop, (int)(MirrorY() / 16f) + 2);
+            for (int y = top; y <= _murkBottom; y++)
+            {
+                var c = new Color(MurkAt(y * 16f, seaY) * sky) { A = alpha };
+                int screenY = (int)(y * 16f - Main.screenPosition.Y);
+                int runStart = -1;
+                for (int x = _murkLeft; x <= _murkRight + 1; x++)
+                {
+                    bool inside = x <= _murkRight && NobodysShoreWorldData.InsideFootprint(x, y);
+                    int index = MurkIndex(x, y);
+                    int amount = inside ? _murkWater[index] : 0;
+                    // Блок у воды красит DrawMurk; остальные — здесь: небо светило бы и сквозь их кромку
+                    if (inside && amount == 0 && !(_murkSolid[index] && BordersWater(x, y)))
+                    {
+                        if (runStart < 0)
+                            runStart = x;
+                        continue;
+                    }
+                    if (runStart >= 0)
+                    {
+                        sb.Draw(pixel, new Rectangle((int)(runStart * 16f - Main.screenPosition.X), screenY, (x - runStart) * 16, 16), c);
+                        runStart = -1;
+                    }
+                    // Воздух над водой в неполном тайле
+                    if (amount is > 0 and < 255)
+                        sb.Draw(pixel, new Rectangle((int)(x * 16f - Main.screenPosition.X), screenY, 16, 16 - Math.Max(1, amount * 16 / 255)), c);
+                }
+            }
         }
 
         private static Vector3 MurkAt(float worldY, float seaY)
@@ -496,8 +574,8 @@ namespace SoA.Common.Graphics.Atmosphere
                 float depth = y - yFar;
                 float light = MathHelper.Lerp(SeaFarLight, 1f, Math.Min(depth / SeaGradientPx, 1f));
                 Color tint = new(color.ToVector3() * light) { A = color.A };
-                float closeness = Math.Min(far.Closeness + (near.Closeness - far.Closeness) * depth / nearDepth, SeaMaxCloseness);
-                float scroll = camera.X * closeness;
+                float closeness = SeaCloseness(depth);
+                float scroll = (camera.X - NobodysShoreWorldData.InlandDir * _seaDrift) * closeness;
                 float coarse = MathHelper.Clamp((depth - (nearDepth - SeaCoarseBlendPx)) / (2f * SeaCoarseBlendPx), 0f, 1f);
 
                 if (coarse < 1f)
@@ -507,6 +585,52 @@ namespace SoA.Common.Graphics.Atmosphere
                 if (coarse > 0f)
                     DrawSeaStrip(sb, water, y, (int)((depth + nearDepth) / 2f), 2f, scroll, tint * coarse, from, to);
             }
+        }
+
+        // Параллакс строки моря на глубине depth под горизонтом
+        private static float SeaCloseness(float depth)
+        {
+            LayerInfo far = Layers[0], near = Layers[^1];
+            float nearDepth = near.BottomPx - far.BottomPx + SeaOverlap;
+            return Math.Min(far.Closeness + (near.Closeness - far.Closeness) * depth / nearDepth, SeaMaxCloseness);
+        }
+
+        // Барашки: короткие светлые гребни, вспыхивают и тают, едут со своей строкой моря. Ближе — крупнее
+        private static void DrawSeaCaps(SpriteBatch sb, Vector2 half, Vector2 camera, float seaY)
+        {
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            float yFar = LayerBottom(Layers[0].BottomPx, half, camera, seaY);
+            float span = Main.screenWidth + ScreenMargin * 2f;
+            Vector3 tint = SeaCapTint * Main.ColorOfTheSkies.ToVector3();
+            double clock = TideStorm.Clock / SeaCapSeconds;
+            for (int i = 0; i < SeaCaps; i++)
+            {
+                double life = clock + i * 0.618;
+                float age = (float)(life - Math.Floor(life));
+                int seed = (int)(Math.Floor(life) % 9973) * 131 + i * 977;
+                float far = Hash(seed), depth = 8f + SeaCapDepthPx * far * far;
+                float y = Snap(yFar + depth);
+                float scroll = (camera.X - NobodysShoreWorldData.InlandDir * _seaDrift) * SeaCloseness(depth);
+                float x = Snap(PositiveMod(Hash(seed + 1) * span - scroll, span) - ScreenMargin);
+                if (y > Main.screenHeight || !TryGetOpenSpan(y, out float from, out float to) || x < from || x > to)
+                    continue;
+
+                float swell = MathF.Sin(MathF.PI * age);
+                float alpha = SeaCapAlpha * TideStorm.Strength * swell * _presence;
+                int length = (int)Snap((6f + 26f * depth / SeaCapDepthPx) * (0.5f + 0.5f * swell) * (0.6f + 0.8f * Hash(seed + 2)));
+                Color c = new Color(tint) * alpha;
+                sb.Draw(pixel, new Rectangle((int)x, (int)y, length, (int)SeaStripPx), c);
+                if (depth > SeaCapDepthPx * 0.3f)   // ближние — в два ряда, с горбиком
+                    sb.Draw(pixel, new Rectangle((int)x + length / 4 / 2 * 2, (int)(y - SeaStripPx), length / 4 * 2, (int)SeaStripPx), c);
+            }
+        }
+
+        private static float Hash(int n)
+        {
+            uint h = (uint)n * 2654435761u;
+            h ^= h >> 15;
+            h *= 2246822519u;
+            return ((h ^ h >> 13) & 0xFFFF) / 65535f;
         }
 
         // Одна строка моря: строка картинки row в масштабе px, плитками от from до to
@@ -549,6 +673,16 @@ namespace SoA.Common.Graphics.Atmosphere
             float aboveSea = seaY - camera.Y;
             return Snap(half.Y + bottomPx + (aboveSea > 0f ? aboveSea * SceneClosenessY : aboveSea));
         }
+
+        // Линия горизонта моря от середины кадра, px мира (вниз — плюс). За неё встаёт стена воды в финале Короля-краба.
+        // Середина кадра в DrawBG та же, что здесь, поэтому годится и там
+        internal static float HorizonFromCenter(Vector2 camera)
+            => LayerBottom(Layers[0].BottomPx, Vector2.Zero, camera, NobodysShoreWorldData.WaterTopY * 16f) - SeaOverlap;
+
+        // Насколько задник проявился: 0 — биома нет, 1 — море закрывает низ кадра целиком
+        internal static float Presence => Visible && Main.BackgroundEnabled ? _presence : 0f;
+
+        internal static Texture2D ShipTexture => _ship.Value;
 
         private static float Snap(float value) => MathF.Floor(value / ArtPx) * ArtPx;
 

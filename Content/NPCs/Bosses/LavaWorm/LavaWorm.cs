@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.Chat;
 using Terraria.DataStructures;
 using Terraria.GameContent.Bestiary;
@@ -11,6 +12,7 @@ using Terraria.ModLoader;
 using SoA.Common.Systems;
 using SoA.Common.Systems.Loot;
 using SoA.Common.Utils;
+using SoA.Content.Buffs;
 using SoA.Content.Items.Materials.Ores;
 using SoA.Content.Items.Weapons;
 
@@ -34,7 +36,7 @@ namespace SoA.Content.NPCs.Bosses
     // Поза — чистая функция состояния и таймера (.Pose.cs), поэтому по сети едет только состояние.
     // Следующее состояние выбирает сервер, клиент доигрывает своё до конца и ждёт.
     // Атаки — .Attacks.cs, рисунок и звук — .Visuals.cs, попадания по телу — LavaWormBody
-    public partial class LavaWorm : ModNPC
+    public partial class LavaWorm : ModNPC, IOwnHellfire
     {
         internal enum EState { Lurk, Feel, Burst, Wind, Lunge, Hold, Stuck, Spit, Leap, Crack, Sink }
         internal enum EAttack { Grab, Spit, Leap }
@@ -105,8 +107,8 @@ namespace SoA.Content.NPCs.Bosses
             NPC.behindTiles = true;         // крючья и тело уходят за блоки берега
             NPC.lavaImmune = true;
             NPC.value = Item.buyPrice(gold: 3);
-            NPC.HitSound = SoundID.NPCHit41 with { Pitch = -0.3f, Volume = 0.8f };
-            NPC.DeathSound = SoundID.NPCDeath43 with { Pitch = -0.4f };
+            NPC.HitSound = LavaWormSounds.Hit;
+            NPC.DeathSound = LavaWormSounds.Death;
             NPC.npcSlots = 6f;
             NPC.rarity = 3;
         }
@@ -281,6 +283,7 @@ namespace SoA.Content.NPCs.Bosses
 
         private void NoticeState()
         {
+            NPC.HitSound = HitVoice;
             if (_noticed == State)
                 return;
             _noticed = State;
@@ -291,6 +294,9 @@ namespace SoA.Content.NPCs.Bosses
             if (State == EState.Hold)
                 _holdLife = NPC.life;
         }
+
+        // Камень звенит, голая лава шипит
+        internal SoundStyle HitVoice => _bare ? LavaWormSounds.HitBare : LavaWormSounds.Hit;
 
         private bool Passed(float tick) => _firedUpTo < tick && Timer >= tick;
 

@@ -18,7 +18,7 @@ namespace SoA.Common.Players
     //
     // Какие рывки ловим:
     //   - ванильные (щит Ктулху, таби, ниндзя, солнечная броня...) — dashDelay < 0 весь рывок;
-    //   - свои: когти лавовой тени (LavaClawsPlayer.isDashing), регалия (RoyalSpearPlayer.Dashing);
+    //   - свои: лавовые когти (LavaClawsPlayer.isDashing), регалия (RoyalRegaliaPlayer.Dashing);
     //   - чужие моды и чужие игроки в сетевой игре — по резкому скачку скорости.
     // Скорость считаем по сдвигу позиции за тик, а не по velocity: регалия двигает игрока позицией.
     public class KingCrabMaskPlayer : ModPlayer
@@ -136,7 +136,7 @@ namespace SoA.Common.Players
             || (Math.Abs(delta.Y) <= StepMaxY && Math.Abs(delta.Y) >= 6f && Math.Abs(delta.X) < BurstSpeed);
 
         private bool ModDashActive()
-            => Player.GetModPlayer<LavaClawsPlayer>().isDashing || Player.GetModPlayer<RoyalSpearPlayer>().Dashing;
+            => Player.GetModPlayer<LavaClawsPlayer>().isDashing || Player.GetModPlayer<RoyalRegaliaPlayer>().Dashing;
 
         private void Reset()
         {

@@ -15,9 +15,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // ВСТУПЛЕНИЕ БОРЬБЫ ЗА КОРОНУ (стейт CrownCall). Ни слова на экране: что корону сбило и что за неё
     // теперь дерутся, видно из самой сцены.
     //   • оседает — корона съехала, мир теряет цвет, ветер тянет к морю;
-    //   • зовёт море — вода бежит к нему по песку и смыкается вокруг, толчки всё чаще;
-    //   • тишина — водоворот сжался, вокруг короны трещат искры;
-    //   • молния в корону — вода лопается, по берегу в обе стороны бежит вал;
+    //   • заряжает удар — вода бежит к нему по песку и поднимается в шар над короной (King_crab.CallOrb.cs);
+    //   • замахивается шаром — и молния приходит в него: шар лопается, по берегу в обе стороны бежит вал;
     //   • камера провожает корону, пока та не упадёт в песок.
     // Сервер в конце только сбивает корону (BreakWarShield), всё остальное — картинка клиента по Timer
     // и меткам клипа crown_call.
@@ -25,7 +24,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     {
         private const int WarCallTicks = 210;
         private const int CallRiseTick = 44;           // вода пошла из песка
-        private const int CallFullTick = 150;          // сомкнулась над королём
+        private const int CallFullTick = 150;          // шар набран
         private const int CallHushTick = 174;
         private const int CallBoltLead = 3;            // лидер молнии: разряд бьёт ровно в конце
         private const int CallBurstTicks = 26;
@@ -41,11 +40,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float CallSurgeSpeed = 21f;
         private const float CallSurgeHeight = 112f;
         private const float CallSheetReach = 860f;     // накат: отсюда вода бежит по песку к королю
-        private const float CallSheetInner = 150f;     // здесь уходит под водоворот
+        private const float CallSheetInner = 150f;     // здесь уходит вверх, в шар
         private const float CallSheetSpeed = 24f;      // первый вал и последний отлив, px за тик
         private const int CallSheetColumn = 4;
         private const float CallSheetAlpha = 0.9f;
         private static readonly Color CallSheetBody = new(58, 158, 222);
+        private static readonly Color CallSheetLit = new(126, 204, 244);
         private static readonly Color CallSheetDeep = new(28, 92, 168);
 
         // Только клиент
@@ -67,6 +67,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 _callBurst++;
                 SpraySurge();
+                UpdateCallShock();
             }
 
             // У клиента Timer дойдёт до нуля раньше, чем сервер пришлёт новый стейт
@@ -76,12 +77,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 _callFlow += MathHelper.Lerp(CallFlowMin, CallFlowMax, CallGather * CallGather) * (1f - 0.75f * CallHush) / 60f;
                 if (CallAge >= CallRiseTick && CallAge < CallHushTick)
                     GatherCallWater();
-                if (CallAge >= CallHushTick)
-                    CrackleCrown();
+                UpdateCallOrb();
                 if (Timer <= CallBoltLead && !_callBolt)
                 {
                     _callBolt = true;
-                    KingCrabStorm.StrikeAt(CrownSeatWorld(out _), CallBoltSize);
+                    KingCrabStorm.StrikeAt(RodTip(), CallBoltSize); // пришла по разряду с шара в корону
                 }
             }
             if (_callRunning && (State != CrabState.CrownCall || Timer <= 0f))
@@ -92,7 +92,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             FollowFallingCrown();
         }
 
-        // Море бежит к королю по песку с обеих сторон и поднимается вокруг него
+        // Море бежит к королю по песку с обеих сторон, к подножию струй
         private void GatherCallWater()
         {
             float gather = CallGather;
@@ -106,7 +106,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     continue;
                 float speed = Main.rand.NextFloat(7f, 11f) + 7f * gather;
                 Vector2 from = new(x, ground - Main.rand.NextFloat(4f, 26f));
-                Vector2 to = new(NPC.Center.X + side * 170f, NPC.Bottom.Y - Main.rand.NextFloat(6f, 60f));
+                Vector2 to = new(NPC.Center.X + side * StreamFoot, NPC.Bottom.Y - Main.rand.NextFloat(6f, 60f));
                 Vector2 velocity = (to - from).SafeNormalize(Vector2.UnitX) * speed;
                 int life = (int)(Vector2.Distance(from, to) / speed);
                 if (i % 2 == 0)
@@ -123,16 +123,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        private void CrackleCrown()
-        {
-            if (!EveryTicks(2))
-                return;
-            Vector2 at = CrownSeatWorld(out _) + Main.rand.NextVector2Circular(46f, 30f);
-            Dust spark = Dust.NewDustPerfect(at, DustID.Electric, Main.rand.NextVector2Circular(1.6f, 1.6f));
-            spark.noGravity = true;
-            spark.scale = Main.rand.NextFloat(0.5f, 0.9f);
-        }
-
         // ---------- Метки клипа crown_call ----------
 
         private void OnCallSlump()
@@ -143,12 +133,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = -0.5f, Volume = 0.8f }, NPC.Center);
         }
 
-        // Толчок: кольцо сходится к королю, водоворот вспыхивает. Каждый следующий выше и громче
+        // Толчок: кольцо сходится к шару, он вспыхивает. Каждый следующий выше и громче
         private void OnCallPulse()
         {
             int n = _callPulse++;
             _callPulseGlow = 0.35f + 0.1f * n;
-            Vector2 heart = AnimatedBodyCenter();
+            Vector2 heart = OrbCenter();
             SoAImpactFx.Shock(heart, 760f + 90f * n, FoamCore, FoamRim, Math.Max(16, 28 - 2 * n), reverse: true);
             ShockBody(new Vector2(0f, -1.5f), 1f + 0.4f * n);
             ScreenRumble(0.8f + 0.5f * n);
@@ -159,9 +149,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             ImpactLight(heart, FoamRim, 0.8f + 0.2f * n, 12);
         }
 
+        // Шар полон: отводит его для броска
         private void OnCallHush()
         {
-            SoAParticles.SpawnGlint(CrownSeatWorld(out _), CrownGoldColor, 170f, 26);
+            SoAParticles.SpawnGlint(OrbCenter(), RodCore, 190f, 26);
+            SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = 0.1f, Volume = 0.8f }, NPC.Center);
             SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.4f, Volume = 0.5f }, NPC.Center);
         }
 
@@ -183,6 +175,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoAImpactFx.Shock(heart, 2500f, FoamCore, FoamRim, 46, delay: 11);
             SoAImpactFx.Dust(NPC.Bottom, 1500f, 80f, DustTone(NPC.Bottom), DustShade(NPC.Bottom), 100, delay: 2);
             RoyalBurst(crown, 26, 8f);
+            BurstCallOrb();
             SandImpact(NPC.Bottom, Tier.Heavy, hot: false);
             SpawnWaterSpray(NPC.Center, 70, 15f, -Vector2.UnitY, 1.6f);
             ImpactLight(crown, new Color(200, 230, 255), 3.5f, 34);
@@ -190,7 +183,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoundEngine.PlaySound(CrabSounds.KingRoar with { Pitch = -0.25f }, NPC.Center);
             SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = -0.3f, Volume = 1f }, NPC.Center);
 
-            // Водоворот разлетелся: вал бежит от короля в обе стороны, гул уходит за ним
+            // Вода рухнула: вал бежит от короля в обе стороны, гул уходит за ним
             for (int i = 0; i < 6; i++)
             {
                 float fade = 1f - i / 6f;
@@ -230,8 +223,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (State == CrabState.CrownCall)
             {
-                CameraFocusFx.Frame(NPC.Center - new Vector2(0f, 70f), MathHelper.Lerp(0.45f, 0.65f, CallGather), 0.3f);
-                CameraFocusFx.HoldZoom(MathHelper.Lerp(1.03f, 1.12f, CallGather) + 0.05f * CallHush);
+                CameraFocusFx.Frame(NPC.Center - new Vector2(0f, 70f + 60f * CallGather), MathHelper.Lerp(0.45f, 0.65f, CallGather), 0.3f);
+                CameraFocusFx.HoldZoom(MathHelper.Lerp(1.03f, 1.06f, CallGather) + 0.04f * CallHush);
                 FinaleScreenFx.Desaturate(CallDesaturate * MathHelper.Clamp(CallAge / 30f, 0f, 1f));
                 CrabSummonFx.RequestLetterbox();
                 return true;
@@ -259,7 +252,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             return true;
         }
 
-        // Водоворот вокруг короля: тот же водяной купол, что потом станет щитом
+        // Вода сцены поверх короля: накат по песку, после удара вал, и шар. true — щиту ещё рано
         private bool DrawCallWater(SpriteBatch sb)
         {
             bool bursting = _callBurst >= 0;
@@ -269,32 +262,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 DrawCallSurge(sb);
             else
                 DrawCallSheet(sb);
-            if (bursting && _callBurst >= CallBurstTicks)
-                return false;
-            if (!bursting && CallAge <= CallRiseTick)
-                return true;
-            float squeeze = bursting ? 0.94f : 1f - 0.06f * CallHush; // перед ударом вода сжимается
-            SoAVfx.BeginPixelImmediate(sb);
-            new WaterDome
-            {
-                Center = AnimatedBodyCenter() + (bursting ? Vector2.Zero : new Vector2(0f, -10f)),
-                Axes = WarShieldSize / 2f * squeeze,
-                Quad = WarShieldQuad,
-                Ground = FindGroundY(NPC.Center.X, NPC.Center.Y, WarShieldQuad.Y, true),
-                Flow = _callFlow,
-                Flash = MathHelper.Clamp(_callPulseGlow, 0f, 1f),
-                Grow = bursting ? 1f : MathHelper.SmoothStep(0f, 1f, CallGather),
-                Burst = bursting ? (_callBurst + 1f) / CallBurstTicks : 0f,
-                Swell = bursting ? 1f : 1f + 0.8f * CallGather - 1.5f * CallHush,
-                Light = 0.9f,
-                Break = WaterDome.PointOn(new Vector2(0f, -0.8f)), // рвётся сверху, где ударила молния
-                Hits = CallHits,
-            }.Draw();
-            SoAVfx.EndPixelBatch(sb);
-            return true;
+            DrawCallOrb(sb);
+            return !bursting || _callBurst < CallBurstTicks;
         }
 
-        // Накат: тонкий слой воды на песке, гребни бегут к королю и растут вместе с водоворотом.
+        // Накат: тонкий слой воды на песке, гребни бегут к королю и растут вместе с шаром.
         // Перед ударом море отдало всё — хвост наката уходит под короля
         private void DrawCallSheet(SpriteBatch sb)
         {

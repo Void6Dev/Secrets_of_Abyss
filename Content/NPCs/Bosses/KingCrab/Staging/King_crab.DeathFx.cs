@@ -103,16 +103,20 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         #region Разряд
 
+        // Часы разряда: сцена смерти — или молния, ударившая в шар над короной (King_crab.CallOrb.cs)
+        private float ShockClock => State == CrabState.Dying ? DeathElapsed
+            : _callBurst >= 0 ? _callBurst + DeathShockStart : 0f;
+
         // Сила разряда: 1 сразу после удара, держится и гаснет к DeathShockEndTick; 0 вне его
         private float DeathShock()
         {
-            if (State != CrabState.Dying)
+            if (TideDeath) // от волны умирает без разряда
                 return 0f;
-            float t = (DeathElapsed - DeathShockStart) / DeathShockTicks;
+            float t = (ShockClock - DeathShockStart) / DeathShockTicks;
             return t < 0f || t >= 1f ? 0f : 1f - t * t * t;
         }
 
-        private int DeathShockStep => (int)(DeathElapsed / DeathShockReseed);
+        private int DeathShockStep => (int)(ShockClock / DeathShockReseed);
 
         private static float StepHash(int step, int salt)
             => new Terraria.Utilities.UnifiedRandom(step * 7919 + salt * 131).NextFloat();
@@ -124,7 +128,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             float shock = DeathShock();
             if (shock <= 0f)
                 return 0f;
-            float e = DeathElapsed - DeathShockStart;
+            float e = ShockClock - DeathShockStart;
             if (e < DeathShockWhiteTicks)
                 return 1f;
             // Не больше одного шага подряд: вспышка, а не белое пятно. Частое мигание — вспышки:
@@ -137,6 +141,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private float DeathZap(out int zapTick)
         {
             zapTick = 0;
+            if (State != CrabState.Dying || TideDeath)
+                return 0f;
             float e = DeathElapsed;
             foreach (int tick in DeathZapTicks)
             {
@@ -159,9 +165,31 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Свет, искры, треск, тряска (клиент, из UpdateDeathScene)
         private void UpdateDeathShock()
         {
+            if (TideDeath)
+                return;
             if (DeathBeat(DeathShockStart))
                 OnLightningHit();
+            UpdateShockBody();
 
+            float zap = DeathZap(out int zapTick);
+            if (zap > 0f && DeathBeat(zapTick))
+            {
+                Vector2 at = BodyAnchorToWorld(ZapPoint(zapTick, 0));
+                SoundEngine.PlaySound(SoundID.Item93 with { Pitch = 0.2f, Volume = 0.3f }, at);
+                SoAParticles.AddLight(at, DeathShockEdge, 0.9f, 6);
+                ShockBody(new Vector2(Main.rand.NextFloatDirection() * 1.2f, -0.6f), 0.6f);
+                for (int i = 0; i < 6; i++)
+                {
+                    Dust d = Dust.NewDustPerfect(at, DustID.Electric, Main.rand.NextVector2Circular(3f, 3f));
+                    d.noGravity = true;
+                    d.scale = Main.rand.NextFloat(0.6f, 1f);
+                }
+            }
+        }
+
+        // Ток по туше: свет, судороги, искры
+        private void UpdateShockBody()
+        {
             float shock = DeathShock();
             if (shock > 0f)
             {
@@ -192,23 +220,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 }
 
                 // Разряд уходит в грунт через лапу: там, где он касается песка, — сноп искр
-                if (DeathElapsed % DeathShockReseed == 0 && ShockLegCount > 0 && StepHash(DeathShockStep, 11) < 0.7f * shock + 0.2f)
+                if (ShockClock % DeathShockReseed == 0 && ShockLegCount > 0 && StepHash(DeathShockStep, 11) < 0.7f * shock + 0.2f)
                     GroundDischarge(ShockFoot((int)(StepHash(DeathShockStep, 13) * ShockLegCount)), shock);
-            }
-
-            float zap = DeathZap(out int zapTick);
-            if (zap > 0f && DeathBeat(zapTick))
-            {
-                Vector2 at = BodyAnchorToWorld(ZapPoint(zapTick, 0));
-                SoundEngine.PlaySound(SoundID.Item93 with { Pitch = 0.2f, Volume = 0.3f }, at);
-                SoAParticles.AddLight(at, DeathShockEdge, 0.9f, 6);
-                ShockBody(new Vector2(Main.rand.NextFloatDirection() * 1.2f, -0.6f), 0.6f);
-                for (int i = 0; i < 6; i++)
-                {
-                    Dust d = Dust.NewDustPerfect(at, DustID.Electric, Main.rand.NextVector2Circular(3f, 3f));
-                    d.noGravity = true;
-                    d.scale = Main.rand.NextFloat(0.6f, 1f);
-                }
             }
         }
 
@@ -258,7 +271,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // offset — сдвиг силуэта: со сдвигами под тушей выходит сияние вокруг контура
         private void DrawShockSilhouette(SpriteBatch sb, Vector2 screenPos, Color color, float opacity)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabShock"];
+            MiscShaderData shader = GameShaders.Misc["SoA:CrabElectric"];
             shader.UseColor(color);
             shader.UseOpacity(opacity);
             shader.Apply();
@@ -305,7 +318,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (strobe > 0f)
             {
                 SoAVfx.BeginAdditive(sb);
-                bool white = DeathElapsed - DeathShockStart < DeathShockWhiteTicks;
+                bool white = ShockClock - DeathShockStart < DeathShockWhiteTicks;
                 // Без вспышек (настройка 0) первый кадр — заливка цветом каймы, не белым
                 float flash = SoAClientConfig.FlashScale;
                 Color fill = Color.Lerp(DeathShockEdge, white ? DeathShockCore : DeathShockFill, flash);
@@ -316,7 +329,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 SoAVfx.EndAdditive(sb);
             }
 
-            SoAVfx.BeginPixelImmediate(sb);
+            // Не Immediate: разряд — тысячи штрихов по пикселю, каждый ушёл бы отдельным вызовом
+            SoAVfx.BeginPixelDeferred(sb);
             if (shock > 0f)
                 DrawShockChannels(shock);
             if (zap > 0f)
@@ -388,12 +402,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void GenerateDeathCracks()
         {
             _deathCracks.Clear();
+            int first = TideDeath ? TideCrackDelay : 0; // под водой их не видно
             for (int i = 0; i < DeathCrackCount; i++)
             {
                 Vector2 start = new(Main.rand.NextFloat(-95f, 95f), Main.rand.NextFloat(-45f, 30f));
                 float length = Main.rand.NextFloat(28f, 70f);
                 Vector2[] points = CrackPolyline(start, Main.rand.NextFloat(MathHelper.TwoPi), length, 4);
-                _deathCracks.Add(new DeathCrack { Points = points, Length = length, Delay = i * DeathCrackStagger, Width = 1f });
+                _deathCracks.Add(new DeathCrack { Points = points, Length = length, Delay = first + i * DeathCrackStagger, Width = 1f });
 
                 // Ответвление от середины — позже и тоньше: трещина «ползёт» дальше
                 if (i < DeathCrackBranches)
@@ -404,7 +419,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     {
                         Points = CrackPolyline(points[2], angle, branchLength, 2),
                         Length = branchLength,
-                        Delay = i * DeathCrackStagger + DeathCrackGrowTicks / 2,
+                        Delay = first + i * DeathCrackStagger + DeathCrackGrowTicks / 2,
                         Width = 0.6f,
                     });
                 }
@@ -487,14 +502,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         #endregion
 
         // Накалившийся панцирь лопается — тихо: громкие такты сцены уже были (молния, плевок,
-        // падение). Треск, вспышка, искры; цвет возвращается в кадр, над морем встаёт радуга
+        // падение). Треск, вспышка, искры; цвет возвращается в кадр
         private void OnShellBurst()
         {
             Vector2 at = NPC.Center - new Vector2(0f, BodyLift);
             ScreenPunch(3f, 14);
             if (LocalPlayerInFight())
                 FinaleScreenFx.Flash(0.3f);
-            KingCrabStorm.ShowRainbow();
             SpawnFlash(at, 420f, DeathCrackColor, 5);
             ImpactLight(at, DeathCrackColor, 2.4f, 30);
             SpawnImpactDebris(at, 12, 1.1f);

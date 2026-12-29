@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.LobMortar;
+using SoA.Content.Projectiles.LobbingMortar;
 
 namespace SoA.Common.Graphics.Atmosphere
 {

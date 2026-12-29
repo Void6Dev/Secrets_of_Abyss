@@ -152,6 +152,8 @@ namespace SoA.Common.Systems.Fishing
             ReleaseClinger(player);
             if (_extraCatches == null)
                 return;
+            var fisher = player.GetModPlayer<FishingFightPlayer>();
+            fisher.ReceivingExtras = true;
             foreach (int type in _extraCatches)
             {
                 if (GiveCaughtItem != null)
@@ -159,6 +161,7 @@ namespace SoA.Common.Systems.Fishing
                 else
                     player.QuickSpawnItem(projectile.GetSource_FromThis(), type);
             }
+            fisher.ReceivingExtras = false;
             _extraCatches = null;
         }
     }

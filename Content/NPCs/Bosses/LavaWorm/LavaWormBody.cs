@@ -48,18 +48,20 @@ namespace SoA.Content.NPCs.Bosses
             NPC.npcSlots = 0f;
             NPC.netAlways = true;
             NPC.dontTakeDamage = true;
-            NPC.HitSound = SoundID.NPCHit41 with { Pitch = -0.3f, Volume = 0.8f };
+            NPC.HitSound = LavaWormSounds.Hit;
         }
 
         public override void AI()
         {
             NPC.velocity = Vector2.Zero;
+            NPC.HitSound = Head?.HitVoice ?? NPC.HitSound;
             NPC.localAI[0] = Head == null ? NPC.localAI[0] + 1f : 0f;
             if (NPC.localAI[0] > HeadlessTicks)
                 NPC.active = false;
         }
 
         public override bool CheckActive() => false;
+        public override void HitEffect(NPC.HitInfo hit) => Head?.Struck(NPC.Center, hit.HitDirection, NPC.life <= 0);
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => false;
         public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
 

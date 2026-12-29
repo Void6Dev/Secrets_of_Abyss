@@ -14,7 +14,7 @@ using SoA.Content.Items.Weapons;
 
 namespace SoA.Content.Projectiles
 {
-    // Удар Когтей Лавовой Тени: короткий замах назад, хлёст к курсору и мягкий дохлёст,
+    // Удар Лавовых когтей: короткий замах назад, хлёст к курсору и мягкий дохлёст,
     // попеременно правой и левой рукой. За когтем остаются три раскалённых разреза и серп
     // воздуха (LavaClaw.fx); коготь в пике размазан вдоль движения. Каждый четвёртый удар —
     // тяжёлый: шире, дальше, с белым накалом и гребнем, расходящимся от дуги. Попадание ставит
@@ -23,7 +23,7 @@ namespace SoA.Content.Projectiles
     //   ai[0] — сторона взмаха (±1), ai[1] — 1 для тяжёлого, ai[2] — угол прицела
     public class LavaClawSlash : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Weapons/ClawsOfLavaShadow";
+        public override string Texture => "SoA/Content/Items/Weapons/LavaClaw";
 
         // ---------- ДУГА ----------
         private const int SlashUpdates = 16;          // 8 тиков × 2 подшага
@@ -191,7 +191,7 @@ namespace SoA.Content.Projectiles
                 Projectile.friendly = false;
                 if (!_flaredHand)
                 {
-                    // Стойку ставит сам предмет (ClawsOfLavaShadow.HoldItem); следующий удар начнёт свой переход
+                    // Стойку ставит сам предмет (LavaClaw.HoldItem); следующий удар начнёт свой переход
                     WeaponPose.Blend(owner, ReturnTicks);
                     // Дальше кисть рисует слой игрока: отдаём ему размер, чтобы коготь опал плавно
                     _flaredHand = true;

@@ -15,6 +15,7 @@ namespace SoA.Common.Audio
         internal const int Rate = 44100;
         protected const long Never = long.MaxValue;
         private const int FadeFrames = 160;             // 4 мс: чтобы срез не щёлкал
+        private const float Bright = 16000f;            // Гц: отсюда глохнет уходящая часть
         private const float Knee = 0.9f;                // выше — мягкое ограничение: две части вместе громче одной
 
         // Часть песни внутри файла
@@ -81,6 +82,9 @@ namespace SoA.Common.Audio
             internal long Cut = Never;                  // кадр потока, на котором обрывается
             internal long Pos;                          // кадр файла, который прочтёт следующим
             internal bool Link;                         // связка: отзвучит сама
+            internal long Leave = Never;                // с этого кадра и до обрыва уходит под подводку связки
+            internal float Rest = 1f, Muffle;           // какой громкости и какого верха (Гц) дойдёт до обрыва; Muffle 0 — не глохнет
+            internal readonly float[] Low = new float[4];
         }
 
         private readonly byte[] _file;
@@ -218,6 +222,36 @@ namespace SoA.Common.Audio
             _echoFrom = cut;
         }
 
+        // Всё, что звучит, за lead кадров до обрыва начинает уходить. Уже уходящее не трогает
+        protected void LeaveBefore(long cut, long lead, float rest, float muffle)
+        {
+            foreach (Voice voice in _voices)
+            {
+                if (voice.Leave != Never || cut <= Head)
+                    continue;
+                voice.Leave = Math.Max(Head, cut - lead);
+                voice.Rest = rest;
+                voice.Muffle = muffle;
+            }
+        }
+
+        // Уход: громкость и верх плавно опускаются к обрыву
+        private void Fade(Voice voice, long t, ref float left, ref float right, ref float gain)
+        {
+            float u = Math.Clamp((t - voice.Leave) / (float)(voice.Cut - voice.Leave), 0f, 1f);
+            gain *= 1f - (1f - voice.Rest) * u * u * (3f - 2f * u);
+            if (voice.Muffle <= 0f)
+                return;
+            float open = MathF.Exp(-MathF.Tau * Bright * MathF.Pow(voice.Muffle / Bright, u) / Rate), wet = Math.Min(1f, u * 8f);
+            float[] low = voice.Low;
+            low[0] = left + (low[0] - left) * open;
+            low[1] = right + (low[1] - right) * open;
+            low[2] = low[0] + (low[2] - low[0]) * open;
+            low[3] = low[1] + (low[3] - low[1]) * open;
+            left += (low[2] - left) * wet;
+            right += (low[3] - right) * wet;
+        }
+
         // Следующие кадры: buffer — левый, правый, левый...
         internal void Read(float[] buffer)
         {
@@ -268,8 +302,11 @@ namespace SoA.Common.Audio
                 {
                     long t = from + i;
                     float gain = Math.Min(1f, Math.Min((t - voice.From + 1) / (float)FadeFrames, (voice.Cut - t) / (float)FadeFrames));
-                    buffer[at + i * 2] += _scratch[i * 2] * gain;
-                    buffer[at + i * 2 + 1] += _scratch[i * 2 + 1] * gain;
+                    float left = _scratch[i * 2], right = _scratch[i * 2 + 1];
+                    if (t >= voice.Leave)
+                        Fade(voice, t, ref left, ref right, ref gain);
+                    buffer[at + i * 2] += left * gain;
+                    buffer[at + i * 2 + 1] += right * gain;
                 }
                 voice.Pos += got;
                 from += got;

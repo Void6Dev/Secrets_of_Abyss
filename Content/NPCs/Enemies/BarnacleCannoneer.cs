@@ -155,7 +155,7 @@ namespace SoA.Content.NPCs.Enemies
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<LobMortar>(), MortarDropChance));
+            npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<LobbingMortar>(), MortarDropChance));
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<LimeShell>(), ShellDropChance, ShellDropMin, ShellDropMax));
         }
 

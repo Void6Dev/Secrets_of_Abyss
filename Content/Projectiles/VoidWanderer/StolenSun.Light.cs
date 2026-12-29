@@ -24,8 +24,8 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         private static Vector2 _reachFrom;
         private static uint _reachTick;
 
-        // Какие клетки арены закрывают свет, колонками. Спрашивать у мира тысячи лучей каждый тик дорого, а постройки
-        // в бою не меняются: таблицу обновляем изредка
+        // Какие клетки арены закрывают свет, колонками. Спрашивать у мира тысячи лучей каждый тик дорого, а таблицу
+        // обновляем изредка, а сгоревшие клетки вычёркивает Opened
         private const int BlocksTicks = 20;
         private static bool[] _blocks = [];
         private static Rectangle _blocksArea;
@@ -101,8 +101,9 @@ namespace SoA.Content.Projectiles.VoidWandererFight
 
         private static void TraceAll(Vector2 from)
         {
-            if (_reachMap is { IsDisposed: false } && _reachFrom == from && Main.GameUpdateCount - _reachTick < BlocksTicks)
+            if (_reachMap is { IsDisposed: false } && _reachFrom == from && !_reachStale && Main.GameUpdateCount - _reachTick < BlocksTicks)
                 return;
+            _reachStale = false;
             _reachTick = Main.GameUpdateCount;
             _reachFrom = from;
             LookAtBlocks();
@@ -125,18 +126,20 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                 return false;
             SpriteBatch sb = Main.spriteBatch;
             float t = Age, nova = Nova;
+            DrawTorn(sb, Projectile.Center);
             if (nova > 0f)
-                DrawLight(sb, nova * (1.2f + 4.2f * SoAClientConfig.FlashScale * nova), 1f, new Color(255, 240, 214));
+                DrawLight(sb, nova * (1f + 2.2f * SoAClientConfig.FlashScale * nova), 1f, new Color(255, 240, 214));
             else if (t >= HoleAt)
                 // в дыре света почти нет, но тень ещё видно; перед ударом гаснет и он
                 DrawLight(sb, 0.95f * (1f - Ramp(t, NovaAt - 12, NovaAt - 3)), 0f, new Color(150, 92, 190));
             else if (t >= BurstAt)
-                // гигант не жжёт, а показывает, где будет тень
+                // гигант не жжёт, только заливает всё красным
                 DrawLight(sb, (1.5f + 0.5f * MathF.Exp(-(t - BurstAt) % BeatTicks / 7f)) * (1f - 0.5f * Ramp(t, FallAt, HoleAt)), 0f, new Color(255, 84, 40));
             else if (BeamsShown)
                 DrawLight(sb, 1f, 0f, new Color(255, 190, 96), beams: true);
             else if (Power > 0.02f)
                 DrawLight(sb, Power * (1f + 0.06f * MathF.Sin(t * 0.13f)), 0f, new Color(255, 172, 74));
+            DrawEdge(sb);
             return false;
         }
 

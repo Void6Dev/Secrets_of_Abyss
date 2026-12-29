@@ -111,7 +111,7 @@ namespace SoA.Common.Utils
             return topY;
         }
 
-        private static bool IsSkyIslandBlock(ushort type)
+        public static bool IsSkyIslandBlock(ushort type)
             => type == TileID.Cloud || type == TileID.RainCloud || type == TileID.SnowCloud
                || type == TileID.Sunplate;
 

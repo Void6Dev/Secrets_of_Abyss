@@ -10,7 +10,7 @@ namespace SoA.Common.Systems
     // Регистрирует генпассы мода в строгом порядке. Каждый следующий работает
     // по готовому рельефу предыдущего, поэтому переставлять их нельзя:
     // лепка биома → галеон → камера с мерцанием → арка-ориентир → чистка обрезанных кораллов →
-    // породы по зонам → озеро в джунглях → деревня на озере → эфириевый грот → череп в данже → лава в озере червя
+    // породы по зонам → озеро с деревней в джунглях → её дома, сундуки и ключи → эфириевый грот → череп в данже → лава в озере червя
     public class NobodysShoreWorldgen : ModSystem
     {
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
@@ -49,8 +49,8 @@ namespace SoA.Common.Systems
                 new CoralArchPass("SoA Coral Arch", 60f),
                 new ReefCleanupPass("SoA Reef Cleanup", 10f),
                 new ZoneStonePass("SoA Zone Stones", 40f),
-                new JungleLakePass("SoA Jungle Lake", 120f),
-                new FishingVillagePass("SoA Fishing Village", 90f, Mod),
+                new JungleLakePass("SoA Jungle Lake", 120f, Mod),
+                new FishingVillagePass("SoA Fishing Village", 20f),
                 new AetherGrottoPass("SoA Aether Grotto", 20f),
                 new SkullPlacePass("SoA Skull", 1f),
                 new LavaLairFillPass("SoA Lava Lair Fill", 1f),

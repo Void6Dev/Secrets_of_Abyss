@@ -47,7 +47,7 @@ namespace SoA.Content.Items.Weapons
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient(ModContent.ItemType<RoyalSpear>())
+                .AddIngredient(ModContent.ItemType<RoyalRegalia>())
                 .AddIngredient(ItemID.LunarBar, 12)
                 .AddIngredient(ItemID.FragmentNebula, 18)
                 .AddIngredient(ModContent.ItemType<DarkLumen>(), 20)

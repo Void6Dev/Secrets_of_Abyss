@@ -12,18 +12,20 @@ using SoA.Common.Utils;
 
 namespace SoA.Content.Items.Accessories
 {
-    // Экран, пока время стоит: волна остановки гасит мир, по нему проступает рубашка карты, волна возврата красит
-    // обратно — золотом при удаче, багрянцем при проигрыше. Картинка — GloveTimeStop.fx. Часы тикают из UpdateUI:
-    // он идёт и на паузе. Места на экране считаются только при рисовании (TimeShader): в UpdateUI размер экрана
-    // уже пересчитан под масштаб интерфейса. Выключается настройкой экранных эффектов; тогда колесо рисует под
-    // собой простое затемнение
+    // Круг вязкого времени вокруг героя (GloveSlowField): волна от колеса гасит в нём мир, кромка круга остаётся
+    // видна — где она, там снаряды и вязнут; волна возврата красит обратно — золотом при удаче, багрянцем при
+    // проигрыше. Круг идёт за героем. Картинка — GloveTimeStop.fx. Часы тикают из UpdateUI. Места на экране считаются только при рисовании (TimeShader): в UpdateUI размер экрана
+    // уже пересчитан под масштаб интерфейса. Выключается настройкой экранных эффектов
     public class GloveTimeFx : ModSystem
     {
         public const int NoOutcome = -1;
 
         private const string FilterKey = "SoA:GloveTimeStop";
-        private const int StopTicks = 34;
-        private const int ResumeTicks = 40;
+        private const int StopTicks = 20;
+        private const int ResumeTicks = 24;
+        private const int SettleTicks = 16;      // волна дошла до края круга и успокаивается в кромку
+        private const float SettledRim = 0.4f;
+        private const float RimWidth = 60f;      // кромка возврата, px (то же число в GloveTimeStop.fx)
         private const float FlashDecay = 0.86f;
         private const float BeatDecay = 0.955f;
 
@@ -34,7 +36,6 @@ namespace SoA.Content.Items.Accessories
         private static float _beat;
         private static float _mood;
         private static Vector3 _edge;
-        private static Vector2 _resumeFrom;    // в мире: герой уже побежал, а волна расходится от места ставки
 
         private static readonly Vector3 Gold = new(1f, 0.78f, 0.30f);
         private static readonly Vector3 Crimson = new(0.95f, 0.12f, 0.20f);
@@ -58,7 +59,7 @@ namespace SoA.Content.Items.Accessories
                 Main.QueueMainThreadAction(bigSuits.Dispose);
         }
 
-        public static void Stop()
+        public static void Begin()
         {
             Reset();
             _stopped = true;
@@ -79,7 +80,6 @@ namespace SoA.Content.Items.Accessories
             if (!_stopped || _resumeClock >= 0)
                 return;
             _resumeClock = 0;
-            _resumeFrom = GloveView.WheelCenter(Main.LocalPlayer) + Main.screenPosition;
             _edge = EdgeColor(distance);
             _flash = (distance == 0 ? 0.45f : distance >= 5 ? 0.3f : 0.08f) * SoAClientConfig.FlashScale;
             SoundEngine.PlaySound(GloveSounds.Resume);
@@ -123,17 +123,18 @@ namespace SoA.Content.Items.Accessories
             public override void Apply()
             {
                 GloveRoulette wheel = Main.LocalPlayer.GetModPlayer<GamblingGlovePlayer>().Roulette;
-                Vector2 view = GloveView.HalfView;
-                Vector2 center = (_resumeClock < 0 ? GloveView.WheelCenter(Main.LocalPlayer) : _resumeFrom - Main.screenPosition) - GloveView.Corner;
-                float reach = view.Length() * 2f + 120f;   // волна уходит за угол экрана с запасом
-                float stop = reach * SoAEasing.QuadIn(MathHelper.Clamp(_stopClock / (float)StopTicks, 0f, 1f));
-                float resume = _resumeClock < 0 ? 0f : reach * SoAEasing.QuadIn(_resumeClock / (float)ResumeTicks);
+                Vector2 center = GloveView.WheelCenter(Main.LocalPlayer) - GloveView.Corner;
+                float stop = GloveSlowField.Radius * SoAEasing.QuadIn(MathHelper.Clamp(_stopClock / (float)StopTicks, 0f, 1f));
+                float gone = _resumeClock < 0 ? 0f : _resumeClock / (float)ResumeTicks;
+                float resume = (GloveSlowField.Radius + RimWidth) * SoAEasing.QuadIn(gone);
+                float settled = MathHelper.Clamp((_stopClock - StopTicks) / (float)SettleTicks, 0f, 1f);
                 float fit = GloveView.Fit;
 
                 EffectParameterCollection parameters = Shader.Parameters;
                 parameters["uCenter"]?.SetValue(center);
                 parameters["uStop"]?.SetValue(_stopped ? stop : 0f);
                 parameters["uResume"]?.SetValue(_stopped ? resume : 0f);
+                parameters["uRims"]?.SetValue(new Vector2(MathHelper.Lerp(1f, SettledRim, settled) * (1f - gone), 1f - gone * gone));
                 parameters["uHole"]?.SetValue(Math.Max(1f, (GloveRoulette.HubRadius + 6f) * wheel.HubOpen * wheel.Scale * fit));
                 parameters["uWheel"]?.SetValue(GloveRoulette.OuterRadius * fit);
                 parameters["uEdge"]?.SetValue(_edge);

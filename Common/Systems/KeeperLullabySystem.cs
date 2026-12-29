@@ -73,6 +73,12 @@ namespace SoA.Common.Systems
             (3, 24), (5, 24), (7, 48), (8, 24), (7, 24), (5, 48),
             (3, 24), (2, 24), (0, 48), (-5, 24), (0, 72), (null, 120),
         };
+
+        // Строки мелодии без пауз между ними: их она играет на флейте в ответ игроку (FlutePlayer)
+        private static readonly Range[] Lines = { 0..6, 6..11, 12..18, 18..23 };
+        internal static int LineCount => Lines.Length;
+        internal static (int? semi, int ticks)[] Line(int n) => Melody[Lines[n]];
+
         private static int _note;
         private static int _noteTimer;
 

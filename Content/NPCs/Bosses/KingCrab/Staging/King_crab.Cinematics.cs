@@ -29,7 +29,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // СМЕРТЬ — «корона уходит к достойному». Четыре такта, раскладка по тикам ниже («СМЕРТЬ: РАСКЛАДКА»):
     // молния сбивает корону — корона катится к ногам игрока, король ищет её на макушке и тянется
     // к ней — давится и выплёвывает Ключ Врат (King_crab.KeySpit.cs) — падает и рассыпается в песок,
-    // тучи расходятся, луч ложится на ключ. В конце на месте ключа появляется настоящий предмет.
+    // тучи расходятся. В конце на месте ключа появляется настоящий предмет.
     //
     // Боевые решения (стадии, позиция, хитбокс) — в AI и синхронны по сети. Всё остальное —
     // косметика клиента по синхронизированным State/SubState/Timer.
@@ -79,7 +79,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         //   КЛЮЧ    134, 150 давится, в пасти холодный свет; 162 запрокидывается
         //           172  плевок; ключ скачет по грунту и ложится к ~236 (King_crab.KeySpit.cs)
         //   КОНЕЦ   238  падает и больше не встаёт
-        //           246  тучи расходятся, луч на ключ, ключ разгорается
+        //           246  тучи расходятся, ключ разгорается
         //           268  панцирь лопается и сгорает в песок (до 388); 330 — осыпь оседает
         //           348  корона у ног игрока уходит к нему искрами; 410 — добыча, предмет на месте ключа
         private const int DeathCrownOffTick = 4;
@@ -94,7 +94,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int DeathSpitWindupTick = 162;
         private const int DeathSpitTick = 172;
         private const int DeathCollapseTick = 238;
-        private const int DeathSunbeamTick = 246;
+        private const int DeathClearTick = 246;
         private const int DeathBurstTick = 268;
         private const int DeathDissolveStart = DeathBurstTick;
         private const int DeathDissolveEnd = DeathDissolveStart + 120;
@@ -551,8 +551,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             }
 
             UpdateDeathShock(); // разряд по туше (King_crab.DeathFx.cs)
-            if (DeathBeat(DeathSlumpTick))
+            if (!TideDeath && DeathBeat(DeathSlumpTick))
                 OnDeathSlump();
+            if (TideDeath && DeathBeat(TideBounceTick))
+                OnTideBounce();
             if (DeathBeat(DeathStirTick))
                 SoundEngine.PlaySound(CrabSounds.KingInhale with { Pitch = -0.5f, Volume = 0.45f }, NPC.Center);
             if (DeathBeat(DeathPatTick) || DeathBeat(DeathPat2Tick))
@@ -575,7 +577,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 PourSandFromWipe(wipe);
                 LightDissolveEdge(wipe);
             }
-            else if (wipe <= 0f && DeathElapsed > 20f
+            else if (wipe <= 0f && DeathElapsed > (TideDeath ? 20f + TideCrackDelay : 20f)
                 && EveryTicks(DeathElapsed >= DeathCollapseTick ? DeathEmberIntervalHot : DeathEmberInterval))
                 SpawnCrackEmber();
 
@@ -590,7 +592,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // (OnLightningHit, King_crab.DeathFx.cs). Стоп-кадра позы нет: клип идёт по часам сцены
         private void OnFinalBlow()
         {
-            Vector2 crown = _crownMode == CrownMode.Seated ? CrownSeatWorld(out _) - new Vector2(0f, 20f) : NPC.Center - new Vector2(0f, 40f);
+            if (TideDeath)
+            {
+                OnTideSlam(); // последний удар — большая волна (King_crab.TideTaken.cs)
+                GenerateDeathCracks();
+                return;
+            }
+            Vector2 crown = _crownMode == CrownMode.Seated ? RodTip() : NPC.Center - new Vector2(0f, 40f);
             KingCrabStorm.StrikeAt(crown, DeathStrikeSize);
             ScreenPunch(3f, 8);
             SoundEngine.PlaySound(SoundID.NPCDeath1 with { Pitch = -0.6f }, NPC.Center);
@@ -633,7 +641,9 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (upright && EveryTicks(DeathTrembleInterval))
                 ShockBody(new Vector2(Main.rand.NextFloatDirection() * 0.7f, 0f), 0.3f);
 
-            if (e >= DeathShockEndTick - 10 && e < DeathChokeTick && EveryTicks(7))
+            if (TideDeath)
+                DripTideWater();
+            else if (e >= DeathShockEndTick - 10 && e < DeathChokeTick && EveryTicks(7))
             {
                 Vector2 at = BodyAnchorToWorld(new Vector2(Main.rand.NextFloat(-80f, 80f), Main.rand.NextFloat(-50f, -20f)));
                 SoAParticles.SpawnSmoke(at, new Vector2(Main.rand.NextFloatDirection() * 0.3f, -Main.rand.NextFloat(0.6f, 1.1f)),

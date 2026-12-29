@@ -50,6 +50,9 @@ namespace SoA.Content.Buffs
 
         public override bool InstancePerEntity => true;
 
+        // Насколько враг сейчас горит, 0..1: для тех, кто рисует этот огонь сам (IOwnHellfire)
+        internal static float OpacityOf(NPC npc) => npc.TryGetGlobalNPC(out HellFireGlobalNPC fire) ? fire.FireOpacity(npc) : 0f;
+
         private float FireOpacity(NPC npc)
         {
             int index = npc.FindBuffIndex(ModContent.BuffType<HellFireDebuff>());

@@ -9,6 +9,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Graphics;
+using SoA.Common.Systems.TideOcean;
 using SoA.Common.Utils;
 using SoA.Content.Items.Consumables.Keys;
 using SoA.Content.NPCs.Bosses.KingCrab;
@@ -87,6 +88,8 @@ namespace SoA.Common.Systems
             }
             CabinUnlocked = tag.ContainsKey("cabinUnlocked");
             Rebuild();
+            if (!Area.IsEmpty)
+                CoralArchPass.RemoveFromShip(Area);
         }
 
         public override void NetSend(BinaryWriter writer)

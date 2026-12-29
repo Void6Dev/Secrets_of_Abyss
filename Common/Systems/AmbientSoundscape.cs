@@ -6,6 +6,7 @@ using Terraria.Audio;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems.JungleLake;
+using SoA.Common.Systems.Tide;
 using SoA.Content.Biomes;
 
 namespace SoA.Common.Systems
@@ -64,7 +65,7 @@ namespace SoA.Common.Systems
         private const string Path = "SoA/Assets/Sounds/";
 
         private static Bed _swampDay, _swampNight, _swampWater;
-        private static Bed _tideWaves, _tideDeep, _tideAbyss;
+        private static Bed _tideWaves, _tideStorm, _tideDeep, _tideAbyss;
         private static Bed[] _beds;
 
         private static readonly SoundStyle Frog = new(Path + "Swamp/Frog")
@@ -104,9 +105,10 @@ namespace SoA.Common.Systems
             _swampNight = new Bed(Path + "Swamp/SwampNight", 0.55f, -0.3f);
             _swampWater = new Bed(Path + "Swamp/SwampWater", 0.45f, -0.25f);
             _tideWaves = new Bed(Path + "Tide/TideWaves", 0.55f, -0.25f);
+            _tideStorm = new Bed(Path + "Tide/TideWaves", 0.8f, -0.6f);
             _tideDeep = new Bed(Path + "Tide/TideDeep", 0.45f, -0.15f);
             _tideAbyss = new Bed(Path + "Tide/TideAbyss", 0.5f, -0.15f);
-            _beds = new[] { _swampDay, _swampNight, _swampWater, _tideWaves, _tideDeep, _tideAbyss };
+            _beds = new[] { _swampDay, _swampNight, _swampWater, _tideWaves, _tideStorm, _tideDeep, _tideAbyss };
         }
 
         public override void Unload()
@@ -187,7 +189,9 @@ namespace SoA.Common.Systems
             float aboveWater = NobodysShoreWorldData.WaterTopY - player.Center.Y / 16f;
             float surfNear = 1f - MathHelper.Clamp(aboveWater / SurfFarTiles, 0f, 1f);
             float shallow = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((depth - 0.2f) / 0.5f, 0f, 1f));
-            _tideWaves.Update(presence * surfNear * shallow * MathHelper.Lerp(1f, UnderwaterSurf, submerged));
+            float surf = presence * surfNear * shallow * MathHelper.Lerp(1f, UnderwaterSurf, submerged);
+            _tideWaves.Update(surf);
+            _tideStorm.Update(surf * TideStorm.Strength);   // в шторм поверх — тот же прибой, низкий и тяжёлый
 
             // Тёмный гул — Чёрный лес, Город, Разлом; в Бездне его сменяет свой. Встаёт сразу
             // на входе во II зону — вместе с тем, как затихает музыка (TideAtmosphere.MusicHushed)

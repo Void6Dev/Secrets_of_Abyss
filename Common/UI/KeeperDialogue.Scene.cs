@@ -9,26 +9,27 @@ namespace SoA.Common.UI
     // Иллюминатор — окно в её мир: за ней море и небо как сейчас в игре.
     //   - небо и вода по времени суток: день, закат и рассвет, ночь; в кровавую луну небо и
     //     вода красные (Docs/Story.md: «вода в океане краснеет»), луна красная и крупнее;
-    //   - ночью звёзды мерцают, днём солнце;
+    //   - ночью звёзды мерцают, днём солнце, облака и изредка чайка;
     //   - когда маяк горит (как у неё смена: 18:30–5:30), над ней вращается луч: уходит вбок,
-    //     укорачивается и вспыхивает, когда смотрит на нас, уходит в другую сторону;
+    //     укорачивается, светит на нас (небо и она сама теплеют, _beamFlare), уходит в другую сторону;
     //   - по воде бегут блики, в дождь небо серее и идут косые капли.
-    // Рисуется кодом в арт-пикселях (42x42, круг радиусом 21) и выводится вдвое крупнее —
-    // ровно на место синего диска PortholeBack из листа. Цвета ступенями с дизерингом Байера,
-    // как у диска раньше
+    // Рисуется кодом в арт-пикселях (56x56, круг радиусом 28) и выводится вдвое крупнее, под кольцо
+    // Porthole из листа. Цвета ступенями с дизерингом Байера. Середину закрывает она сама, так что
+    // всё, что должно быть видно, стоит по краям
     public partial class KeeperDialogue
     {
-        private const int SceneSize = 42;           // арт-пикселей; на экране 84 — как диск в листе
+        private const int SceneSize = 56;           // арт-пикселей; на экране 112
         private const int SceneOffset = 24;         // от угла иллюминатора до диска
-        private const float SceneRadius = 21f;
-        private const int Horizon = 26;
+        private const float SceneRadius = 28f;
+        private const int Horizon = 35;
         private const int SkySteps = 5;
         private const int SeaSteps = 3;
 
         private const float BeamTurnPerTick = MathHelper.TwoPi / 520f;   // оборот за ~9 с
-        // Лампа за ней, выше полей шляпы: луч виден в углах неба над полями
-        private static readonly Vector2 BeamSource = new(21f, 5f);
-        private const float BeamReach = 28f;
+        // Лампа за ней: луч виден в небе по бокам от тульи
+        private static readonly Vector2 BeamSource = new(28f, 9f);
+        private const float BeamReach = 36f;
+        private const float FlareSky = 0.22f;       // насколько теплеет небо, когда луч смотрит на нас
         private const float BeamSpread = 0.3f;
         private const float BeamSeaGlint = 0.12f;   // насколько луч добавляет бликов на воде со своей стороны
 
@@ -57,11 +58,11 @@ namespace SoA.Common.UI
         // Звёзды: x, y и фаза мерцания. Стоят по краям неба — середину закрывает она
         private static readonly (int x, int y, float phase)[] Stars =
         {
-            (5, 14, 0.1f), (8, 8, 1.7f), (12, 5, 3.1f), (30, 4, 0.6f), (34, 9, 2.4f),
-            (37, 16, 4.0f), (3, 21, 5.2f), (39, 22, 1.2f), (27, 2, 2.9f), (15, 3, 4.6f),
+            (4, 19, 0.1f), (8, 14, 1.7f), (6, 25, 3.1f), (37, 4, 0.6f), (42, 7, 2.4f),
+            (49, 13, 4.0f), (3, 30, 5.2f), (52, 24, 1.2f), (33, 2, 2.9f), (54, 30, 4.6f),
         };
-        private static readonly Vector2 MoonAt = new(34f, 13f);
-        private static readonly Vector2 SunAt = new(33f, 9f);   // справа: слева блик стекла
+        private static readonly Vector2 MoonAt = new(45f, 10f);
+        private static readonly Vector2 SunAt = new(44f, 9f);   // справа: слева блик стекла
 
         private static readonly float[] Bayer =
         {
@@ -74,6 +75,10 @@ namespace SoA.Common.UI
         private static Texture2D _scene;
         private static readonly Color[] _scenePixels = new Color[SceneSize * SceneSize];
         private static float _beamTurn;
+        private static float _beamFlare;        // 0..1: луч смотрит на нас
+
+        private const int GullPeriod = 900;
+        private const int GullTicks = 260;
 
         private static void UpdateScene()
         {
@@ -90,7 +95,7 @@ namespace SoA.Common.UI
             // Луч вращается: cos — вбок (с длиной), sin > 0 — к нам (вспышка у лампы)
             float side = MathF.Cos(_beamTurn), toward = MathF.Sin(_beamTurn);
             float reach = BeamReach * Math.Abs(side);
-            float flare = lampOn ? MathF.Pow(Math.Max(0f, toward), 6f) : 0f;
+            _beamFlare = lampOn ? MathF.Pow(Math.Max(0f, toward), 6f) * MathHelper.Lerp(0.4f, 1f, night) : 0f;
             float beamStrength = lampOn ? MathHelper.Lerp(0.5f, 1.1f, night) * (toward > 0f ? 1f : 0.6f) : 0f;
 
             for (int y = 0; y < SceneSize; y++)
@@ -111,6 +116,8 @@ namespace SoA.Common.UI
                     {
                         float k = Quantize(y / (float)Horizon, SkySteps, dither);
                         c = Color.Lerp(pal.SkyTop, pal.SkyHorizon, k);
+                        if (!blood)
+                            c = Color.Lerp(c, pal.SkyHorizon, Quantize(CloudAt(x, y, t), 2, dither) * (0.75f - night * 0.55f));
                     }
                     else
                     {
@@ -125,6 +132,9 @@ namespace SoA.Common.UI
                         if (wave > 0.93f - row * 0.01f - lit * BeamSeaGlint * 2f)
                             c = Color.Lerp(c, lit > 0.1f ? BeamTint : pal.SkyHorizon, 0.55f);
                     }
+
+                    if (_beamFlare > 0f && y < Horizon)
+                        c = AddLight(c, BeamTint, Quantize(_beamFlare, 4, dither) * FlareSky);
 
                     if (rain > 0f)
                         c = Color.Lerp(c, RainGrey * (0.4f + 0.6f * (1f - night)), rain * 0.5f);
@@ -152,20 +162,8 @@ namespace SoA.Common.UI
             else if (night < 0.3f && rain < 0.4f)
                 DrawSun(1f - night / 0.3f);
 
-            if (flare > 0.02f)
-            {
-                // Луч смотрит на нас: лампа над ней вспыхивает крестиком
-                Plot((int)BeamSource.X, (int)BeamSource.Y, AddLight(Get((int)BeamSource.X, (int)BeamSource.Y), Color.White, flare));
-                for (int r = 1; r <= 3; r++)
-                {
-                    float f = flare * (1f - r / 4f);
-                    for (int arm = 0; arm < 4; arm++)
-                    {
-                        int ox = arm == 0 ? r : arm == 1 ? -r : 0, oy = arm == 2 ? r : arm == 3 ? -r : 0;
-                        Plot((int)BeamSource.X + ox, (int)BeamSource.Y + oy, AddLight(Get((int)BeamSource.X + ox, (int)BeamSource.Y + oy), BeamTint, f));
-                    }
-                }
-            }
+            if (Main.dayTime && night < 0.3f && rain < 0.3f)
+                DrawGull();
 
             if (rain > 0f)
                 DrawRainStreaks(rain);
@@ -184,6 +182,31 @@ namespace SoA.Common.UI
             if (across >= 1f)
                 return 0f;
             return (1f - across) * (1f - dx / (reach + 4f));
+        }
+
+        // Облака: две плоские гряды медленно плывут по небу
+        private static float CloudAt(int x, int y, float t)
+        {
+            float low = MathF.Sin((x + t * 0.03f) * 0.21f) + 0.6f * MathF.Sin((x + t * 0.03f) * 0.47f + 2f);
+            float high = MathF.Sin((x + t * 0.018f) * 0.16f + 4f) + 0.5f * MathF.Sin((x + t * 0.018f) * 0.39f);
+            float a = 1f - Math.Abs(y - 27f) / Math.Max(0.5f, 2.6f * low), b = 1f - Math.Abs(y - 9f) / Math.Max(0.5f, 2.2f * high);
+            return MathHelper.Clamp(Math.Max(low > 0.2f ? a : 0f, high > 0.2f ? b : 0f), 0f, 1f);
+        }
+
+        // Чайка пролетает справа налево за шляпой: два взмаха — два кадра
+        private static void DrawGull()
+        {
+            int t = _time % GullPeriod;
+            if (t >= GullTicks)
+                return;
+            int x = SceneSize - (int)(t * (SceneSize + 6f) / GullTicks), y = 12 + (int)(MathF.Sin(t * 0.05f) * 2f);
+            int wing = t / 14 % 2 == 0 ? -1 : 1;
+            Color body = new(246, 248, 252), tip = new(120, 132, 156);
+            Plot(x, y, body);
+            Plot(x - 1, y + Math.Min(0, wing), body);
+            Plot(x + 1, y + Math.Min(0, wing), body);
+            Plot(x - 2, y + wing, tip);
+            Plot(x + 2, y + wing, tip);
         }
 
         private static Palette CurrentPalette(out float night)
@@ -295,10 +318,7 @@ namespace SoA.Common.UI
         private static void DrawScene(SpriteBatch sb, Vector2 port, float a)
         {
             if (_scene == null || _scene.IsDisposed)
-            {
-                sb.Draw(_sheet.Value, port, PortholeBack, Color.White * a);
-                return;
-            }
+                UpdateScene();
             sb.Draw(_scene, port + new Vector2(SceneOffset), null, Color.White * a, 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
         }
     }

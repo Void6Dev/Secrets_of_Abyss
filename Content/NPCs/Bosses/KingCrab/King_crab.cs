@@ -122,7 +122,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Оружие с короля — одно из трёх на игрока, как у ванильных боссов (и в мешке, и в Classic)
         internal static int[] WeaponDrops() => new[]
         {
-            ModContent.ItemType<RoyalSpear>(),
+            ModContent.ItemType<RoyalRegalia>(),
             ModContent.ItemType<CrabMageStaff>(),
             ModContent.ItemType<CrabPaladinConch>(),
         };
@@ -413,7 +413,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         public override void OnKill()
         {
-            CrabSummonSystem.NotifyKingSlain(NPC.Center);
             if (!DownedBossSystem.downedKingCrab)
             {
                 DownedBossSystem.downedKingCrab = true;
@@ -1834,8 +1833,16 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // вся сцена — косметика клиента по тому же Timer (King_crab.Cinematics.cs)
         private void AIDying(Player target)
         {
+            if (TideDeath) // унесло волной: у клиента эти поля остались от кувырка
+            {
+                NPC.noTileCollide = false;
+                NPC.rotation = 0f;
+            }
             ApplyGravity();
-            Brake();
+            if (TideDeath && DeathElapsed < TideBounceTick)
+                NPC.velocity.X *= 0.94f; // проезжает по мокрому песку
+            else
+                Brake();
 
             // «Последний взгляд» — на игрока (реф)
             int look = Math.Sign(target.Center.X - NPC.Center.X);

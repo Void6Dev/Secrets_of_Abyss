@@ -51,7 +51,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     BuildRoar(), BuildRoarRelease(), BuildFeast(), BuildIntroDisplay(),
                     BuildTsunamiClap(), BuildClapRecover(),
                     BuildBurrowPrep(), BuildBurrowDive(), BuildBurrowSwim(), BuildBurrowErupt(), BuildSwimGlide(), BuildWaterDash(),
-                    BuildProud(), BuildDispleased(), BuildStagger(), BuildGuardCrown(), BuildDeath(),
+                    BuildProud(), BuildDispleased(), BuildStagger(), BuildGuardCrown(), BuildDeath(), BuildTideDeath(), BuildTideTaken(),
                     BuildRageIgnite(), BuildRageHunt(), BuildRageGrab(), BuildRageCalm(),
                     BuildSandRise(), BuildSandPeek(), BuildSandDuck(),
                     BuildAscentCrouch(), BuildAscentRise(), BuildAscentApex(),
@@ -1732,13 +1732,42 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float DeathLieRot = 0.18f;
         private const float DeathLieY = 33f;
 
-        private static AnimClip BuildDeath() => new AnimClip("death", DyingTicks, loop: false)
+        private static AnimClip BuildDeath() => DeathScene(LightningDeathOpening(new AnimClip("death", DyingTicks, loop: false)));
+
+        // Та же сцена, но последний удар — большая волна (King_crab.TideTaken.cs)
+        private static AnimClip BuildTideDeath() => DeathScene(TideDeathOpening(new AnimClip("death_tide", DyingTicks, loop: false)));
+
+        private static AnimClip LightningDeathOpening(AnimClip clip) => clip
             .Key(LayerBody, 0f, rot: 0.16f, oy: 32f, aux: 0.42f, scale: 0.97f)
             .Key(LayerBody, 4f, rot: 0.16f, oy: 32f, aux: 0.42f, scale: 0.97f, ease: EaseMode.EaseOut)
             .Key(LayerBody, 9f, rot: -0.06f, oy: 23f, aux: -0.22f)                // разряд подбросил: лёжа, на лапы не встаёт
             .Key(LayerBody, 40f, rot: 0.05f, oy: 26f, ease: EaseMode.EaseIn)
             .Key(LayerBody, 48f, rot: 0.2f, oy: 34f, aux: 0.5f, scale: 0.97f)     // обмяк, упал
             .Key(LayerBody, 53f, rot: 0.17f, oy: 31f, aux: 0.38f, scale: 0.97f)
+            .Key(LayerClawFront, 0f, rot: -1.22f, ox: 30f, oy: 50f, aux: -0.2f)
+            .Key(LayerClawFront, 4f, rot: -1.22f, ox: 30f, oy: 50f, aux: -0.2f, ease: EaseMode.EaseOut)
+            .Key(LayerClawFront, 9f, rot: 0.5f, ox: 6f, oy: -14f, aux: 0.9f)      // разряд раскинул клешни
+            .Key(LayerClawFront, 24f, rot: 0.35f, ox: 10f, oy: -6f, aux: 0.7f)
+            .Key(LayerClawFront, 40f, rot: 0.1f, ox: 14f, oy: 6f, aux: 0.5f, ease: EaseMode.EaseIn)
+            .Key(LayerClawFront, 48f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
+            .Key(LayerClawBack, 0f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
+            .Key(LayerClawBack, 4f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f, ease: EaseMode.EaseOut)
+            .Key(LayerClawBack, 9f, rot: 0.6f, ox: -4f, oy: -18f, aux: 0.9f)
+            .Key(LayerClawBack, 22f, rot: 0.45f, oy: -10f, aux: 0.75f)
+            .Key(LayerClawBack, 40f, rot: 0.15f, ox: 8f, oy: 4f, aux: 0.5f, ease: EaseMode.EaseIn)
+            .Key(LayerClawBack, 50f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
+            .Key(LayerLegs, 0f, ox: 10f, oy: 12f, aux: 0.65f, aux2: 1f)
+            .Key(LayerLegs, 9f, ox: 6f, oy: 4f, aux: 0.8f, aux2: 1f)
+            .Key(LayerLegs, 48f, ox: 10f, oy: 12f, aux: 0.65f, aux2: 1f)
+            .Key(LayerEyes, 0f, aux: 1f)
+            .Key(LayerEyes, 40f, aux: 0.9f)
+            .Key(LayerEyes, 50f, aux: 0.12f)                                    // без сознания
+            .Key(LayerJaw, 0f, aux: 0.9f)
+            .Key(LayerJaw, 9f, aux: 1.1f)
+            .Key(LayerJaw, 40f, aux: 0.9f)
+            .Key(LayerJaw, 50f, aux: 0.7f);
+
+        private static AnimClip DeathScene(AnimClip clip) => clip
             .Key(LayerBody, 62f, rot: DeathLieRot, oy: DeathLieY, aux: 0.44f, scale: 0.97f, ease: EaseMode.EaseOut)
             .Key(LayerBody, 80f, rot: 0.1f, oy: 21f, aux: 0.08f)                  // приподнялся — едва, на дрожащих лапах
             .Key(LayerBody, 86f, rot: 0.11f, oy: 23f)                             // хлопок по макушке
@@ -1764,12 +1793,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             .Key(LayerBody, 250f, rot: 0.28f, oy: 34f, aux: 0.42f, scale: 0.96f)
             .Key(LayerBody, DyingTicks, rot: 0.28f, oy: 34f, aux: 0.42f, scale: 0.96f)
             // Передняя клешня: ею он тянется к короне
-            .Key(LayerClawFront, 0f, rot: -1.22f, ox: 30f, oy: 50f, aux: -0.2f)
-            .Key(LayerClawFront, 4f, rot: -1.22f, ox: 30f, oy: 50f, aux: -0.2f, ease: EaseMode.EaseOut)
-            .Key(LayerClawFront, 9f, rot: 0.5f, ox: 6f, oy: -14f, aux: 0.9f)      // разряд раскинул клешни
-            .Key(LayerClawFront, 24f, rot: 0.35f, ox: 10f, oy: -6f, aux: 0.7f)
-            .Key(LayerClawFront, 40f, rot: 0.1f, ox: 14f, oy: 6f, aux: 0.5f, ease: EaseMode.EaseIn)
-            .Key(LayerClawFront, 48f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
             .Key(LayerClawFront, 62f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
             .Key(LayerClawFront, 80f, rot: -0.9f, ox: 26f, oy: 40f, aux: -0.1f)   // упёрся
             .Key(LayerClawFront, 104f, rot: -0.9f, ox: 26f, oy: 40f, aux: -0.1f)
@@ -1786,12 +1809,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             .Key(LayerClawFront, 238f, rot: -1.22f, ox: 30f, oy: 50f, aux: -0.2f)
             .Key(LayerClawFront, DyingTicks, rot: -1.22f, ox: 30f, oy: 50f, aux: -0.2f)
             // Задняя клешня: ею он всегда придерживал корону (guard_crown) — ею же её ищет
-            .Key(LayerClawBack, 0f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
-            .Key(LayerClawBack, 4f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f, ease: EaseMode.EaseOut)
-            .Key(LayerClawBack, 9f, rot: 0.6f, ox: -4f, oy: -18f, aux: 0.9f)
-            .Key(LayerClawBack, 22f, rot: 0.45f, oy: -10f, aux: 0.75f)
-            .Key(LayerClawBack, 40f, rot: 0.15f, ox: 8f, oy: 4f, aux: 0.5f, ease: EaseMode.EaseIn)
-            .Key(LayerClawBack, 50f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
             .Key(LayerClawBack, 66f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f, ease: EaseMode.EaseOut)
             .Key(LayerClawBack, 83f, rot: 1.7f, ox: -70f, oy: -46f, aux: 0.3f)    // к макушке
             .Key(LayerClawBack, 86f, rot: 1.8f, ox: -72f, oy: -36f, aux: 0.1f)    // хлоп
@@ -1805,17 +1822,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             .Key(LayerClawBack, 172f, rot: -1.25f, ox: 32f, oy: 52f, aux: 0.2f)
             .Key(LayerClawBack, 238f, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
             .Key(LayerClawBack, DyingTicks, rot: -1.2f, ox: 30f, oy: 50f, aux: -0.2f)
-            .Key(LayerLegs, 0f, ox: 10f, oy: 12f, aux: 0.65f, aux2: 1f)
-            .Key(LayerLegs, 9f, ox: 6f, oy: 4f, aux: 0.8f, aux2: 1f)
-            .Key(LayerLegs, 48f, ox: 10f, oy: 12f, aux: 0.65f, aux2: 1f)
             .Key(LayerLegs, 62f, ox: 10f, oy: 12f, aux: 0.65f, aux2: 1f)
             .Key(LayerLegs, 80f, ox: 6f, oy: 8f, aux: 0.5f, aux2: 1f)
             .Key(LayerLegs, 226f, ox: 6f, oy: 8f, aux: 0.5f, aux2: 1f)
             .Key(LayerLegs, 238f, ox: 10f, oy: 12f, aux: 0.7f, aux2: 1f)
             .Key(LayerLegs, DyingTicks, ox: 10f, oy: 12f, aux: 0.7f, aux2: 1f)
-            .Key(LayerEyes, 0f, aux: 1f)
-            .Key(LayerEyes, 40f, aux: 0.9f)
-            .Key(LayerEyes, 50f, aux: 0.12f)                                    // без сознания
             .Key(LayerEyes, 62f, aux: 0.12f)
             .Key(LayerEyes, 68f, aux: 0.8f)                                     // очнулся на звон
             .Key(LayerEyes, 106f, aux: 1f)                                      // понял
@@ -1831,10 +1842,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             .Key(LayerEyes, 254f, aux: 0.06f)
             .Key(LayerEyes, 268f, aux: 0f)
             .Key(LayerEyes, DyingTicks, aux: 0f)
-            .Key(LayerJaw, 0f, aux: 0.9f)
-            .Key(LayerJaw, 9f, aux: 1.1f)
-            .Key(LayerJaw, 40f, aux: 0.9f)
-            .Key(LayerJaw, 50f, aux: 0.7f)
             .Key(LayerJaw, 62f, aux: 0.6f)
             .Key(LayerJaw, 80f, aux: 0.35f)
             .Key(LayerJaw, 106f, aux: 0.55f)                                    // челюсть отвисла
@@ -2140,27 +2147,30 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             .Key(LayerBody, 150f, rot: -0.19f, oy: -24f, aux: -0.2f)
             .Key(LayerBody, 158f, rot: -0.175f, oy: -22f, aux: -0.17f)
             .Key(LayerBody, 166f, rot: -0.2f, oy: -25f, aux: -0.2f)
-            .Key(LayerBody, CallHushTick, rot: -0.21f, oy: -27f, aux: -0.22f)               // замер
-            .Key(LayerBody, WarCallTicks, rot: -0.22f, oy: -28f, aux: -0.24f)
+            .Key(LayerBody, CallHushTick, rot: -0.2f, oy: -26f, aux: -0.2f)
+            .Key(LayerBody, OrbThrowTick, rot: -0.3f, oy: -20f, aux: -0.08f, ease: EaseMode.EaseOut) // замах
+            .Key(LayerBody, WarCallTicks, rot: -0.02f, oy: -34f, aux: -0.3f, ease: EaseMode.EaseIn)  // бросает
             .Key(LayerClawFront, 0f)
             .Key(LayerClawFront, 8f, rot: -0.8f, ox: 6f, oy: 42f, aux: 0.4f, ease: EaseMode.EaseIn)
             .Key(LayerClawFront, 14f, rot: -0.72f, ox: 5f, oy: 38f, aux: 0.3f)
             .Key(LayerClawFront, 44f, rot: -0.78f, ox: 5f, oy: 41f, aux: 0.25f)
-            .Key(LayerClawFront, 80f, rot: -0.1f, ox: -2f, oy: 8f, aux: 0.1f)
-            .Key(LayerClawFront, 118f, rot: 1.05f, ox: -12f, oy: -28f, aux: 0.45f, ease: EaseMode.EaseOut)
-            .Key(LayerClawFront, 150f, rot: 1.25f, ox: -14f, oy: -38f, aux: 0.75f)
-            .Key(LayerClawFront, 160f, rot: 1.2f, ox: -13f, oy: -36f, aux: 0.7f)
-            .Key(LayerClawFront, CallHushTick, rot: 1.3f, ox: -14f, oy: -41f, aux: 0.85f)
-            .Key(LayerClawFront, WarCallTicks, rot: 1.32f, ox: -14f, oy: -42f, aux: 0.88f)
+            .Key(LayerClawFront, 80f, rot: -0.15f, ox: 2f, oy: 0f, aux: 0.2f)
+            .Key(LayerClawFront, 118f, rot: -0.4f, ox: 8f, oy: -58f, aux: 0.5f, ease: EaseMode.EaseOut) // клешни под шаром
+            .Key(LayerClawFront, 150f, rot: -0.5f, ox: 12f, oy: -76f, aux: 0.8f)
+            .Key(LayerClawFront, 160f, rot: -0.46f, ox: 13f, oy: -73f, aux: 0.72f)
+            .Key(LayerClawFront, CallHushTick, rot: -0.52f, ox: 14f, oy: -78f, aux: 0.9f)
+            .Key(LayerClawFront, OrbThrowTick, rot: -0.2f, ox: -16f, oy: -66f, aux: 1f, ease: EaseMode.EaseOut)
+            .Key(LayerClawFront, WarCallTicks, rot: -0.7f, ox: 34f, oy: -84f, aux: 0.7f, ease: EaseMode.EaseIn)
             .Key(LayerClawBack, 0f)
             .Key(LayerClawBack, 11f, rot: -0.8f, ox: 6f, oy: 42f, aux: 0.4f, ease: EaseMode.EaseIn)
             .Key(LayerClawBack, 17f, rot: -0.72f, ox: 5f, oy: 38f, aux: 0.3f)
             .Key(LayerClawBack, 50f, rot: -0.78f, ox: 5f, oy: 41f, aux: 0.25f)
-            .Key(LayerClawBack, 86f, rot: -0.1f, ox: -2f, oy: 8f, aux: 0.1f)
-            .Key(LayerClawBack, 124f, rot: 1.05f, ox: -12f, oy: -27f, aux: 0.45f, ease: EaseMode.EaseOut)
-            .Key(LayerClawBack, 154f, rot: 1.24f, ox: -14f, oy: -36f, aux: 0.75f)
-            .Key(LayerClawBack, CallHushTick, rot: 1.3f, ox: -14f, oy: -39f, aux: 0.85f)
-            .Key(LayerClawBack, WarCallTicks, rot: 1.32f, ox: -14f, oy: -40f, aux: 0.88f)
+            .Key(LayerClawBack, 86f, rot: -0.15f, ox: 2f, oy: 0f, aux: 0.2f)
+            .Key(LayerClawBack, 124f, rot: -0.55f, ox: 8f, oy: -58f, aux: 0.5f, ease: EaseMode.EaseOut)
+            .Key(LayerClawBack, 154f, rot: -0.65f, ox: 12f, oy: -74f, aux: 0.8f)
+            .Key(LayerClawBack, CallHushTick, rot: -0.68f, ox: 14f, oy: -76f, aux: 0.9f)
+            .Key(LayerClawBack, OrbThrowTick, rot: -0.9f, ox: 34f, oy: -62f, aux: 1f, ease: EaseMode.EaseOut)
+            .Key(LayerClawBack, WarCallTicks, rot: -0.4f, ox: -12f, oy: -88f, aux: 0.7f, ease: EaseMode.EaseIn)
             .Key(LayerCrown, 0f)
             .Key(LayerCrown, 9f, rot: 0.3f, ox: 7f, oy: 5f)                                 // съехала
             .Key(LayerCrown, 44f, rot: 0.26f, ox: 7f, oy: 5f)

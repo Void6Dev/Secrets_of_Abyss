@@ -4,7 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Config;
 using SoA.Common.Systems;
 using SoA.Common.Systems.JungleLake;
 
@@ -154,7 +153,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void DrawBeforeWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
             // «Фон: выкл.» в настройках видео прячет и наш лес, как ванильные задники
-            if (Main.BackgroundEnabled && SwampAtmosphere.IsActive && JungleLakeWorldData.Exists && SoAClientConfig.Instance.SwampBackdrop && Ready())
+            if (Main.BackgroundEnabled && SwampAtmosphere.IsActive && JungleLakeWorldData.Exists && Ready())
                 DrawLayers(Main.spriteBatch);
             // Толща озера закрывает задник: сквозь мутную воду видно то, что в ней, а не лес
             SwampWater.DrawLakeMurk(Main.spriteBatch);

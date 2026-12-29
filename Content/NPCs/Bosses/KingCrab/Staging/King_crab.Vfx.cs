@@ -50,6 +50,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // на 13 px/тик, и нижнее условие по скорости само его подхватывало
             if (BurrowBuried)
                 return false;
+            if (State == CrabState.CrownTaken || TideDeath)
+                return false; // несёт волна: своего следа у него нет
             if (State == CrabState.ClawSweep && SubState != 0f)
                 return true;
             if (State == CrabState.JumpCrush && SubState >= 1f || PounceAirborne)
@@ -322,7 +324,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private void DrawWaterAura(SpriteBatch sb)
         {
             // Под толщей грунта ауры нет: она светила сквозь землю и выдавала подземный ход
-            if (BurrowBuried || BodyInsideGround)
+            if (BurrowBuried || BodyInsideGround || State == CrabState.CrownTaken || TideDeath) // море от него отвернулось
                 return;
             Vector2 c = NPC.Center - new Vector2(0f, BodyLift * 0.4f);
             float breathe = 0.85f + 0.15f * (float)Math.Sin(Main.GameUpdateCount * 0.06f);

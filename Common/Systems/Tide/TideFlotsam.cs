@@ -33,7 +33,7 @@ namespace SoA.Common.Systems.Tide
 
         public override void PostUpdateWorld()
         {
-            if (!Main.dayTime && Main.raining)
+            if (!Main.dayTime && Main.raining || TideStorm.Active)
                 _stormy = true;
 
             if (Main.dayTime && !_wasDay)

@@ -75,6 +75,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             UpdateAppendages();
             UpdateClawTrails();
             UpdateCrown();
+            UpdateCrownRod(); // корона притягивает молнию (King_crab.CrownRod.cs)
             UpdateWear(); // износ по ходу боя (King_crab.Wear.cs)
             UpdateGroundFx();
             UpdateBursts();
@@ -84,6 +85,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             UpdateFlashes();
             UpdateLiveliness();
             RecordWake();
+            UpdateTaken(); // большая волна уносит короля (King_crab.TideTaken.cs)
             UpdateDeathScene();
             UpdateFeast();
             UpdateStaggerFx();
@@ -125,6 +127,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 float fade = drawColor.A / 255f;
                 drawColor = Lighting.GetColor(new Vector2(NPC.Center.X, _burrowSurfaceY - 40f).ToTileCoordinates()) * fade;
             }
+
+            drawColor = TideLight(drawColor); // в толще волны он синеет
 
             // Трещины на грунте — единственное тёмное, что рисует босс: это повреждение
             // поверхности, оно обязано быть темнее грунта. Всё остальное СВЕТИТСЯ:
@@ -180,8 +184,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 DrawDeathRays(spriteBatch);
                 SoAVfx.EndAdditive(spriteBatch);
             }
-            if (State == CrabState.Dying)
-                DrawDeathShockAura(spriteBatch, screenPos); // сияние тока за контуром — под тушей
+            DrawDeathShockAura(spriteBatch, screenPos); // сияние тока за контуром — под тушей
 
             // Нырок и вылет: всё, что ниже кромки грунта, не рисуется — туша уходит ЗА поверхность.
             // Раньше она висела поверх тайлов и исчезала рывком, а вылетала сразу целиком
@@ -189,6 +192,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (groundClip)
                 SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
 
+            DrawCallStreams(spriteBatch); // море поднимается в шар над короной (King_crab.CallOrb.cs)
             DrawWake(); // вода и песок за тушей; под кромку грунта они тоже не заходят
             if (!BurrowBuried)
             {
@@ -253,12 +257,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             // «Ярость океана» — вторым проходом поверх всей туши
             DrawRageOverlay(spriteBatch, screenPos, drawColor);
 
+            DrawCrownRod(spriteBatch); // искры на зубцах короны (King_crab.CrownRod.cs)
             DrawWarShield(spriteBatch); // щит борьбы за корону (King_crab.CrownWar.cs)
 
-            // Разряд молнии по туше сразу за последним ударом (King_crab.DeathFx.cs)
-            if (State == CrabState.Dying && !BurrowBuried)
+            // Разряд молнии по туше (King_crab.DeathFx.cs)
+            if (!BurrowBuried)
                 DrawDeathShock(spriteBatch, screenPos);
 
+            DrawTideOver(); // большая волна — и перед королём тоже (King_crab.TideTaken.cs)
             DrawSpatKey(spriteBatch, screenPos); // выплюнутый ключ — перед тушей (King_crab.KeySpit.cs)
 
             // Блик на мокром хитине и вспышки импактов — самым верхним слоем.
@@ -338,6 +344,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                          || (State == CrabState.Burrow && SubState >= BurrowSubSink) // с провала лапы уже не на грунте
                          || (State == CrabState.SandVolley && SubState >= SandSubSink)
                          || AscentAirborne
+                         || TakenAloft
                          || (State == CrabState.CourtDuel && SubState >= CourtSubSink)
                          || (State == CrabState.Intro && SubState == IntroSubErupt)
                          || _swimming; // в воде лапы не стоят, а гребут
@@ -346,7 +353,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 _airborneTicks++;
             else
                 _airborneTicks = 0;
-            bool airborne = stateAir || _airborneTicks > 4;
+            bool airborne = stateAir || (_airborneTicks > 4 && !TakenSkidding);
             bool landed = _wasAirborne && !airborne;
             _wasAirborne = airborne;
 
@@ -402,6 +409,17 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     }
 
                     float homeX = leg.Hip.X + sign * FootSpread[i] * spreadMul * scale;
+
+                    // Волна тащит: лапы упёрты и едут по песку, отставая от туши (King_crab.TideTaken.cs)
+                    if (TakenSkidding)
+                    {
+                        float slideX = homeX - NPC.velocity.X * 2.5f;
+                        float sand = FindGroundY(slideX, leg.Hip.Y - 8f, FootProbeDepth, true);
+                        leg.Foot = Vector2.Lerp(leg.Foot, ClampToLegReach(leg.Hip,
+                            new Vector2(slideX, float.IsNaN(sand) ? leg.Hip.Y + 46f * scale : sand), scale), 0.6f);
+                        leg.StepTimer = 0;
+                        continue;
+                    }
 
                     // Только что приземлились — ставим стопы сразу на место, без рывков-догоняний
                     // Приземление: стопы бьют в грунт одна за другой, от передних к задним, а не

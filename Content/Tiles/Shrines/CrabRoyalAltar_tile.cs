@@ -121,7 +121,8 @@ namespace SoA.Content.Tiles.Shrines
             if (NPC.AnyNPCs(bossType) || CrabSummonSystem.Busy)
                 return true;
 
-            // Король выходит только к воде на Ничьём берегу: хватит нескольких блоков воды у алтаря.
+            // Первый раз король выходит только к воде на Ничьём берегу: хватит нескольких блоков воды
+            // у алтаря. После победы над ним достаточно самого биома.
             // Бой построен вокруг воды (ярость гонит в неё, большая волна финала идёт с моря),
             // а у воды король и появляется — выпрыгивает из неё (King_crab.Cinematics.cs).
             // Вне прилива чаша и так тёмная (Alive), а тычок в неё — сухой стук
@@ -145,7 +146,7 @@ namespace SoA.Content.Tiles.Shrines
 
         public enum Refusal
         {
-            Dead,     // не в приливе или нет воды рядом: чаша сухая
+            Dead,     // не в приливе или (до победы) нет воды рядом: чаша сухая
             NoBait,   // нечего положить в чашу
             NoArena,  // королю негде выйти: алтарь вспыхнул и погас
         }
@@ -199,13 +200,16 @@ namespace SoA.Content.Tiles.Shrines
             }
         }
 
-        // Живой алтарь — на Ничьём берегу и у воды. Вода считается раз в секунду на алтарь
+        // Живой алтарь — на Ничьём берегу и, пока король не побеждён, у воды.
+        // Вода считается раз в секунду на алтарь
         private static readonly Dictionary<Point16, (uint At, bool Water)> WaterCache = new();
 
         internal static bool Alive(Point16 topLeft)
         {
             if (Main.dedServ || !Main.LocalPlayer.InModBiome<NobodysShoreBiome>())
                 return false;
+            if (DownedBossSystem.downedKingCrab)
+                return true;
             if (!WaterCache.TryGetValue(topLeft, out var cached) || Main.GameUpdateCount - cached.At > 60)
             {
                 cached = (Main.GameUpdateCount, WaterNearAltar(topLeft.X + TileWidth / 2, topLeft.Y + TileHeight - 1));

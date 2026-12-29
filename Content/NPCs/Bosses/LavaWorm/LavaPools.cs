@@ -27,6 +27,12 @@ namespace SoA.Content.NPCs.Bosses
             return tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Lava && !Solid(x, y);
         }
 
+        internal static bool LavaAt(Vector2 at)
+        {
+            Point tile = at.ToTileCoordinates();
+            return WorldGen.InWorld(tile.X, tile.Y, 10) && Lava(tile.X, tile.Y);
+        }
+
         // Ближайшее к середине промежутка место по сторону side (-1 — слева) в minTiles..maxTiles от точки
         internal static bool TryFindSpot(Vector2 around, int side, int minTiles, int maxTiles, out Vector2 surface)
         {

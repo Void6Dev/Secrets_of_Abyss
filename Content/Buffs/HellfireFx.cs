@@ -8,6 +8,12 @@ using SoA.Common.Graphics;
 
 namespace SoA.Content.Buffs
 {
+    // Враг собран из частей, и его кадр с телом не совпадает: огонь по кадру ему не рисуем. Свой он рисует сам,
+    // сила — HellFireGlobalNPC.OpacityOf
+    public interface IOwnHellfire
+    {
+    }
+
     // Отрисовка адского пламени на враге (HellfireAura.fx). Огонь берёт форму из текущего
     // кадра NPC, поэтому годится только врагам, которых игра рисует обычным листом кадров
     public static class HellfireFx
@@ -16,7 +22,7 @@ namespace SoA.Content.Buffs
 
         // Можно ли строить огонь по кадру: у рисованных по частям (боссы, черви) кадр не совпал бы с телом
         public static bool CanTrace(NPC npc)
-            => !npc.boss && npc.realLife < 0 && npc.frame.Width > 0 && npc.frame.Height > 0
+            => !npc.boss && npc.realLife < 0 && npc.ModNPC is not IOwnHellfire && npc.frame.Width > 0 && npc.frame.Height > 0
                && TextureAssets.Npc[npc.type].IsLoaded;
 
         // Высота языков над краем: от размера врага, в разумных пределах

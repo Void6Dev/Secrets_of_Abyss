@@ -228,16 +228,16 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             sb.End();
         }
 
-        private static void DrawNova(SpriteBatch sb, Vector2 at, float t, float nova)
+        private void DrawNova(SpriteBatch sb, Vector2 at, float t, float nova)
         {
             float run = t - NovaAt, flash = SoAClientConfig.FlashScale;
             Halo(sb, at, 2600f * nova, new Color(255, 214, 170) * ((0.3f + 0.7f * flash) * nova));
             Halo(sb, at, 900f * nova, Color.White * nova);
             OpenPixels(sb, SoAVfx.GlowBlend);
-            // ударная волна: кольцо бежит наружу, за ним второе, тоньше
+            // ударная волна: кольцо бежит до границы взрыва и гаснет на ней, за ним второе, тоньше
             for (int i = 0; i < 2; i++)
             {
-                float ring = run * 34f - i * 130f;
+                float ring = NovaFront - i * 90f * (1f - Ramp(run, 0f, NovaTicks + 12));
                 if (ring <= 0f)
                     continue;
                 Color color = Color.Lerp(new Color(255, 150, 80), Color.White, nova) * (nova * (i == 0 ? 0.9f : 0.5f));

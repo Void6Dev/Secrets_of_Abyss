@@ -7,54 +7,95 @@ using Terraria.GameContent.Events;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace SoA.Common.Systems
 {
-    // Прогноз Смотрительницы (тема «Погода» в «Расспросить»).
+    // Прогноз Смотрительницы (тема «Прогноз погоды» в «Спросить»): говорит, что будет, а не что сейчас.
     //
-    // Ванильный дождь начинается случайно в любой тик, предсказать его нельзя. Поэтому у неё
-    // свой план: на каждую половину суток (день / ночь) сервер заранее бросает, пойдёт ли
-    // дождь и когда, и в это время сам его начинает. Планов два — на текущую половину и на
-    // следующую, так что вечером она знает про ночь, а ночью про утро. Ванильный случайный дождь
-    // остаётся как был, поэтому «дождя не вижу» иногда не сбывается — она так и говорит.
+    // Ванильная погода случайна в каждый тик, предсказать её нельзя. Поэтому сервер бросает её
+    // заранее, на каждую половину суток (день / ночь): пойдёт ли дождь и когда, какой будет ветер, —
+    // и в своё время сам это включает. Планов два, на текущую половину и на следующую: днём она
+    // знает про ночь, ночью — про день. План лежит в мире, перезаход прогноза не меняет.
     //
-    // Остальное она читает с того, что есть: сколько осталось идти дождю (Main.rainTime),
-    // ветер (Main.windSpeedTarget, с моря или с берега), фазу луны на эту ночь.
+    // Ветер распределён так же, как ванильный, но его большие смены приходятся на рассвет и закат.
+    // Мелкие ванильные колебания остаются, пока не меняют сказанного (сила и сторона те же).
+    // Ванильный случайный дождь тоже остаётся, поэтому «дождя не жду» иногда не сбывается.
     public class KeeperWeatherSystem : ModSystem
     {
         private const double DayLength = 54000.0;
         private const double NightLength = 32400.0;
         private const double Hour = 3600.0;
+        private const double ShortestRain = Hour * 8;   // короче Main.StartRain не бывает
         private const float DayRainChance = 0.15f;
         private const float NightRainChance = 0.12f;
         private const float CalmWind = 0.12f;
-        private const float StrongWind = 0.4f;   // с этого ваниль включает музыку ветреного дня
+        private const float StrongWindStays = 0.6f;
+        private const float WindLimit = 0.8f;    // ванильный предел
+        internal const float StrongWind = 0.4f;  // с этого ваниль включает музыку ветреного дня, а на море — шторм (TideStorm)
 
         private const string Loc = "Mods.SoA.NPCs.LighthouseKeeper.Weather.";
 
-        // Время начала дождя в своей половине суток (в единицах Main.time), -1 — без дождя
-        private static double _currentRainAt = -1;
-        private static double _nextRainAt = -1;
+        // Погода на половину суток
+        private struct Plan
+        {
+            public double RainAt;   // начало дождя в единицах Main.time, -1 — без дождя
+            public float Wind;      // Main.windSpeedTarget
+
+            public static readonly Plan None = new() { RainAt = -1 };
+        }
+
+        private static Plan _current = Plan.None;
+        private static Plan _next = Plan.None;
         private static bool _planned;
         private static bool _wasDay;
 
+        // Ветер этой половины держим мы. Сменил кто-то другой (режим путешествия, чужой мод) — не спорим до следующей
+        private static bool _windHeld;
+        private static float _lastWind;
+        private static int _lastWindCounter;
+
         public override void ClearWorld()
         {
-            _currentRainAt = _nextRainAt = -1;
-            _planned = false;
+            _current = _next = Plan.None;
+            _planned = _windHeld = false;
             _wasDay = Main.dayTime;
+        }
+
+        public override void SaveWorldData(TagCompound tag)
+        {
+            if (!_planned)
+                return;
+            tag["day"] = _wasDay;
+            tag["rain"] = _current.RainAt;
+            tag["wind"] = _current.Wind;
+            tag["nextRain"] = _next.RainAt;
+            tag["nextWind"] = _next.Wind;
+        }
+
+        public override void LoadWorldData(TagCompound tag)
+        {
+            if (!tag.ContainsKey("nextWind"))
+                return;
+            _wasDay = tag.GetBool("day");
+            _current = new Plan { RainAt = tag.GetDouble("rain"), Wind = tag.GetFloat("wind") };
+            _next = new Plan { RainAt = tag.GetDouble("nextRain"), Wind = tag.GetFloat("nextWind") };
+            _planned = true;
+            HoldWind(SameWind(Main.windSpeedTarget, _current.Wind) == Main.windSpeedTarget);
         }
 
         public override void NetSend(BinaryWriter writer)
         {
-            writer.Write(_currentRainAt);
-            writer.Write(_nextRainAt);
+            writer.Write(_current.RainAt);
+            writer.Write(_next.RainAt);
+            writer.Write(_next.Wind);
         }
 
         public override void NetReceive(BinaryReader reader)
         {
-            _currentRainAt = reader.ReadDouble();
-            _nextRainAt = reader.ReadDouble();
+            _current.RainAt = reader.ReadDouble();
+            _next.RainAt = reader.ReadDouble();
+            _next.Wind = reader.ReadSingle();
         }
 
         public override void PostUpdateWorld()
@@ -65,24 +106,32 @@ namespace SoA.Common.Systems
             bool changed = false;
             if (!_planned)
             {
-                // Мир только загружен: текущая половина — от «сейчас» до её конца
+                // Новый мир или мир без плана: дождь — от «сейчас» до конца половины, ветер — какой есть
                 _planned = true;
                 _wasDay = Main.dayTime;
-                _currentRainAt = Roll(Main.dayTime, Main.time);
-                _nextRainAt = Roll(!Main.dayTime, 0);
+                _current = new Plan { RainAt = RollRain(Main.dayTime, Main.time), Wind = Main.windSpeedTarget };
+                _next = Roll(!Main.dayTime);
+                HoldWind(true);
                 changed = true;
             }
             else if (Main.dayTime != _wasDay)
             {
                 _wasDay = Main.dayTime;
-                _currentRainAt = _nextRainAt;
-                _nextRainAt = Roll(!Main.dayTime, 0);
+                _current = _next;
+                _next = Roll(!Main.dayTime);
+                if (WindAllowed())
+                {
+                    Main.windSpeedTarget = _current.Wind;
+                    HoldWind(true);
+                }
                 changed = true;
             }
+            else
+                changed = KeepWind();
 
-            if (_currentRainAt >= 0 && Main.time >= _currentRainAt)
+            if (_current.RainAt >= 0 && Main.time >= _current.RainAt)
             {
-                _currentRainAt = -1;
+                _current.RainAt = -1;
                 changed = true;
                 if (!Main.raining && RainAllowed())
                 {
@@ -95,7 +144,10 @@ namespace SoA.Common.Systems
                 NetMessage.SendData(MessageID.WorldData);
         }
 
-        private static double Roll(bool day, double from)
+        // Погода на половину суток, которая придёт после текущей
+        private static Plan Roll(bool day) => new() { RainAt = RollRain(day, 0), Wind = RollWind(_current.Wind) };
+
+        private static double RollRain(bool day, double from)
         {
             double length = day ? DayLength : NightLength;
             if (Main.rand.NextFloat() >= (day ? DayRainChance : NightRainChance))
@@ -105,9 +157,69 @@ namespace SoA.Common.Systems
             return start < end ? start + Main.rand.NextDouble() * (end - start) : -1;
         }
 
+        // Броски те же, что у большой смены ветра в Main.UpdateWeather. Сильный ветер там держится дольше
+        // обычного, поэтому и здесь он чаще остаётся на следующую половину: сильного столько же, сколько в ванили
+        private static float RollWind(float before)
+        {
+            if (Math.Abs(before) >= StrongWind && Main.rand.NextFloat() < StrongWindStays)
+                return before;
+            int most = Main.rand.Next(30) < 13 ? (Main.rand.NextBool() ? 0 : 200) : Main.rand.Next(20) < 13 ? 400 : 850;
+            return Math.Clamp(Main.rand.Next(-most, most + 1) * 0.001f, -WindLimit, WindLimit);
+        }
+
         private static bool RainAllowed() =>
             !Main.slimeRain && !LanternNight.LanternsUp && !LanternNight.NextNightIsLanternNight
             && !CreativePowerManager.Instance.GetPower<CreativePowers.FreezeRainPower>().Enabled;
+
+        private static bool WindAllowed() =>
+            !LanternNight.LanternsUp
+            && !CreativePowerManager.Instance.GetPower<CreativePowers.FreezeWindDirectionAndStrength>().Enabled;
+
+        private static void HoldWind(bool held)
+        {
+            _windHeld = held;
+            _lastWind = Main.windSpeedTarget;
+            _lastWindCounter = Main.windCounter;
+        }
+
+        // Ваниль двигает ветер, когда дотикает windCounter, и тут же заводит его заново: по этому её шаг
+        // и отличаем от чужого. Возвращает true, если ветер пришлось поправить
+        private static bool KeepWind()
+        {
+            if (!_windHeld)
+                return false;
+
+            bool corrected = false;
+            if (Main.windSpeedTarget != _lastWind)
+            {
+                bool vanillaStep = Main.windCounter > _lastWindCounter;
+                if (vanillaStep)
+                {
+                    float wind = SameWind(Main.windSpeedTarget, _current.Wind);
+                    corrected = wind != Main.windSpeedTarget;
+                    Main.windSpeedTarget = wind;
+                }
+                _windHeld = vanillaStep;
+            }
+
+            // Большие смены ветра теперь наши: до ванильной счётчик не доходит
+            if (_windHeld)
+                Main.extremeWindCounter = Math.Max(Main.extremeWindCounter, 2);
+            HoldWind(_windHeld);
+            return corrected;
+        }
+
+        // Ветер wind, подогнанный под обещанный: та же сила (тихо / ветер / сильный) и та же сторона
+        private static float SameWind(float wind, float promised)
+        {
+            float strength = Math.Abs(promised);
+            if (strength < CalmWind)
+                return Math.Clamp(wind, -CalmWind + 0.01f, CalmWind - 0.01f);
+            float along = wind * Math.Sign(promised);
+            return Math.Sign(promised) * (strength < StrongWind
+                ? Math.Clamp(along, CalmWind, StrongWind - 0.01f)
+                : Math.Clamp(along, StrongWind, WindLimit));
+        }
 
         // ---------- прогноз ----------
 
@@ -116,9 +228,7 @@ namespace SoA.Common.Systems
         // Час суток (0..24) для момента «секунд от начала текущего дня» — дня, начавшегося в 4:30
         private static double ClockAt(double sinceDawn) => (4.5 + sinceDawn / Hour) % 24.0;
 
-        private static double NowSinceDawn => Main.dayTime ? Main.time : DayLength + Main.time;
-
-        private static string Bucket(double clock) => clock switch
+        private static string Bucket(double sinceDawn) => ClockAt(sinceDawn) switch
         {
             >= 4.5 and < 9 => "Morning",
             >= 9 and < 14 => "Midday",
@@ -133,59 +243,74 @@ namespace SoA.Common.Systems
             if (Main.bloodMoon)
                 return Line("BloodMoon");
 
-            var parts = new List<string>();
-            float wind = Main.windSpeedTarget;
-            bool strong = Math.Abs(wind) >= StrongWind;
+            // Всё в секундах от рассвета этих суток
+            double now = Main.dayTime ? Main.time : DayLength + Main.time;
+            double turn = Main.dayTime ? DayLength : DayLength + NightLength;   // смена половины, а с ней и ветра
+            string When(double at) => at - now < Hour ? "Soon" : Bucket(at);
 
+            double rainFrom = -1, rainTo = -1;
             if (Main.raining)
             {
-                double left = Main.rainTime;
-                if (strong)
-                    parts.Add(Line("Storm"));
-                if (left > 86400.0)
-                    parts.Add(Line("RainEnds.Long"));
-                else if (left < Hour * 0.5)
-                    parts.Add(Line("RainEnds.Soon"));
-                else
-                    parts.Add(Line("RainEnds." + Bucket(ClockAt(NowSinceDawn + left))));
+                rainFrom = now;
+                rainTo = now + Main.rainTime;
             }
-            else
+            else if (_current.RainAt >= 0 || _next.RainAt >= 0)
             {
-                double startSinceDawn = -1;
-                if (_currentRainAt >= 0)
-                    startSinceDawn = (Main.dayTime ? 0 : DayLength) + _currentRainAt;
-                else if (_nextRainAt >= 0)
-                    startSinceDawn = (Main.dayTime ? DayLength : DayLength + NightLength) + _nextRainAt;
-
-                if (startSinceDawn < 0)
-                    parts.Add(Line("NoRain"));
-                else if (startSinceDawn - NowSinceDawn < Hour)
-                    parts.Add(Line("RainStarts.Soon"));
-                else
-                    parts.Add(Line("RainStarts." + Bucket(ClockAt(startSinceDawn))));
+                rainFrom = _current.RainAt >= 0 ? now - Main.time + _current.RainAt : turn + _next.RainAt;
+                rainTo = rainFrom + ShortestRain;
             }
 
-            if (!Main.raining || !strong)
+            // Шторм — дождь и сильный ветер сразу (TideStorm). Тот, что уже идёт, не объявляем
+            bool strongNow = Math.Abs(Main.windSpeedTarget) >= StrongWind;
+            bool strongNext = Math.Abs(_next.Wind) >= StrongWind;
+            bool stormNow = Main.raining && strongNow;
+            double stormFrom = -1;
+            if (!stormNow && rainFrom >= 0)
             {
-                if (Math.Abs(wind) < CalmWind)
-                    parts.Add(Line("Wind.Calm"));
-                else
-                {
-                    bool fromSea = Math.Sign(wind) == -seaSide;
-                    parts.Add(Line("Wind." + (strong ? "Strong" : "") + (fromSea ? "FromSea" : "FromShore")));
-                }
+                if (strongNow && rainFrom < turn)
+                    stormFrom = rainFrom;
+                else if (strongNext && rainTo > turn)
+                    stormFrom = Math.Max(rainFrom, turn);
             }
 
-            // Про луну — к вечеру и ночью. Фаза меняется на рассвете, так что днём это уже фаза грядущей ночи
-            bool evening = !Main.dayTime || Main.time > DayLength - Hour * 4;
-            if (evening && Main.moonPhase == 0)
+            var parts = new List<string>();
+            if (Main.raining)
+                parts.Add(Line("RainEnds." + (Main.rainTime > 86400.0 ? "Long" : Main.rainTime < Hour * 0.5 ? "Soon" : Bucket(rainTo))));
+            else if (rainFrom < 0)
+                parts.Add(Line("NoRain"));
+            else if (stormFrom < 0 || When(stormFrom) != When(rainFrom))
+                parts.Add(Line("RainStarts." + When(rainFrom)));
+
+            if (stormFrom >= 0)
+                parts.Add(Line("Storm." + When(stormFrom)));
+
+            // Шторм следующей половины уже сказал и про её ветер
+            if (stormFrom < turn)
+            {
+                string half = Main.dayTime ? "Wind.Night." : "Wind.Day.";
+                bool fromSea = Math.Sign(_next.Wind) == -seaSide;
+                parts.Add(Line(half + (Math.Abs(_next.Wind) < CalmWind ? "Calm" : (strongNext ? "Strong" : "") + (fromSea ? "FromSea" : "FromShore"))));
+            }
+
+            // Фаза меняется на рассвете, так что днём это уже луна грядущей ночи
+            if (Main.dayTime && Main.moonPhase == 0)
                 parts.Add(Line("Moon.Full"));
-            else if (evening && Main.moonPhase == 4)
+            else if (Main.dayTime && Main.moonPhase == 4)
                 parts.Add(Line("Moon.New"));
 
-            if (Main.raining || _currentRainAt >= 0)
+            // Не в шторм и не под самый конец дождя
+            if (rainTo - now > Hour * 0.5 && !stormNow && stormFrom < 0)
                 parts.Add(Line("FishRain"));
 
+            return Join(parts);
+        }
+
+        // Строки в Localization могут быть и без точки на конце: между ними она всё равно нужна
+        private static string Join(List<string> parts)
+        {
+            for (int i = 0; i < parts.Count - 1; i++)
+                if (parts[i].Length > 0 && char.IsLetterOrDigit(parts[i][^1]))
+                    parts[i] += ".";
             return string.Join(" ", parts);
         }
     }

@@ -4,6 +4,7 @@ using SoA.Common.Systems.Telescope;
 using Terraria.ModLoader;
 using SoA.Common.Players;
 using SoA.Common.Systems;
+using SoA.Common.Systems.CloakArena;
 using SoA.Content.Items.Accessories;
 using SoA.Content.NPCs.Bosses;
 using SoA.Content.NPCs.Bosses.KingCrab;
@@ -59,6 +60,7 @@ namespace SoA
         CrabClashEnd,      // клиент -> сервер: схватка за корону кончилась, пересилил ли игрок
         LavaWormCatch,     // клиент -> сервер: лавовый червь схватил этого игрока
         LavaWormEscape,    // клиент -> сервер: игрок вырвался из крючьев лавового червя
+        WandererBurn,      // сервер -> клиенты: какие клетки арены Скитальца сгорели или сорваны дырой
     }
 
     public class SoA : Mod
@@ -104,10 +106,10 @@ namespace SoA
                     MireLeech.ShakeOff(whoAmI);
                     break;
                 case SoAPacketType.CrabGripCatch:
-                    King_crab.ReceiveGripCatch(reader.ReadByte(), whoAmI);
+                    King_crab.ReceiveGripCatch(reader, whoAmI);
                     break;
                 case SoAPacketType.CrabGripEscape:
-                    King_crab.ReceiveGripEscape(reader.ReadByte(), whoAmI);
+                    King_crab.ReceiveGripEscape(reader, whoAmI);
                     break;
                 case SoAPacketType.HarpoonHook:
                 case SoAPacketType.HarpoonBreak:
@@ -167,10 +169,10 @@ namespace SoA
                     King_crab.ReceiveCrownThrow(reader, whoAmI);
                     break;
                 case SoAPacketType.CrabClashStart:
-                    King_crab.ReceiveClashStart(whoAmI);
+                    King_crab.ReceiveClashStart(reader, whoAmI);
                     break;
                 case SoAPacketType.CrabClashEnd:
-                    King_crab.ReceiveClashEnd(reader.ReadBoolean(), whoAmI);
+                    King_crab.ReceiveClashEnd(reader, whoAmI);
                     break;
                 case SoAPacketType.BuriedFindDig:
                     BuriedFindSystem.ReceiveDig(reader, whoAmI);
@@ -181,6 +183,9 @@ namespace SoA
                 case SoAPacketType.LavaWormCatch:
                 case SoAPacketType.LavaWormEscape:
                     LavaWorm.ReceivePacket(type, reader, whoAmI);
+                    break;
+                case SoAPacketType.WandererBurn:
+                    CloakArenaBurn.Receive(reader);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

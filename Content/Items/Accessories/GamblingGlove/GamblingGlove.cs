@@ -6,10 +6,10 @@ using Terraria.ModLoader;
 
 namespace SoA.Content.Items.Accessories.GamblingGlove
 {
-    // «Перчатка азарта»: по клавише останавливает время и раскрывает вокруг игрока рулетку. Игрок ставит на один
+    // «Перчатка азарта»: по клавише раскрывает вокруг игрока рулетку, снаряды врагов рядом с ним вязнут. Игрок ставит на один
     // из 12 секторов; чем ближе к ставке лёг шарик, тем сильнее удача, а на дальней половине колеса
     // верх берёт сама перчатка. Ход ставки — GloveRoulette, последствия — GamblingGlovePlayer,
-    // остановка времени и ввод — GloveRouletteSystem, рисунок — GloveRouletteDraw, GloveTimeFx, GloveParticles,
+    // замедление снарядов — GloveSlowField, клавиша и ввод — GloveRouletteSystem, рисунок — GloveRouletteDraw, GloveTimeFx, GloveParticles,
     // место на экране и мышь — GloveView, звуки — GloveSounds, карты и нити на герое — GloveCardsLayer, GloveStringsLayer.
     // На руке видна через слот HandsOn (GamblingGlove_HandsOn.png)
     [AutoloadEquip(EquipType.HandsOn)]

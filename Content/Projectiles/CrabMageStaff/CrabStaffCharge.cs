@@ -97,7 +97,7 @@ namespace SoA.Content.Projectiles
                     Projectile.netUpdate = true;
                 Projectile.Center = ground;
 
-                if (!RoyalSpearPlayer.HoldingAltFire(owner))
+                if (!RoyalRegaliaPlayer.HoldingAltFire(owner))
                 {
                     Release(owner);
                     Projectile.Kill();

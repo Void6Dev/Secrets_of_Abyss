@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -27,7 +28,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // клипа (CrownReach).
     //
     // Сеть — как у захвата (King_crab.Grip.cs): попадание хватки и исход схватки ловит клиент носителя,
-    // подтверждает сервер (CrabClashStart / CrabClashEnd). Кого держит — StateData.
+    // подтверждает сервер (CrabClashStart / CrabClashEnd). Кого держит — StateData. Опоздал — щит уже лопнул
+    // или короля накрыла волна — сервер отказывает, и клиент сразу отпускает (StageSync.Answer).
     public partial class King_crab
     {
         private const int CrownInClaw = -3; // владелец: ещё не надел, несёт в пинцере
@@ -261,15 +263,19 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             {
                 ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabClashStart);
+                packet.Write(Sync.NextClaim());
                 packet.Send();
             }
             BeginClash(me.whoAmI);
         }
 
-        internal static void ReceiveClashStart(int player)
+        internal static void ReceiveClashStart(BinaryReader reader, int player)
         {
-            if (Main.netMode != NetmodeID.Server || FindCrownWar() is not { InCrownWar: true } king
-                || king._warOwner != player || king._swimming)
+            byte claim = reader.ReadByte();
+            if (Main.netMode != NetmodeID.Server || FindCrownWar() is not { } king)
+                return;
+            king.Sync.Answer(player, claim);
+            if (!king.InCrownWar || king._warOwner != player || king._swimming)
                 return;
             bool snatching = king.State == CrabState.CrownSnatch && king.SubState is SnatchSubLunge or SnatchSubMiss;
             if (king.State == CrabState.Scuttle && king._snatchAge < ClashLateTicks)
@@ -300,6 +306,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 // Раньше пакета об уроне: иначе сервер счёл бы его ударом, выбившим корону на песок
                 ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabClashEnd);
+                packet.Write(Sync.NextClaim());
                 packet.Write(won);
                 packet.Send();
                 if (won)
@@ -326,9 +333,14 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             me.SetImmuneTimeForAllTypes(Math.Max(me.immuneTime, 40));
         }
 
-        internal static void ReceiveClashEnd(bool won, int player)
+        internal static void ReceiveClashEnd(BinaryReader reader, int player)
         {
-            if (Main.netMode != NetmodeID.Server || FindCrownWar() is not { } king || king.ClashHolder != player)
+            byte claim = reader.ReadByte();
+            bool won = reader.ReadBoolean();
+            if (Main.netMode != NetmodeID.Server || FindCrownWar() is not { } king)
+                return;
+            king.Sync.Answer(player, claim);
+            if (king.ClashHolder != player)
                 return;
             if (won)
                 king.WinClash();

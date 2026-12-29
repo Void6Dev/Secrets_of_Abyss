@@ -13,7 +13,8 @@ namespace SoA.Content.NPCs.Bosses
     // Украденное солнце: скиталец уходит вглубь, на дальний план, за постройки арены, хватается за край темноты и в три рывка
     // вытаскивает оттуда огромное солнце. Одной рукой ведёт его за нить, как куклу, другой заводит на него луну — и не
     // удерживает: луна лопается, звезда гибнет. Отдав все силы, он возвращается с её угольком и стоит оглушённый.
-    // Жизнь звезды, лучи и ожоги — в StolenSun. Вдали его не достать: здесь главное — тень.
+    // Жизнь звезды, лучи и ожоги — в StolenSun. Вдали его не достать: сперва здесь главное — тень, пока она
+    // не сгорела, потом — успеть уйти от дыры.
     public partial class VoidWanderer
     {
         private const int SunAway = 36, SunPull = 48;                       // ушёл, ухватился
@@ -66,7 +67,7 @@ namespace SoA.Content.NPCs.Bosses
             StepTo(target.Center + new Vector2(Side * (WalkDistance + 20f) * (1f - 0.4f * Far), -20f - 130f * Far));
             if (Server && Timer == SunHeave)
                 Throw(ModContent.ProjectileType<StolenSun>(), NPC.Center, Vector2.Zero, 0, _seed, NPC.whoAmI);
-            // В полдень он изредка бросает звезду: в тени тоже не стоять столбом
+            // В полдень он изредка бросает звезду: и пока тень цела, столбом в ней не стоять
             if (Server && Timer >= SunStarFrom && Timer < SunMoon && (Timer - SunStarFrom) % SunStarGap == 0f)
             {
                 Vector2 from = FarPoint(NPC.Center);

@@ -88,9 +88,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const int WarTamedInterval = 150;      // море шлёт на короля волну раз в столько тиков
         private const float WarTamedPush = 9f;
         private const int WarTamedCalm = 150;          // и сбивает ему столько тиков разгона
-        private const int WarTakenTicks = 100;
-        private const float WarTakenBehind = 250f;     // труба волны: за передним краем и над основанием
-        private const float WarTakenHeight = 300f;
 
         private const float WarBeamHeight = 420f;      // столб света над лежащей короной
         private const float WarBeamWidth = 44f;
@@ -274,7 +271,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     LoosenCrown(_warPos, new Vector2(0f, -4f), -1, 0);
                 else if (!InWarArena(bearer))
                     TossCrownToKing(_warOwner);
-                else if (_warHeldTicks % WarTamedInterval == WarTamedInterval - 1)
+                else if (_warHeldTicks % WarTamedInterval == WarTamedInterval - 1 && State != CrabState.CrownTaken)
                     SendTamedWave(bearer);
                 return;
             }
@@ -442,6 +439,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         }
 
         private bool WarShieldUp => InCrownWar && _warShieldDown <= 0;
+        // Клиенту: оглушён щитом, а не концом атаки. Доигрывать нечего — раньше уже оглушённый король ещё хватал
+        private bool WarShieldJustBroke => InCrownWar && _warShieldDown is > WarBreakTicks - 15 and <= WarBreakTicks;
         private float WarShieldCracks => MathHelper.Clamp(_warShieldDamage / (NPC.lifeMax * WarShieldShare), 0f, 1f);
 
         // В прыжке, с игроком в клешне и в схватке за корону атаку не обрываем: щит лопнет, когда король встанет на лапы
@@ -530,10 +529,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (_warVerdict == TideTakesKing && (wave == null || (wave.Center.X - NPC.Center.X) * dir > 0f))
             {
-                NPC.velocity = Vector2.Zero;
-                _swimLeap = false;
-                _warShieldDown = WarTakenTicks * 2;
-                EnterState(CrabState.CrownTaken, WarTakenTicks);
+                BeginTaken(wave); // Staging/King_crab.TideTaken.cs
             }
             else if (_warVerdict == TideStrikesPlayers && (wave == null || KingCrabTidalWall.HasPassed(wave, landMost)))
             {
@@ -709,29 +705,6 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             StartAttack(ready[Main.rand.Next(count)]);
         }
 
-        // Волна слушается игрока: крутит короля в трубе и роняет. Дальше — обычная сцена смерти
-        private void AICrownTaken()
-        {
-            NPC.noTileCollide = true;
-            int dir = GreatWaveDir;
-            float t = MathHelper.Clamp(1f - Timer / WarTakenTicks, 0f, 1f);
-            NPC.rotation = dir * MathHelper.TwoPi * 2f * t * t;
-
-            Projectile wave = FindGreatWave();
-            Vector2 goal = wave != null ? wave.Center + new Vector2(dir * (KingCrabTidalWall.Speed - WarTakenBehind), -WarTakenHeight)
-                : NPC.Center + new Vector2(dir * 6f, 0f);
-            NPC.velocity = Vector2.Lerp(NPC.velocity, (goal - NPC.Center) * 0.2f, 0.3f);
-
-            if (Timer > 0f || Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-            // Внутри скалы не роняем; предохранитель — выше грунта
-            for (int i = 0; i < 100 && Collision.SolidCollision(NPC.position, NPC.width, NPC.height); i++)
-                NPC.position.Y -= 16f;
-            if (wave != null)
-                KingCrabTidalWall.SettleNow(wave);
-            BeginDying();
-        }
-
         #endregion
 
         #region Сеть
@@ -796,7 +769,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             },
             CrabState.CrownSwipes => "crown_swipes",
             CrabState.CrownPounce => SubState == 0f ? "jump_crouch" : SubState == 1f ? "crown_pounce" : "jump_land",
-            _ => "jump_fall",
+            _ => "tide_taken",
         };
 
         // Вместо обычной логики короны (UpdateCrown), пока идёт режим
@@ -909,10 +882,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoAVfx.EndPixelBatch(sb);
         }
 
-        // Режим кончился сценой смерти: корона падает с того, на ком была, — дальше ведёт обычная логика
+        // Режим кончился. Унесла волна — корона остаётся на победителе (King_crab.TideTaken.cs),
+        // иначе падает с того, на ком была, и дальше её ведёт обычная логика
         private void ReleaseWarCrown()
         {
-            if (!_warCrownOut)
+            if (!_warCrownOut || _crownGone)
                 return;
             _warCrownOut = false;
             _crownMode = CrownMode.Falling;
@@ -926,9 +900,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             float near = _warTideOut ? 1f : 1f - MathHelper.Clamp(_warTide / (float)WarTideFirstTicks, 0f, 1f);
             KingCrabStorm.Request(StormFinale);
+            KingCrabStorm.RequestVortex();
             if (RequestCallStorm())
                 return;
-            KingCrabStorm.RequestSwell(0.1f + 0.9f * near);
+            if (State == CrabState.CrownTaken)
+                KingCrabStorm.LandSwell();
+            else
+                KingCrabStorm.RequestSwell(0.1f + 0.9f * near);
             KingCrabStorm.RequestWind(_warTideOut ? WarWindSurge : WarWindInhale * near);
             if (!_warTideOut && _warTide is 600 or 300)
                 SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Pitch = -0.3f, Volume = 0.8f }, Main.LocalPlayer.Center);

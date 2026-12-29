@@ -59,6 +59,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             CrabState.OceanRage => subState == RageSubCalm,
             CrabState.CrownSnatch => subState is SnatchSubClash or SnatchSubFlung, // решилось на машине носителя
             CrabState.CrownDon => subState == DonSubLift,
+            CrabState.Stagger => WarShieldJustBroke && State != CrabState.CrownCall, // там щит лопается по сценарию
             _ => false,
         };
 

@@ -60,6 +60,16 @@ namespace SoA.Common.Systems.CloakArena
         {
             On_Player.TileInteractionsUse += NoUse;
             On_Player.DropTombstone += NoTombstone;
+            On_WorldGen.TileFrame += KeepFurniture;
+        }
+
+        // Мебель, под которой сгорела опора, игра при пересчёте кадра попыталась бы убрать, замок не дал бы — и так по кругу
+        // до переполнения стека. Кадры мебели записаны в постройке, пересчитывать их незачем
+        private static void KeepFurniture(On_WorldGen.orig_TileFrame orig, int i, int j, bool resetFrame, bool noBreak)
+        {
+            if (CloakArenaLocks.Locked(i, j) && Main.tile[i, j] is { HasTile: true } tile && Main.tileFrameImportant[tile.TileType])
+                return;
+            orig(i, j, resetFrame, noBreak);
         }
 
         private static void NoUse(On_Player.orig_TileInteractionsUse orig, Player self, int myX, int myY)

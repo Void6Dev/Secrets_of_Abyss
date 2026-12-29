@@ -5,6 +5,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Particles;
+using SoA.Content.NPCs.Bosses;
 
 namespace SoA.Content.Projectiles.LavaWorm
 {
@@ -83,6 +84,14 @@ namespace SoA.Content.Projectiles.LavaWorm
             frame.X += cut;
             frame.Width -= cut * 2;
             var at = new Vector2((int)Projectile.Center.X / 2 * 2, Projectile.position.Y + Projectile.height + SpriteFoot) - Main.screenPosition;
+            if (LavaWormFx.Open(Main.spriteBatch))
+            {
+                float half = CurrentWidth * 0.5f - 8f, ground = Projectile.position.Y + Projectile.height;
+                var middle = new Vector2(Projectile.Center.X, ground - 2f);
+                LavaWormFx.Flames(Main.spriteBatch, [middle - new Vector2(half, 0f), middle, middle + new Vector2(half, 0f)], [3f, 5f, 3f],
+                    0.55f * Spread, (Small ? 20f : 30f) * Spread, 0.8f, -Vector2.UnitY, 1f, ground + SpriteFoot, Projectile.whoAmI * 0.31f);
+                LavaWormFx.Close(Main.spriteBatch);
+            }
             Main.EntitySpriteDraw(texture, at.Floor(), frame, Color.White, 0f, new Vector2(frame.Width / 2f, frame.Height), 1f, SpriteEffects.None);
             return false;
         }

@@ -59,6 +59,10 @@ namespace SoA.Common.Systems
     //   • прошлая — клиент уже ушёл вперёд сам, пакет его не откатывает.
     // Что будет дальше, решает сервер: клиент в конце атаки ждёт его слова, а не угадывает.
     //
+    // Исключение — предсказания (хват, схватка): их клиент начинает сам и шлёт серверу пакетом с номером.
+    // Сервер отвечает на номер в любом случае, принял он предсказание или нет (Answer). Без ответа
+    // отвергнутая схватка жила на экране игрока до полутора секунд, хотя босс давно был оглушён.
+    //
     // В одиночной игре и на сервере модуль только считает номера.
     public sealed class StageSync
     {
@@ -102,6 +106,9 @@ namespace SoA.Common.Systems
         private int _spentTicks;      // тиков с нулевым таймером
         private int _claimTicks;      // своё предсказание, о котором серверу уже сказано
         private bool _claiming;
+        private byte _claimId;        // номер последнего предсказания этой машины
+        private bool _answered;       // пакет, что сейчас разбираем, отправлен уже после ответа на него
+        private byte _answerPlayer = byte.MaxValue, _answerId; // сервер: чьё предсказание разобрано последним
         private int _awaitAge;
 
         // Стадия кончилась, следующую назовёт сервер. AI стадии в это время не крутится
@@ -168,7 +175,20 @@ namespace SoA.Common.Systems
             return true;
         }
 
-        // Клиент сам начал стадию и сообщил об этом серверу своим пакетом: до ответа верим себе
+        // Номер для пакета о предсказании. Каждому пакету — свой, даже если Claim за ним не идёт
+        public byte NextClaim() => ++_claimId;
+
+        // Сервер разобрал пакет о предсказании. Звать и при отказе: стадия, которая уедет с ответом, —
+        // правда, и клиент встанет в неё, а не будет держаться за своё
+        public void Answer(int player, byte claim)
+        {
+            _answerPlayer = (byte)player;
+            _answerId = claim;
+            _npc.netUpdate = true;
+            _npc.netSpam = 0;
+        }
+
+        // Клиент сам начал стадию и сообщил об этом серверу своим пакетом (NextClaim): до ответа верим себе
         public void Claim(int ticks)
         {
             if (!Client)
@@ -254,6 +274,8 @@ namespace SoA.Common.Systems
             writer.Write(_serial);
             writer.Write(_owner.StageRate);
             writer.Write(_npc.noTileCollide);
+            writer.Write(_answerPlayer);
+            writer.Write(_answerId);
         }
 
         // Первым в ReceiveExtraAI
@@ -262,6 +284,8 @@ namespace SoA.Common.Systems
             ushort serial = reader.ReadUInt16();
             float rate = reader.ReadSingle();
             bool noTileCollide = reader.ReadBoolean();
+            byte player = reader.ReadByte(), claim = reader.ReadByte();
+            _answered = player == Main.myPlayer && claim == _claimId;
             _incoming = Capture(serial);
             _incoming.Rate = rate;
             _incoming.NoTileCollide = noTileCollide;
@@ -289,9 +313,14 @@ namespace SoA.Common.Systems
 
             if (_claimTicks > 0)
             {
-                if (!sameStage)
-                    return;
+                if (!sameStage && !_answered)
+                    return; // отправлен раньше, чем сервер узнал о предсказании
                 _claimTicks = 0;
+                if (!sameStage)
+                {
+                    Adopt(server, 0); // отказал — или принял и успел уйти дальше
+                    return;
+                }
                 _serial = server.Serial;
             }
 

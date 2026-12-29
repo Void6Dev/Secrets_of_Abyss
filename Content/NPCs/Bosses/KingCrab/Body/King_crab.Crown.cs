@@ -107,6 +107,12 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 UpdateWarCrown(); // корону ведёт сервер (King_crab.CrownWar.cs)
                 return;
             }
+            if (CrownKept)
+            {
+                WearKeptCrown(); // унесло волной: корона на победителе (King_crab.TideTaken.cs)
+                UpdateCrownLeaving();
+                return;
+            }
             ReleaseWarCrown();
 
             // Появление: пока король идёт под землёй, короны нет; в тишине она встаёт из песка
@@ -299,8 +305,11 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                     _crownMode = CrownMode.Leaving;
                     SoundEngine.PlaySound(SoundID.Item35 with { Pitch = 0.6f, Volume = 0.45f }, _crownPos);
                 }
-                _crownPos.Y -= 0.9f;
-                _crownRot = MathHelper.WrapAngle(_crownRot) * 0.8f;
+                if (!CrownKept)
+                {
+                    _crownPos.Y -= 0.9f;
+                    _crownRot = MathHelper.WrapAngle(_crownRot) * 0.8f;
+                }
                 _crownHeat = MathHelper.Clamp(go / CrownGoRiseTicks, 0f, 1f);
                 if (go < CrownGoRiseTicks)
                     return;
@@ -695,8 +704,8 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return;
             }
 
-            if (_crownGone)
-                return; // ушла к игроку искрами
+            if (_crownGone || CrownKept)
+                return; // ушла к игроку искрами или ещё на нём (WornCrownLayer)
             if (InCrownWar && !WarCrownWorn)
                 return; // в борьбе за корону её рисуют DrawWarCrown и WornCrownLayer
 
