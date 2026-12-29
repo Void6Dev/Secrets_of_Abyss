@@ -8,8 +8,8 @@
 | `SoA` — для людей | `SoA` | готовая копия без `Dev/` и комментариев, её и публикуем. Руками не править: `python3 Dev/Release/release.py` делает её заново |
 
 Имя мода tModLoader берёт из имени папки, и оно же — корневое пространство имён, поэтому в коде везде `SoADev`,
-а в `SoA` его превращает скрипт. Обычный значок лежит в `Dev/Release/icon.png`. Вместе версии не включаются (`Dev/TwinGuard`),
-а предметы, миры и настройки у них разные.
+а в `SoA` его превращает скрипт. Обычный значок лежит в `Dev/Release/icon.png`. Вместе версии не работают:
+остаётся та, которую собрали или включили последней, вторую выключает `Dev/TwinGuard`. Предметы, миры и настройки у них разные.
 
 ## Правило раскладки
 
@@ -105,7 +105,6 @@ public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/Royal
 | `UI` | `SoAHudDraw`, `BossIntro/` — заставка босса (общая рамка; имя, шрифт, цвет — `BossIntroStyle` у босса), полоска схватки с рыбой, прицел копья, `KeeperDialogue*` — окно разговора со Смотрительницей |
 | `Utils` | `SoACombat`, `SoAEasing`, `SoAPhysics`, `WaterShore`, `ChestRemoval` (только через него убирать сундуки), `ChestFill`, `BodyGores`, `GoreAtlases`, `PatternTile`/`PatternWall`, шум; `Structures/` — формат и размещение построек |
 | `Weapons` | общие основы оружия: `WeaponPose` (все руки оружия — через него), `ClubItem`/`ClubProjectile`, `HeldProjectiles`, `SweepStyle` |
-| `Commands` | `/soa` — список команд мода (остальные команды — в `Dev/Commands`) |
 | `Config` | `SoAClientConfig` |
 
 ### Крупные фичи, разбросанные по папкам
@@ -134,7 +133,7 @@ public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/Royal
 
 | Папка | Что внутри |
 |---|---|
-| `Commands` | отладочные команды (`/soacrab`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`, `/soaworm`…) |
+| `Commands` | `/soa` — список команд мода, отладочные команды (`/soacrab`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`, `/soaworm`…) |
 | `Crab` | Rig Lab (F7), лаборатория и отладка Короля-краба |
 | `DevMenu` | доска задач разработчика (ё), меню, снимки, `SoADevConfig` |
 | `StructureTool` | жезл структур и его интерфейс |
