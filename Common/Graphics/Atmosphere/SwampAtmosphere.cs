@@ -83,10 +83,10 @@ namespace SoADev.Common.Graphics.Atmosphere
             RayColor = new(0.6f, 0.7f, 1f), Rays = 0f, RayLength = 600f, WaterMist = 0.45f,
         };
 
-        private const int VillageMarginTiles = 60;     // от краёв озера — полная сила
-        private const float FadeTiles = 50f;           // дальше гаснет за столько тайлов
-        private const int SkyLimitTiles = 140;         // выше озера на столько тайлов — уже небо
-        private const float SkyFadeTiles = 40f;
+        private const int VillageMarginTiles = 20;     // от краёв озера — полная сила
+        private const float FadeTiles = 35f;           // дальше гаснет за столько тайлов
+        private const int SkyLimitTiles = 110;         // верхушка дерева деревни ниже; дальше — уже небо
+        private const float SkyFadeTiles = 30f;
         private const float BuriedFadeStart = 1f;      // голова под землёй на столько тайлов — начинает гаснуть
         private const float BuriedFadeEnd = 6f;
         private const float PresenceStep = 0.015f;     // вход/выход ~ секунда
@@ -189,9 +189,10 @@ namespace SoADev.Common.Graphics.Atmosphere
 
     // Где кончается открытое небо: в каждой колонке — первая настоящая земля или зеркало воды
     // сверху. Тонкое (крыша, помост, пол хижины на сваях, ветка) не считается: под ним тот же
-    // воздух болота. Висящее высоко над озером (летающий остров, крона живого махагона из
-    // листвы-блоков) тоже: под ним снова воздух, а не пещера. Колонки кэшируются и
-    // пересчитываются раз в RefreshTicks — рельеф меняется редко
+    // воздух болота. Висящее высоко над озером (летающий остров вместе со своим озером, крона
+    // живого махагона из листвы-блоков) тоже: под ним снова небо, а не пещера. Над самим озером
+    // деревни земли нет вовсе, что бы там ни висело. Колонки кэшируются и пересчитываются
+    // раз в RefreshTicks — рельеф меняется редко
     public static class SwampSurface
     {
         private const int ScanUpTiles = 220;           // от зеркала озера вверх начинаем искать
@@ -275,37 +276,35 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         private static int Scan(int x)
         {
-            int top = ScanTop;
+            bool overLake = x >= JungleLakeWorldData.LeftX && x <= JungleLakeWorldData.RightX;
+            int top = overLake ? JungleLakeWorldData.WaterTopY : ScanTop;
             int bottom = ScanBottom;
             for (int y = top; y < bottom; y++)
             {
                 Tile tile = Main.tile[x, y];
-                if (IsSolid(tile))
-                {
-                    if (!IsSolid(Main.tile[x, y + 2]) || !IsSolid(Main.tile[x, y + 4]))
-                        continue;
-                    // Висящее — летающий остров, крона живого дерева: под ним снова воздух
-                    int below = y < JungleLakeWorldData.WaterTopY - FloatAboveLakeTiles ? OpenRunBelow(x, y, bottom) : -1;
-                    if (below < 0)
-                        return y;
-                    y = below;
+                bool ground = IsSolid(tile)
+                    ? IsSolid(Main.tile[x, y + 2]) && IsSolid(Main.tile[x, y + 4])
+                    : tile.LiquidAmount >= MinWater;
+                if (!ground)
                     continue;
-                }
-                if (tile.LiquidAmount >= MinWater)
+
+                int below = y < JungleLakeWorldData.WaterTopY - FloatAboveLakeTiles ? OpenRunBelow(x, y, bottom) : -1;
+                if (below < 0)
                     return y;
+                y = below;
             }
             return bottom;
         }
 
-        // Конец первого просвета в FloatGapTiles открытых тайлов под слоем, что начинается на y;
-        // -1 — просвета нет, это земля
+        // Конец первого просвета в FloatGapTiles тайлов неба под слоем, что начинается на y;
+        // -1 — просвета нет, это земля. Пещера в холме — не просвет: за ней стена
         private static int OpenRunBelow(int x, int y, int bottom)
         {
             int run = 0;
             for (int yy = y + 1; yy < Math.Min(bottom, y + FloatSearchTiles); yy++)
             {
                 Tile tile = Main.tile[x, yy];
-                bool open = !IsSolid(tile) && tile.LiquidAmount < MinWater;
+                bool open = !IsSolid(tile) && tile.LiquidAmount < MinWater && tile.WallType == WallID.None;
                 run = open ? run + 1 : 0;
                 if (run >= FloatGapTiles)
                     return yy;
