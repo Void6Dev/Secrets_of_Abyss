@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Берег: где открытая вода и куда из неё можно выбраться — на землю или на настил.
     // Нужен тварям, которые выходят из воды и уходят в неё (утонувшие жители, тягун, староста)

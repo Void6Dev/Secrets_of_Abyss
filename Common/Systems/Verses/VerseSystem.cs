@@ -7,12 +7,12 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Utils;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Systems.Verses
+namespace SoADev.Common.Systems.Verses
 {
     // Испытание раковины; им же названа и её строка куплета (VerseMelody)
     public enum VerseTrial : byte
@@ -198,7 +198,7 @@ namespace SoA.Common.Systems.Verses
 
         private static void SendPacket(SoAPacketType type, int shell = 0)
         {
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)type);
             packet.Write((byte)shell);
             packet.Send();

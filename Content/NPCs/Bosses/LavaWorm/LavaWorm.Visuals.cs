@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Рисунок червя. Листы собирает ~/.cache/soa-art/lava_beast/export.py, пиксель арта — 2x2:
     //   _Rings  — 26 колец по столбцам; строки: камень, раздутое 1–3, треснувшее, голая лава, ряд к хвосту, он же треснувший и голый;

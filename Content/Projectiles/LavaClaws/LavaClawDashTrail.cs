@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // След огненного рывка Когтей: чёрная тень с лавовыми жилами и раскалённым ядром (DashPass).
     // Только визуал, урона нет. Снаряд ставит тот, кто рвётся, — сеть показывает след всем.
@@ -15,7 +15,7 @@ namespace SoA.Content.Projectiles
     //   второй загорается, когда до него долетел игрок (LavaClawsPlayer.StartDash)
     public class LavaClawDashTrail : ModProjectile
     {
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";
 
         private const float RevealSpeed = 52f; // px/тик — скорость самого рывка (LavaClawsPlayer.DashSpeed)
         private const int BurnTicks = 12;      // след горит в полную силу

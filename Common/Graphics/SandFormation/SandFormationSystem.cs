@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     // Тик и отрисовка сборок песка. Эффекты, привязанные к владельцу (снаряд, NPC),
     // рисует сам владелец из PreDraw; здесь остаются только самостоятельные,

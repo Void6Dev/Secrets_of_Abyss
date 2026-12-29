@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Accessories.GamblingGlove
+namespace SoADev.Content.Items.Accessories.GamblingGlove
 {
     // «Перчатка азарта»: по клавише раскрывает вокруг игрока рулетку, снаряды врагов рядом с ним вязнут. Игрок ставит на один
     // из 12 секторов; чем ближе к ставке лёг шарик, тем сильнее удача, а на дальней половине колеса

@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Единая проверка «промок» для водяного оружия Ничьего берега: годится и физический
     // контакт с жидкостью, и метка, которую оставляет само оружие. Раньше каждый снаряд

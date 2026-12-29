@@ -6,10 +6,10 @@ using Terraria.DataStructures;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Projectiles;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // КРАБЬЯ КОРОНА (Т14, предмет Expert из мешка Короля-краба) и её апгрейд «Золочёная эгида»
     // (Крабья корона + Щит Ктулху). Струя воды из-под ног — как король уходит ракетой в «Королевском взлёте».

@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Куски тела при смерти — по образцу гарпунщика: каждый вылетает с того места, где был на кадре,
     // в сторону от середины тела и по направлению удара. Куски вырезаны из кадра 0 и лежат
@@ -22,7 +22,7 @@ namespace SoA.Common.Utils
             if (Main.netMode == NetmodeID.Server)
                 return;
 
-            Mod mod = ModContent.GetInstance<global::SoA.SoA>();
+            Mod mod = ModContent.GetInstance<global::SoADev.SoADev>();
             if (mirrored)
                 origin.X = frameW - origin.X;
 

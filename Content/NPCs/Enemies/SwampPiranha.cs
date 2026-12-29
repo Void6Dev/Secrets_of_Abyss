@@ -1,6 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -8,14 +8,14 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Common.Systems.JungleLake;
-using SoA.Content.Dusts;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.Dusts;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Болотная пиранья — засадный хищник озера. Цикл: затаилась в глубине, подкралась под
     // добычу, поднялась и на секунду высунула морду, выстрелила, вцепилась. С берега вода
@@ -146,7 +146,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Jungle,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.SwampPiranha.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.SwampPiranha.Bestiary")
             ]);
         }
 

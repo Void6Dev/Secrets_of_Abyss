@@ -8,13 +8,13 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Dusts;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Dusts;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Визуальный слой Короля-краба: свечение/аура, афтеримиджи на рывке-прыжке, кольца ударов.
     // Чистая косметика — считается локально на клиентах из синхронизированных позиции/стадии,
@@ -71,7 +71,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // --- Кольца ударов (публичный триггер зовётся из AI на импактах) ---
 
-        // Кольцо удара. Раньше — мягкий круг SoA:CrabRing с центром на грунте: половина уходила под
+        // Кольцо удара. Раньше — мягкий круг SoADev:CrabRing с центром на грунте: половина уходила под
         // землю, а верхняя терялась на небе. Теперь чёткая дуга ударного набора (SoAImpactFx):
         // у грунта — полукольцо над поверхностью. blend: ближе к 0 — вода (пена и бирюза),
         // к 1 — сухой удар (светлая пыль и жар)
@@ -89,7 +89,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             SoAImpactFx.Shock(pos, maxSize * (onGround ? 1.5f : 1.1f), core, rim, (int)(duration * 0.8f), half: onGround);
         }
 
-        // --- Пылевые всплески закапывания/выныривания (шейдер SoA:BurrowBurst) ---
+        // --- Пылевые всплески закапывания/выныривания (шейдер SoADev:BurrowBurst) ---
 
         // basePos — точка на поверхности грунта; цвет пыли берём из тайла под ней
         private void TriggerBurrowBurst(Vector2 basePos, float widthPx, float heightPx, float duration)
@@ -320,7 +320,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         // --- Ауры ---
 
-        // Приливная аура через шейдер SoA:CrabAura (рисовать в отдельном аддитив-батче)
+        // Приливная аура через шейдер SoADev:CrabAura (рисовать в отдельном аддитив-батче)
         private void DrawWaterAura(SpriteBatch sb)
         {
             // Под толщей грунта ауры нет: она светила сквозь землю и выдавала подземный ход
@@ -497,7 +497,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         //  ТЕНИ И ТЕЛЕГРАФЫ НА ГРУНТЕ
         // ==================================================================================
 
-        // ЗОНЫ УДАРА (SoA:DangerZone). Раньше телеграфы были мягкими аддитивными пятнами:
+        // ЗОНЫ УДАРА (SoADev:DangerZone). Раньше телеграфы были мягкими аддитивными пятнами:
         // на дневном небе и светлом песке аддитив почти не виден, и предупреждение терялось.
         // Теперь каждая опасная атака размечает ровно ту область, куда придёт удар, рамкой,
         // полосами и заливкой-таймером: зона залилась доверху — удар сейчас.

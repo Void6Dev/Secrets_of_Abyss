@@ -4,15 +4,15 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Звёзды маны загораются по мере съеденных Тлеющих кристаллов: при всех пяти горит вся своя мана,
     // синими остаются только звёзды от снаряжения. Работает во всех трёх стилях полосок игры
     public class CinderManaOverlay : ModResourceOverlay
     {
-        private const string Folder = "SoA/Assets/Textures/UI/";
+        private const string Folder = "SoADev/Assets/Textures/UI/";
 
         private Asset<Texture2D> _classicStar, _fancyStar, _bar;
 

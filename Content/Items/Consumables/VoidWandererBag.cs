@@ -3,10 +3,10 @@ using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Tools;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Мешок Пустотного скитальца. Падает в Expert и Master, каждому игроку свой; в Classic
     // Карманная пустота падает напрямую (VoidWanderer.ModifyNPCLoot).

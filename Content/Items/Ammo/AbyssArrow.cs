@@ -1,10 +1,10 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Projectiles;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Ammo
+namespace SoADev.Content.Items.Ammo
 {
     public class AbyssArrow : ModItem
     {

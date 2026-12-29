@@ -4,11 +4,11 @@ using Terraria.ModLoader;
 using Terraria.GameContent;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Лавовая метка Когтей на враге: копит урон ударов и взрывается, когда удары прекратились
     // (метка истекла) или враг погиб. Урон копится на машине игрока, который бьёт, — там же

@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     [AutoloadEquip(EquipType.Shoes)]
     public class KunkasBoots : ModItem

@@ -4,12 +4,12 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Verses;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Systems.Verses;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Зона II — Чёрный лес: затопленный зал под морским дном, заросший ламинарией во всю высоту.
     //

@@ -5,13 +5,13 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Content.NPCs.Enemies;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Горы лежат атласами: Assets/Gores/<Моб>.png — один ряд одинаковых ячеек, по куску в ячейке,
     // слева направо в порядке имён из списка ниже. Ширина ячейки = ширина PNG / число имён.
@@ -166,7 +166,7 @@ namespace SoA.Common.Utils
         public Vector2 Size { get; internal set; }
 
         public override string Name => _name;
-        public override string Texture => "SoA/Assets/Gores/" + Atlas;
+        public override string Texture => "SoADev/Assets/Gores/" + Atlas;
 
         internal void Setup(string atlas, string piece, int cell, int cells, bool mirrored)
         {

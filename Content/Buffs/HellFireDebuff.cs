@@ -3,10 +3,10 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Адское пламя: горение втрое сильнее ванильного огня и замедление на 25%.
     // Урон и замедление ведёт HellFireGlobalNPC, вид — HellfireFx и частицы здесь же

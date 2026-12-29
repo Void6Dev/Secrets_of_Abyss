@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.BlackForest;
+using SoADev.Common.Systems.BlackForest;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soaforest — места Чёрного леса: список; lair — к зеву логова; bell N, camp N — к колоколу и лагерю.
     // Только одиночная игра

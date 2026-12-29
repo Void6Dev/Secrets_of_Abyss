@@ -6,9 +6,9 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Картинка постройки в RenderTarget: настоящие спрайты стен и тайлов рисуются
     // один раз при смене данных, дальше её только масштабируют — в окнах превью

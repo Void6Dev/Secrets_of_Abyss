@@ -9,12 +9,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Content.Projectiles.LiveBait
+namespace SoADev.Content.Projectiles.LiveBait
 {
     // Крючок удочки «На живца» и сама удочка в руках.
     //   Fly    — крючок летит. Кого ловить, решает HookedCaptive.Judge: мимо одних пролетает, других колет и
@@ -96,7 +96,7 @@ namespace SoA.Content.Projectiles.LiveBait
         private bool _ghostOut;
         private Stage _shown, _seen;
 
-        public override string Texture => "SoA/Content/Projectiles/LiveBait/LiveBaitHook";
+        public override string Texture => "SoADev/Content/Projectiles/LiveBait/LiveBaitHook";
 
         private Player Owner => Main.player[Projectile.owner];
         private Stage Now => (Stage)(int)Projectile.ai[0];

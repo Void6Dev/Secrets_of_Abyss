@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Town;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Town;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Нота Тростниковой флейты: звучит в первый тик и всплывает, как ноты колыбельной.
     // ai[0] — полутон от ля первой октавы, ai[1] — чья: 0 — игрока, иначе номер NPC смотрительницы + 1.

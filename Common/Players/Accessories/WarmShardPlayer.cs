@@ -7,14 +7,14 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Graphics.Screen;
-using SoA.Common.Systems.Cooldowns;
-using SoA.Content.Buffs;
-using SoA.Content.Cooldowns;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Screen;
+using SoADev.Common.Systems.Cooldowns;
+using SoADev.Content.Buffs;
+using SoADev.Content.Cooldowns;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // ТЁПЛЫЙ ОСКОЛОК. Погибший от врага не умирает: на DrownTicks он становится утопленником.
     // Здоровья 1, ударить его нельзя, лечиться тоже. Умер один из его убийц — всплыл с SurfaceLife здоровья;
@@ -46,9 +46,9 @@ namespace SoA.Common.Players
         public static readonly Color Water = new(96, 190, 205);
         private static readonly Color Foam = new(214, 246, 240);
 
-        private static readonly SoundStyle Heart = new("SoA/Assets/Sounds/Tide/Heartbeat") { MaxInstances = 2 };
-        private static readonly SoundStyle HeartFast = new("SoA/Assets/Sounds/Tide/HeartbeatFast") { MaxInstances = 2 };
-        private static readonly SoundStyle Bell = new("SoA/Assets/Sounds/Tide/DrownedBell") { MaxInstances = 2 };
+        private static readonly SoundStyle Heart = new("SoADev/Assets/Sounds/Tide/Heartbeat") { MaxInstances = 2 };
+        private static readonly SoundStyle HeartFast = new("SoADev/Assets/Sounds/Tide/HeartbeatFast") { MaxInstances = 2 };
+        private static readonly SoundStyle Bell = new("SoADev/Assets/Sounds/Tide/DrownedBell") { MaxInstances = 2 };
 
         private Phase _phase;
         private int _timer;
@@ -211,7 +211,7 @@ namespace SoA.Common.Players
         private void Drown()
         {
             _dying = true;
-            Player.KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromKey("Mods.SoA.DeathMessages.Drowned", Player.name)), 1.0, 0);
+            Player.KillMe(PlayerDeathReason.ByCustomReason(NetworkText.FromKey("Mods.SoADev.DeathMessages.Drowned", Player.name)), 1.0, 0);
             _dying = false;
         }
 
@@ -283,7 +283,7 @@ namespace SoA.Common.Players
             if (!Local)
                 return;
             FinaleScreenFx.Impact(3, 0.25f);
-            ScreenShake.Punch(at, Vector2.UnitY, 9f, 6f, 24, 1000f, "SoA:WarmShard");
+            ScreenShake.Punch(at, Vector2.UnitY, 9f, 6f, 24, 1000f, "SoADev:WarmShard");
         }
 
         private void AliveFx()
@@ -361,7 +361,7 @@ namespace SoA.Common.Players
                 return;
             FinaleScreenFx.Flash(0.4f);
             RoarShockwaveFx.Trigger(at, 34f, 0.7f);
-            ScreenShake.Punch(at, -Vector2.UnitY, 10f, 7f, 20, 1000f, "SoA:WarmShard");
+            ScreenShake.Punch(at, -Vector2.UnitY, 10f, 7f, 20, 1000f, "SoADev:WarmShard");
         }
 
         // Тёплые искры от убитого к груди

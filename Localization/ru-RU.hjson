@@ -1,5 +1,5 @@
 Mods: {
-	SoA: {
+	SoADev: {
 		Items: {
 			LighthouseLamp: {
 				DisplayName: Лампа маяка
@@ -1725,7 +1725,7 @@ Mods: {
 				DisplayName: Клиентские настройки
 
 				ScreenShake: {
-					Label: "[i:SoA/LobbingMortar] Тряска экрана"
+					Label: "[i:SoADev/LobbingMortar] Тряска экрана"
 					Tooltip:
 						'''
 						Включает тряску экрана от оружия, взрывов и боссов мода.
@@ -1734,7 +1734,7 @@ Mods: {
 				}
 
 				CinematicCamera: {
-					Label: "[i:SoA/Telescope] Кинематографичная камера"
+					Label: "[i:SoADev/Telescope] Кинематографичная камера"
 					Tooltip:
 						'''
 						В бою с боссом камера смещается к нему, чтобы в кадре были вы оба.
@@ -1754,7 +1754,7 @@ Mods: {
 				}
 
 				BossScreenEffects: {
-					Label: "[i:SoA/SingingConch] Экранные эффекты"
+					Label: "[i:SoADev/SingingConch] Экранные эффекты"
 					Tooltip:
 						'''
 						Включает эффекты на весь экран: ударные волны, искажения, вспышки и смену цветов.
@@ -1764,7 +1764,7 @@ Mods: {
 				}
 
 				FlashIntensity: {
-					Label: "[i:SoA/LighthouseLamp] Яркость вспышек"
+					Label: "[i:SoADev/LighthouseLamp] Яркость вспышек"
 					Tooltip:
 						'''
 						Задаёт в процентах яркость вспышек: молний, тяжёлых ударов и появления боссов.
@@ -1774,7 +1774,7 @@ Mods: {
 				}
 
 				DrunkScreen: {
-					Label: "[i:SoA/Vivida] Опьянение"
+					Label: "[i:SoADev/Vivida] Опьянение"
 					Tooltip:
 						'''
 						Задаёт в процентах, насколько сильно качается экран после Вивиды.
@@ -1793,7 +1793,7 @@ Mods: {
 				}
 
 				KeeperDialogue: {
-					Label: "[i:SoA/KeepersLogbook] Окно разговора Смотрительницы"
+					Label: "[i:SoADev/KeepersLogbook] Окно разговора Смотрительницы"
 					Tooltip:
 						'''
 						Заменяет обычное окно разговора со Смотрительницей маяка на особое.
@@ -1818,7 +1818,7 @@ Mods: {
 				}
 
 				AmbientLife: {
-					Label: "[i:SoA/GlowGuppy] Живой мир"
+					Label: "[i:SoADev/GlowGuppy] Живой мир"
 					Tooltip:
 						'''
 						Добавляет стаи рыб, садовых угрей и рыб, выпрыгивающих из воды.
@@ -1828,7 +1828,7 @@ Mods: {
 				}
 
 				FishingFights: {
-					Label: "[i:SoA/FangHook] Рыба сопротивляется"
+					Label: "[i:SoADev/FangHook] Рыба сопротивляется"
 					Tooltip:
 						'''
 						После подсечки рыбу нужно вытащить самому.
@@ -1841,7 +1841,7 @@ Mods: {
 				}
 
 				ChargedCasts: {
-					Label: "[i:SoA/TidecallerRod] Заброс с замахом"
+					Label: "[i:SoADev/TidecallerRod] Заброс с замахом"
 					Tooltip:
 						'''
 						Удерживайте кнопку использования, чтобы замахнуться, и отпустите её, чтобы забросить удочку.
@@ -1884,7 +1884,7 @@ Mods: {
 			}
 
 			SoADevConfig: {
-				// DisplayName: SoA Dev Tools
+				// DisplayName: SoADev Dev Tools
 
 				EnableDevMenu: {
 					// Label: "[i:Wrench] Enable Dev Menu"
@@ -2166,7 +2166,7 @@ Mods: {
 		Fishing.StreakTooltip: Чистых выловов подряд: {0} (лучшая серия: {1})
 
 		DevMenu: {
-			Title: SoA — что нужно сделать
+			Title: SoADev — что нужно сделать
 			Hint: ё или Esc — закрыть, клик по строке — зачеркнуть, колесо — прокрутка
 			// HiddenSuffix: "  — done are hidden"
 			// ShotSaved: Screenshot noted on the board: {0}

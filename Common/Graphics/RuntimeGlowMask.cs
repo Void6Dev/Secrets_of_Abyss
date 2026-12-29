@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Маска свечения, вырезанная из самого спрайта по цвету пикселей: светится то, что нарисовано
     // «светящимися» цветами (стекло иллюминатора, глаза). Отдельный _Glow.png не нужен, и

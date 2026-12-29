@@ -14,12 +14,12 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Systems.Fishing;
-using SoA.Common.Systems.Telescope;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Tools;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Common.Systems.Telescope;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Журнал смотрительницы (Items/Tools/KeepersLogbook): раскрытая книга. Слева воды — Ничий берег
     // и остальной мир с биомами других модов (ModdedWaters), справа их улов с шансами при базовой
@@ -100,7 +100,7 @@ namespace SoA.Common.UI
         {
             if (Main.dedServ)
                 return;
-            _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/LogbookSheet");
+            _sheet = ModContent.Request<Texture2D>("SoADev/Assets/Textures/UI/LogbookSheet");
             _biomes = ModContent.Request<Texture2D>("Terraria/Images/UI/Bestiary/Icon_Tags_Shadow");
         }
 
@@ -252,14 +252,14 @@ namespace SoA.Common.UI
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
             if (index < 0)
                 return;
-            layers.Insert(index, new LegacyGameInterfaceLayer("SoA: Keeper's Logbook", () =>
+            layers.Insert(index, new LegacyGameInterfaceLayer("SoADev: Keeper's Logbook", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;
             }, InterfaceScaleType.UI));
         }
 
-        private static string Text(string key) => Language.GetTextValue($"Mods.SoA.Logbook.{key}");
+        private static string Text(string key) => Language.GetTextValue($"Mods.SoADev.Logbook.{key}");
 
         private static void Draw(SpriteBatch sb)
         {

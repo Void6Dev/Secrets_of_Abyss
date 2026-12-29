@@ -8,9 +8,9 @@ using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Окно сохранения постройки. Слева — имя, куда сохранить, галочки игнорируемых
     // тайлов и сводка; справа — интерактивное превью ровно того, что уйдёт в файл.

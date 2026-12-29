@@ -1,6 +1,6 @@
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles.MotherTongue
+namespace SoADev.Content.Projectiles.MotherTongue
 {
     // Кровь, выпитая колоколом: каждые DrainPerLife здоровья врагов возвращают владельцу единицу.
     // На игроке, а не на снаряде: остаток не теряется при смене оружия. Ведёт только владелец

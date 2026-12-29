@@ -5,7 +5,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  БОЙ СВИТЫ. Паладин и маг сами по себе просто два врага; связки ставит король. Он сидит

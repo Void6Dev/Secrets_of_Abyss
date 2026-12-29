@@ -2,12 +2,12 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Items.Placeables;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
     // Комплект из панциря Короля-краба. Бонус и вид наросшего панциря — ChitinSetPlayer,
     // прыжок на крабьих ногах — ChitinLegsPlayer

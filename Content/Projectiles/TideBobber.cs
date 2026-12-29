@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Поплавок удочки прилива: сам светит под водой, иначе в тёмной воде биома его не видно.
     // Спрайт 16x28 (8x14 арт-пикселей): ванилла рисует поплавок так, что строка 15 лежит

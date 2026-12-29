@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // БРЫЗГУН В РУКАХ: снаряд-держатель живёт, пока рыба выбрана, сам рисует её и ведёт обе руки
     // (WeaponPose). Ванильная отрисовка предмета выключена (noUseGraphic).
@@ -24,7 +24,7 @@ namespace SoA.Content.Projectiles
     // Выстрел все клиенты видят по ванильному itemAnimation владельца
     public class ArcherfishHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Weapons/Archerfish";
+        public override string Texture => "SoADev/Content/Items/Weapons/Archerfish";
 
         // Точки спрайта уже в отражённом виде (морда вправо), пиксели мира
         private const int SpriteHeight = 22;

@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.Fishes
+namespace SoADev.Content.Items.Materials.Fishes
 {
     // Бездонный групер: улов затопленных пещер зон 3-5, идёт на уху (GrouperSoup) и на наживку (GrouperChunks)
     public class AbyssGrouper : ModItem

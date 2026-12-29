@@ -8,10 +8,10 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Critters;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Critters;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Шлакоед — элитный враг, а не мини-босс. Boss Checklist знает только боссов, мини-боссов и события,
     // поэтому запись заведена как мини-босс, а подпись у неё своя: на странице и на закладке «Следующий».
@@ -19,12 +19,12 @@ namespace SoA.Common.Systems
     public partial class BossChecklistSystem
     {
         private const string LavaWormEntry = "LavaWorm";
-        private const string LavaWormTexture = "SoA/Content/NPCs/Bosses/LavaWorm/LavaWorm";
+        private const string LavaWormTexture = "SoADev/Content/NPCs/Bosses/LavaWorm/LavaWorm";
         private static readonly Vector2 KindOffset = new(5f, 55f);     // третья строка, под именем и модом
         private const int PaperEdge = 34;                              // на столько бумага кончается выше низа страницы
         private static readonly Color KindColor = new(255, 150, 70);
 
-        private static LocalizedText EliteName => Language.GetText("Mods.SoA.BossChecklist.Elite");
+        private static LocalizedText EliteName => Language.GetText("Mods.SoADev.BossChecklist.Elite");
 
         private void LogLavaWorm(Mod checklist)
         {
@@ -36,7 +36,7 @@ namespace SoA.Common.Systems
                 {
                     ["displayName"] = ModContent.GetInstance<LavaWorm>().DisplayName,
                     ["spawnItems"] = ModContent.ItemType<FriedWorm>(),
-                    ["spawnInfo"] = Language.GetText("Mods.SoA.BossChecklist.LavaWorm.SpawnInfo"),
+                    ["spawnInfo"] = Language.GetText("Mods.SoADev.BossChecklist.LavaWorm.SpawnInfo"),
                     ["overrideHeadTextures"] = LavaWormTexture + "_Icon",
                     ["customPortrait"] = (Action<SpriteBatch, Rectangle, Color>)DrawLavaWormPage,
                 });

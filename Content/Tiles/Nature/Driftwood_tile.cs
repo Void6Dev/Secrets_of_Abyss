@@ -7,7 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Коряга, выброшенная морем. Лист 216x36: четыре варианта 3x2 (ствол, рогатина, дуга, корень)
     public class Driftwood_tile : ModTile

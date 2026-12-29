@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Разряд с меченого врага в соседнего (LiveWireTagNPC). Летит только в свою цель
     // и сам по себе не прислужник: иначе разряд снова давал бы разряд.
@@ -30,7 +30,7 @@ namespace SoA.Content.Projectiles
         private bool _struck;
         private int _seed;
 
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow"; // рисуется молнией
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow"; // рисуется молнией
 
         private int TargetIndex => (int)Projectile.ai[0];
 

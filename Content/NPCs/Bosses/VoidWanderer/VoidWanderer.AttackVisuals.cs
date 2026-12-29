@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Общее для рисунка атак: перо, дуги, цвета и кто что рисует. Сами рисунки и звуки — в файлах атак. Всё — звёзды,
     // линии и дуги в арт-пикселях, теми же цветами, что и сам скиталец; золото — только у шнурка
@@ -148,7 +148,7 @@ namespace SoA.Content.NPCs.Bosses
         // Тяжёлый удар: толчок, а сильный ещё и бросает камеру вперёд
         private static void Shake(Vector2 at, float strength)
         {
-            ScreenShake.Punch(at, Vector2.UnitY, strength, 8f, 18, 1600f, "SoA:VoidWanderer");
+            ScreenShake.Punch(at, Vector2.UnitY, strength, 8f, 18, 1600f, "SoADev:VoidWanderer");
             if (strength >= 5f && Main.LocalPlayer.Distance(at) < 1600f)
                 CameraFocusFx.ZoomPunch(strength * 0.005f);
         }

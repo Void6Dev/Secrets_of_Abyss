@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Tiles.Nature;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles
+namespace SoADev.Content.Tiles
 {
     // Приливный кирпич: складывается из треснувшей кладки. Тёсаные блоки, каждый четвёртый ряд мира — резной пояс с волной.
     // Раскладка листа — ZoneStoneTile, исходник — ~/.cache/soa-art/zone_stones/bricks.py

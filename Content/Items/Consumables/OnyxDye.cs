@@ -5,7 +5,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Ониксовая краска: «фиолетовый и чёрный» в палитре Onyx Blaster — глянцевый чёрный и неон (Assets/Effects/OnyxDye.fx).
     // Исходник Docs/art_sources/OnyxDye.aseprite

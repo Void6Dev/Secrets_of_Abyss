@@ -1,7 +1,7 @@
 using System.IO;
 using Terraria;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Здоровье короля и свиты растёт с числом игроков на сервере тем же множителем, что у ванильных боссов
     // (один — 1, двое — 1.35, трое — 1.92, четверо — 2.63), но во всех режимах: ApplyDifficultyAndPlayerScaling

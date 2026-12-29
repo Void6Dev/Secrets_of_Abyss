@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Animation;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  МОРДА ПО ЧАСТЯМ. Снизу вверх: пасть, нижняя челюсть с зубами, панцирь с верхним рядом
@@ -17,7 +17,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // ==========================================================================================
     public partial class King_crab
     {
-        private const string PartsPath = "SoA/Content/NPCs/Bosses/KingCrab/";
+        private const string PartsPath = "SoADev/Content/NPCs/Bosses/KingCrab/";
 
         // Точки на текстуре туши, px
         private const float TuskSpread = 36f;        // основания бивней: от середины морды в стороны

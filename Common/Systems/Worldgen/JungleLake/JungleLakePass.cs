@@ -7,9 +7,9 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.JungleLake
+namespace SoADev.Common.Systems.JungleLake
 {
     // Озеро в джунглях вместе с деревней: авторская постройка (VillageBlueprint) ставится целиком,
     // а проход ищет ей ровный участок, расчищает небо над ним и сводит рельеф за краями к её берегам.

@@ -7,7 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles.DrownedElderFight
+namespace SoADev.Content.Projectiles.DrownedElderFight
 {
     // Невод старосты: большая сеть (VillagerNet). Накрыл — староста тянет к себе; упал мимо —
     // остаётся на земле силком на SnareTicks: наступил — в сетях. Перед пропажей мигает.
@@ -27,9 +27,9 @@ namespace SoA.Content.Projectiles.DrownedElderFight
             set => Projectile.ai[1] = value ? 1f : 0f;
         }
 
-        public override string Texture => "SoA/Content/Projectiles/DrownedElder/ElderNet";
+        public override string Texture => "SoADev/Content/Projectiles/DrownedElder/ElderNet";
 
-        public override void Load() => _snare = ModContent.Request<Texture2D>("SoA/Content/Projectiles/DrownedElder/ElderNet_Snare");
+        public override void Load() => _snare = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/DrownedElder/ElderNet_Snare");
         public override void Unload() => _snare = null;
 
         public override void SetStaticDefaults() => Main.projFrames[Type] = 3;

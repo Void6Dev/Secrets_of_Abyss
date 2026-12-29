@@ -1,7 +1,7 @@
 using System;
 using Terraria.ID;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Что отличает один вид мебели от другого для движка: ванильный тёзка, высота рядов листа, сдвиг рисунка, название на карте.
     // Нижний ряд напольной мебели — 18 px: ножки утоплены в пол

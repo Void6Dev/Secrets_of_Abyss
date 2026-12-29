@@ -2,19 +2,19 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.Fishing;
-using SoA.Common.Systems.JungleLake;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Materials.Fishes;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Tools.FishingRods;
-using SoA.Content.Items.Weapons;
-using SoA.Content.Biomes;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Materials.Fishes;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Items.Tools.FishingRods;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Клёв на Ничьём берегу. Улов решает зона биома, а не только сила ловли:
     // зоны 1-2 — открытая вода Прибрежья и средней глубины, зоны 3-5 — затопленные

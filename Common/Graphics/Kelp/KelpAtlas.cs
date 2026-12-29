@@ -2,7 +2,7 @@
 // Перерисовываешь атлас руками — области не двигай (или поправь их здесь).
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Graphics.Kelp
+namespace SoADev.Common.Graphics.Kelp
 {
     // Области атласа подводного леса, в арт-пикселях (1 тексель = 2x2 пикселя мира)
     internal static class KelpAtlas

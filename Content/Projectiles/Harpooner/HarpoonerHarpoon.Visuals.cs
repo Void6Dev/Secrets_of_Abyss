@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles.Harpooner
+namespace SoADev.Content.Projectiles.Harpooner
 {
     // Показ гарпуна. Только клиент.
     //   • Верёвка — верлет от дула до кольца на хвосте: при выстреле волной догоняет гарпун,

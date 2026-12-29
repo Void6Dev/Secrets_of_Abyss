@@ -5,7 +5,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Вторая ступень маны после ванильных 200: съеденные Тлеющие кристаллы (CinderCrystal).
     // Огненные звёзды на экране рисует CinderManaOverlay

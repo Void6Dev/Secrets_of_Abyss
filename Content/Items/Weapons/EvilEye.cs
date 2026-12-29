@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Дурной глаз: вырван у чудовища Ничьего берега взрывом в пасти (DeepBeast.Choke.cs), только после Мунлорда.
     // Теперь охотится игрок. Зажатая ЛКМ — глаз светит тем же конусом, каким зверь искал самого игрока: свет жжёт и

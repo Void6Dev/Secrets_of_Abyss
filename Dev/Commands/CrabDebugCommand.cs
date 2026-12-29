@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soacrab — полировка боя с Королём-крабом: вызвать атаку, выставить здоровье и темп,
     // заморозить короля в клипе. Хитбоксы — в настройках разработки (SoADevConfig.ShowBossHitboxes).

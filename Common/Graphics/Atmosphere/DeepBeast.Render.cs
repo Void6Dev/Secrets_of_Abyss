@@ -8,7 +8,7 @@ using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Рисунок чудовища. Тело каждый кадр строится заново: осевая линия идёт по следу головы,
     // по ней бежит волна, к ней крепятся гребень, три пары ласт, огни вдоль бока и обломки
@@ -403,7 +403,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (_black <= 0f)
                 return;
-            layers.Insert(0, new LegacyGameInterfaceLayer("SoA: Deep Beast Swallow", () =>
+            layers.Insert(0, new LegacyGameInterfaceLayer("SoADev: Deep Beast Swallow", () =>
             {
                 Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
                     Color.Black * MathHelper.SmoothStep(0f, 1f, _black));

@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soa — список команд мода с описаниями. Встроенная /help tModLoader выводит команды
     // всех модов вперемешку; эта — только наши. Список собирается сам: новая ModCommand

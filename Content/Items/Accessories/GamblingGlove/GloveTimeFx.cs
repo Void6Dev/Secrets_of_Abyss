@@ -7,10 +7,10 @@ using Terraria.Audio;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Utils;
+using SoADev.Common.Config;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Круг вязкого времени вокруг героя (GloveSlowField): волна от колеса гасит в нём мир, кромка круга остаётся
     // видна — где она, там снаряды и вязнут; волна возврата красит обратно — золотом при удаче, багрянцем при
@@ -20,7 +20,7 @@ namespace SoA.Content.Items.Accessories
     {
         public const int NoOutcome = -1;
 
-        private const string FilterKey = "SoA:GloveTimeStop";
+        private const string FilterKey = "SoADev:GloveTimeStop";
         private const int StopTicks = 20;
         private const int ResumeTicks = 24;
         private const int SettleTicks = 16;      // волна дошла до края круга и успокаивается в кромку

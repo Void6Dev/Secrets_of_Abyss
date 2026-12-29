@@ -7,11 +7,11 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Хозяин запертого дома. Номер уходит в сейв и по сети — новых добавлять в конец
     public enum VillageResident : byte
@@ -197,7 +197,7 @@ namespace SoA.Common.Systems
             }
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.HouseUnlock);
                 packet.Write((byte)house.Owner);
                 packet.Send();

@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Возвращение Королевского копья песком (RoyalRegaliaReforge ↔ RoyalRegaliaThrown).
     //
@@ -162,7 +162,7 @@ namespace SoA.Content.Projectiles
 
             SpriteBatch sb = Main.spriteBatch;
             SoAVfx.BeginPixelImmediate(sb);
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearForge"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearForge"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(front, EdgeOrder, hand ? 1f : 0f, flash));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(tex.Width, tex.Height, 0f, 0f));
             shader.UseOpacity(1f);

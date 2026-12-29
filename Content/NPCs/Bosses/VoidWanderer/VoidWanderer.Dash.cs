@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Screen;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Screen;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Рывок: нацеливает посох, и по воздуху ложится строчка — по ней ночь сейчас разойдётся. Приседает, нитки
     // натягиваются, срывается стрелой и рвёт небо насквозь; тормозит посохом, поправляет шляпу, а прореха за ним
@@ -273,14 +273,14 @@ namespace SoA.Content.NPCs.Bosses
             }
             if (t == 1f)
             {
-                ScreenShake.Punch(NPC.Center, _dash, 8f, 7f, 16, 1600f, "SoA:VoidWanderer");
+                ScreenShake.Punch(NPC.Center, _dash, 8f, 7f, 16, 1600f, "SoADev:VoidWanderer");
                 CameraFocusFx.ZoomPunch(0.03f);
             }
             // Пронёсся мимо игрока этой машины
             float side = (NPC.Center.X - Main.LocalPlayer.Center.X) * _dash.X;
             if (t <= DashRun && side <= 0f && side + NPC.velocity.X * _dash.X > 0f && MathF.Abs(NPC.Center.Y - Main.LocalPlayer.Center.Y) < 260f)
             {
-                ScreenShake.Punch(NPC.Center, _dash, 5f, 9f, 14, 900f, "SoA:VoidWandererPass");
+                ScreenShake.Punch(NPC.Center, _dash, 5f, 9f, 14, 900f, "SoADev:VoidWandererPass");
                 SoundEngine.PlaySound(SoundID.DD2_BetsyWindAttack with { Pitch = 0.6f, Volume = 0.8f }, NPC.Center);
             }
             // Из-под пяток и посоха летят искры

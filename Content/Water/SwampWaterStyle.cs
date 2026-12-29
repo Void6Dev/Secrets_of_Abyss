@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Dusts;
+using SoADev.Content.Dusts;
 
-namespace SoA.Content.Water
+namespace SoADev.Content.Water
 {
     // Болотная вода озера у деревни: мутная зелень вместо бирюзы джунглей. Озеро стоит на
     // границе джунглей и леса, и без своего стиля вода меняла цвет, как только середина

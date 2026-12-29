@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // КОРОНА — ГРОМООТВОД. Металлический трезубец торчит выше всего на пустом берегу, поэтому шторм бьёт
     // именно в него, и это видно заранее:

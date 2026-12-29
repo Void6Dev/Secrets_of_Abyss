@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using SoA.Common.Players;
-using SoA.Common.Systems.BlackForest;
-using SoA.Common.Systems.Verses;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.BlackForest;
+using SoADev.Common.Systems.Verses;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чудовище у себя в логове (BlackForestSystem, TideOceanPass.Lair). Спит, лёжа вдоль всей пещеры, головой
     // у раковины тишины, и слышит то же, что она: быстрое движение и предметы в руках (SilenceTrial.Loudness).

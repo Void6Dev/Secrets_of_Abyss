@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Борьба за корону: пока корона на ком-то из игроков, море за них — каждый участник в пузыре.
     // Корону выбили или бросили — пузыри лопаются у всех разом. Только картинка: урон они не держат.
@@ -142,7 +142,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (screen.X < -quad.X || screen.Y < -quad.Y || screen.X > Main.screenWidth + quad.X || screen.Y > Main.screenHeight + quad.Y)
                 return;
 
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabPlayerBubble"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabPlayerBubble"];
             shader.UseOpacity(1f);
             EffectParameterCollection p = shader.Shader.Parameters;
             p["uSizePx"]?.SetValue(quad);

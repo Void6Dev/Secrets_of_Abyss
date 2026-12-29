@@ -5,16 +5,16 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Горящая земля за огненным колесом Инферно-сюрикена: язык пламени на грунте, жжёт
     // тех, кто в нём стоит. Вид — как у ванильного огня: кадры в цветах пыли факела и сама пыль.
     //   ai[0] — время горения в тиках, ai[1] — сдвиг фазы анимации
     public class InfernoGroundFire : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/InfernoShuriken/InfernoGroundFire";
+        public override string Texture => "SoADev/Content/Projectiles/InfernoShuriken/InfernoGroundFire";
 
         private const int Frames = 4;
         private const int FrameTicks = 5;

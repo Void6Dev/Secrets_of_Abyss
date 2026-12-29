@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.Fishes
+namespace SoADev.Content.Items.Materials.Fishes
 {
     // Рыба-капля: идёт в Рыбий жир и морской ужин. Сырой не едят
     public class BlubFish : ModItem

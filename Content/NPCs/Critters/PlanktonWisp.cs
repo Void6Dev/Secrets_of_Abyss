@@ -2,9 +2,9 @@ using Terraria;
 using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
+using SoADev.Content.Biomes;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     internal class PlanktonWisp : ModNPC
     {
@@ -46,7 +46,7 @@ namespace SoA.Content.NPCs.Critters
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.PlanktonWisp.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.PlanktonWisp.Bestiary")
             ]);
         }
 

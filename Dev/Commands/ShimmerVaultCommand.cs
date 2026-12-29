@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soashimmer gate|grotto|key — к вратам камеры с мерцанием, к гроту с ключом, выдать ключ.
     // Только одиночная игра

@@ -2,11 +2,11 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
-using SoA.Content.Dusts;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Projectiles;
+using SoADev.Content.Dusts;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     public class Tidesand_tile : ModTile
     {

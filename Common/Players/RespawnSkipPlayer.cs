@@ -16,7 +16,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Бэкпорт из Terraria 1.4.5.7: таймер возрождения можно пропустить прыжком, если вокруг нет
     // большой угрозы. Правила — как в ванили (terraria.wiki.gg/wiki/Death, «Respawn»):
@@ -145,7 +145,7 @@ namespace SoA.Common.Players
             if (at < 0)
                 return;
             layers[at].Active = false;
-            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: Death Text", Draw, InterfaceScaleType.UI));
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: Death Text", Draw, InterfaceScaleType.UI));
         }
 
         private static bool Draw()
@@ -250,7 +250,7 @@ namespace SoA.Common.Players
             else
                 keys = string.Join("/", PlayerInput.CurrentProfile.InputModes[InputMode.Keyboard].KeyStatus[TriggerNames.Jump]
                     .Select(LocalizeKey));
-            return Language.GetTextValue("Mods.SoA.Misc.RespawnSkip", keys);
+            return Language.GetTextValue("Mods.SoADev.Misc.RespawnSkip", keys);
         }
 
         private static string LocalizeKey(string key) => key switch

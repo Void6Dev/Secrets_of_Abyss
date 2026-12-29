@@ -1,7 +1,7 @@
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Kelp;
+using SoADev.Common.Graphics.Kelp;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /kelpperf — раз в 2 секунды писать в чат, сколько мс кадра уходит на подводный лес,
     // сколько квадов и сколько стеблей перестроено за кадр. Повторно — выключить

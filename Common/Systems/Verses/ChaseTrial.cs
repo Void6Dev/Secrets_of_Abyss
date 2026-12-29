@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Common.Systems.Verses
+namespace SoADev.Common.Systems.Verses
 {
     // Раковина Проплешины свою ноту упустила: та срывается с места, стоит подплыть, уходит над дном к дальнему
     // краю чаши — мимо алтаря и печати — и возвращается домой чуть выше. Рядом с игроком она рвётся вперёд,

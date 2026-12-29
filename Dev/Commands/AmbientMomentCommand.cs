@@ -1,8 +1,8 @@
 using System;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
+using SoADev.Common.Graphics.Atmosphere;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soamoment <beast|bell|panic|hush|jump|swampjump> — запустить редкий момент сейчас,
     // не дожидаясь очереди. beast — охота чудовища, в счёт двух встреч не идёт. Если здесь моменту

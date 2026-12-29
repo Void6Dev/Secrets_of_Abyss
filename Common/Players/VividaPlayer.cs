@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Consumables.Potions;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Consumables.Potions;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Вивида: пьяный бьёт сильнее и быстрее, но держит удар хуже. Экран плывёт — DrunkScreenFx.
     // Время от времени герой икает мёдом, это видят все

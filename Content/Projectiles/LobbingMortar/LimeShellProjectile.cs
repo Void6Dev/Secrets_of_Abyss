@@ -6,10 +6,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles.LobbingMortar
+namespace SoADev.Content.Projectiles.LobbingMortar
 {
     // Известковое ядро Навесной мортиры. Летит дугой и теряет скорость (сопротивление воздуха),
     // в воде вязнет сильнее. О блок или врага взрывается:

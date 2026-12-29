@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Голоса флейт: Тростниковой у игрока (Pipe) и той, которой отвечает Смотрительница (Reply). Ею же, октавой
     // ниже, поют раковины Чёрного леса. Записаны ноты через пять полутонов, остальные — ближайшая
@@ -28,7 +28,7 @@ namespace SoA.Common.Utils
                 if (Math.Abs(Recorded[i] - semitone) < Math.Abs(Recorded[nearest] - semitone))
                     nearest = i;
             }
-            SoundEngine.PlaySound(new SoundStyle("SoA/Assets/Sounds/Keeper/" + voice + (nearest + 1))
+            SoundEngine.PlaySound(new SoundStyle("SoADev/Assets/Sounds/Keeper/" + voice + (nearest + 1))
             {
                 Volume = volume,
                 Pitch = (semitone - Recorded[nearest]) / (float)Octave,

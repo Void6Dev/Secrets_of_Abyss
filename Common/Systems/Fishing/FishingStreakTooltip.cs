@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Players;
+using SoADev.Common.Config;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Серия чистых выловов — подписью под любой удочкой
     public class FishingStreakTooltip : GlobalItem
@@ -22,7 +22,7 @@ namespace SoA.Common.Systems.Fishing
                 return;
 
             var fisher = Main.LocalPlayer.GetModPlayer<FishingFightPlayer>();
-            string text = Language.GetTextValue("Mods.SoA.Fishing.StreakTooltip", fisher.Streak, fisher.BestStreak);
+            string text = Language.GetTextValue("Mods.SoADev.Fishing.StreakTooltip", fisher.Streak, fisher.BestStreak);
             tooltips.Add(new TooltipLine(Mod, "FishingStreak", text) { OverrideColor = StreakColor });
         }
     }

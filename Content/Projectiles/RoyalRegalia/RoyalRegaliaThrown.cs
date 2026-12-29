@@ -7,13 +7,13 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Бросок Королевского копья (ПКМ). Летит по дуге и остаётся там, куда воткнулось.
     // Вернуть его можно двумя путями: подойти и выдернуть руками или, держа ПКМ,
@@ -114,7 +114,7 @@ namespace SoA.Content.Projectiles
         private float handRotation;
         private float handScale = 1.2f;
 
-        public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 
         private float Phase => Projectile.ai[0];
 

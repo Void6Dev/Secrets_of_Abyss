@@ -1,8 +1,8 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Пузырница: ракушка, из которой столбом идут пузыри. Встал в столб — воздух возвращается
     // (BubbleShellPlayer). Стоят по дну Чёрного леса через каждые несколько десятков тайлов: без них зал

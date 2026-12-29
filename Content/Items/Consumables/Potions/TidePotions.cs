@@ -2,10 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Materials.Fishes;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Materials.Fishes;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Зелья из рыбы Ничьего берега.
     // Спрайты — Docs/art_sources/GripPotion и DeepBreathPotion.aseprite (экспорт --scale 2),

@@ -5,11 +5,11 @@ using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Cooldowns
+namespace SoADev.Common.Systems.Cooldowns
 {
     // ПЕРЕЗАРЯДКА — не бафф: не занимает его место, её не снимают медсестра, смерть и перезаход.
     // Наследник (Content/Cooldowns, рядом его значок) — это только вид; отсчёт у игрока — CooldownPlayer,
-    // ряд значков под баффами — CooldownRack. Имя и описание — Mods.SoA.Cooldowns
+    // ряд значков под баффами — CooldownRack. Имя и описание — Mods.SoADev.Cooldowns
     public abstract class Cooldown : ModType, ILocalizedModType
     {
         public string LocalizationCategory => "Cooldowns";

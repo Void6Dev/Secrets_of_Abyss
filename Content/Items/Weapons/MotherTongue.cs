@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.MotherTongue;
+using SoADev.Content.Projectiles.MotherTongue;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Ручной колокол, внутри вместо языка — живой язык. ЛКМ — звон: из-под земли у курсора вырастает клыкастая
     // чаша (MotherTongueMaw). Зажатая ПКМ высасывает кровь из всех вокруг и понемногу лечит (MotherTongueHoldout, MotherTonguePlayer)

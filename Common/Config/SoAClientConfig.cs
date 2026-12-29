@@ -2,7 +2,7 @@ using System.ComponentModel;
 using Terraria.ModLoader;
 using Terraria.ModLoader.Config;
 
-namespace SoA.Common.Config
+namespace SoADev.Common.Config
 {
     // Клиентские настройки игрока: у каждого свои, на других игроков не влияют
     // Своей настройки у задников нет: их, как ванильные, убирает «Фон: выкл.» в настройках видео (Main.BackgroundEnabled)

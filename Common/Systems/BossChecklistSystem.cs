@@ -6,14 +6,14 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Telescope;
-using SoA.Content.Items.Armor;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Items.Placeables;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Systems.Telescope;
+using SoADev.Content.Items.Armor;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Запись боссов в Boss Checklist, если он установлен. Мягкая зависимость: без него — тишина.
     // Порядок у Boss Checklist: Королева пчёл 4, Скелетрон 5, Близнецы 9, Уничтожитель 10.
@@ -46,8 +46,8 @@ namespace SoA.Common.Systems
                         ModContent.ItemType<KingCrabTrophy>(),
                         ModContent.ItemType<KingCrabMask>(),
                     },
-                    ["spawnInfo"] = Language.GetText("Mods.SoA.BossChecklist.KingCrab.SpawnInfo"),
-                    ["despawnMessage"] = Language.GetText("Mods.SoA.BossChecklist.KingCrab.Despawn"),
+                    ["spawnInfo"] = Language.GetText("Mods.SoADev.BossChecklist.KingCrab.SpawnInfo"),
+                    ["despawnMessage"] = Language.GetText("Mods.SoADev.BossChecklist.KingCrab.Despawn"),
                     ["customPortrait"] = NpcPortrait(ModContent.NPCType<King_crab>(), KingCrabPortraitScale),
                 });
 
@@ -57,8 +57,8 @@ namespace SoA.Common.Systems
                 new Dictionary<string, object>
                 {
                     ["collectibles"] = new List<int> { ModContent.ItemType<DrownedElderRelic>() },
-                    ["spawnInfo"] = Language.GetText("Mods.SoA.BossChecklist.DrownedElder.SpawnInfo"),
-                    ["despawnMessage"] = Language.GetText("Mods.SoA.BossChecklist.DrownedElder.Despawn"),
+                    ["spawnInfo"] = Language.GetText("Mods.SoADev.BossChecklist.DrownedElder.SpawnInfo"),
+                    ["despawnMessage"] = Language.GetText("Mods.SoADev.BossChecklist.DrownedElder.Despawn"),
                     ["customPortrait"] = NpcPortrait(ModContent.NPCType<DrownedElder>(), 1f),
                 });
 
@@ -69,8 +69,8 @@ namespace SoA.Common.Systems
                 {
                     ["spawnItems"] = ModContent.ItemType<Content.Items.Placeables.Telescope>(),
                     ["collectibles"] = new List<int> { ModContent.ItemType<VoidWandererRelic>() },
-                    ["spawnInfo"] = Language.GetText("Mods.SoA.BossChecklist.VoidWanderer.SpawnInfo"),
-                    ["despawnMessage"] = Language.GetText("Mods.SoA.BossChecklist.VoidWanderer.Despawn"),
+                    ["spawnInfo"] = Language.GetText("Mods.SoADev.BossChecklist.VoidWanderer.SpawnInfo"),
+                    ["despawnMessage"] = Language.GetText("Mods.SoADev.BossChecklist.VoidWanderer.Despawn"),
                     // Секретный: в списке только у того, кто видел ночное небо в телескоп
                     ["availability"] = () => WandererEntry.Listed,
                     ["customPortrait"] = (Action<SpriteBatch, Rectangle, Color>)((sb, page, color) => OnPage(sb, page, 1f, SamplerState.PointClamp,

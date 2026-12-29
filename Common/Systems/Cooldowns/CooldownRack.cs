@@ -9,7 +9,7 @@ using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace SoA.Common.Systems.Cooldowns
+namespace SoADev.Common.Systems.Cooldowns
 {
     // Ряд перезарядок под баффами: круглый медальон, по кольцу убывает оставшееся время.
     // Как и баффы, при открытом инвентаре не виден
@@ -27,8 +27,8 @@ namespace SoA.Common.Systems.Cooldowns
         {
             if (Main.dedServ)
                 return;
-            _frame = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/CooldownFrame");
-            _ring = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/CooldownRing");
+            _frame = ModContent.Request<Texture2D>("SoADev/Assets/Textures/UI/CooldownFrame");
+            _ring = ModContent.Request<Texture2D>("SoADev/Assets/Textures/UI/CooldownRing");
         }
 
         public override void Unload() => _frame = _ring = null;
@@ -42,7 +42,7 @@ namespace SoA.Common.Systems.Cooldowns
             // Телескоп, рулетка и заставки гасят баффы — ряд гаснет с ними
             if (index < 0 || !layers[index].Active)
                 return;
-            layers.Insert(index + 1, new LegacyGameInterfaceLayer("SoA: Cooldowns", () =>
+            layers.Insert(index + 1, new LegacyGameInterfaceLayer("SoADev: Cooldowns", () =>
             {
                 Draw(Main.spriteBatch, Main.LocalPlayer);
                 return true;

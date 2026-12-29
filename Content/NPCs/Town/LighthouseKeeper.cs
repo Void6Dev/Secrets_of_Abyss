@@ -7,17 +7,17 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Content.Items.Armor;
-using SoA.Content.Items.Consumables.Potions;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Tools;
-using SoA.Content.NPCs.Critters;
-using SoA.Content.Projectiles;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Armor;
+using SoADev.Content.Items.Consumables.Potions;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.NPCs.Critters;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Town
+namespace SoADev.Content.NPCs.Town
 {
     // Смотрительница маяка (Docs/Story.md, «Девочка»): выросла, живёт на маяке у Ничьего берега
     // Теней. Шляпа с часами — бабушкина.
@@ -42,7 +42,7 @@ namespace SoA.Content.NPCs.Town
     [AutoloadHead]
     public partial class LighthouseKeeper : ModNPC
     {
-        private const string Loc = "Mods.SoA.NPCs.LighthouseKeeper.";
+        private const string Loc = "Mods.SoADev.NPCs.LighthouseKeeper.";
 
         // Колокольчик отдан. Пока предмета нет, всегда false; потом — флаг мира в LighthouseKeeperSystem
         public static bool HasBell => false;

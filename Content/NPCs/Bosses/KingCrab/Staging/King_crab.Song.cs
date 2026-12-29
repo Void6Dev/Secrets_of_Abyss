@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.ID;
-using Cue = SoA.Content.NPCs.Bosses.KingCrab.KingCrabScore.Cue;
+using Cue = SoADev.Content.NPCs.Bosses.KingCrab.KingCrabScore.Cue;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Бой и его музыка (KingCrabMusic). Почти все смены частей назначает сцена, и о них известно заранее: до рёва,
     // до выхода из-под земли и до конца волны — остаток Timer. Две начинает сам король — свиту и борьбу за корону:

@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria.ModLoader;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Пиксельный шрифт заставки: читает атлас, сделанный Docs/tools/boss_intro_font.py.
     // Место буквы в атласе — розовая линия над ней, порядок букв — Chars. Таблицы расстояний нет:

@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Audio
+namespace SoADev.Common.Audio
 {
     // Песня босса как трек игры: отдаёт ей звук порциями и вовремя узнаёт о смене части.
     // Что играть — решает музыка самого босса (WandererMusic, KingCrabMusic).

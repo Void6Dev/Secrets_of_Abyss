@@ -6,14 +6,14 @@ using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.CloakArena;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Tools;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Пустотный скиталец — секретный босс: созвездие-путник, которое носит за спиной мешок размером
     // с ночь. С него падает Карманная пустота (Items/Tools/PocketVoid). С Владыкой из Docs/Story.md
@@ -135,7 +135,7 @@ namespace SoA.Content.NPCs.Bosses
             }
         }
 
-        public override string Texture => "SoA/Content/NPCs/Bosses/VoidWanderer/VoidWanderer";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/VoidWanderer/VoidWanderer";
 
         public override void SetStaticDefaults()
         {

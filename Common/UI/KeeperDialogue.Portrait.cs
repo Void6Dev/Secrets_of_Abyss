@@ -5,7 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Она в иллюминаторе: бюст KeeperDialogBust.png, глаза и рот — отдельные клетки того же листа.
     //   - рот открывается по буквам: на гласных шире, в паузах закрыт;

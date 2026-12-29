@@ -7,11 +7,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Осколочное копьё в руках. Одна кнопка, решает длина нажатия:
     //  — клик: от клинка отлетает осколок и повисает под курсором (ShardedSpearShard);
@@ -53,11 +53,11 @@ namespace SoA.Content.Projectiles
         private const int GatherDrops = 6;
         private static readonly Vector2 Grip = new(42f, 64f);
         private static readonly float[] TipByShards = { 23f, 34f, 36f, 50f, 51f, 63f, 85f }; // px от кулака
-        private const string BladeSheet = "SoA/Content/Projectiles/ShardedSpear/ShardedSpearHeld";
-        private const string VeinSheet = "SoA/Content/Projectiles/ShardedSpear/ShardedSpearVein";
+        private const string BladeSheet = "SoADev/Content/Projectiles/ShardedSpear/ShardedSpearHeld";
+        private const string VeinSheet = "SoADev/Content/Projectiles/ShardedSpear/ShardedSpearVein";
 
         private static readonly SoundStyle StartupSound =
-            new("SoA/Assets/Sounds/Weapons/ShardedSpearStartup") { Pitch = 0.2f };
+            new("SoADev/Assets/Sounds/Weapons/ShardedSpearStartup") { Pitch = 0.2f };
 
         private int _age;
         private int _held;              // тиков с начала нажатия, 0 — отпущено
@@ -385,7 +385,7 @@ namespace SoA.Content.Projectiles
                 _aim = _aim.RotatedBy(-RecoilKick * player.direction);
                 Projectile.ai[0] = _aim.ToRotation();
                 Projectile.netUpdate = true;
-                ScreenShake.Punch(player.MountedCenter, _aim, 8f, 8f, 20, 1000f, "SoA:ShardedSpear");
+                ScreenShake.Punch(player.MountedCenter, _aim, 8f, 8f, 20, 1000f, "SoADev:ShardedSpear");
             }
 
             if (Main.dedServ)

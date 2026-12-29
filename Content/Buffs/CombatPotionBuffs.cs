@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Рыбий жир: пока висит, FishOilPlayer лечит порциями
     public class FishOilBuff : ModBuff

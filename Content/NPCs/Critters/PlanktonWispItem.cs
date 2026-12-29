@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     // Пойманный планктонный огонёк: выпускается обратно или идёт как наживка
     public class PlanktonWispItem : ModItem

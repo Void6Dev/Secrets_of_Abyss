@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
+using SoADev.Common.Graphics.Atmosphere;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Чудовище Ничьего берега как моб: чтобы его было видно в списках NPC (DragonLens и подобные) и можно
     // было вызвать оттуда. Сам ничего не делает и не рисует: появился — началась охота (DeepBeast),
@@ -21,7 +21,7 @@ namespace SoA.Content.NPCs.Enemies
 
         private bool _started;
 
-        public override string Texture => "SoA/Assets/Textures/Ambience/DeepBeastHead";
+        public override string Texture => "SoADev/Assets/Textures/Ambience/DeepBeastHead";
 
         public override void SetStaticDefaults()
         {

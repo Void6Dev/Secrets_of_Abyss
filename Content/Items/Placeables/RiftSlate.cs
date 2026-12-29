@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ID;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     public class RiftSlate : ModItem
     {

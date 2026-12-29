@@ -5,10 +5,10 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Комната с проклятым черепом: отдельный зал сбоку от данжа, из того же кирпича.
     // Из ванильного коридора к нему ведёт ход с дверью, посередине ступенчатый помост.
@@ -69,7 +69,7 @@ namespace SoA.Common.Systems
 
             if (!TryFindSite(deepTop, bottom, out Site site) && !TryFindSite(top, bottom, out site))
             {
-                ModContent.GetInstance<SoA>().Logger.Warn("SkullRoom: no place next to the dungeon");
+                ModContent.GetInstance<SoADev>().Logger.Warn("SkullRoom: no place next to the dungeon");
                 return;
             }
 
@@ -320,7 +320,7 @@ namespace SoA.Common.Systems
             ushort skull = (ushort)ModContent.TileType<CursedSkull_tile>();
             WorldGen.PlaceTile(floor.X, floor.Y - 1, skull, mute: true, forced: true);
             if (Main.tile[floor.X, floor.Y - 1].TileType != skull)
-                ModContent.GetInstance<SoA>().Logger.Warn($"SkullRoom: the skull did not fit at {floor}");
+                ModContent.GetInstance<SoADev>().Logger.Warn($"SkullRoom: the skull did not fit at {floor}");
         }
     }
 }

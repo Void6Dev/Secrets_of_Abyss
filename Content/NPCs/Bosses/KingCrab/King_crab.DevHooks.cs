@@ -1,10 +1,10 @@
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Точки входа dev-инструментов: лаборатория рига, позы, отладка боя. Реализации — в Dev/Crab/
-    // и только в dev-сборке (см. SoA.csproj). В обычной сборке реализаций нет, и компилятор
+    // и только в dev-сборке (см. SoADev.csproj). В обычной сборке реализаций нет, и компилятор
     // выбрасывает вместе с объявлениями все их вызовы: в игре от них не остаётся ничего.
     // Поэтому каждый хук — void с ref-параметром: значение по умолчанию и есть релизное поведение.
     public partial class King_crab

@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles.DrownedElderFight
+namespace SoADev.Content.Projectiles.DrownedElderFight
 {
     // Область удара старосты: невидимая, на пару тиков. ai[0], ai[1] — ширина и высота
     public class ElderSmash : ModProjectile

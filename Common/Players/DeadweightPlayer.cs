@@ -3,11 +3,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Перезарядка ПКМ причальной сваи. На игроке, а не на предмете: вторая свая в сумке её не обходит
     public class DeadweightPlayer : ModPlayer

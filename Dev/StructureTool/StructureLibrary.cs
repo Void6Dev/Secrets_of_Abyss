@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Откуда взят файл постройки. Порядок = порядок в списке библиотеки
     public enum StructureSource

@@ -8,12 +8,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Content.Buffs;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Content.Buffs;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Краб-паладин — миньон раковины краба-паладина: маленький краб в шляпе с мечом.
     // Ходит по земле за хозяином, подходит к цели и рубит мечом — это его единственная атака.
@@ -31,7 +31,7 @@ namespace SoA.Content.Projectiles
     public partial class CrabPaladinMinion : ModProjectile
     {
         // Лист собирается Docs/tools/crab_paladin/sheet.py из AFK-кадров пользователя
-        public override string Texture => "SoA/Content/Projectiles/CrabPaladin/CrabPaladinMinion";
+        public override string Texture => "SoADev/Content/Projectiles/CrabPaladin/CrabPaladinMinion";
 
         private enum PaladinState
         {

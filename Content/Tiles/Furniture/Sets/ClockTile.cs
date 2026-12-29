@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.GameContent.ObjectInteractions;
 using Terraria.Localization;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Напольные часы: ПКМ — время в чат, как у ванильных
     public class ClockTile(FurnitureSet set, FurnitureKind kind) : FurnitureTile(set, kind)

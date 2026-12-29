@@ -4,12 +4,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Вивида: медовуха. Пьяный бьёт сильнее и быстрее, но хуже держит удар, и мир плывёт перед глазами.
     // Редкая и хардмодная намеренно: виноград падает только с дерплингов и гигантских летучих лисиц (1 к 40).

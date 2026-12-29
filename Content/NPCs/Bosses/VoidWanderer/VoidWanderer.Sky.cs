@@ -5,9 +5,9 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Systems.PocketRoom;
+using SoADev.Common.Systems.PocketRoom;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Скиталец на небе: созвездие, которое видно в телескоп, и он же, пока сходит с неба
     // (Common/Systems/Telescope). Босса ещё нет — рисуется из тех же листов и той же таблицы звёзд,
@@ -92,7 +92,7 @@ namespace SoA.Content.NPCs.Bosses
         internal static void DrawPortrait(SpriteBatch sb, Vector2 center, Color color)
         {
             Rectangle frame = FrameRect(0);
-            Asset<Texture2D> sack = ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/VoidWanderer/VoidWanderer");
+            Asset<Texture2D> sack = ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/VoidWanderer/VoidWanderer");
             foreach (Asset<Texture2D> sheet in new[] { sack, _bodySheet })
                 sb.Draw(sheet.Value, center, frame, color, 0f, frame.Size() / 2f, 2f, SpriteEffects.None, 0f);
         }
@@ -107,7 +107,7 @@ namespace SoA.Content.NPCs.Bosses
 
         private static void DrawSkyBody(SpriteBatch sb, Vector2 corner, in SkyPose pose, Matrix transform)
         {
-            Asset<Texture2D> sack = pose.Bare ? null : ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/VoidWanderer/VoidWanderer");
+            Asset<Texture2D> sack = pose.Bare ? null : ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/VoidWanderer/VoidWanderer");
             if (!PocketSpace.Ready || !_maskSheet.IsLoaded || !_bodySheet.IsLoaded || !_bareSheet.IsLoaded || sack is { IsLoaded: false })
                 return;
             EffectPass cloth = PocketSpace.Begin(sb, "CloakPass", transform), gas = PocketSpace.Pass("GasPass");

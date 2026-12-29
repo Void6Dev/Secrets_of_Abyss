@@ -7,11 +7,11 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Content.Biomes;
-using SoA.Content.NPCs.Town;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Content.Biomes;
+using SoADev.Content.NPCs.Town;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Дом Смотрительницы маяка и её появление. Дом — стул в комнате маяка (тайл под ним ваниль
     // находит сама, ночью она на него садится). Его отмечает генератор, когда ставит маяк;

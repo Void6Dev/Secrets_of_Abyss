@@ -6,11 +6,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Проглоченное мешком и выплюнутое обратно: в сердцевине летит сам снаряд игрока, вокруг — звезда его
     // цвета и с его повадками. ai[0] — вкус (SpatFlavor), ai[1] — каким снарядом был (0 — простая звезда),
@@ -28,7 +28,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         private ref float Age => ref Projectile.localAI[0];
         private ref float Fuse => ref Projectile.localAI[1];        // взрывной: тики с тех пор, как почуял игрока
 
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";     // рисуется пикселями
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";     // рисуется пикселями
 
         public override void SetStaticDefaults()
         {

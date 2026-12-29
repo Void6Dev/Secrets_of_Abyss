@@ -4,9 +4,9 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 
-namespace SoA.Content.Items.Tools
+namespace SoADev.Content.Items.Tools
 {
     // Журнал смотрительницы: где что ловится и как часто. Продаёт она сама. Окно — LogbookUI,
     // шансы — CatchOdds, воды — FishingWaters.

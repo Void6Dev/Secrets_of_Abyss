@@ -3,12 +3,12 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.Verses;
-using SoA.Content.NPCs.Town;
-using SoA.Content.Projectiles;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.Verses;
+using SoADev.Content.NPCs.Town;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Игра на Тростниковой флейте и дуэт со смотрительницей. Высоту ноты, как у ванильной арфы, задаёт
     // расстояние до курсора, но только по ступеням ля минора: в нём и её колыбельная, и музыка берега,

@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Вода Королевского копья (TideSpear.fx): лезвие выпада с лентой и кольцом пробоя, серп
     // волны взмаха, всплеск попадания, водяной бур замаха и полёта, хвост броска, волна
@@ -51,7 +51,7 @@ namespace SoA.Content.Projectiles
             Vector2 min = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
             Vector2 max = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
 
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearThrust"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearThrust"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, halfWidth, grow, fade));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(heavy ? 1f : 0f, shaft, ring, rush));
             shader.Shader.Parameters["uC"]?.SetValue(new Vector4(front ? 1f : 0f, 0f, 0f, 0f));
@@ -65,7 +65,7 @@ namespace SoA.Content.Projectiles
             float reach, float width, float seed)
         {
             float extent = reach + width * 0.8f + 16f;
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearSweep"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearSweep"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(side, arc, head, cool));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(reach, width, 0f, 0f));
             DrawRegion(shader, pivot - new Vector2(extent), new Vector2(extent * 2f), pivot, aim, seed);
@@ -76,7 +76,7 @@ namespace SoA.Content.Projectiles
         public static void DrawImpact(Vector2 center, float angle, float progress, float size, bool heavy, bool staff, float seed)
         {
             float extent = size * 1.5f + 8f;
-            MiscShaderData shader = GameShaders.Misc[staff ? "SoA:SpearImpact" : "SoA:SpearHit"];
+            MiscShaderData shader = GameShaders.Misc[staff ? "SoADev:SpearImpact" : "SoADev:SpearHit"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, size, heavy ? 1f : 0f, 0f));
             DrawRegion(shader, center - new Vector2(extent), new Vector2(extent * 2f), center, angle, seed);
         }
@@ -86,7 +86,7 @@ namespace SoA.Content.Projectiles
         public static void DrawVortex(Vector2 tip, float angle, float power, float radius, float spin, bool full, float seed)
         {
             float extent = radius + 6f;
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearVortex"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearVortex"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(power, radius, spin, full ? 1f : 0f));
             DrawRegion(shader, tip - new Vector2(extent), new Vector2(extent * 2f), tip, angle, seed);
         }
@@ -107,7 +107,7 @@ namespace SoA.Content.Projectiles
             float radius = MathHelper.Lerp(SheathRadius, SheathRadiusFull, power);
             float nose = MathHelper.Lerp(SheathNose, SheathNoseFull, power);
 
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearSheath"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearSheath"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(power, length, radius, spin));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(nose, front ? 1f : 0f, full ? 1f : 0f, 0f));
             DrawAlongAxis(shader, tip, angle, nose + 4f, length + 4f, radius * 1.3f, seed);
@@ -117,7 +117,7 @@ namespace SoA.Content.Projectiles
         // tip — острие, angle — направление полёта
         public static void DrawWake(Vector2 tip, float angle, float length, float halfWidth, float power, float seed)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearWake"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearWake"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, halfWidth, power, 0f));
             DrawAlongAxis(shader, tip, angle, 10f, length + 4f, halfWidth * 2.4f, seed);
         }
@@ -163,7 +163,7 @@ namespace SoA.Content.Projectiles
             Vector2 margin = new(halfWidth * 3.2f + 4f);
             min -= margin;
             max += margin + new Vector2(0f, cool > 0f ? DashFall : 0f);
-            MiscShaderData shader = GameShaders.Misc["SoA:SpearDash"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SpearDash"];
             shader.Shader.Parameters["uPath"]?.SetValue(_dashPath);
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(cool, halfWidth, 0f, 0f));
             DrawRegion(shader, min, max - min, start, 0f, seed);

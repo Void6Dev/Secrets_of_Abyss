@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Небо вознесения, врата и звёздный круг под ногами (Assets/Effects/Ascension.fx), у каждого клиента свои; тем же
     // шейдером рисуются столбы света; всё остальное, что горит в атаках, — AscentBlaze. Небо закрывает ванильное до стен и блоков: тайлы остаются как
@@ -45,8 +45,8 @@ namespace SoA.Content.NPCs.Bosses
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/Ascension");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
-            _home = ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/VoidWanderer/AscentHome");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
+            _home = ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/VoidWanderer/AscentHome");
             On_Main.DoDraw_WallsAndBlacks += DrawBehindWalls;
         }
 

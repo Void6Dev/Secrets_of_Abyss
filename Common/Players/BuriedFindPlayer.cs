@@ -1,9 +1,9 @@
 using System;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Systems.Loot;
+using SoADev.Common.Systems.Loot;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Сколько ям игрок выкопал в ожидании первого мушкетона: тот гарантированно лежит в 4-й, 5-й или 6-й
     // (BuriedFindLoot). Счёт ведёт и сохраняет владелец, серверу номер ямы уходит с просьбой копать

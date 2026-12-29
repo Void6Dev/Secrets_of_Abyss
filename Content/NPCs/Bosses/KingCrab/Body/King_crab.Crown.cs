@@ -8,10 +8,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Animation;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Корона Короля-краба — отдельный спрайт поверх панциря.
     // Чистая косметика: сидит на теле (едет вместе со squash & stretch), светится как слабое место,
@@ -607,13 +607,13 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void EnsureCrownTextures()
         {
-            _crownTex ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrown", AssetRequestMode.ImmediateLoad);
+            _crownTex ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabCrown", AssetRequestMode.ImmediateLoad);
             // Свечение — по желанию: пока его PNG нет (перерисовывается), корона рисуется без него.
             // Раньше отсутствующий файл ронял отрисовку короля целиком
             if (!_crownGlowChecked)
             {
                 _crownGlowChecked = true;
-                const string glowPath = "SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrown_Glow";
+                const string glowPath = "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabCrown_Glow";
                 if (ModContent.HasAsset(glowPath))
                     _crownGlowTex = ModContent.Request<Texture2D>(glowPath, AssetRequestMode.ImmediateLoad);
             }

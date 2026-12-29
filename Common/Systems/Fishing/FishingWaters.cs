@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.JungleLake;
-using SoA.Content.Biomes;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Слой мира в пределах одних вод: на поверхности и в пещерах клюёт разное.
     // Ice — ледяные пещеры, заражённые порчей, багрянцем или освящением: чешуйчатый трюфель.
@@ -49,7 +49,7 @@ namespace SoA.Common.Systems.Fishing
         public ModBiome Biome { get; init; }
 
         public string Name => Biome?.DisplayName.Value
-            ?? Terraria.Localization.Language.GetTextValue($"Mods.SoA.Logbook.Waters.{Key}");
+            ?? Terraria.Localization.Language.GetTextValue($"Mods.SoADev.Logbook.Waters.{Key}");
 
         public bool LavaAt(WaterDepth depth) => Lava || depth == WaterDepth.Lava;
         public bool HoneyAt(WaterDepth depth) => Honey || depth == WaterDepth.Honey;

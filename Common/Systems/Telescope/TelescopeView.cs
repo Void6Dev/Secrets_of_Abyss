@@ -7,9 +7,9 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Вид в телескоп (Tiles/Furniture/Telescope_tile): круглый окуляр на весь экран, в нём то же небо, что
     // над головой, — день, закат, ночь, погода, луна со своей фазой. Труба тянется за мышью. Любое движение,
@@ -123,14 +123,14 @@ namespace SoA.Common.Systems.Telescope
             if (_show <= 0f)
                 return;
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Player Chat");
-            layers.Insert(Math.Max(index, 0), new LegacyGameInterfaceLayer("SoA: Telescope", () =>
+            layers.Insert(Math.Max(index, 0), new LegacyGameInterfaceLayer("SoADev: Telescope", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;
             }, InterfaceScaleType.None));
             // Свой слой достижений скрыт вместе с остальным интерфейсом, а о находке надо сказать сразу
             if (!SceneHush)
-                layers.Insert(Math.Max(index, 0) + 1, new LegacyGameInterfaceLayer("SoA: Telescope Notices", () =>
+                layers.Insert(Math.Max(index, 0) + 1, new LegacyGameInterfaceLayer("SoADev: Telescope Notices", () =>
                 {
                     InGameNotificationsTracker.DrawInGame(Main.spriteBatch);
                     return true;

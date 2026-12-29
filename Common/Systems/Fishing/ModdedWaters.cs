@@ -6,7 +6,7 @@ using System.Reflection;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Биомы других модов для журнала смотрительницы. Списка нет: каждый ModBiome включается
     // подставному рыбаку, и если там клюёт то, чего в таком же месте без биома не поймать,
@@ -64,7 +64,7 @@ namespace SoA.Common.Systems.Fishing
         private static IEnumerable<bool> Search()
         {
             ModBiome[] biomes = ModContent.GetContent<ModBiome>()
-                .Where(biome => biome.Mod is not SoA)
+                .Where(biome => biome.Mod is not SoADev)
                 .OrderBy(biome => biome.Mod.DisplayNameClean).ThenBy(biome => biome.DisplayName.Value)
                 .ToArray();
             if (biomes.Length == 0)

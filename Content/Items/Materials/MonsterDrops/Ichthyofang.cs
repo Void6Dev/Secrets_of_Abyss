@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.MonsterDrops
+namespace SoADev.Content.Items.Materials.MonsterDrops
 {
     // Клык глубоководной твари — основной материал приливной ветки.
     // LegacyName — чтобы предметы в старых сохранениях не стали unloaded после

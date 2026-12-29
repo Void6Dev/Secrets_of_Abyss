@@ -1,9 +1,9 @@
-using SoA.Common.Systems.TideOcean;
+using SoADev.Common.Systems.TideOcean;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soastones — разложить породы зон в уже созданном мире, чтобы посмотреть без новой генерации
     public class ZoneStonesCommand : ModCommand

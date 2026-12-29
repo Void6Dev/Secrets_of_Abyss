@@ -7,13 +7,13 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.WorldBuilding;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Затонувший корабль Ничьего берега: стамп готовой постройки из Assets/Structures/sunken_ship.str
     // (обломки, собранные автором 2026-12-09). Каюта капитана наверху юта — воздушный карман:

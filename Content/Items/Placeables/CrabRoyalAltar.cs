@@ -1,12 +1,12 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Королевский приливный алтарь: генерируется в затонувшем галеоне,
     // можно выкопать и перенести или скрафтить заново

@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // «Цветок слияния» — Душа слияния (верстак Тинкера) и одна из пар:
     // Небесная эмблема + Цветок маны или Магнитный цветок + Эмблема Уничтожителя.

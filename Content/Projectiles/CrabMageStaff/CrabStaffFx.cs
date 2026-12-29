@@ -6,16 +6,16 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Эффекты посоха краба-мага в одном месте: светящаяся сфера навершия, вспышка залпа,
-    // дуга воды из навершия в лужу, сама лужа заряда (SoA:StaffPool) и всплески попаданий.
+    // дуга воды из навершия в лужу, сама лужа заряда (SoADev:StaffPool) и всплески попаданий.
     // Цвета — вода столба мага (тот же uColor) и пена прилива, как у короля и Регалии.
     // ModSystem — только ради выгрузки маски сферы
     public class CrabStaffFx : ModSystem
@@ -155,7 +155,7 @@ namespace SoA.Content.Projectiles
         {
             if (appear <= 0f || flare >= 1f || opacity <= 0f)
                 return;
-            MiscShaderData shader = GameShaders.Misc["SoA:StaffSigil"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:StaffSigil"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(radius, squash, spin, charge));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(appear, flare, half, star ? 1f : 0f));
             shader.Shader.Parameters["uC"]?.SetValue(new Vector4(opacity, 0f, 0f, 0f));
@@ -224,7 +224,7 @@ namespace SoA.Content.Projectiles
                 return;
             float width = MathF.Round(columnHalfWidth * 1.15f / MoundFrac / 2f) * 2f;
             Vector2 size = new(width, PoolHeightPx);
-            MiscShaderData shader = GameShaders.Misc["SoA:StaffPool"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:StaffPool"];
             shader.UseOpacity(opacity);
             shader.UseColor(Water);
             shader.Shader.Parameters["uRise"]?.SetValue(MathHelper.Clamp(power, 0f, 1f));

@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Анимация предметов по листу кадров, уложенных сверху вниз.
     //

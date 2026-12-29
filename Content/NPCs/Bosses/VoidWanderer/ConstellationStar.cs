@@ -5,9 +5,9 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Звезда брошенного созвездия (VoidWanderer.Road.cs). Отдельный NPC, чтобы её можно было сбить чем
     // угодно: без неё контур фигуры разомкнут. Линии рисует и бьёт ими сам скиталец.
@@ -20,7 +20,7 @@ namespace SoA.Content.NPCs.Bosses
 
         private Vector2 _spot;          // где было её место в прошлый тик
 
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";     // рисуется пикселями
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";     // рисуется пикселями
 
         public override void SetStaticDefaults()
         {

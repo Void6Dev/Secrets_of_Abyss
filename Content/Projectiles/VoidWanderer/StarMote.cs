@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Пыль кометы: осыпалась со следа, повисла, вспыхнула — и летит за игроком. Поворачивает плохо: уводить её
     // надо кругом или пропустить мимо себя. ai[0] — сколько висит, ai[1] — оттенок 0..1
@@ -21,7 +21,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         private ref float Age => ref Projectile.localAI[0];
         private float Hunt => Age - Projectile.ai[0];       // тики охоты; минус — ещё висит
 
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";     // рисуется пикселями
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";     // рисуется пикселями
 
         public override void SetStaticDefaults()
         {

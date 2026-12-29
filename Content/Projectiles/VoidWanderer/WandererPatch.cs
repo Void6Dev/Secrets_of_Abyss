@@ -7,11 +7,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Заплатка с мешка: летит рядом с игроком, как бы быстро он ни бежал, и из неё вылетает посох скитальца.
     // Живёт по часам его атаки (PatchBeats); после каждого удара — новое место. ai[0] — босс, ai[1] — которая.
@@ -31,7 +31,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
 
         private VoidWanderer Boss => VoidWanderer.Of(Projectile.ai[0]) is { PatchesUp: true } boss ? boss : null;
 
-        public override string Texture => "SoA/Content/Projectiles/VoidWanderer/WandererPatch";
+        public override string Texture => "SoADev/Content/Projectiles/VoidWanderer/WandererPatch";
 
         public override void SetStaticDefaults() => Main.projFrames[Type] = 6;
 

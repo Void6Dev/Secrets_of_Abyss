@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Прыжок хитинового комплекта: пока держат клавишу способности, из-под брони выходят крабьи ноги
     // и поджимаются, отпустили — выталкивают персонажа к курсору. Чем дольше держали (до FullTicks), тем сильнее.

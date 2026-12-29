@@ -8,15 +8,15 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.Utils;
-using SoA.Common.Players;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Projectiles;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Utils;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Утонувший житель: ночью деревня возвращается к своим сваям, а дождливой ночью утонувшие
     // бредут по всей поверхности, в любом биоме (как ванильные зомби в дождь). Ходит ванильным ИИ зомби,
@@ -99,7 +99,7 @@ namespace SoA.Content.NPCs.Enemies
         // Голос (ElevenLabs, out/drowned_el1). Стон звучит там же и так же часто, где ванильный ИИ зомби
         // стонал бы своим голосом (1 к 1000 тиков, у тягуна как у кровавого зомби 1 к 800): пока идёт
         // ванильный ИИ, хук глушит его стон и подставляет наш. Тягун говорит тем же голосом, ниже
-        private const string SoundPath = "SoA/Assets/Sounds/Tide/";
+        private const string SoundPath = "SoADev/Assets/Sounds/Tide/";
         protected static readonly SoundStyle MoanSound = new(SoundPath + "DrownedMoan", 1, 2) { Volume = 0.45f, PitchVariance = 0.15f, MaxInstances = 3 };
         private static readonly SoundStyle HeaveSound = new(SoundPath + "DrownedHeave", 1, 2) { Volume = 0.4f, PitchVariance = 0.1f, MaxInstances = 3 };
         private static readonly SoundStyle DeathGurgle = new(SoundPath + "DrownedDeath", 1, 2) { Volume = 0.6f, PitchVariance = 0.1f };
@@ -154,7 +154,7 @@ namespace SoA.Content.NPCs.Enemies
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Jungle,
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Times.NightTime,
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Events.Rain,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.DrownedVillager.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.DrownedVillager.Bestiary")
             ]);
         }
 

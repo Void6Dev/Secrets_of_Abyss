@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Брызгун: рыба из Разлома (зона IV, после Плантеры), которая сбивает добычу струёй.
     // На глубине струя бьёт под таким давлением, что проходит сквозь врагов и броню.
@@ -19,7 +19,7 @@ namespace SoA.Content.Items.Weapons
         private const float JetSpeed = 12f;
 
         // Плевок: короткий водяной «чпок», 6 выстрелов в секунду — не больше трёх сразу
-        private static readonly SoundStyle SpitSound = new("SoA/Assets/Sounds/Weapons/ArcherfishSpit")
+        private static readonly SoundStyle SpitSound = new("SoADev/Assets/Sounds/Weapons/ArcherfishSpit")
         {
             Volume = 0.525f,
             PitchVariance = 0.15f,

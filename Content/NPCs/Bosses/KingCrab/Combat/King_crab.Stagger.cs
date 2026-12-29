@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ОГЛУШЕНИЕ. Промахнулся тяжёлой атакой (слэм, рывок, захлоп, прыжок, хлопок, выход
     // из подкопа) — туша оседает, клешни падают на песок, над короной кружат звёзды.

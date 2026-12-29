@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Настроение воды в данной зоне. Значения — для середины зоны, между серединами
     // соседних зон профиль смешивается по непрерывной глубине

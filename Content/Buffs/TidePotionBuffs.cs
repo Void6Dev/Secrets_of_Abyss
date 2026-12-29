@@ -1,10 +1,10 @@
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Зелье хватки (GripPotion): множители снасти в схватке с рыбой
     public class GripBuff : ModBuff

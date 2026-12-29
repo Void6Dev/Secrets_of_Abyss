@@ -5,13 +5,13 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.Cooldowns;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Content.Cooldowns;
-using SoA.Content.Items.Tools;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.Cooldowns;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Content.Cooldowns;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Личный портал Портального камня: у игрока он один на все миры, новый закрывает прежний.
     // Хранится у персонажа вместе с миром, где открыт. Открывает портал сам игрок и рассылает

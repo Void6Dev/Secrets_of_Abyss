@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Terraria;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Снимок биома после каждой генерации мира: папка TideOceanPreview в сохранениях
     public partial class TideOceanPass

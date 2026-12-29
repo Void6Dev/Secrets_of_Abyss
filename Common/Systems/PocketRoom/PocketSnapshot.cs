@@ -6,9 +6,9 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.PocketRoom
+namespace SoADev.Common.Systems.PocketRoom
 {
     // Снимок прямоугольника мира со всем, что живёт в нём отдельно от тайлов: сундуки с вещами,
     // таблички с текстом, сущности блоков (рамки, стойки, манекены, тарелки, датчики, модовые).

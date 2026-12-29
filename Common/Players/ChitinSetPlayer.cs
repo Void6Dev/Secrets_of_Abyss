@@ -8,12 +8,12 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Armor;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Armor;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Хитиновый комплект: пока игрока не бьют, панцирь нарастает (GrowTicks). Наросший ослабляет
     // следующий удар на HitReduction, трескается и разлетается осколками во врагов (ChitinShard).

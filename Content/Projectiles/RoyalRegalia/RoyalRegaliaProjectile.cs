@@ -6,13 +6,13 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Один удар Королевского копья. Удары выпускает RoyalRegaliaFlurry — и короткую
     // связку ЛКМ, и шквал после зажатия.
@@ -36,7 +36,7 @@ namespace SoA.Content.Projectiles
         }
 
         // Спрайт лежит рядом с кодом в папке оружия, а не по пути пространства имён
-        public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 
         private const float TipOffset = 10f;
 

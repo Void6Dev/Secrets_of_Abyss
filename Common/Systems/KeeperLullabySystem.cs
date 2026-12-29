@@ -8,10 +8,10 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Town;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Town;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Колыбельная (Docs/Story.md, «Магия: колыбельная»). В кровавую луну Смотрительница поёт
     // то начало песни, которое помнит, и твари не подходят к маяку: вокруг него стоит круг,
@@ -345,7 +345,7 @@ namespace SoA.Common.Systems
                 _ripplesOut[i] = rp.W > 0f ? new Vector4(rp.X, rp.Y, rp.Z / RippleTicks, rp.W) : Vector4.Zero;
             }
 
-            MiscShaderData shader = GameShaders.Misc["SoA:LullabyBarrier"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:LullabyBarrier"];
             shader.UseColor(FieldColor).UseOpacity(_grow);
             Effect fx = shader.Shader;
             fx.Parameters["uLight"]?.SetValue(LightColor.ToVector3());

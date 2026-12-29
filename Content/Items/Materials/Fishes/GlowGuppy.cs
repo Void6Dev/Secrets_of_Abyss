@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.Fishes
+namespace SoADev.Content.Items.Materials.Fishes
 {
     // Светлячковая гуппи: мелочь верхних зон, светится в руках и идёт в зелья света.
     // Спрайт — Docs/art_sources/GlowGuppy.aseprite (экспорт --scale 2)

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Пиявочная настойка (LeechTincture): StealFraction нанесённого урона возвращается здоровьем,
     // но не больше MaxPerSecond в секунду, чтобы быстрое и позднее оружие не делало игрока бессмертным.

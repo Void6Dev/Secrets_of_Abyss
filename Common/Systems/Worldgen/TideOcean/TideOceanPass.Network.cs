@@ -4,15 +4,15 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
-using SoA.Content.Walls;
-using SoA.Content.Biomes;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
+using SoADev.Content.Walls;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Связность биома: шахты между зонами, сеть тоннелей в породе,
     // воздушные карманы, секретные комнаты и декор дна.

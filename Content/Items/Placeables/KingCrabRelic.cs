@@ -1,7 +1,7 @@
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Реликвия Короля-краба (King_crab.ModifyNPCLoot)
     public class KingCrabRelic : BossRelic
@@ -19,7 +19,7 @@ namespace SoA.Content.Items.Placeables
     // Альтернативная реликвия: только из обычной через мерцание (и обратно в обычную)
     public class KingCrabRelicAlt : BossRelic
     {
-        public override string Texture => "SoA/Content/Items/Placeables/KingCrabRelic_alt";
+        public override string Texture => "SoADev/Content/Items/Placeables/KingCrabRelic_alt";
 
         protected override int RelicTile => ModContent.TileType<Tiles.Trophies.KingCrabRelicAlt>();
 

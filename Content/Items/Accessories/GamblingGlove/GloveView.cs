@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameInput;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Где на экране колесо и куда смотрит мышь — одно место на весь эффект: колесо, волны времени, частицы и ввод.
     // Main.screenWidth, Main.screenHeight и Main.MouseScreen сюда брать нельзя: ваниль пересчитывает их под масштаб

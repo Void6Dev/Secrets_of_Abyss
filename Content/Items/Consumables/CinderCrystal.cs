@@ -2,11 +2,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Content.Items.Materials.Ores;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Materials.Ores;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Тлеющий кристалл: кристалл маны, сплавленный со Звёздами ада. Поднимает максимум маны
     // с 200 до 250 (CinderCrystalPlayer), действует только после всех ванильных кристаллов.

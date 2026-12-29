@@ -2,11 +2,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Пиявочная настойка: удары возвращают здоровье. Эффект — LeechTincturePlayer
     // Спрайт — шар крови на когтях, пиявка обвила горлышко и сцеживает в него: вздутие ползёт по телу, кровь вздрагивает

@@ -10,11 +10,11 @@ using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Content.Items.Placeables;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Tiles.Lighthouse
+namespace SoADev.Content.Tiles.Lighthouse
 {
     // Маячная цепь поворачивает луч лампы, с которой соединена проводом (любого цвета).
     // Наводишь вблизи — курсор цепи; зажал ПКМ — луч тянется за мышью, пока держишь.

@@ -7,12 +7,12 @@ using Terraria.GameContent;
 using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.Verses;
-using SoA.Content.Items.Tools;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.Verses;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Алтарь Проплешины. Над ним четыре огня по числу раковин: горит тот, чья раковина проснулась. Горят все —
     // между ними проступает флейта: пора играть куплет (VerseSong.NextAltarNote), и огни разгораются

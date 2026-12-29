@@ -4,13 +4,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Столб воды из посоха краба-мага: тот же гейзер, что у мага из свиты (KingCrabGeyser),
     // только бьёт врагов — и бьёт, пока стоит, каждые HitCooldownTicks. Без зоны опасности:

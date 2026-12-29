@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Существа, пересекающие поверхность воды Ничьего берега: выпрыгнувшая рыба, нырнувший
     // враг — всплеск и рябь по скорости. Только клиент, по синхронным позиции и wet

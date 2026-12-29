@@ -1,6 +1,6 @@
 using System;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Кривые плавности: t 0..1 → 0..1. In — медленный старт, Out — медленный финиш.
     // Все кривые анимаций — здесь; свои SmoothStep/Ease в файлах не заводим.

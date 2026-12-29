@@ -5,10 +5,10 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Прицел приливного рывка Королевского копья: пока шкала полная и зажата ПКМ,
     // вместо курсора висит прицел — голубой, если рывок возможен, красный, если на
@@ -16,7 +16,7 @@ namespace SoA.Common.UI
     // место, куда встанет игрок. Рисуется только у владельца: курсор есть только у него.
     public class RoyalRegaliaReticle : ModSystem
     {
-        private const string TexturePath = "SoA/Assets/Textures/Vfx/TeleportReticle";
+        private const string TexturePath = "SoADev/Assets/Textures/Vfx/TeleportReticle";
         // Текстура 64x64 рисуется 1:1: тонкие линии прицела при масштабе мылились бы
         private const float ReticleSize = 64f;
 
@@ -50,11 +50,11 @@ namespace SoA.Common.UI
                 layers[cursor].Active = false;
 
             layers.Insert(cursor >= 0 ? cursor : layers.Count, new LegacyGameInterfaceLayer(
-                "SoA: Tide Dash Reticle", () => { DrawReticle(spearPlayer); return true; }, InterfaceScaleType.UI));
+                "SoADev: Tide Dash Reticle", () => { DrawReticle(spearPlayer); return true; }, InterfaceScaleType.UI));
 
             // Метка прибытия живёт в мировых координатах — отдельный слой с зумом игры
             layers.Insert(0, new LegacyGameInterfaceLayer(
-                "SoA: Tide Dash Marker", () => { DrawDestination(spearPlayer); return true; }, InterfaceScaleType.Game));
+                "SoADev: Tide Dash Marker", () => { DrawDestination(spearPlayer); return true; }, InterfaceScaleType.Game));
         }
 
         private static void DrawReticle(RoyalRegaliaPlayer spearPlayer)

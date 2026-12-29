@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Огонь вознесения (Assets/Effects/AscentBlaze.fx): удары, хвосты, метки и лучи всех атак на звёздном круге собраны
     // отсюда, поэтому горят одинаково. Рисовать внутри Fire: он закрывает пиксельный батч и открывает снова. Все места —
@@ -25,7 +25,7 @@ namespace SoA.Content.NPCs.Bosses
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/AscentBlaze");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
         }
 
         public override void Unload()

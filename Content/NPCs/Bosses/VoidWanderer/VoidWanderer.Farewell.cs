@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Прощание. Добит — не умирает: рывок сквозь остаток неба, врата раскрываются, внутри его дом, и там его ждут
     // двое. Он снимает мешок и оставляет его игроку, кланяется, уходит в свет звезда за звездой и встаёт рядом

@@ -6,7 +6,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чернота открытой воды Ничьего берега. Ваниль чернит воду без света в своём кэше (Main.blackTarget),
     // а обновляет его раз в несколько кадров: вспыхнул свет — и на миг на его месте висели старые чёрные

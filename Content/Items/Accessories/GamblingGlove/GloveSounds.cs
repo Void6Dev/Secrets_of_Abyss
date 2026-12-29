@@ -1,12 +1,12 @@
 using Terraria.Audio;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Все звуки Перчатки азарта в одном месте: громкость и подмена правятся здесь.
     // Сырые дубли и нарезка — ~/Programs/sfxgen/out/glove_el1 (вне репозитория)
     public static class GloveSounds
     {
-        private const string Folder = "SoA/Assets/Sounds/Glove/";
+        private const string Folder = "SoADev/Assets/Sounds/Glove/";
 
         // Ставка
         public static readonly SoundStyle Open = new(Folder + "GloveOpen") { Volume = 0.8f };

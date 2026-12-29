@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Что этот игрок знает о Смотрительнице маяка. Хранится у игрока, а не у мира: знакомство —
     // его, а она во всех мирах одна и та же.

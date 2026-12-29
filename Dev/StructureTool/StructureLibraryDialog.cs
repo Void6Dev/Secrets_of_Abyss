@@ -8,9 +8,9 @@ using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Библиотека построек: поиск, список файлов из мода, исходников и папки экспорта
     // с размерами, интерактивное превью выбранного и кнопка «Разместить» — жезл

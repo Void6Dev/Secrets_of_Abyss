@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Точки мира (в тайлах) в сохранении и в пакете: в теге — плоский список чисел, по сети — пара short
     public static class PointTags

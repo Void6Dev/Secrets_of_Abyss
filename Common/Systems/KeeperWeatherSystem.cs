@@ -9,7 +9,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Прогноз Смотрительницы (тема «Прогноз погоды» в «Спросить»): говорит, что будет, а не что сейчас.
     //
@@ -34,7 +34,7 @@ namespace SoA.Common.Systems
         private const float WindLimit = 0.8f;    // ванильный предел
         internal const float StrongWind = 0.4f;  // с этого ваниль включает музыку ветреного дня, а на море — шторм (TideStorm)
 
-        private const string Loc = "Mods.SoA.NPCs.LighthouseKeeper.Weather.";
+        private const string Loc = "Mods.SoADev.NPCs.LighthouseKeeper.Weather.";
 
         // Погода на половину суток
         private struct Plan

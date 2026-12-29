@@ -1,12 +1,12 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles
+namespace SoADev.Content.Tiles
 {
     // Рамка комнаты Карманной пустоты. Ставит её только сумка (предмета-блока нет), ломается
     // как обычный кирпич и ничего не роняет: прорубил дверь — проём останется в комнате навсегда,

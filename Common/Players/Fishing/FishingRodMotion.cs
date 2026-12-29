@@ -2,11 +2,11 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Fishing;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Как удочка движется в руках. Две величины: Tilt — наклон удочки (радианы, плюс —
     // назад и вверх, к рыбаку) и Bend — изгиб кончика (-1..1, плюс — к рыбе, вниз; минус —

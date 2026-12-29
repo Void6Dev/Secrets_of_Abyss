@@ -5,11 +5,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles.Harpooner
+namespace SoADev.Content.Projectiles.Harpooner
 {
     // Гарпунная верёвка: верлет от руки (дула) до кольца на хвосте гарпуна. Ею тянут и гарпун
     // Утонувшего гарпунщика, и Гарпун-хук игрока. Только клиент.

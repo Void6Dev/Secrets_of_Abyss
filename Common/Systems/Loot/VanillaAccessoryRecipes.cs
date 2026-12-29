@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials;
+using SoADev.Content.Items.Materials;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Ванильные аксессуары, у которых в ванили нет крафта, из ванильных материалов и резины
     public class VanillaAccessoryRecipes : ModSystem

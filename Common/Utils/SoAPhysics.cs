@@ -2,7 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Общая наземная физика для своих ИИ и снарядов, которые не пользуются ванильными aiStyle
     public static class SoAPhysics

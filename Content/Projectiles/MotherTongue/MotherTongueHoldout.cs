@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles.MotherTongue
+namespace SoADev.Content.Projectiles.MotherTongue
 {
     // Колокол в руке: рукоять вверх, чаша вниз. Напьётся — язык длиннее. Качается от шагов и ударов.
     // ПКМ зажата — рука поднимает его, и кровь тянется со всех врагов вокруг: им больно, владелец лечится
@@ -40,8 +40,8 @@ namespace SoA.Content.Projectiles.MotherTongue
         private static readonly Vector2 GripPixel = new(17f, 11f), MouthPixel = new(17f, 33f);
         private const int FrameCount = 4;
 
-        private static readonly SoundStyle Toll = new("SoA/Assets/Sounds/Weapons/MotherTongueRing") { Volume = 0.7f, PitchVariance = 0.08f, MaxInstances = 3 };
-        private static readonly SoundStyle Gulp = new("SoA/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 0.4f, PitchVariance = 0.1f, MaxInstances = 3 };
+        private static readonly SoundStyle Toll = new("SoADev/Assets/Sounds/Weapons/MotherTongueRing") { Volume = 0.7f, PitchVariance = 0.08f, MaxInstances = 3 };
+        private static readonly SoundStyle Gulp = new("SoADev/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 0.4f, PitchVariance = 0.1f, MaxInstances = 3 };
 
         private int _prey, _age, _lastSwing;
         private float _fill;

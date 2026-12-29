@@ -1,10 +1,10 @@
 using Microsoft.Xna.Framework;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles
+namespace SoADev.Content.Tiles
 {
     // Бархат скитальца — стенка арены второй фазы (Assets/Structures/CloakArena.str): тот же синий
     // бархат с золотым швом, из которого сшит его мешок. Предмета-блока нет; на арене её не сломать

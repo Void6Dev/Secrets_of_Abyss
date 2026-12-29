@@ -7,13 +7,13 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // МЕТАЛЛОИСКАТЕЛЬ В РУКАХ: снаряд-держатель живёт, пока прибор выбран.
     //   поиск    — герой водит катушкой над землёй; чем ближе находка (BuriedFindSystem), тем чаще и выше
@@ -24,7 +24,7 @@ namespace SoA.Content.Projectiles
     // Писк слышит только владелец. По сети идёт одно состояние: ai[0] — 1, пока герой копает
     public class TreasureDetectorHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/TreasureDetector/TreasureDetectorHoldout";
+        public override string Texture => "SoADev/Content/Projectiles/TreasureDetector/TreasureDetectorHoldout";
 
         // ---------- поиск ----------
         private const float RangePx = 30f * 16f;
@@ -68,9 +68,9 @@ namespace SoA.Content.Projectiles
         private static readonly Color SandColor = new(214, 184, 118);
         private static readonly Color GoldGlint = new(255, 226, 130);
 
-        private static readonly SoundStyle Beep = new("SoA/Assets/Sounds/Detector/Beep") { Volume = 0.55f, MaxInstances = 2 };
-        private static readonly SoundStyle Lock = new("SoA/Assets/Sounds/Detector/Lock") { Volume = 0.6f, MaxInstances = 1 };
-        private static readonly SoundStyle Found = new("SoA/Assets/Sounds/Detector/Find") { Volume = 0.7f, MaxInstances = 2 };
+        private static readonly SoundStyle Beep = new("SoADev/Assets/Sounds/Detector/Beep") { Volume = 0.55f, MaxInstances = 2 };
+        private static readonly SoundStyle Lock = new("SoADev/Assets/Sounds/Detector/Lock") { Volume = 0.6f, MaxInstances = 1 };
+        private static readonly SoundStyle Found = new("SoADev/Assets/Sounds/Detector/Find") { Volume = 0.7f, MaxInstances = 2 };
 
         private static Asset<Texture2D> _shovel;
 

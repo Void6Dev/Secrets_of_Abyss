@@ -5,7 +5,7 @@ using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Свет набора: слева в листе горит, справа погашен. Переключается проводом, горит и под водой
     public class LightTile(FurnitureSet set, FurnitureKind kind) : FurnitureTile(set, kind)

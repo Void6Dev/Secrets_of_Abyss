@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Места в лавовом озере, откуда червь может вынырнуть: глубоко, широко и открыто сверху
     internal static class LavaPools

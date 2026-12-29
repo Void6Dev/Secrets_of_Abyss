@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Метка «горит от огня Инферно-сюрикена». Её ставят попадания сюрикена, его взрывов,
     // горящей земли и комет — на машине владельца (OnHitNPC зовётся только там). Враг, умерший,

@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Счётчик угольков над головой, пока Инферно-сюрикен в руке: три ячейки, набранные горят.
     // Уголёк влетает в свою ячейку — она вспыхивает белым. Полный счётчик переливается:

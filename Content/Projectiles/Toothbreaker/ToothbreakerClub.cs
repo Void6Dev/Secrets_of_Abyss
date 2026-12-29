@@ -3,13 +3,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Зубодробилка в руке. Цикл замах → зарядка → удар — в ClubProjectile; здесь приливные
     // эффекты и ритм оружия: «тяжёлый удар → быстрые добивания».
@@ -34,7 +34,7 @@ namespace SoA.Content.Projectiles
         private const int FinisherFangs = 2;
 
         // Звон с глухим ударом о землю следом
-        private static readonly SoundStyle FinisherSound = new("SoA/Assets/Sounds/Weapons/ToothbreakerFinisher")
+        private static readonly SoundStyle FinisherSound = new("SoADev/Assets/Sounds/Weapons/ToothbreakerFinisher")
         {
             Volume = 0.8f, PitchVariance = 0.08f, MaxInstances = 2,
         };

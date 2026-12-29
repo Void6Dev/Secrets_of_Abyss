@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Projectiles.DrownedElderFight;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Projectiles.DrownedElderFight;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Волна от сваи игрока: та же, что у старосты (ElderWave), только бьёт врагов — каждого один раз.
     // Задела вбитую сваю (DeadweightPlanted) — та гудит и гонит свои волны. ai[0] = 1 — волна самой сваи:

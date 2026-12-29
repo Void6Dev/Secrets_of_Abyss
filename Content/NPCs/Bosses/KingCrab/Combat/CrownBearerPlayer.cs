@@ -9,7 +9,7 @@ using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Игрок с короной Короля-краба (King_crab.CrownWar.cs): бросок клавишей выброса предмета
     // и потеря короны от удара. Кто носитель, решает сервер, здесь этого не хранят
@@ -64,7 +64,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             int at = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
             if (at < 0)
                 return;
-            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: Crown Throw Hint", () =>
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: Crown Throw Hint", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

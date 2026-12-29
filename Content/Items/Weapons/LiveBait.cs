@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.LiveBait;
+using SoADev.Content.Projectiles.LiveBait;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // «На живца»: удочка рыбака из деревни, которая ловит не рыбу, а врагов. ЛКМ бросает крючок, пойманный враг
     // висит на леске и летает за курсором, отпустил — летит снарядом. Механика и удочка в руках — LiveBaitHook,

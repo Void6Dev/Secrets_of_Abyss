@@ -5,11 +5,11 @@ using Terraria.Enums;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.Telescope;
-using SoA.Content.Items.Placeables;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.Telescope;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // Телескоп 3x3 на треноге, смотрит в ту же сторону, что и поставивший. ПКМ — прильнуть к окуляру
     // (TelescopeView). Под землёй неба нет: труба только дрожит. Лист: слева — влево, справа — вправо

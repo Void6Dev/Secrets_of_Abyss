@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems.Verses
+namespace SoADev.Common.Systems.Verses
 {
     // Раковина в гнезде под сводом загадывает напев на четырёх кораллах-колокольцах, игрок повторяет его
     // ПКМ по ним. Три круга, каждый на ноту длиннее. Ошибся — тот же напев покажут снова: дело в памяти,

@@ -11,16 +11,16 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Tools;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 using Terraria.Audio;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Замок печати 3x3 — та самая штука, по которой игрок понимает, ЧТО именно
     // держит проход. Сам по себе ничего не перекрывает: перекрывает мембрана
@@ -30,7 +30,7 @@ namespace SoA.Content.Tiles.Shrines
     // разгорается и исчезает с треском.
     //
     // Рисунок печати (кольца, пентаграмма, руны) медленно вращается — его рисует шейдер
-    // SoA:SealSigil поверх каменной плиты листа. В центре — знак ступени (у первой — краб).
+    // SoADev:SealSigil поверх каменной плиты листа. В центре — знак ступени (у первой — краб).
     //
     // У печати I замок сам не рисуется: он часть Врат Прилива (TideGateView).
     //
@@ -283,7 +283,7 @@ namespace SoA.Content.Tiles.Shrines
             }
 
             SoAVfx.BeginPixelImmediate(spriteBatch);
-            MiscShaderData shader = GameShaders.Misc["SoA:SealSigil"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:SealSigil"];
             shader.UseOpacity(1f);
             shader.UseColor(color);
             shader.Shader.Parameters["uAngle"]?.SetValue(angle);
@@ -309,7 +309,7 @@ namespace SoA.Content.Tiles.Shrines
         {
             if (step != 1)
                 return null;
-            _stepIconCrab ??= ModContent.Request<Texture2D>("SoA/Content/Tiles/Shrines/TideSealCrab", AssetRequestMode.ImmediateLoad);
+            _stepIconCrab ??= ModContent.Request<Texture2D>("SoADev/Content/Tiles/Shrines/TideSealCrab", AssetRequestMode.ImmediateLoad);
             return _stepIconCrab.Value;
         }
 

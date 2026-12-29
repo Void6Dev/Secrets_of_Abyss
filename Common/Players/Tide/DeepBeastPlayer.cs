@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Сколько раз чудовище (DeepBeast) уже охотилось на этого персонажа в порту. Две встречи,
     // дальше оно ждёт во второй зоне: частый гость перестал бы пугать. Но после Мунлорда, пока у него

@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Assets/Effects/StarDeath.fx: свет, корона, луна, чёрная дыра, туманность. Begin — батч закрыт до вызова; End открывает мир снова
     internal class StarShader : ModSystem
@@ -23,7 +23,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/StarDeath");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
         }
 
         public override void Unload()

@@ -4,7 +4,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Виноград у Трактирщика в хардмоде. Его витрина расписана на все 40 мест, а закрытые товары держат пустые ячейки:
     // виноград встаёт в первую пустую. После Голема пустых нет, тогда он сменяет эль — тот варится из кружки в бочонке

@@ -7,10 +7,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Items.Tools;
+using SoADev.Common.Graphics;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Common.Systems.PocketRoom
+namespace SoADev.Common.Systems.PocketRoom
 {
     // Отказ Карманной пустоты без слов: контур, где встала бы комната, и красным — клетки,
     // из-за которых нельзя (запертое, алтарь, разрезанный край объекта, чужая комната).

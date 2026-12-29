@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // КЛЕШНЯ ИЗ ПЕСКА. Пока король под землёй, он бьёт клешнёй снизу туда, где стоит игрок
     // (KingCrabSandClaw). Каждый удар заранее подсвечен трещиной и столбом, бьёт ровно в

@@ -9,12 +9,12 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.Utils;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Тинная пиявка: единственный, кто выиграл от падения деревни. Не ранит — пьёт:
     // присосавшись, глоток за глотком забирает максимальное здоровье (LeechDrainPlayer)
@@ -115,7 +115,7 @@ namespace SoA.Content.NPCs.Enemies
         private Phase _lastState;
 
         // Свои звуки (ElevenLabs по промптам автора, обрезана только тишина; глотки выровнены по громкости)
-        private const string SoundPath = "SoA/Assets/Sounds/Swamp/";
+        private const string SoundPath = "SoADev/Assets/Sounds/Swamp/";
         private static readonly SoundStyle LatchSound = new(SoundPath + "LeechLatch") { Volume = 0.8f, PitchVariance = 0.1f, MaxInstances = 3 };
         // Глоток звучит часто — два варианта вперемешку и тише остальных
         private static readonly SoundStyle GulpSound = new(SoundPath + "LeechGulp", 1, 2) { Volume = 0.4f, PitchVariance = 0.1f, MaxInstances = 3 };
@@ -163,7 +163,7 @@ namespace SoA.Content.NPCs.Enemies
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Jungle,
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Events.Rain,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.MireLeech.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.MireLeech.Bestiary")
             ]);
         }
 
@@ -789,7 +789,7 @@ namespace SoA.Content.NPCs.Enemies
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.LeechShake);
                 packet.Send();
                 return;

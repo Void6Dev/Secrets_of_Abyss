@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Стык пляжа с сушей, когда суша ниже моря. Пляж не может опуститься ниже зеркала
     // воды (BlendBeachIntoLand держит бортик), а ванильная суша у джунглей бывает на

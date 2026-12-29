@@ -7,10 +7,10 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  ЗАХВАТ (Т8, Docs/KingCrab_BattlePlan.md). Захлоп больше не просто щёлкает:
@@ -120,7 +120,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabGripCatch);
                 packet.Write((byte)NPC.whoAmI);
                 packet.Write(Sync.NextClaim());
@@ -264,7 +264,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabGripEscape);
                 packet.Write((byte)NPC.whoAmI);
                 packet.Write(Sync.NextClaim());

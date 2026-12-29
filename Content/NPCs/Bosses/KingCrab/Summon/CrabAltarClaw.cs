@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // КЛЕШНЯ У АЛТАРЯ (фаза призыва Snatch, любой призыв с переносом). У алтаря король
     // целиком не помещается — тесно, вода, корпус галеона, — поэтому из-под пола под призвавшим
@@ -61,7 +61,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private const float ThrowSpeedX = 9f;
         private const float ThrowLift = 13f;
 
-        private const string SpritePath = "SoA/Content/NPCs/Bosses/KingCrab/Summon/KingCrabAltar";
+        private const string SpritePath = "SoADev/Content/NPCs/Bosses/KingCrab/Summon/KingCrabAltar";
         private static Asset<Texture2D> _forearm;
         private static Asset<Texture2D> _wrist;
         private static Asset<Texture2D> _palm;

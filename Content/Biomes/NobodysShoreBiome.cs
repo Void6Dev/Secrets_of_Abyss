@@ -6,12 +6,12 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Water;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Water;
 
-namespace SoA.Content.Biomes
+namespace SoADev.Content.Biomes
 {
     // Место будущей печати: узкий проход между зонами, который перекроется,
     // пока не выполнено условие прогресса соответствующей ступени

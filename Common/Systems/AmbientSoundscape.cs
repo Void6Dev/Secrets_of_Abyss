@@ -4,12 +4,12 @@ using ReLogic.Utilities;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Biomes;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Звуковой фон мест мода. Фоновые петли (Bed) не включаются и не выключаются, а всё время
     // плавно идут к своей целевой громкости: день перетекает в ночь, берег — в глубину.
@@ -62,7 +62,7 @@ namespace SoA.Common.Systems
             }
         }
 
-        private const string Path = "SoA/Assets/Sounds/";
+        private const string Path = "SoADev/Assets/Sounds/";
 
         private static Bed _swampDay, _swampNight, _swampWater;
         private static Bed _tideWaves, _tideStorm, _tideDeep, _tideAbyss;

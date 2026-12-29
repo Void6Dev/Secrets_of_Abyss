@@ -1,6 +1,6 @@
 using Terraria.ModLoader.Config;
 
-namespace SoA.Common.Config
+namespace SoADev.Common.Config
 {
     // Краски окна настроек, одни на все конфиги мода: тёмное окно, цветные плашки, золотой ползунок.
     // Иконка предмета и описание плашки — в Localization (Label с тегом [i:...], Tooltip)

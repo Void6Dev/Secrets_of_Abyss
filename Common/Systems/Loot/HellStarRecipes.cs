@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.Ores;
+using SoADev.Content.Items.Materials.Ores;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Ванильные аксессуары Преисподней из Звезды ада: иначе они только с редкого дропа
     public class HellStarRecipes : ModSystem

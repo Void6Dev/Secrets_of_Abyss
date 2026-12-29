@@ -1,7 +1,7 @@
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Общая основа стен Ничьего берега: кадр выбирает PatternWall. Исходник листов — ~/.cache/soa-art/beach/walls.py
     public abstract class TideWall : ModWall

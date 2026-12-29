@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ПЛАВАНИЕ — как Latcher из Barotrauma. Раньше в воде на короля действовала полная
     // гравитация: он тонул и бродил по дну. Теперь, когда вода доходит выше середины туши,

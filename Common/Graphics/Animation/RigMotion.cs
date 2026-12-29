@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Graphics.Animation
+namespace SoADev.Common.Graphics.Animation
 {
     // Примитивы вторичного движения для процедурных ригов. Шаг — один игровой тик (60/с), поэтому
     // результат не зависит от частоты кадров: отрисовка только читает готовое состояние.

@@ -7,7 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles.LiveBait
+namespace SoADev.Content.Projectiles.LiveBait
 {
     // Тварь на крючке удочки «На живца». Пока LiveBaitHook зовёт Lead или Fly каждый тик, своего ИИ у неё нет.
     //

@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Украденное солнце — главная атака скитальца, раз за бой (VoidWanderer.Sun.cs). Он вытащил звезду из темноты за ареной,
     // и на глазах у игрока она проживает всю жизнь. По тикам от рывка:
@@ -61,7 +61,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
 
         private float Age => LifeTicks - Projectile.timeLeft;
 
-        public override string Texture => "SoA/Content/Projectiles/VoidWanderer/StolenSun";
+        public override string Texture => "SoADev/Content/Projectiles/VoidWanderer/StolenSun";
 
         public override void SetStaticDefaults()
         {
@@ -345,7 +345,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                     Play(SoundID.DD2_BetsyFireballImpact, -0.4f);
                     Play(SoundID.Item14, -0.6f);
                     Play(SoundID.Item122, -0.6f);
-                    ScreenShake.Punch(Main.LocalPlayer.Center, Vector2.UnitY, 22f, 9f, 46, -1f, "SoA:StolenSun");
+                    ScreenShake.Punch(Main.LocalPlayer.Center, Vector2.UnitY, 22f, 9f, 46, -1f, "SoADev:StolenSun");
                     break;
             }
             // Сердце гиганта
@@ -361,7 +361,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
                 Play(SoundID.Item17, -0.8f, 0.35f);         // срывает постройки
         }
 
-        private static void Punch(float strength, int ticks) => ScreenShake.Punch(Main.LocalPlayer.Center, Vector2.UnitY, strength, 8f, ticks, -1f, "SoA:StolenSun");
+        private static void Punch(float strength, int ticks) => ScreenShake.Punch(Main.LocalPlayer.Center, Vector2.UnitY, strength, 8f, ticks, -1f, "SoADev:StolenSun");
 
         // Пыль: что летит от звезды и что летит в неё
         private void Debris(float t)

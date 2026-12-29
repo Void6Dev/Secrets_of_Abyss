@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Всё, что пьётся из бутылки: жест, звук, капли у рта.
     //

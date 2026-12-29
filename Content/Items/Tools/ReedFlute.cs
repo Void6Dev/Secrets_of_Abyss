@@ -4,12 +4,12 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Common.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Common.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Tools
+namespace SoADev.Content.Items.Tools
 {
     // Тростниковая флейта из лавки смотрительницы. Держишь кнопку — герой играет, рядом с маяком она
     // подыгрывает (FlutePlayer). Только музыка, пользы никакой
@@ -65,7 +65,7 @@ namespace SoA.Content.Items.Tools
             return !player.dead && !player.frozen && player.itemAnimation > 0 && player.HeldItem.ModItem is ReedFlute;
         }
 
-        public static Texture2D HeldTexture => ModContent.Request<Texture2D>("SoA/Content/Items/Tools/ReedFlute_Held").Value;
+        public static Texture2D HeldTexture => ModContent.Request<Texture2D>("SoADev/Content/Items/Tools/ReedFlute_Held").Value;
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {

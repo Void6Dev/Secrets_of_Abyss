@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.Ores;
+using SoADev.Content.Items.Materials.Ores;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Звезда преисподней в Теневых сундуках Преисподней (так задумано в Docs/Feature items.txt).
     // Кладётся при генерации мира в первый свободный слот; в уже созданных мирах остаётся

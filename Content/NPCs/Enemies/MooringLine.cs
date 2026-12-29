@@ -5,12 +5,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Кто держит швартов
     public interface ILineHolder

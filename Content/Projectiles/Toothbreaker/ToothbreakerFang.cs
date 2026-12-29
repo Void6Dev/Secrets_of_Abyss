@@ -5,10 +5,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Клык, выбитый Зубодробилкой: из бойка при ударе об землю на половине заряда или из цели
     // при добивании. Летит дугой, ранит одного врага и бьётся о блоки.
@@ -22,7 +22,7 @@ namespace SoA.Content.Projectiles
         private const float Gravity = 0.3f;
         private const float MaxFallSpeed = 14f;
 
-        public override string Texture => "SoA/Content/Projectiles/Toothbreaker/ToothbreakerFang";
+        public override string Texture => "SoADev/Content/Projectiles/Toothbreaker/ToothbreakerFang";
 
         public static void Spawn(Projectile source, Vector2 at, Vector2 velocity, NPC from = null)
         {

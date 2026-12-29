@@ -8,12 +8,12 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Common.Systems.CloakArena
+namespace SoADev.Common.Systems.CloakArena
 {
     // Украденное солнце сжигает обстановку арены (лучи пускает StolenSun.Burn.cs). Клетка копит жар, пока на ней свет:
     // чернеет, тлеет, а разгоревшись, догорает и в тени. Сгоревшего до конца боя нет: арену заново ставит только новый бой.
@@ -209,7 +209,7 @@ namespace SoA.Common.Systems.CloakArena
 
         private static void Send(bool torn)
         {
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.WandererBurn);
             packet.Write(torn);
             foreach (List<int> cells in (ReadOnlySpan<List<int>>)[_tiles, _walls])

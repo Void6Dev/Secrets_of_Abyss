@@ -7,10 +7,10 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Common.Players;
-using SoA.Content.Items.Consumables;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Consumables;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Честные мешки: из наборов «одно из нескольких» выпадает только то, чего игроку из этого мешка ещё
     // не падало. Набор вышел весь — новый круг. Действует на все мешки боссов (ванильные, свои, других

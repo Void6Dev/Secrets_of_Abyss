@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.Utilities;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Что на небе и где. Единица — арт-пиксель, (0, 0) — середина неба, y вниз. Звёзды поворачиваются
     // вокруг Pole под горизонтом: в полночь поворот нулевой, за сутки — полный круг, потому что видны они и

@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // «В сетях»: игрока накрыла сеть Утонувшего жителя. Всё поведение — в NettedPlayer:
     // еле идёт, не прыгает (в воде не всплывает), рвётся рывками влево-вправо

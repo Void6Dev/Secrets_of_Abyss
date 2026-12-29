@@ -5,13 +5,13 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems.BlackForest;
-using SoA.Content.Walls;
-using SoA.Content.Biomes;
-using Strand = SoA.Common.Systems.TideKelpPhysics.Strand;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.BlackForest;
+using SoADev.Content.Walls;
+using SoADev.Content.Biomes;
+using Strand = SoADev.Common.Systems.TideKelpPhysics.Strand;
 
-namespace SoA.Common.Graphics.Kelp
+namespace SoADev.Common.Graphics.Kelp
 {
     // Дальний лес вместо стен II зоны (Чёрный лес). Вся вода зала заложена стенами биома;
     // там, где они стоят, вместо камня видна толща воды и в ней два слоя силуэтов водорослей

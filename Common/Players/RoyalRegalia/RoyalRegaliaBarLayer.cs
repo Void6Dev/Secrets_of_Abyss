@@ -7,12 +7,12 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Шкала приливного удара под ногами игрока: копится с урона копья, на полной шкале
     // следующий бросок ПКМ становится приливным рывком.
@@ -66,7 +66,7 @@ namespace SoA.Common.Players
         private static readonly uint[] _lastTick = new uint[Main.maxPlayers + 1];
 
         private static Texture2D FrameTexture =>
-            (_frame ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/RoyalTideBar",
+            (_frame ??= ModContent.Request<Texture2D>("SoADev/Assets/Textures/UI/RoyalTideBar",
                 AssetRequestMode.ImmediateLoad)).Value;
 
         public override void Unload()

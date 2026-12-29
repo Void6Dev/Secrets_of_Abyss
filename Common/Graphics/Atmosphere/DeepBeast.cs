@@ -4,13 +4,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чудовище Ничьего берега: охота. Не украшение фона, а сцена, из которой можно не выйти.
     //   • Предвестие. Музыка и прибой гаснут, рыбы уходят, темнеет. Издали — рёв. Его ещё нет;
@@ -111,23 +111,23 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float HeartRacing = 34f;      // чаще — удар короче: иначе «тук-тук» налезают друг на друга
 
         // Не SoundType.Ambient: громкость окружения на время охоты уходит в ноль (TideAtmosphere.ClampTideMusic)
-        private static readonly SoundStyle DistantRoar = new("SoA/Assets/Sounds/Tide/SeaBeastDistant")
+        private static readonly SoundStyle DistantRoar = new("SoADev/Assets/Sounds/Tide/SeaBeastDistant")
         {
             Volume = 0.6f, Pitch = -0.7f, PitchVariance = 0.06f, MaxInstances = 3,
         };
-        private static readonly SoundStyle Heart = new("SoA/Assets/Sounds/Tide/Heartbeat")
+        private static readonly SoundStyle Heart = new("SoADev/Assets/Sounds/Tide/Heartbeat")
         {
             MaxInstances = 3,
         };
-        private static readonly SoundStyle HeartFast = new("SoA/Assets/Sounds/Tide/HeartbeatFast")
+        private static readonly SoundStyle HeartFast = new("SoADev/Assets/Sounds/Tide/HeartbeatFast")
         {
             MaxInstances = 3,
         };
-        private static readonly SoundStyle HuntRoar = new("SoA/Assets/Sounds/Tide/SeaBeastHunt")
+        private static readonly SoundStyle HuntRoar = new("SoADev/Assets/Sounds/Tide/SeaBeastHunt")
         {
             Volume = 1f, MaxInstances = 1,
         };
-        private static readonly SoundStyle Bite = new("SoA/Assets/Sounds/Tide/SeaBeastBite")
+        private static readonly SoundStyle Bite = new("SoADev/Assets/Sounds/Tide/SeaBeastBite")
         {
             Volume = 1f, MaxInstances = 1,
         };

@@ -3,12 +3,12 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Content.NPCs.Town;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Content.NPCs.Town;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Первая встреча с маяком, без слов, ~4 секунды. Игрок впервые видит маяк (башня в кадре по
     // горизонтали, сам он не вплотную; лампа высоко и с берега часто над краем экрана) — луч поворачивается на него и задерживается на нём. Камера плавно уходит

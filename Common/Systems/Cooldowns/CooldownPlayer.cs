@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Systems.Cooldowns
+namespace SoADev.Common.Systems.Cooldowns
 {
     // Перезарядки персонажа. Считает только владелец: способность всегда решает он сам, в сеть не уходит ничего
     public class CooldownPlayer : ModPlayer

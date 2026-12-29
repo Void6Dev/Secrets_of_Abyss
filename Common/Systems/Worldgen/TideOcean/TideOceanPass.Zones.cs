@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Резьба зон по монолиту: открытое море, надводные скалы, зал глубин, бездна.
     public partial class TideOceanPass

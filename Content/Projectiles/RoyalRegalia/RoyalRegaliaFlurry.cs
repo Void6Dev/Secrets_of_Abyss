@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using static SoA.Content.Projectiles.RoyalRegaliaProjectile;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using static SoADev.Content.Projectiles.RoyalRegaliaProjectile;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // ЛКМ Королевского копья. Живёт с нажатия кнопки до последнего удара:
     //   короткий клик (отпустил раньше TapTicks) — связка: укол, взмах, тяжёлый выпад;
@@ -90,7 +90,7 @@ namespace SoA.Content.Projectiles
         private int _flash;
         private float _spin;
 
-        public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 
         private float Phase => Projectile.ai[0];
 

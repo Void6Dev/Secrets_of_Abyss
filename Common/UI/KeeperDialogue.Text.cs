@@ -8,7 +8,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Речь: разметка, раскладка по строкам и печать по буквам.
     //

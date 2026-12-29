@@ -7,9 +7,9 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Подводный задник I зоны Ничьего берега — Затопленный порт. Виден сквозь воду, под ней и за ней: ровная
     // вода и в ней три слоя на параллаксе — вдали силуэты города, скал и арки Врат, ближе галеон,
@@ -152,7 +152,7 @@ namespace SoA.Common.Graphics.Atmosphere
             }),
         };
 
-        private const string Folder = "SoA/Common/Backgrounds/SunkenPort/";
+        private const string Folder = "SoADev/Common/Backgrounds/SunkenPort/";
         private const int Pixel = 2;                    // мировых px в арт-пикселе
         private const int Padding = 8;                  // запас цели за краем кадра, арт-пиксели
         private const int SwayRows = 3;                 // водоросли гнутся полосами такой высоты

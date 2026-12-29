@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Verses;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Systems.Verses;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Воздух Чёрного леса: в столбе пузырей над пузырницей и у проснувшейся раковины дыхание быстро
     // восстанавливается, не всплывая. Дышит только свой игрок: запас воздуха ведёт его клиент

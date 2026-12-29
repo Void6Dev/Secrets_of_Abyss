@@ -7,7 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Известковая пробка балянуса-пушкаря: летит дугой. На воздухе падает с обычной тяжестью,
     // в воде вязнет — тормозит и опускается медленно. О тайл или игрока рассыпается крошкой.

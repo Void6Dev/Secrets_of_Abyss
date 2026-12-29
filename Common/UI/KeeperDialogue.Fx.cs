@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Отделка окна поверх раскладки (KeeperDialogue.cs):
     //   - поле: ночная синева сверху вниз темнеет, к бокам темнее, сверху под звездой рамки тёплый

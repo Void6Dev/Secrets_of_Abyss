@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -11,13 +11,13 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Ammo;
-using SoA.Content.Items.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Ammo;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Балянус-пушкарь (рабочее имя): колония морских желудей на дне и обломках Ничьего берега.
     // Сидит на тайле — на полу, стене или потолке — и поворачивается по нормали поверхности.
@@ -144,7 +144,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.BarnacleCannoneer.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.BarnacleCannoneer.Bestiary")
             ]);
         }
 

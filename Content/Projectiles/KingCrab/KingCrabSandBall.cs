@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // ПЕСЧАНЫЙ ШАР (Т5, «подземный залп»). Король из-под песка выбивает ком утрамбованного грунта
     // вверх по дуге, и тот падает в заранее известную точку:
@@ -51,7 +51,7 @@ namespace SoA.Content.Projectiles
         private bool _closingRing;
         private Color _ground = new(47, 52, 174);
 
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabSandBall";
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabSandBall";
 
         public override void SetStaticDefaults()
         {

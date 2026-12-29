@@ -6,9 +6,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Замах удочкой: поплавок на короткой леске крутится у кончика. Сначала он висит
     // и лениво ходит по кругу под кончиком, с раскруткой круг растёт, а центр поднимается

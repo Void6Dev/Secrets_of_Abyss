@@ -9,11 +9,11 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     internal enum SummonPhase : byte
     {
@@ -114,7 +114,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabSummonRequest);
                 packet.Write(altar.X);
                 packet.Write(altar.Y);
@@ -409,7 +409,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.netMode != NetmodeID.Server)
                 return;
 
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.CrabSummonState);
             packet.Write((byte)CurrentPhase);
             packet.Write(PhaseDuration);
@@ -458,7 +458,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (Main.netMode == NetmodeID.Server)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabAltarRefused);
                 packet.Write(altar.X);
                 packet.Write(altar.Y);

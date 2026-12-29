@@ -9,11 +9,11 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Systems;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Config;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Вид болота в данный час: туман, свет на заднике, грейд, лучи и туман над водой. Значения —
     // для полудня, рассвета, заката и ночи, между ними смешиваются по высоте солнца
@@ -322,7 +322,7 @@ namespace SoA.Common.Graphics.Atmosphere
     // Работает, пока игрок в болоте или у озера
     public class SwampHazeFx : ModSystem
     {
-        public const string FilterKey = "SoA:SwampHaze";
+        public const string FilterKey = "SoADev:SwampHaze";
 
         private const float LiftAmount = 0.07f;
         private const float GradeStrength = 0.6f;
@@ -547,7 +547,7 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uMaskSizeTiles"]?.SetValue(new Vector2(width, height));
             base.Apply();
 
-            _noise ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise", AssetRequestMode.ImmediateLoad);
+            _noise ??= ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise", AssetRequestMode.ImmediateLoad);
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             device.Textures[MaskSampler] = _mask;
             device.SamplerStates[MaskSampler] = SamplerState.LinearClamp;

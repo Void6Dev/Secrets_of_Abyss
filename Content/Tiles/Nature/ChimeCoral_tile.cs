@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
-using SoA.Common.Systems.Verses;
+using SoADev.Common.Systems.Verses;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Коралл-колоколец у раковины в гнезде: ПКМ — его нота (EchoTrial). Стиль — номер ноты, слева направо в листе
     public class ChimeCoral_tile : ForestPropTile

@@ -6,9 +6,9 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Сет флинксов: снежная аура вокруг игрока. Снежинки на орбите рисует FlinxSnowAuraLayer,
     // здесь — всё, что рождается частицами: снегопад вокруг, иней на мехе, морозное дыхание,

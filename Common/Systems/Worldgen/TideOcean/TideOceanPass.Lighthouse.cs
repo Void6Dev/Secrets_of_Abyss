@@ -2,9 +2,9 @@ using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Маяк на мысе у края мира: здесь живёт девочка (Docs/Story.md). Постройка ручная:
     // Assets/Structures/lighthouse.str (собирает Docs/tools/structures/lighthouse.py), либо папка
@@ -42,7 +42,7 @@ namespace SoA.Common.Systems.TideOcean
         private void RaiseLighthouseCape()
         {
             _capeTopGy = -1;
-            if (!StructureIO.TryGetSize(ModContent.GetInstance<SoA>(), LighthouseStructure, out int width, out _))
+            if (!StructureIO.TryGetSize(ModContent.GetInstance<SoADev>(), LighthouseStructure, out int width, out _))
                 return;
 
             int firstGx = LighthouseEdgeGap;
@@ -80,7 +80,7 @@ namespace SoA.Common.Systems.TideOcean
         private void PlaceLighthouse()
         {
             _lighthouseEndGx = 0;
-            Mod mod = ModContent.GetInstance<SoA>();
+            Mod mod = ModContent.GetInstance<SoADev>();
             if (!StructureIO.TryGetSize(mod, LighthouseStructure, out int width, out int height))
             {
                 Log($"маяка нет ({LighthouseStructure}.str) — у края мира голый риф");

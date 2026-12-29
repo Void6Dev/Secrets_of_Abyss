@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using NVorbis;
 
-namespace SoA.Common.Audio
+namespace SoADev.Common.Audio
 {
     // Песня босса одним файлом: внутри — части боя и связки между ними, карта — в тегах .ogg (PART_имя).
     // Здесь — чтение, петли, обрыв с эхом и мягкий потолок. Когда какая часть вступает, решает песня босса:

@@ -1,10 +1,10 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Природная стена Погружённого города: плиты ракушечника, редкие вставки — завиток, гребешок, рыбий скелет.
     // Жильём не считается, как и Tidestone_wall. Исходник листа — ~/.cache/soa-art/zone_stones/walls3.py

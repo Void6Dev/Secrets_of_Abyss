@@ -8,9 +8,9 @@ using Terraria.Enums;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Струя Осколочного копья: вода, натянутая от острия через осколки в порядке их броска,
     // а с последнего бьющая в курсор. Несёт в себе щепки клинка. Стена между узлами обрывает её.
@@ -59,7 +59,7 @@ namespace SoA.Content.Projectiles
         private bool _hitsWall;
         private int _streamSound;
 
-        public override string Texture => "SoA/Content/Projectiles/ShardedSpear/ShardedSpearShard";
+        public override string Texture => "SoADev/Content/Projectiles/ShardedSpear/ShardedSpearShard";
 
         private bool Dying => Projectile.ai[0] >= 1f;
         private float DeathFade => Dying ? Math.Max(0f, 1f - (Projectile.ai[0] - 1f) / FadeTicks) : 1f;
@@ -348,20 +348,20 @@ namespace SoA.Content.Projectiles
 
             SoAVfx.BeginPixelImmediate(Main.spriteBatch);
             GraphicsDevice device = Main.graphics.GraphicsDevice;
-            device.Textures[1] = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/WaveNoise").Value;
+            device.Textures[1] = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/WaveNoise").Value;
             device.SamplerStates[1] = SamplerState.LinearWrap;
             device.Textures[2] = SoAVfx.TrailNoise;
             device.SamplerStates[2] = SamplerState.LinearWrap;
 
             // Вспышки под лучом: наружу торчат только грани, белое ядро остаётся целым
-            MiscShaderData flare = GameShaders.Misc["SoA:ShardedFlare"];
+            MiscShaderData flare = GameShaders.Misc["SoADev:ShardedFlare"];
             flare.UseOpacity(1f);
             for (int i = 0; i < _lit.Count; i++)
                 DrawFlare(flare, _lit[i].From, _lit[i].Direction, i == 0 ? TipFlare : NodeFlare, thickness, fade, i);
             if (wholeReach && _hitsWall)
                 DrawFlare(flare, _lit[^1].To, _lit[^1].Direction, ImpactFlare, thickness, fade, _lit.Count - 1);
 
-            MiscShaderData beam = GameShaders.Misc["SoA:ShardedBeam"];
+            MiscShaderData beam = GameShaders.Misc["SoADev:ShardedBeam"];
             beam.UseOpacity(1f);
             var parameters = beam.Shader.Parameters;
             parameters["uWidth"]?.SetValue(QuadWidth);

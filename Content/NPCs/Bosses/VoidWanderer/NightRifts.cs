@@ -6,10 +6,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.PocketRoom;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.PocketRoom;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Прорехи за бегущим скитальцем: он рвёт ночь, как ткань, и внутри виден космос. Постояв, прореха
     // зашивается от начала к концу, на шве остаются стежки и гаснут. Только рисунок: ранит сам бегущий.

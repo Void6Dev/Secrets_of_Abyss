@@ -7,11 +7,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
-using SoA.Common.Systems.PocketRoom;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Common.Systems.PocketRoom;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Облик скитальца — три слоя. Мешок (VoidWanderer.png) идёт через CloakPass из PocketSpace.fx: подкладка
     // открывается в тот же космос, что и Карманная пустота. Сам он — туманность: _Body в мешке и _Bare без

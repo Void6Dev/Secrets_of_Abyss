@@ -1,10 +1,10 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     // Пойманный Жареный червяк — наживка на Шлакоеда: забросить в глубокую лаву Преисподней любой
     // удочкой. Клёв — WormBaitPlayer. Живой ползает у лавы — FriedWormNPC. Наживка лавовая, поэтому

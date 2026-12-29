@@ -4,9 +4,9 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.ID;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Кость в горле. Выпадает из проклятого черепа в данже (CursedSkull_tile). Механика — в BoneToPickPlayer. Спрайт — арт пользователя; поверх него в глазницах
     // горят те же пиксельные искры, что у героя под бонусом, а лежащий череп выпускает души (BoneToPickSouls).
@@ -14,7 +14,7 @@ namespace SoA.Content.Items.Accessories
     [AutoloadEquip(EquipType.Waist)]
     public class BoneToPick : ModItem
     {
-        public override string Texture => "SoA/Content/Items/Accessories/BoneToPick/BoneToPick";
+        public override string Texture => "SoADev/Content/Items/Accessories/BoneToPick/BoneToPick";
 
         // Середины глазниц на спрайте (пиксели текстуры, кратно 2 — сетка арт-пикселей). Череп смотрит
         // влево в три четверти: дальняя глазница меньше, её искра тусклее

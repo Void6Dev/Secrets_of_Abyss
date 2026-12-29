@@ -4,9 +4,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.HellStar;
+using SoADev.Content.Projectiles.HellStar;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Звёзды ада падают в Преисподней, пока в ней кто-то есть: раз в минуту-полторы, рядом с игроком.
     // Место выбирается так, чтобы звезда легла на землю, а не в лаву, и летела по открытому воздуху

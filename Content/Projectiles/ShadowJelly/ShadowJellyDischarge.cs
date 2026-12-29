@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Разряд медузы-тени: поле телеграфа не гаснет, а на полторы секунды становится
     // настоящим — краснеет, трещит и бьёт всех внутри (с обычной неуязвимостью после удара).
@@ -17,7 +17,7 @@ namespace SoA.Content.Projectiles
     public class ShadowJellyDischarge : ModProjectile
     {
         // Своего спрайта нет — всё рисуется в PreDraw
-        public override string Texture => "SoA/Content/NPCs/Enemies/ShadowJelly";
+        public override string Texture => "SoADev/Content/NPCs/Enemies/ShadowJelly";
 
         private static int Lifetime => ShadowJelly.DischargeTicks;
         private const int BurstTicks = 16;       // вспышка и молнии в момент включения

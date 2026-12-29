@@ -5,12 +5,12 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Осколок луны, которой скиталец закрывал солнце (StolenSun). Вылетает в арену, виснет — и вместе со всем остальным
     // падает в чёрную дыру. Сквозь блоки проходит, тень от него не спасает: уклоняться и под крышей.
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
 
         private float Roll(int i, float from, float to) => MathHelper.Lerp(from, to, VoidWanderer.HashOf((int)Projectile.ai[1], 60 + i));
 
-        public override string Texture => "SoA/Content/Projectiles/VoidWanderer/MoonShard";     // папка и пространство имён не совпадают
+        public override string Texture => "SoADev/Content/Projectiles/VoidWanderer/MoonShard";     // папка и пространство имён не совпадают
 
         public override void SetStaticDefaults()
         {

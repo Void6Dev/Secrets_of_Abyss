@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.Fishes;
+using SoADev.Content.Items.Materials.Fishes;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Морской ужин из рыбы мода: две одинаковые рыбы в котелке, как у ванильной особой рыбы.
     // Квестовый фонарник не готовится, групер идёт на уху и наживку

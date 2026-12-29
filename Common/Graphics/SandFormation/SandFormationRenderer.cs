@@ -1,11 +1,11 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 using Terraria;
 using Terraria.GameContent;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     // Отрисовка сборки. Всё рисуется квадами из MagicPixel по целым пикселям —
     // никаких мягких блобов и размытия: зерно должно оставаться зерном.

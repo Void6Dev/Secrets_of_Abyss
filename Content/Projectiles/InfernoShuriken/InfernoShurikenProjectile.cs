@@ -7,13 +7,13 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     public enum ShurikenThrow
     {
@@ -33,7 +33,7 @@ namespace SoA.Content.Projectiles
     //   ai[0] — ShurikenThrow, ai[1] — доля заряда лёгкого броска
     public class InfernoShurikenProjectile : ModProjectile
     {
-        public const string TexturePath = "SoA/Content/Projectiles/InfernoShuriken/InfernoShurikenProjectile";
+        public const string TexturePath = "SoADev/Content/Projectiles/InfernoShuriken/InfernoShurikenProjectile";
         public const string ActiveTexturePath = TexturePath + "_active";
         public override string Texture => TexturePath;
 
@@ -608,7 +608,7 @@ namespace SoA.Content.Projectiles
                     SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.5f, Volume = 1f }, at);
                     SoundEngine.PlaySound(SoundID.Item74 with { Pitch = 0.4f, Volume = 0.5f }, at);
                     if (IsOwner)
-                        ScreenShake.Punch(at, Main.rand.NextVector2Unit(), 2.5f, 10f, 8, 600f, "SoA:ShurikenBite");
+                        ScreenShake.Punch(at, Main.rand.NextVector2Unit(), 2.5f, 10f, 8, 600f, "SoADev:ShurikenBite");
                     break;
 
                 case Phase.Grinding:

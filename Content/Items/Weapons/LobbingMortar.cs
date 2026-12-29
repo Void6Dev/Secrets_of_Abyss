@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Ammo;
-using SoA.Content.Projectiles.LobbingMortar;
+using SoADev.Content.Items.Ammo;
+using SoADev.Content.Projectiles.LobbingMortar;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Навесная мортира: выстрел вверх и немного в сторону курсора — чем дальше курсор по X,
     // тем сильнее наклон (до MaxTilt). Ядро летит дугой, теряя скорость, и взрывается о блок

@@ -1,6 +1,6 @@
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Реликвия Утонувшего старосты (DrownedElder.ModifyNPCLoot, мимо мешка)
     public class DrownedElderRelic : BossRelic

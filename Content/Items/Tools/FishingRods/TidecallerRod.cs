@@ -2,11 +2,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Fishing;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Projectiles;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Tools.FishingRods
+namespace SoADev.Content.Items.Tools.FishingRods
 {
     // Удочка прилива: собирается из трёх компонентов — Приливной лески, Клешневой катушки
     // и Клыкового крючка — на основе укреплённой удочки торговца.

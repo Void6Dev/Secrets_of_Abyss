@@ -2,7 +2,7 @@ using System;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles.LiveBait
+namespace SoADev.Content.Projectiles.LiveBait
 {
     // Тяжесть улова в руках: пока на крючке тварь, игрок бежит медленнее — чем тяжелее, тем сильнее.
     // Крючок сообщает вес каждый тик (Carry); перестал — через тик всё как было

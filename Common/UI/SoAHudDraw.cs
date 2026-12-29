@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.UI.Chat;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Примитивы самодельного интерфейса инструмента построек: всё рисуется из
     // MagicPixel и шрифта, отдельных спрайтов под иконки пока нет.

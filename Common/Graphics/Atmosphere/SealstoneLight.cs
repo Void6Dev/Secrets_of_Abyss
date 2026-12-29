@@ -1,12 +1,12 @@
 using System;
 using System.Reflection;
 using Microsoft.Xna.Framework;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 using Terraria;
 using Terraria.Graphics.Light;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Печатный камень мягко освещает блок вокруг себя, на втором свет сходит на нет. Обычный свет блока так
     // не умеет: в воде он расходится на десяток клеток. Поэтому клетки подсвечиваются в уже готовой карте света.

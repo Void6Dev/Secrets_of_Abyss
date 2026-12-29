@@ -3,7 +3,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // На бочку, стоящую на стыке двух других (верх пирамиды), ничего не ставится — кроме
     // свиньи-копилки и самих бочек, дубовой и с вином: пирамиду можно растить дальше

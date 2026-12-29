@@ -2,13 +2,13 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Игрок держит маячную цепь: пока зажата ПКМ, цепь тянется за курсором
     // (LighthouseChainPhysics), а луч поворачивается туда, куда её тянут, по кратчайшей

@@ -6,15 +6,15 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
-using SoA.Content.Dusts;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
+using SoADev.Content.Dusts;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Рыба, которая живёт в воде сама по себе:
     //   • стаи в толще воды Ничьего берега — серебристые сардины в порту (зона I), тёмные мальки
@@ -124,7 +124,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (Main.dedServ)
                 return;
-            _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/Ambience/SchoolFish");
+            _sheet = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Ambience/SchoolFish");
             On_Main.DrawDust += DrawAfterDust;
         }
 

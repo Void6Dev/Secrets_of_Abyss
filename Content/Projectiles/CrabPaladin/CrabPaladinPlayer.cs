@@ -1,10 +1,10 @@
 using System;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Weapons;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Общее для всех паладинов одного хозяина: в какую сторону идёт строй, общий шаг марша
     // и перезарядка «Боевого рога» (ПКМ раковины). Строй обновляется у всех клиентов из синхронных

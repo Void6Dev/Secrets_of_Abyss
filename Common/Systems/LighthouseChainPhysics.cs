@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Физика маячной цепи: верлет-верёвка из звеньев по 16 px, верх закреплён под
     // потолком. Пока игрок держит цепь, звено под рукой тянется к курсору, а всё,

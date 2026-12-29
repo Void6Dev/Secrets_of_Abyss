@@ -3,13 +3,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Причальная свая в руке (цикл — ClubProjectile). Берёт не темпом, а весом и охватом:
     //  - половина заряда: удар о землю гонит волну вперёд;
@@ -22,7 +22,7 @@ namespace SoA.Content.Projectiles
         private static readonly Color BloodGlow = new(255, 70, 50, 0);
         private static readonly Color MudDust = new(96, 74, 62);
 
-        private static readonly SoundStyle Toll = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.45f, Pitch = 0.15f, MaxInstances = 2 };
+        private static readonly SoundStyle Toll = new("SoADev/Assets/Sounds/Tide/DrownedBell") { Volume = 0.45f, Pitch = 0.15f, MaxInstances = 2 };
 
         public override string Texture => Deadweight.HeldTexturePath;
 

@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Обручальное кольцо: кто-то потерял его в песке. Выкапывается металлоискателем, чаще в пустыне и
     // у оазиса (BuriedFindLoot). Механика — в WeddingRingPlayer

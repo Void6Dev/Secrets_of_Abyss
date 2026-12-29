@@ -9,12 +9,12 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
 using Terraria.Utilities;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Удар кнута-угря. Рисуется по точкам ванильного кнута: хвост в руке, тело, голова на конце.
     // Лист спрайта вертикальный, кадры сверху вниз: хвост, три куска тела, голова.
@@ -68,7 +68,7 @@ namespace SoA.Content.Projectiles
         private float Timer => Projectile.ai[0];
         private float Growth => Projectile.ai[1];
 
-        public override string Texture => "SoA/Content/Projectiles/LiveWire/LiveWireProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/LiveWire/LiveWireProjectile";
 
         public override void SetStaticDefaults()
         {

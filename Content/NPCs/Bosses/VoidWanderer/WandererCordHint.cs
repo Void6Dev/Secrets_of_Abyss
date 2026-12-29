@@ -10,7 +10,7 @@ using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Узлы на шнурке скитальца над пойманным игроком: золотой шнурок, на нём бирки с клавишами в том порядке, в
     // каком их распускать. Распущенный узел падает, шнурок горит от краёв — сколько осталось дышать.
@@ -26,7 +26,7 @@ namespace SoA.Content.NPCs.Bosses
             int at = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
             if (at < 0)
                 return;
-            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: Wanderer Cord Hint", () =>
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: Wanderer Cord Hint", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Живность утонувшей деревни. Жабы и стрекозы — это всё, что от неё осталось,
     // поэтому у озера они не редкость, а фон: вес заметно выше ванильного.

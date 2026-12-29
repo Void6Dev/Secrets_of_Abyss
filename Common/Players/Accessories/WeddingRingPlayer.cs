@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // ОБРУЧАЛЬНОЕ КОЛЬЦО. Подобрал монеты — вернулось HealAmount здоровья (не чаще раза в HealCooldown,
     // иначе россыпь меди лечила бы лучше зелья) и HasteTicks бежишь быстрее. Враги, которых добил

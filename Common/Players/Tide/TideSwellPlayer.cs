@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Tide;
+using SoADev.Common.Systems.Tide;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Герой на волнах шторма (TideSwell). Пловца у поверхности вода носит вместе с собой: вверх-вниз с валом
     // и чуть вперёд-назад, глубже — слабее. Скорость героя не меняется, только место. Кто ходит по воде, стоит

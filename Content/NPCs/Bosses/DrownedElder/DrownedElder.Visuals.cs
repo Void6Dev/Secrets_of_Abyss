@@ -7,16 +7,16 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Graphics.Screen;
-using SoA.Common.Systems;
-using SoA.Common.UI;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Screen;
+using SoADev.Common.Systems;
+using SoADev.Common.UI;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Рисунок старосты. Лист — тело без передней руки, лицом вправо; рука и свая — отдельные текстуры:
     // рука поворачивается вокруг плеча, свая — вокруг хвата в кисти. Углы в градусах для взгляда вправо,
@@ -67,7 +67,7 @@ namespace SoA.Content.NPCs.Bosses
         private static readonly Color MudDust = new(96, 74, 62);
         private static readonly Color MudShade = new(52, 38, 44);
 
-        private static readonly SoundStyle Bell = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.8f, MaxInstances = 2 };
+        private static readonly SoundStyle Bell = new("SoADev/Assets/Sounds/Tide/DrownedBell") { Volume = 0.8f, MaxInstances = 2 };
 
         private static Asset<Texture2D> _glow, _arm, _post, _net;
 
@@ -83,7 +83,7 @@ namespace SoA.Content.NPCs.Bosses
             _glow = ModContent.Request<Texture2D>(Texture + "_Glow");
             _arm = ModContent.Request<Texture2D>(Texture + "_Arm");
             _post = ModContent.Request<Texture2D>(Texture + "_Post");
-            _net = ModContent.Request<Texture2D>("SoA/Content/Projectiles/DrownedElder/ElderNet");
+            _net = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/DrownedElder/ElderNet");
             _swell = ModContent.Request<Texture2D>(Texture + "_Swell");
             _swellGlow = ModContent.Request<Texture2D>(Texture + "_Swell_Glow");
         }
@@ -193,10 +193,10 @@ namespace SoA.Content.NPCs.Bosses
 
         private static readonly BossIntroStyle IntroStyle = new()
         {
-            NameKey = "Mods.SoA.NPCs.DrownedElder.DisplayName",
-            EpithetKey = "Mods.SoA.Misc.DrownedElderSubtitle",
-            Font = "SoA/Assets/Textures/UI/BossIntro/Drip",
-            Emblem = "SoA/Assets/Textures/UI/BossIntro/EmblemDrop",
+            NameKey = "Mods.SoADev.NPCs.DrownedElder.DisplayName",
+            EpithetKey = "Mods.SoADev.Misc.DrownedElderSubtitle",
+            Font = "SoADev/Assets/Textures/UI/BossIntro/Drip",
+            Emblem = "SoADev/Assets/Textures/UI/BossIntro/EmblemDrop",
             Accent = new Color(46, 150, 130),
             AccentDark = new Color(14, 66, 72),
             Line = new Color(170, 226, 190),

@@ -11,12 +11,12 @@ using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Content.Items.Placeables;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // Кровавый колокол: 2x3 под потолком, с него всё время течёт кровь. ПКМ — удар: качается,
     // звонит и стряхивает кровь, а ночью зовёт кровавую луну (BloodTideSystem.CallNight).
@@ -41,7 +41,7 @@ namespace SoA.Content.Tiles.Furniture
         private const int DripLife = 90;
         private const int RingDrops = 14;
 
-        private static readonly SoundStyle Toll = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.8f, MaxInstances = 2 };
+        private static readonly SoundStyle Toll = new("SoADev/Assets/Sounds/Tide/DrownedBell") { Volume = 0.8f, MaxInstances = 2 };
 
         // Откуда капает, от точки подвеса: струи на губе и язык
         private static readonly Vector2[] DripPoints = [new(3f, 44f), new(5f, 44f), new(-1f, 42f)];

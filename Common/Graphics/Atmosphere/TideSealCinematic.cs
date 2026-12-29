@@ -3,12 +3,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Сцена снятия печати. Сервер запускает ритуал (TideSealSystem) и через RitualTicks
     // убирает мембрану; клиент за то же время играет:

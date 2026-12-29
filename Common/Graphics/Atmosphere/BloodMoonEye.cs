@@ -6,12 +6,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Луна-глаз: в ночь BloodTideSystem вместо ванильной луны по её же пути идёт веко. С вечера
     // закрыто, потом по нему проступает щель, после полуночи глаз распахнут. Зрачок следит за
@@ -38,7 +38,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int TollEvery = 80;
         private const float PingReach = 300f;
 
-        private static readonly SoundStyle Bell = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.7f, Pitch = -0.25f, MaxInstances = 3 };
+        private static readonly SoundStyle Bell = new("SoADev/Assets/Sounds/Tide/DrownedBell") { Volume = 0.7f, Pitch = -0.25f, MaxInstances = 3 };
 
         private static Asset<Texture2D> _ball, _iris, _lids, _halo;
 
@@ -54,10 +54,10 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (Main.dedServ)
                 return;
-            _ball = ModContent.Request<Texture2D>("SoA/Assets/Textures/Ambience/BloodMoonBall");
-            _iris = ModContent.Request<Texture2D>("SoA/Assets/Textures/Ambience/BloodMoonIris");
-            _lids = ModContent.Request<Texture2D>("SoA/Assets/Textures/Ambience/BloodMoonLids");
-            _halo = ModContent.Request<Texture2D>("SoA/Assets/Textures/Ambience/BloodMoonHalo");
+            _ball = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Ambience/BloodMoonBall");
+            _iris = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Ambience/BloodMoonIris");
+            _lids = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Ambience/BloodMoonLids");
+            _halo = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Ambience/BloodMoonHalo");
             On_Main.DrawSunAndMoon += DrawInstead;
         }
 

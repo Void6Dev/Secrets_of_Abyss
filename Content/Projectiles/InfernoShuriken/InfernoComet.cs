@@ -7,10 +7,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Огненная комета: три угольки, потраченные на бросок. Летят за сюрикеном по спирали
     // (кружат вокруг точки чуть позади него), а когда рядом враг — срываются каждая в свою
@@ -19,7 +19,7 @@ namespace SoA.Content.Projectiles
     //   ai[0] — identity сюрикена, ai[1] — номер кометы 0..2, ai[2] — цель + 1 (0 — ещё кружит)
     public class InfernoComet : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/InfernoShuriken/InfernoComet";
+        public override string Texture => "SoADev/Content/Projectiles/InfernoShuriken/InfernoComet";
 
         public const int Count = 3;
         private const float OrbitRadius = 24f;

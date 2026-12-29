@@ -9,9 +9,9 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.UI;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Запись Пустотного скитальца в Boss Checklist. Её там нет, пока герой не посмотрит в телескоп на ночное
     // небо (или мир уже не победил его). Увидел — приходит уведомление (WandererNotice), а когда он откроет
@@ -87,7 +87,7 @@ namespace SoA.Common.Systems.Telescope
             PropertyInfo key = Need(entry.GetProperty("Key", Any), "Key");
             object tracker = Need(checklist.GetType().GetField("bossTracker", Any), "bossTracker").GetValue(null);
             var entries = (IList)Need(tracker.GetType().GetField("SortedEntries", Any), "SortedEntries").GetValue(tracker);
-            string name = nameof(SoA) + " " + EntryName;
+            string name = nameof(SoADev) + " " + EntryName;
 
             // Без этого строка видна серой, если недоступных боссов не прячут, и в списке скрытых
             MethodInfo shown = Need(entry.GetMethod("VisibleOnChecklist", Any), "VisibleOnChecklist");
@@ -207,7 +207,7 @@ namespace SoA.Common.Systems.Telescope
             int index = layers.FindIndex(layer => layer.Name == "BossChecklist: Boss Log UI");
             if (index < 0)
                 return;
-            layers.Insert(index + 1, new LegacyGameInterfaceLayer("SoA: Void Wanderer Entry", () =>
+            layers.Insert(index + 1, new LegacyGameInterfaceLayer("SoADev: Void Wanderer Entry", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

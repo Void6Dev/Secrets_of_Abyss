@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Particles
+namespace SoADev.Common.Graphics.Particles
 {
     // Крупные формы удара (шейдер CrabImpact.fx): кадр удара, вал пыли по грунту, ударное кольцо,
     // столб грунта, штрихи скорости, звуковой серп рога. Частицы дают массу и разлёт, а эти формы — силуэт удара,
@@ -322,10 +322,10 @@ namespace SoA.Common.Graphics.Particles
 
         private static readonly string[] ShaderKeys =
         {
-            "SoA:ImpactBurst", "SoA:ImpactDust", "SoA:ImpactArc", "SoA:ImpactPillar", "SoA:ImpactSmear", "SoA:ImpactHorn",
-            "SoA:BloodCrown", "SoA:CrabShock", "SoA:CrabPlume",
+            "SoADev:ImpactBurst", "SoADev:ImpactDust", "SoADev:ImpactArc", "SoADev:ImpactPillar", "SoADev:ImpactSmear", "SoADev:ImpactHorn",
+            "SoADev:BloodCrown", "SoADev:CrabShock", "SoADev:CrabPlume",
         };
-        private const string SplashKey = "SoA:CrabSplash"; // Plume без освещения — вода, у неё своя форма
+        private const string SplashKey = "SoADev:CrabSplash"; // Plume без освещения — вода, у неё своя форма
 
         // Всплеск рисуется полосами по тайлу, каждая стоит на своей поверхности: у ступеньки и у кромки
         // воды он не висит в воздухе плоским дном. Где в пределах CrownStepTiles опоры нет, воды нет

@@ -6,9 +6,9 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Мешок мини-босса. Чем отличается от мешка босса (KingCrabBag):
     //   падает на любой сложности, а не только в Expert, и поэтому без радужной подписи;

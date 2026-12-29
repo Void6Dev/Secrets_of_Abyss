@@ -4,10 +4,10 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.Utilities;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Items.Materials.FishingDrops;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Items.Materials.FishingDrops;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Находка с берега: один товар в лавке смотрительницы, который море приносит за ночь. Каждый
     // рассвет он новый, а если за прошедшие сутки штормило — редкий. Выбирает сервер, товар лежит

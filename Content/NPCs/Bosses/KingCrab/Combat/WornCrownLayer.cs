@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Корона Короля-краба на голове игрока (King_crab.CrownWar.cs). Свой спрайт по размеру головы:
     // королевская вдвое шире плеч. Слой, а не рисунок босса: корона лежит поверх волос, качается
@@ -29,7 +29,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {
             Player player = drawInfo.drawPlayer;
-            _texture ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrownWorn", AssetRequestMode.ImmediateLoad);
+            _texture ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabCrownWorn", AssetRequestMode.ImmediateLoad);
             Texture2D tex = _texture.Value;
             Rectangle frame = player.bodyFrame;
 

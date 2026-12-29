@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NVorbis;
-using SoA.Common.Audio;
+using SoADev.Common.Audio;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Песня Короля-краба, «Погоня»: одна дорожка, внутри — петли фаз и связки между ними (карта — в тегах .ogg).
     // Каждая смена привязана к событию сцены (Play): связка бьёт ровно в него, новая часть вступает сразу за связкой.

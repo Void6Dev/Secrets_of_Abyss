@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Три скитальца: рассыпается и собирается в три фигуры вокруг игрока — с любых сторон, сверху и снизу тоже.
     // Первая волна — по одному внахлёст, вторая — все трое разом, с того места, где остановились.

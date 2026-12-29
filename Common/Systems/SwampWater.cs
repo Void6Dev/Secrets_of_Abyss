@@ -7,14 +7,14 @@ using Terraria.GameContent;
 using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Critters;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems.JungleLake;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Water;
+using SoADev.Content.NPCs.Critters;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Water;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Вода озера у деревни — вязкая болотная жижа, а не обычная вода.
     //   Растекание: жидкость озера обновляется раз в FlowDelay тиков, как лава (у мёда 10) —

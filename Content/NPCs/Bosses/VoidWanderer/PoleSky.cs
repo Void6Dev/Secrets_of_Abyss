@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Небо Полярной звезды (Assets/Effects/PoleSky.fx): вся ночь кружит вокруг полюса, и звёзды тянутся в дуги, как на
     // снимке с выдержкой. Внутри границы темнее и тише — там летят звёзды, которые бьют. Закрывает ванильное небо до стен
@@ -37,7 +37,7 @@ namespace SoA.Content.NPCs.Bosses
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/PoleSky");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
             On_Main.DoDraw_WallsAndBlacks += DrawBehindWalls;
         }
 

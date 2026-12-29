@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.Utilities;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Молния в пикселях Террарии: ломаная с острыми изломами и ответвлениями, растеризованная
     // по сетке мира 2x2 (1 арт-пиксель). Слои от центра наружу:

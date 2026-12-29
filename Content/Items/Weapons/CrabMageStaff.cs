@@ -5,11 +5,11 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.Projectiles;
+using SoADev.Common.Players;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Посох краба-мага: дроп Короля-краба (1 из 3 вместе с Регалией и раковиной краба-паладина).
     // Делает то же, что маг из свиты:

@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // «Ком в горле» от Кости в горле: висит, пока в горле застрял урон или держится бонус к урону (таймер — сколько ему осталось). Сам ничего не делает —
     // механика в BoneToPickPlayer; подсказка показывает, сколько застряло и какой сейчас бонус

@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.GameContent.Liquid;
 using Terraria.ID;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Цвета жидкости под поплавком — прямо из текстуры, которой игра рисует эту воду: брызги и
     // волны схватки одного цвета с озером в любом биоме, в лаве и в мёде

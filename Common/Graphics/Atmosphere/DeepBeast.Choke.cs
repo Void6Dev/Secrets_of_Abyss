@@ -5,11 +5,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Players;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Config;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Взрыв в раскрытой пасти, пока зверь увидел игрока и бросается: челюсти захлопываются на вспышке,
     // голову отбрасывает, он давится дымом и уходит. После Мунлорда при этом вылетает глаз — оружие (EvilEye).

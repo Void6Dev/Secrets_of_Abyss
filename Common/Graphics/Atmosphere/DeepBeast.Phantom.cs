@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
-using SoA.Content.Projectiles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чудовище на зов «Дурного глаза» (EvilEyeBite): то же тело и та же голова, но ведёт его снаряд, а не охота.
     // Поза — в Phantom; на время сетки и головы она меняется местами с полями охоты (Swap), поэтому

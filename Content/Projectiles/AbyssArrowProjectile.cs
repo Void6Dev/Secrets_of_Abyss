@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using System;
 using Terraria;
 using Terraria.Audio;
@@ -9,7 +9,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Стрела бездны — маленький глубинный хищник: клык ихтиофанга и приманка удильщика на хвосте.
     // Вонзается и светит; на огонёк сворачивают остальные стрелы бездны, даже на суше.
@@ -52,9 +52,9 @@ namespace SoA.Content.Projectiles
 
         private static readonly Color LureLight = new(70, 225, 205);
 
-        private static readonly SoundStyle LatchSound = new("SoA/Assets/Sounds/Swamp/LeechLatch")
+        private static readonly SoundStyle LatchSound = new("SoADev/Assets/Sounds/Swamp/LeechLatch")
             { Volume = 0.35f, Pitch = 0.35f, PitchVariance = 0.2f, MaxInstances = 3 };
-        private static readonly SoundStyle BiteSound = new("SoA/Assets/Sounds/Tide/SeaBeastBite")
+        private static readonly SoundStyle BiteSound = new("SoADev/Assets/Sounds/Tide/SeaBeastBite")
             { Volume = 0.4f, Pitch = 0.6f, PitchVariance = 0.15f, MaxInstances = 2 };
 
         // До какого тика на враге горит огонёк. Пишут вонзившиеся стрелы, читают летящие
@@ -91,7 +91,7 @@ namespace SoA.Content.Projectiles
         public override void Load()
         {
             if (!Main.dedServ)
-                _lure = ModContent.Request<Texture2D>("SoA/Content/Projectiles/AbyssArrowProjectile_Lure");
+                _lure = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/AbyssArrowProjectile_Lure");
         }
 
         public override void Unload() => _lure = null;

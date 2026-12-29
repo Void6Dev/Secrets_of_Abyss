@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Dusts
+namespace SoADev.Content.Dusts
 {
     // Песчинка Tidesand — синий песок Ничьего берега. Ведёт себя как ванильный песок (летит,
     // падает, гаснет), но своего цвета: раньше удары Короля-краба по синему грунту

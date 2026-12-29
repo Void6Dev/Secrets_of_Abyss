@@ -7,11 +7,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles.Harpooner
+namespace SoADev.Content.Projectiles.Harpooner
 {
     // Гарпун утонувшего гарпунщика на верёвке. ai0 — стадия, ai1 — гарпунщик, ai2 — зацепленный игрок.
     //   Полёт: по прямой, ранит. Ушёл дальше MaxRope — сматывается обратно.
@@ -23,7 +23,7 @@ namespace SoA.Content.Projectiles.Harpooner
     // Показ — HarpoonerHarpoon.Visuals.cs: верёвка-верлет, шлейф, дрожь в стене, брызги с верёвки
     public partial class HarpoonerHarpoon : ModProjectile
     {
-        public const string TexturePath = "SoA/Content/Projectiles/Harpooner/HarpoonerHarpoon";
+        public const string TexturePath = "SoADev/Content/Projectiles/Harpooner/HarpoonerHarpoon";
         public override string Texture => TexturePath;
 
         public const int StateFly = 0;
@@ -188,7 +188,7 @@ namespace SoA.Content.Projectiles.Harpooner
             HookLocal(target);
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.HarpoonHook);
                 packet.Write((short)Projectile.identity);
                 packet.Send();
@@ -242,7 +242,7 @@ namespace SoA.Content.Projectiles.Harpooner
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 StartReturn(p);
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.HarpoonBreak);
                 packet.Write((short)p.identity);
                 packet.Send();

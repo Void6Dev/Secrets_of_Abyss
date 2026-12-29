@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Common.Graphics;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Комета: снимает шляпу, припадает к земле — и нет его. Дальше он росчерк: CometCount раз пролетает через весь
     // экран сквозь то место, где игрок будет, каждый раз под новым углом. Тонкий луч показывает путь заранее.
@@ -173,7 +173,7 @@ namespace SoA.Content.NPCs.Bosses
             {
                 SoundEngine.PlaySound(SoundID.DD2_BetsyWindAttack with { Pitch = 0.35f + k * 0.06f, Volume = 1f, MaxInstances = 3 }, middle);
                 SoundEngine.PlaySound(SoundID.Item9 with { Pitch = -0.4f, Volume = 0.7f, MaxInstances = 3 }, middle);
-                ScreenShake.Punch(middle, Vector2.Normalize(_cometTo[k] - _cometFrom[k]), 9f, 10f, 14, 2200f, "SoA:WandererComet");
+                ScreenShake.Punch(middle, Vector2.Normalize(_cometTo[k] - _cometFrom[k]), 9f, 10f, 14, 2200f, "SoADev:WandererComet");
                 CameraFocusFx.ZoomPunch(0.025f);
             }
         }

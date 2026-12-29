@@ -4,7 +4,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Корневой узел: держит раковину чащи. Рвётся от чего угодно, но отрастает, если остальные целы (VerseSystem)
     public class RootKnot_tile : ForestPropTile

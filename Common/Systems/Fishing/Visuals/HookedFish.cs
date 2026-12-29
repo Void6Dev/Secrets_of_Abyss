@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Рыба на крючке как тело: плывёт к месту, куда её тянет ход, с разгоном и заносом, рывок
     // удочки её дёргает. Хвост бьёт тем чаще, чем быстрее она идёт

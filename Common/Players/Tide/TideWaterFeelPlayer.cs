@@ -2,13 +2,13 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Ощущение воды Ничьего берега для игрока.
     //   Графика (всегда, у всех клиентов, по синхронным позиции и скорости):

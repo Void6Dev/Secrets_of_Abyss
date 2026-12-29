@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     // Параметры одной сборки предмета из песка. Система тикает фиксированным шагом
     // 1/60 c, поэтому все силы читаются как «пиксели в секунду» — значения переносимы

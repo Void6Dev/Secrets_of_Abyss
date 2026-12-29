@@ -5,17 +5,17 @@ using Terraria;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics.Atmosphere;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics.Atmosphere;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Экранный фильтр охоты чудовища (DeepBeastScreen.fx): краски уходят, зерно, с краёв ползёт
     // темнота и вздрагивает в такт сердцу. Всё берёт из DeepBeast, своих состояний нет.
     // Только картинка у клиента; выключается вместе с остальными экранными эффектами
     public class DeepBeastScreenFx : ModSystem
     {
-        public const string FilterKey = "SoA:DeepBeastScreen";
+        public const string FilterKey = "SoADev:DeepBeastScreen";
         private const int GrainTicks = 5;
 
         private static float _crawl;

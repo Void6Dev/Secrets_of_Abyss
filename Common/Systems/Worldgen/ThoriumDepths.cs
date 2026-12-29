@@ -8,10 +8,10 @@ using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.Utilities;
 using Terraria.WorldBuilding;
-using SoA.Common.Systems.TideOcean;
-using SoA.Common.Utils;
+using SoADev.Common.Systems.TideOcean;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Глубины Thorium живут под океаном со стороны джунглей — там же, где Ничей берег, и он
     // заливал их породой целиком. К другому океану их не увести: там Бездна Calamity.

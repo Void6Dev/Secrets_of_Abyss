@@ -2,16 +2,16 @@ using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Materials.Fishes;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.NPCs.Critters;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Materials.Fishes;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.NPCs.Critters;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Ящик прилива: ловится в зонах 1-2 Ничьего берега.
     public class TideCrate : ModItem

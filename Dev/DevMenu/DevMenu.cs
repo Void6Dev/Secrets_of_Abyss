@@ -9,15 +9,15 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Config;
+using SoADev.Common.Config;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Полноэкранное дев-меню: список того, что нужно сделать автору — спрайты
     // с именами файлов, проверки в игре, нерешённые вопросы.
     // Открывается клавишей «ё». Сами задачи лежат в файле рядом с сейвами,
     // см. DevBoard: меню только показывает их и правит статусы.
-    // Подписи самого меню — в Mods.SoA.DevMenu.
+    // Подписи самого меню — в Mods.SoADev.DevMenu.
     public class DevMenu : ModSystem
     {
         private const int ContentMaxWidth = 1100;
@@ -39,7 +39,7 @@ namespace SoA.Common.UI
         private const float TitleScale = 0.9f;
         private const float DetailScale = 0.8f;
 
-        private const string TextKey = "Mods.SoA.DevMenu.";
+        private const string TextKey = "Mods.SoADev.DevMenu.";
 
         private static readonly Color OverlayColor = new(8, 10, 20, 238);
         private static readonly Color DetailColor = new(150, 158, 195);

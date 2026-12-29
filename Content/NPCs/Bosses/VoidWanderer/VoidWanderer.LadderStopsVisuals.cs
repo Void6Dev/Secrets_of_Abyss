@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Рисунок и звук атак вознесения (что и когда — .LadderStops.cs). Тёплое — бьёт или вот-вот ударит. Звери, балласт
     // и валы рисуют себя сами: .BeastsVisuals.cs, .Ballast.cs, .Blows.cs

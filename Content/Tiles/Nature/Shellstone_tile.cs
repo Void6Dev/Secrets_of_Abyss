@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Ракушечник: порода Погружённого города, толстые плиты с окаменевшими ракушками
     public class Shellstone_tile : ZoneStoneTile

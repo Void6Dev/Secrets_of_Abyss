@@ -4,8 +4,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using ReLogic.Graphics;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -14,7 +14,7 @@ using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Заставка босса — общая для всех, отличия задаёт BossIntroStyle. Два такта:
     //
@@ -64,7 +64,7 @@ namespace SoA.Common.UI
         private const int DriftTicks = 8;              // имя и подзаголовок медленно расходятся: пиксель за столько тиков
         private const int EpithetRise = 25;            // середина подзаголовка над кромкой
 
-        private const string EpithetFont = "SoA/Assets/Textures/UI/BossIntro/Epithet";
+        private const string EpithetFont = "SoADev/Assets/Textures/UI/BossIntro/Epithet";
 
         // Пока кадр закрывает экран, интерфейс игры не рисуется: он и так под полосами
         private static readonly HashSet<string> HiddenLayers = new()
@@ -186,7 +186,7 @@ namespace SoA.Common.UI
 
             int index = layers.FindIndex(layer => layer.Name == above);
             layers.Insert(index >= 0 ? index : layers.Count, new LegacyGameInterfaceLayer(
-                "SoA: Boss Intro", () => { Draw(Main.spriteBatch); return true; }, InterfaceScaleType.None));
+                "SoADev: Boss Intro", () => { Draw(Main.spriteBatch); return true; }, InterfaceScaleType.None));
         }
 
         #region Рисование
@@ -203,7 +203,7 @@ namespace SoA.Common.UI
 
         private static void Draw(SpriteBatch sb)
         {
-            _effect ??= ModContent.Request<Effect>("SoA/Assets/Effects/BossIntro", AssetRequestMode.ImmediateLoad);
+            _effect ??= ModContent.Request<Effect>("SoADev/Assets/Effects/BossIntro", AssetRequestMode.ImmediateLoad);
             Effect effect = _effect.Value;
 
             string name = Language.GetTextValue(_style.NameKey);

@@ -1,8 +1,8 @@
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Бафф миньона краба-паладина: держится, пока жив хоть один паладин.
     // Снял бафф правым кликом — паладины уходят (CrabPaladinMinion.CheckActive)

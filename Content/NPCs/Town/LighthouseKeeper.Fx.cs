@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Content.NPCs.Town
+namespace SoADev.Content.NPCs.Town
 {
     // Эффекты Смотрительницы. Всё на клиенте, по сети ничего не ходит.
     //   - Часы на шляпе (Docs/Story.md, «Часы на шляпе»): стоят, пока глаз закрыт. В кровавую луну

@@ -11,12 +11,12 @@ using Terraria.ID;
 using Terraria.Map;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Content.Items.Tools;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Порталы Портального камня в мире, позади игроков. Диск (StonePortal.png, 8 кадров) светится сам,
     // вокруг висят куски каменного кольца (StonePortalRing.png, строка на кусок, каждый на своём месте
@@ -25,8 +25,8 @@ namespace SoA.Common.Systems
     // Поверх порталов рисуются разрывы телепорта (PortalRiftFx)
     public class PortalStoneView : ModSystem
     {
-        private const string DiscPath = "SoA/Assets/Textures/Vfx/StonePortal";
-        private const string RingPath = "SoA/Assets/Textures/Vfx/StonePortalRing";
+        private const string DiscPath = "SoADev/Assets/Textures/Vfx/StonePortal";
+        private const string RingPath = "SoADev/Assets/Textures/Vfx/StonePortalRing";
         private const int FrameCount = 8;
         private const int FrameTicks = 6;
         private const int GatherStart = 10;        // куски слетаются, пока раскрывается разрыв

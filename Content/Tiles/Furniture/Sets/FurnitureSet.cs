@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Tiles.Nature;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     public enum FurnitureKind
     {

@@ -3,7 +3,7 @@ using System.Reflection;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Совместимость с модами Фаргоса (Mutant Mod 3.4, Souls 2.0). Ссылок на них нет, всё через отражение:
     // без Фаргоса или после смены его кода система молчит, остальной мод работает как обычно.
@@ -86,7 +86,7 @@ namespace SoA.Common.Systems
             if (!WorldGen.InWorld(x, y))
                 return false;
             Tile tile = Main.tile[x, y];
-            if (tile.HasTile && TileLoader.GetTile(tile.TileType) is { Mod: SoA } own && !own.CanExplode(x, y))
+            if (tile.HasTile && TileLoader.GetTile(tile.TileType) is { Mod: SoADev } own && !own.CanExplode(x, y))
                 return true;
             foreach (GlobalTile guard in _tileLocks)
             {

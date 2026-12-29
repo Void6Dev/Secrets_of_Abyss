@@ -8,11 +8,11 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Tools
+namespace SoADev.Content.Items.Tools
 {
     // Карманная пустота — бархатный мешочек Пустотного скитальца. Зажать в руке: мешок раскрывается,
     // из горла крутит воронку, и вокруг игрока понемногу проступает комната 12x8 — в ней можно

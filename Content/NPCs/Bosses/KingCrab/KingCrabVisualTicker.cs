@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Тикает визуальную симуляцию Короля-краба ровно раз в игровой тик и независимо от того,
     // рисуется ли он сейчас. PostUpdateNPCs — после движения всех NPC: риг ног и клешней

@@ -5,7 +5,7 @@ using Terraria.GameContent;
 using Terraria.GameContent.Drawing;
 using Terraria.ID;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Тайл с узором крупнее одной клетки (по умолчанию 4×2 тайла, от мировых координат) и своей кромкой на скосах
     // и вогнутых углах. Лист: сверху обычная раскладка 288×270, под ней по ряду из 79 форм на каждую фазу узора.

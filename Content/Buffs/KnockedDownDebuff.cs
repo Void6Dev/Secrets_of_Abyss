@@ -5,7 +5,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // «Сбит»: так брызгун сбивает насекомое с ветки. Струя Брызгуна попадает во врага в воздухе
     // (летуна или прыгнувшего) — его тянет вниз на время дебаффа, летун теряет высоту.

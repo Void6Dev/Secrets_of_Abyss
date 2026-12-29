@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Поплавок пелагиевой удочки. Устроен как TideBobber: спрайт 16x28, строка 15 — линия воды,
     // AIType не ставим (иначе поплавок умирает сразу после заброса), светит сам.

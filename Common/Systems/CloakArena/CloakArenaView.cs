@@ -6,12 +6,12 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Map;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Common.Systems.CloakArena
+namespace SoADev.Common.Systems.CloakArena
 {
     // Картинка арены скитальца, у каждого клиента своя:
     //   пустота, которой плащ накрывает экран, — та же волна клеток, что у Карманной пустоты

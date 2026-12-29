@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Common.Systems.Verses
+namespace SoADev.Common.Systems.Verses
 {
     // Раковина в логове змея пуглива. Шумят быстрое движение и любой предмет в руках, чем ближе — тем громче для
     // неё; замрёшь — шум спадает. Спугнул — захлопнулась на несколько секунд. Подобрался вплотную

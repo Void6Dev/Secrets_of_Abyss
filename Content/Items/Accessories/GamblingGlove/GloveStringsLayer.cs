@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Тильт: перчатка водит героем, как куклой. От руки в сторону рывка тянутся три багровые нити — сперва провисают
     // и дрожат, к рывку натягиваются в струну. По ним видно, куда дёрнет. Каждый удар на рывке рвёт одну: сколько нитей, столько

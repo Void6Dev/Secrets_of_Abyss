@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Трофей Короля-краба: 1/10 — с босса в Classic, в Expert и Master — из мешка (KingCrabBag)
     public class KingCrabTrophy : ModItem
@@ -10,7 +10,7 @@ namespace SoA.Content.Items.Placeables
         // Пока отдельной иконки нет — в инвентаре рисуется сам трофей (игра его уменьшит).
         // Нарисуешь KingCrabTrophy.png в этой папке (32x32, исходник KingCrabTrophyItem.aseprite) —
         // удали эту строку.
-        public override string Texture => "SoA/Content/Tiles/Trophies/KingCrabTrophy";
+        public override string Texture => "SoADev/Content/Tiles/Trophies/KingCrabTrophy";
 
         public override void SetStaticDefaults()
         {

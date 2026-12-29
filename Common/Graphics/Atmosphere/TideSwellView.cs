@@ -7,11 +7,11 @@ using Terraria.GameContent;
 using Terraria.Graphics.Effects;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Biomes;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Волны шторма (TideSwell) на экране. Вода мира остаётся в своих тайлах, меняется только её картинка.
     //

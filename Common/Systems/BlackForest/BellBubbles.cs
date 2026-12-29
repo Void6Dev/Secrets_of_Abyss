@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Common.Systems.BlackForest
+namespace SoADev.Common.Systems.BlackForest
 {
     // Из-под края целого колокола сочатся пузыри: по ним издали видно, что внутри есть воздух
     public class BellBubbles : ModSystem

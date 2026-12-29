@@ -4,16 +4,16 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Screen;
-using SoA.Common.Systems;
-using SoA.Common.UI;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Projectiles;
-using SoA.Content.Projectiles.DrownedElderFight;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Screen;
+using SoADev.Common.Systems;
+using SoADev.Common.UI;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Projectiles;
+using SoADev.Content.Projectiles.DrownedElderFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Атаки старосты. Тики в константах — на них же держатся позы в .Visuals.cs
     public partial class DrownedElder

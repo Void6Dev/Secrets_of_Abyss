@@ -2,9 +2,9 @@ using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // «Обескровлен»: только показывает, сколько выпили пиявки и когда вернётся.
     // Само здоровье режет LeechDrainPlayer — он же каждый тик ставит и время дебаффа.

@@ -1,14 +1,14 @@
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Свой набор звуков короля и свиты (~/Programs/sfxgen, Stable Audio Open; правки — tools/fx.py).
     // Вместо одного ванильного взрыва и рыка на все случаи — свой звук на каждый тип события.
     // Тон и громкость под конкретное место задаются через `with` у вызова
     public static class CrabSounds
     {
-        private const string Path = "SoA/Assets/Sounds/KingCrab/";
+        private const string Path = "SoADev/Assets/Sounds/KingCrab/";
 
         // Рёв морского чудища — вступление, фазы, ярость, финал. Голос короля: tools/roar.py king + tools/gameify.py shape
         // (короткий, тон падает к хвосту); KingBark — тот же голос, укороченный до рыка

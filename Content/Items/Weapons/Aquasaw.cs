@@ -1,10 +1,10 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Projectiles;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Аквапила: бензопила на водяном приводе, прибрежный инструмент до Стены плоти.
     // Улучшение Пилозуба (60% силы топора → 90%). Своя фишка — в воде пилит быстрее,

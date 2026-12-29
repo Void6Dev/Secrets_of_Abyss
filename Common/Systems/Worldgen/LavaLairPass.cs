@@ -7,7 +7,7 @@ using Terraria.IO;
 using Terraria.Utilities;
 using Terraria.WorldBuilding;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Большое лавовое озеро в Преисподней — место боя с лавовым червём, есть в каждом мире.
     //

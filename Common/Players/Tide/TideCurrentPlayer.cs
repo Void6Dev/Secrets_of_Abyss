@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Течения открытой воды Ничьего берега. Несут в сторону моря и вниз по каскаду:
     // спуск даётся легко, подъём требует усилий. Заодно наполняют толщу воды, которая

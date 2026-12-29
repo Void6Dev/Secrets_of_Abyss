@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Кого и чем атака держит. Каждый клиент держит только своего игрока: зовёт WandererHoldPlayer
     public partial class VoidWanderer

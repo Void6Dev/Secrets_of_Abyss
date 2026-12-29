@@ -7,7 +7,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Росток просоленной пальмы: получается из жёлудя на Tidesand. Лист 108x36 — три варианта 1x2 обычной пальмы и три выгоревшей
     public class SaltPalmSapling_tile : ModTile

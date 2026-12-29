@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
-using SoA.Common.Utils;
-using SoA.Content.Items.DevTools;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.DevTools;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Подсказка у курсора: размер тянущегося мазка или сведения о призраке постройки
     public static class StructureCursorHud

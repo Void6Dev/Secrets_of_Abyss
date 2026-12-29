@@ -2,7 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Маленькие значки из клеток по 2 пикселя: заливка и обводка своими цветами
     public static class PixelMask

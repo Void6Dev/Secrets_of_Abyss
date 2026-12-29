@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Кадр спрайта, натянутый на ломаную «позвоночника»: длинные существа (угорь, черви)
     // гнутся целиком, без стыков между сегментами. Спрайт должен смотреть влево —

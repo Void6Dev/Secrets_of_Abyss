@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Отмена действий жезла. Каждая запись — полный снимок маски выделения, а у
     // размещения ещё и снимок мира под постройкой, поэтому записи независимы и

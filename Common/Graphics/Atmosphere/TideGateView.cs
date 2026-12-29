@@ -8,13 +8,13 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Врата Прилива (печать I): отрисовка и сцена открытия. Размеры, время и тайлы — в TideGate.
     //
@@ -28,7 +28,7 @@ namespace SoA.Common.Graphics.Atmosphere
     // Только клиент: по сети приходит лишь старт и номер игрока с ключом
     public class TideGateView : ModSystem
     {
-        private const string TexturePath = "SoA/Content/Tiles/Shrines/TideGate_";
+        private const string TexturePath = "SoADev/Content/Tiles/Shrines/TideGate_";
         private const int ArtPx = 2;
         private const int LockCell = 72, LockAngles = 8;
         private const int RuneCell = 28;
@@ -450,7 +450,7 @@ namespace SoA.Common.Graphics.Atmosphere
         // Створа кусками: у каждого свой свет. Весь набор — один вызов отрисовки, эффект отдан батчу
         private static void DrawSlab(SpriteBatch sb, in TideSealSite site, int side, int offset)
         {
-            Effect effect = GameShaders.Misc["SoA:TideGate"].Shader;
+            Effect effect = GameShaders.Misc["SoADev:TideGate"].Shader;
             float turn = LockTurn();
             int column = 0;
             for (int k = 1; k < LockAngles; k++)

@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Verses;
+using SoADev.Common.Systems.Verses;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soaverse — куплеты Чёрного леса: список; go N — перенестись (N = 0 — алтарь); wake N — разбудить;
     // sing — спеть; reset — всё заново. Только одиночная игра

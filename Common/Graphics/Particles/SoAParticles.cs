@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Particles
+namespace SoADev.Common.Graphics.Particles
 {
     // Собственные частицы мода — то, чего не умеет ванильная пыль (8 px, одинаковая, живёт миг):
     //   • Debris — обломки грунта: гравитация, вращение, отскок от тайлов, освещены миром;

@@ -6,7 +6,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     public enum GeyserStyle
     {
@@ -55,7 +55,7 @@ namespace SoA.Common.Graphics
         private static Asset<Texture2D> _sheet;
 
         public static Texture2D Sheet =>
-            (_sheet ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/TideGeyser",
+            (_sheet ??= ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/TideGeyser",
                 AssetRequestMode.ImmediateLoad)).Value;
 
         public static int FrameOf(float progress)
@@ -81,24 +81,24 @@ namespace SoA.Common.Graphics
 
             SoAVfx.BeginPixelImmediate(sb);
 
-            DrawLayer("SoA:TidePuddle", screen, new Vector2(widthPx * PuddleWidth, widthPx * PuddleHeight),
+            DrawLayer("SoADev:TidePuddle", screen, new Vector2(widthPx * PuddleWidth, widthPx * PuddleHeight),
                 PuddleGround, settings, tint, progress, jet, opacity, seed);
 
-            DrawLayer("SoA:TideMist", screen, new Vector2(widthPx * MistWidth, widthPx * MistHeight),
+            DrawLayer("SoADev:TideMist", screen, new Vector2(widthPx * MistWidth, widthPx * MistHeight),
                 MistGround, settings, tint, progress, jet, opacity, seed);
 
             DrawColumn(screen, widthPx, settings, tint, progress, jet, opacity, seed);
 
-            DrawLayer("SoA:TideSplash", screen, new Vector2(widthPx * SplashWidth, widthPx * SplashHeight),
+            DrawLayer("SoADev:TideSplash", screen, new Vector2(widthPx * SplashWidth, widthPx * SplashHeight),
                 SplashGround, settings, tint, progress, jet, opacity, seed);
 
             // Два слоя капель с разной скоростью: крупные баллистические и мелкая
             // быстрая пыль. Разделение обязательно — на одной скорости всё
             // сваливается в однородный «партикль-систем»
             Vector2 dropSize = new(widthPx * DropWidth, widthPx * DropHeight);
-            DrawLayer("SoA:TideDroplets", screen, dropSize, DropGround,
+            DrawLayer("SoADev:TideDroplets", screen, dropSize, DropGround,
                 settings, tint, progress, jet, opacity, seed);
-            DrawLayer("SoA:TideDroplets", screen, dropSize, DropGround,
+            DrawLayer("SoADev:TideDroplets", screen, dropSize, DropGround,
                 MicroSpray(settings), tint, progress, jet, opacity, seed + 7);
 
             SoAVfx.EndPixelBatch(sb);
@@ -113,7 +113,7 @@ namespace SoA.Common.Graphics
             Texture2D sheet = Sheet;
             var frame = new Rectangle(0, FrameOf(progress) * FrameHeight, FrameWidth, FrameHeight);
 
-            MiscShaderData shader = Prepare("SoA:TideColumn", settings, tint, progress, jet, opacity, seed,
+            MiscShaderData shader = Prepare("SoADev:TideColumn", settings, tint, progress, jet, opacity, seed,
                 new Vector2(widthPx, widthPx * FrameHeight / FrameWidth), SplashGround);
             shader.Shader.Parameters["uFrame"]?.SetValue(new Vector4(
                 frame.X / (float)sheet.Width, frame.Y / (float)sheet.Height,

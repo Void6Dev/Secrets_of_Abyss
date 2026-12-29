@@ -7,10 +7,10 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles.Harpooner
+namespace SoADev.Content.Projectiles.Harpooner
 {
     // Гарпун-хук: за блоки цепляется как ванильный крюк (aiStyle 7). Попал во врага — колет его
     // и вцепляется. Дальше смотря по врагу:

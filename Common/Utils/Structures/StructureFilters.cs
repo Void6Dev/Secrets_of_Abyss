@@ -2,9 +2,9 @@ using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Что выкинуть из постройки при экспорте
     [Flags]

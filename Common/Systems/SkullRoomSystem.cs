@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Где в данже комната с проклятым черепом (SkullRoomPass). По этому месту рисуется решётка
     // с горой костей (BoneCageView), и сюда же придёт босс следующей версии: миры из 0.3 ему подойдут

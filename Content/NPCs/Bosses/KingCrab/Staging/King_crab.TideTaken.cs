@@ -4,13 +4,13 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Projectiles;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // БОЛЬШАЯ ВОЛНА УНОСИТ КОРОЛЯ — конец борьбы за корону и последний удар боя. Часы — TakenAge:
     //   0    подножие дошло до короля: щит лопается, он упирается лапами, волна тащит его по песку;

@@ -2,7 +2,7 @@ using System.IO;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Systems.JungleLake
+namespace SoADev.Common.Systems.JungleLake
 {
     // Обмеры озера в джунглях, снятые при генерации. Границы у каждого мира свои,
     // а нужны они в рантайме: по ним спавнится живность и по ним же деревня

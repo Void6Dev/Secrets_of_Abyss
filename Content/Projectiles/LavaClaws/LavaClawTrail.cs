@@ -1,10 +1,10 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Раскалённый след когтей: жжёт всё, что коснулось разрезов, слабее самого удара и копит
     // в метке столько же, сколько нанёс. Отдельный снаряд, а не ветка в LavaClawSlash: у него
@@ -13,7 +13,7 @@ namespace SoA.Content.Projectiles
     //   ai[0] — whoAmI удара, ai[1] — его identity (слот могут занять другим снарядом)
     public class LavaClawTrail : ModProjectile
     {
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";
 
         public const float DamageFactor = 0.35f;   // доля урона удара; метка копит этот же уменьшенный урон
 

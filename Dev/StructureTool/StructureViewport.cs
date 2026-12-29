@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Интерактивное окно превью постройки: колесо — масштаб к курсору, ЛКМ — двигать,
     // ПКМ — вписать целиком, наведение подсвечивает клетку. Содержимое окна рисуется

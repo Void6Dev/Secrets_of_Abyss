@@ -4,12 +4,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Armor;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Armor;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Маска Короля-краба (видна на голове — из слота брони или косметики): любой рывок игрока
     // выглядит как рывок короля клешнёй (King_crab.ClawSweep): срыв с места со вспышкой и валом

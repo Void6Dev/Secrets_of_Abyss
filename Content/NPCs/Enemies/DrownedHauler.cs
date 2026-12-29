@@ -10,15 +10,15 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Утонувший тягун: житель, которого подняла кровавая луна. Ходит и кидает сеть, как обычный
     // (DrownedVillager), но быстрее, и сеть у него на швартове:
@@ -129,7 +129,7 @@ namespace SoA.Content.NPCs.Enemies
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Events.BloodMoon,
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Times.NightTime,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.DrownedHauler.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.DrownedHauler.Bestiary")
             ]);
         }
 

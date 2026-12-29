@@ -3,12 +3,12 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Ammo;
-using SoA.Content.Items.Armor;
-using SoA.Content.Items.Consumables;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Ammo;
+using SoADev.Content.Items.Armor;
+using SoADev.Content.Items.Consumables;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Приписка «Idea item» под предметами, которые попросили игроки (Docs/Feature items.txt).
     // Новый такой предмет — ещё одна строка в IsIdea
@@ -27,7 +27,7 @@ namespace SoA.Common.Systems
 
         public override void ModifyTooltips(Item item, List<TooltipLine> tooltips)
         {
-            var line = new TooltipLine(Mod, "IdeaItem", Language.GetTextValue("Mods.SoA.Misc.IdeaItem")) { OverrideColor = IdeaColor };
+            var line = new TooltipLine(Mod, "IdeaItem", Language.GetTextValue("Mods.SoADev.Misc.IdeaItem")) { OverrideColor = IdeaColor };
 
             // Цена в магазине остаётся последней
             int price = tooltips.FindIndex(l => l.Mod == "Terraria" && l.Name is ("Price" or "SpecialPrice"));

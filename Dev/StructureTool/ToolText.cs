@@ -1,13 +1,13 @@
 using Terraria.Localization;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Доступ к подписям интерфейса инструмента построек. Ключи лежат в
-    // Localization/*.hjson под Mods.SoA.StructureTool, многострочные значения
+    // Localization/*.hjson под Mods.SoADev.StructureTool, многострочные значения
     // приходят одной строкой с переводами строк.
     public static class ToolText
     {
-        private const string Prefix = "Mods.SoA.StructureTool.";
+        private const string Prefix = "Mods.SoADev.StructureTool.";
 
         public static string Get(string key) => Language.GetTextValue(Prefix + key);
 

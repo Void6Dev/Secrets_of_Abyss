@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Materials.FishingDrops
+namespace SoADev.Content.Items.Materials.FishingDrops
 {
     // Клыковый крючок: ихтиоклык, насаженный на ржавые крючки из снастей деревни.
     // Компонент Удочки прилива.

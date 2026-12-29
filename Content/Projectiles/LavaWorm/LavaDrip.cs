@@ -2,10 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.LavaWorm
+namespace SoADev.Content.Projectiles.LavaWorm
 {
     // Лава, что льётся с червя в прыжке: падает прямо вниз, на земле горит недолго
     public class LavaDrip : ModProjectile

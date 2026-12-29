@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Кто сейчас движется около экрана: игроки, NPC и снаряды. Общий список для всего,
     // что реагирует на пловцов, — физики водорослей (TideKelpPhysics) и фоновых частиц

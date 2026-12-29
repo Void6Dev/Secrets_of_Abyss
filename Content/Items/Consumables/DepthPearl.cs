@@ -2,10 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Жемчужина глубины: расходник как плод жизни. Каждая навсегда ослабляет давление
     // Ничьего берега (TidePressurePlayer), но полностью его не снимает. Лежит в святилищах

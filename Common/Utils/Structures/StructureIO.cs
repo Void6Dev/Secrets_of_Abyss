@@ -7,9 +7,9 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Экспорт/размещение построек. Формат — TagCompound (.str):
     // легенды типов тайлов и стен хранятся по именам для модовых типов,
@@ -352,7 +352,7 @@ namespace SoA.Common.Utils
         // комнате чужие сущности возвращает сам снимок (PocketSnapshot)
         private static void PlaceTileEntities(int x0, int y0, int w, int h)
         {
-            var entities = new List<ModTileEntity>(ModContent.GetInstance<SoA>().GetContent<ModTileEntity>());
+            var entities = new List<ModTileEntity>(ModContent.GetInstance<SoADev>().GetContent<ModTileEntity>());
             if (entities.Count == 0)
                 return;
 

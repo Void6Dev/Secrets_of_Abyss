@@ -2,9 +2,9 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
 	[AutoloadEquip(EquipType.Head)]
 	public class FlinxHood : ModItem

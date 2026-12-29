@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.CloakArena
+namespace SoADev.Common.Systems.CloakArena
 {
     // Внутри мешка нельзя ни сломать, ни поставить: арена исчезнет вместе с боем, и всё, что в ней
     // построено или добыто, пропало бы или размножилось. Обстановка — только вид: ни сундуки, ни кровати не работают

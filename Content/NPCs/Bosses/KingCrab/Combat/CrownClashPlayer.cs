@@ -11,7 +11,7 @@ using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // СХВАТКА ЗА КОРОНУ (King_crab.CrownSnatch.cs): клешня вцепилась в корону на голове игрока.
     // Перетягивание: король тянет всё время, каждое НАЖАТИЕ атаки отыгрывает своё, удержание не
@@ -180,7 +180,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             int at = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
             if (at < 0)
                 return;
-            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: Crown Clash Hint", () =>
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: Crown Clash Hint", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;
@@ -217,7 +217,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             Fill(sb, new Rectangle(mineX, bar.Y, BarWidth - king, 4), Color.Lerp(Gold, Color.White, 0.55f) * alpha);
             Frame(sb, new Rectangle(bar.X - 2, bar.Y - 2, bar.Width + 4, bar.Height + 4), Edge * alpha);
 
-            _crown ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrownWorn", AssetRequestMode.ImmediateLoad);
+            _crown ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabCrownWorn", AssetRequestMode.ImmediateLoad);
             Texture2D tex = _crown.Value;
             float seam = side > 0 ? bar.X + king : bar.Right - king;
             sb.Draw(tex, new Vector2(seam, bar.Center.Y).Floor(), null, Color.White * alpha, 0f, tex.Size() / 2f, 1f, SpriteEffects.None, 0f);

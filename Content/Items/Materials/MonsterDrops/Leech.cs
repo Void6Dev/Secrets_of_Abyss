@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.MonsterDrops
+namespace SoADev.Content.Items.Materials.MonsterDrops
 {
     // Пиявка с болотной пиявки (MireLeech): идёт в Пиявочную настойку
     public class Leech : ModItem

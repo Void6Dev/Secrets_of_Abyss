@@ -2,7 +2,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SoA", "SoA.csproj", "{3336F3A2-4E7B-6156-C8B6-6AEACD6BD423}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SoADev", "SoADev.csproj", "{3336F3A2-4E7B-6156-C8B6-6AEACD6BD423}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials
+namespace SoADev.Content.Items.Materials
 {
     // Резина: материал для ванильных аксессуаров (VanillaAccessoryRecipes), падает с гарпунщика — это его шланг.
     public class Rubber : ModItem

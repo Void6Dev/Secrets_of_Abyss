@@ -4,11 +4,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Струя Брызгуна: прямая, без дуги, пробивает врагов и броню, мочит цель.
     // Враг в воздухе сбит (KnockedDownDebuff): падает и бьётся о землю на SlamDamageScale урона струи.
@@ -81,7 +81,7 @@ namespace SoA.Content.Projectiles
         private Vector2 _wallAt;
         private Vector2 _wallNormal;
 
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow"; // не рисуется: струю рисует ArcherfishFx
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow"; // не рисуется: струю рисует ArcherfishFx
 
         public override void SetDefaults()
         {

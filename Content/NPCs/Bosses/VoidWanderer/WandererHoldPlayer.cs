@@ -7,9 +7,9 @@ using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Screen;
+using SoADev.Common.Graphics.Screen;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Игрок в атаке скитальца, из которой нельзя просто уйти: клетка созвездия, петля шнурка, круг Полярной
     // звезды, вознесение. Что именно делать, говорит босс (VoidWanderer.Hold.cs); здесь — полёт без

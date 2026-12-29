@@ -3,12 +3,12 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent.Drawing;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems.Verses;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems.Verses;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Поющая раковина Чёрного леса (VerseSystem). Лист: слева спящая, приоткрытая, справа проснувшаяся.
     // Состояние тайл не хранит, кадр выбирает AnimateIndividualTile.

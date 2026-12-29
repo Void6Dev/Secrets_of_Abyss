@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Projectiles;
+using SoADev.Common.Players;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Поющая раковина — магический двойник раковины паладина: та же раковина, прошедшая мерцание
     // (и обратно тем же путём). Крабов не зовёт — звук сам бьёт.

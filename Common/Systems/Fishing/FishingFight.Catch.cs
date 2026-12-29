@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Чем кончилась чистая схватка: добавочный улов, оценка, серия
     public partial class FishingFight

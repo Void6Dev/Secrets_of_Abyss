@@ -3,16 +3,16 @@ using Terraria.GameContent;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Ammo;
-using SoA.Content.Items.Materials.Fishes;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Items.Tools.FishingRods;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Ammo;
+using SoADev.Content.Items.Materials.Fishes;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Tools.FishingRods;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Ящик бездны: ловится в затопленных пещерах зон 3-5, то есть только за печатями.
     public class AbyssCrate : ModItem

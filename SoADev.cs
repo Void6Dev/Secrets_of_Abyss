@@ -1,21 +1,21 @@
 using System.IO;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Common.Systems.Telescope;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Common.Systems.Telescope;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Common.Systems.CloakArena;
-using SoA.Common.Systems.Verses;
-using SoA.Content.Items.Accessories;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Projectiles;
-using SoA.Content.Projectiles.Harpooner;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Common.Systems.Verses;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Projectiles;
+using SoADev.Content.Projectiles.Harpooner;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA
+namespace SoADev
 {
     // Первый байт каждого пакета мода
     public enum SoAPacketType : byte
@@ -66,10 +66,10 @@ namespace SoA
         VerseSung,         // клиент -> сервер: игрок доиграл куплет у алтаря Чёрного леса; сервер -> клиенты: куплет спет
     }
 
-    public class SoA : Mod
+    public class SoADev : Mod
     {
         // Горы лежат атласами, их режет и регистрирует GoreAtlases
-        public SoA() => GoreAutoloadingEnabled = false;
+        public SoADev() => GoreAutoloadingEnabled = false;
 
         public override void HandlePacket(BinaryReader reader, int whoAmI)
         {

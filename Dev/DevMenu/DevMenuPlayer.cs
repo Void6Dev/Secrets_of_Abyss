@@ -1,8 +1,8 @@
 using Terraria.GameInput;
 using Terraria.ModLoader;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     public class DevMenuPlayer : ModPlayer
     {

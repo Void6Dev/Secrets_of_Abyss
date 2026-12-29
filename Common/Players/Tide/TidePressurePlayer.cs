@@ -7,12 +7,12 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Systems;
-using SoA.Common.Systems.BlackForest;
-using SoA.Content.Buffs;
-using SoA.Content.Biomes;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.BlackForest;
+using SoADev.Content.Buffs;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Давление глубины. Отсчёт идёт от печатей, а не от номера зоны: печать сама
     // и есть граница давления. Выше самой верхней печати не давит вообще — там
@@ -172,7 +172,7 @@ namespace SoA.Common.Players
         {
             if (Pressure > 0f && HidingInAir)
                 damageSource = PlayerDeathReason.ByCustomReason(
-                    NetworkText.FromKey("Mods.SoA.Misc.PressureDeath", Player.name));
+                    NetworkText.FromKey("Mods.SoADev.Misc.PressureDeath", Player.name));
             return true;
         }
 

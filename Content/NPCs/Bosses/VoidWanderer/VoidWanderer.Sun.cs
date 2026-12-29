@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Common.Graphics;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Украденное солнце: скиталец уходит вглубь, на дальний план, за постройки арены, хватается за край темноты и в три рывка
     // вытаскивает оттуда огромное солнце. Одной рукой ведёт его за нить, как куклу, другой заводит на него луну — и не

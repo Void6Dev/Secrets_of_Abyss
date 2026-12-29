@@ -5,7 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Лента воды или песка по произвольному пути (CrabSurge.fx, RibbonPass): след клешни, вода за
     // рывком. Непрозрачная, ступенями палитры и пикселем 2x2 по мировой сетке — в отличие от
@@ -40,7 +40,7 @@ namespace SoA.Common.Graphics
         private static readonly VertexPositionColorTexture[] _vertices = new VertexPositionColorTexture[((MaxPoints - 1) * Subdivisions + 1) * 2];
 
         private static Effect Effect =>
-            (_effect ??= ModContent.Request<Effect>("SoA/Assets/Effects/CrabSurge", AssetRequestMode.ImmediateLoad)).Value;
+            (_effect ??= ModContent.Request<Effect>("SoADev/Assets/Effects/CrabSurge", AssetRequestMode.ImmediateLoad)).Value;
 
         internal static void SetRamp(Effect effect, in Ramp ramp, Vector3 light)
         {

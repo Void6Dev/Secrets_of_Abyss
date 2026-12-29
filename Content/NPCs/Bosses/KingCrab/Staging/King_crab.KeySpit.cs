@@ -6,11 +6,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // СМЕРТЬ: король выплёвывает Ключ Врат. Всё по часам сцены (раскладка — King_crab.Cinematics.cs):
     //   давится дважды (DeathChokeTick, DeathChoke2Tick) — в сжатой пасти разгорается холодный свет;

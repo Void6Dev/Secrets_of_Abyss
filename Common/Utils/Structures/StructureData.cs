@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Постройка в памяти: типы уже переведены в ID текущей сессии, поэтому её можно
     // сразу рисовать и ставить. Клетки лежат колонками: индекс = x * Height + y (как в .str).

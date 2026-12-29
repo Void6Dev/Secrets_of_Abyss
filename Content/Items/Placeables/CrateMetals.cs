@@ -2,7 +2,7 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Руда и слитки ящиков прилива: до хардмода — серебро, вольфрам, золото, платина,
     // в хардмоде — его руды. Шансы — как «1 из N» у ванильных биомных ящиков

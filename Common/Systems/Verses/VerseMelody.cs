@@ -1,6 +1,6 @@
 using System;
 
-namespace SoA.Common.Systems.Verses
+namespace SoADev.Common.Systems.Verses
 {
     // Куплет, который в Чёрном лесу разобрали на строки четыре раковины: продолжение колыбельной,
     // начало которой помнит Смотрительница (KeeperLullabySystem). Тот же ля минор: полутон от ля

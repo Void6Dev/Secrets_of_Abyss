@@ -8,11 +8,11 @@ using Terraria.GameContent;
 using ReLogic.Utilities;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Рантайм кейфреймовой анимации Короля-краба. Сами клипы — в King_crab.Clips.cs.
     //
@@ -190,7 +190,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Петля, а не очередь: раньше это был одиночный Item21 раз в 14 тиков — бульканье
         // вместо гула. Пока нет своего набора звуков — дрон напряжения из эмбиента Бездны
         // (на пляже он не звучит, не спорит)
-        private static readonly SoundStyle TelegraphHum = new("SoA/Assets/Sounds/Tide/TideAbyss")
+        private static readonly SoundStyle TelegraphHum = new("SoADev/Assets/Sounds/Tide/TideAbyss")
         {
             IsLooped = true, Pitch = -0.45f, MaxInstances = 1,
         };
@@ -695,7 +695,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if ((State == CrabState.Burrow || State == CrabState.CourtDuel) && SubState >= 1f && SubState < 2f)
                 return; // под землёй не видно
 
-            _eyesSheet ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabEyes", AssetRequestMode.ImmediateLoad);
+            _eyesSheet ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabEyes", AssetRequestMode.ImmediateLoad);
             Texture2D sheet = _eyesSheet.Value;
             BodySpriteTransform(out Vector2 center, out float rotation, out Vector2 scale);
             float bodyHeight = TextureAssets.Npc[Type].Value.Height / (float)Math.Max(1, Main.npcFrameCount[Type]);

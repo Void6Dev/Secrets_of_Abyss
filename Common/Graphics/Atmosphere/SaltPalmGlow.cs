@@ -3,13 +3,13 @@ using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 using Terraria;
 using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Плоды просоленной пальмы ночью светятся. Своего слоя свечения у кроны в игре нет, поэтому он
     // рисуется сразу после деревьев по тому же списку крон и с тем же качанием на ветру

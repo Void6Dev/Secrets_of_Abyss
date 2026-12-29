@@ -5,9 +5,9 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
     // Крабьи ноги хитинового комплекта (ChitinLegsPlayer): по три с каждой стороны, за спиной персонажа.
     // Краска нагрудника действует и на них
@@ -26,8 +26,8 @@ namespace SoA.Content.Items.Armor
 
         public override void Load()
         {
-            _upper = ModContent.Request<Texture2D>("SoA/Content/Items/Armor/ChitinLegUpper");
-            _lower = ModContent.Request<Texture2D>("SoA/Content/Items/Armor/ChitinLegLower");
+            _upper = ModContent.Request<Texture2D>("SoADev/Content/Items/Armor/ChitinLegUpper");
+            _lower = ModContent.Request<Texture2D>("SoADev/Content/Items/Armor/ChitinLegLower");
         }
 
         public override void Unload() => _upper = _lower = null;

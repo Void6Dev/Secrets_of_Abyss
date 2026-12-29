@@ -6,13 +6,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Systems.Tide;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.Tide;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Поверхность воды Ничьего берега: всплески при входе и выходе, капли и рябь — кольца,
     // которые расходятся по поверхности от всплеска и от всего, что плывёт прямо под ней.

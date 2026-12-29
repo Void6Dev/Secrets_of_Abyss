@@ -9,12 +9,12 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
-using SoA.Common.Utils;
-using SoA.Content.Items.Tools;
-using SoA.Content.Tiles;
-using SoA.Content.Walls;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.Tiles;
+using SoADev.Content.Walls;
 
-namespace SoA.Common.Systems.PocketRoom
+namespace SoADev.Common.Systems.PocketRoom
 {
     // Комнаты Карманной пустоты. Сумка разворачивает вокруг игрока комнату 12x8 (с рамкой 14x10):
     // то, что было на этом месте, уходит в запись мира, а на его месте встаёт комната из сумки.
@@ -438,7 +438,7 @@ namespace SoA.Common.Systems.PocketRoom
         internal static void RequestOpen(Guid bag, Rectangle area, TagCompound room)
         {
             byte[] bytes = room == null ? Array.Empty<byte>() : PocketSnapshot.ToBytes(room);
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.PocketOpen);
             packet.Write(bag.ToByteArray());
             packet.Write((short)area.X);
@@ -450,7 +450,7 @@ namespace SoA.Common.Systems.PocketRoom
 
         internal static void RequestClose(Guid bag)
         {
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.PocketClose);
             packet.Write(bag.ToByteArray());
             packet.Send();
@@ -507,7 +507,7 @@ namespace SoA.Common.Systems.PocketRoom
 
         private static void SendResult(int to, Result result, Guid bag, Rectangle area, TagCompound room, List<Point> bad)
         {
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.PocketResult);
             packet.Write((byte)result);
             packet.Write(bag.ToByteArray());

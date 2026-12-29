@@ -7,10 +7,10 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using ReLogic.Content;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Добро из мешка. Мешок перевернули — падает к своду, как и все, и о блок разбивается: стены каюты и
     // хижины от него закрывают. На вознесении (ai[1] = 1) летит дугой на звёздный круг, и что будет дальше, видно по вещи:
@@ -58,12 +58,12 @@ namespace SoA.Content.Projectiles.VoidWandererFight
         // Вещи одного броска кончают по-разному
         internal static int Mix(int pick, int i) => Order[(pick + i) % Kinds];
 
-        public override string Texture => "SoA/Content/Projectiles/VoidWanderer/WandererLuggage";     // 1 арт-пиксель = 1 пиксель файла
+        public override string Texture => "SoADev/Content/Projectiles/VoidWanderer/WandererLuggage";     // 1 арт-пиксель = 1 пиксель файла
 
         public override void SetStaticDefaults()
         {
             if (!Main.dedServ)
-                _big = ModContent.Request<Texture2D>("SoA/Content/Projectiles/VoidWanderer/AscentLuggage");
+                _big = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/VoidWanderer/AscentLuggage");
             ProjectileID.Sets.TrailCacheLength[Type] = Tail;
             ProjectileID.Sets.TrailingMode[Type] = 0;
         }

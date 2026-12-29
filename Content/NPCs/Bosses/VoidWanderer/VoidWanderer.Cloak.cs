@@ -7,12 +7,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems.CloakArena;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Внутри мешка: переворот и краденые пушки
     public partial class VoidWanderer
@@ -310,8 +310,8 @@ namespace SoA.Content.NPCs.Bosses
 
         private void DrawCannons(SpriteBatch sb)
         {
-            _gunSprite ??= ModContent.Request<Texture2D>("SoA/Content/Projectiles/VoidWanderer/WandererCannon");
-            _gunHeat ??= ModContent.Request<Texture2D>("SoA/Content/Projectiles/VoidWanderer/WandererCannon_Glow");
+            _gunSprite ??= ModContent.Request<Texture2D>("SoADev/Content/Projectiles/VoidWanderer/WandererCannon");
+            _gunHeat ??= ModContent.Request<Texture2D>("SoADev/Content/Projectiles/VoidWanderer/WandererCannon_Glow");
             float grown = Ease(Ramp(Timer, 12f, CannonPull)) * (1f - Ramp(Timer, CannonAll + 30, CannonAll + 46));
             float fade = 1f - Ramp(Timer, CannonAll + 34, CannonEnd - 8);
             if (Timer < CannonPull)

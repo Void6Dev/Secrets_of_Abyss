@@ -6,7 +6,7 @@ using Terraria.GameContent.ObjectInteractions;
 using Terraria.ID;
 using Terraria.Localization;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Кровать: у изголовья ложатся спать, у ног — точка возрождения
     public class BedTile(FurnitureSet set, FurnitureKind kind) : FurnitureTile(set, kind)

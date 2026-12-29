@@ -4,7 +4,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Weapons
+namespace SoADev.Common.Weapons
 {
     // Предмет-дубина: сам не бьёт и не рисуется, только порождает ClubProjectile,
     // который ведёт замах, зарядку и удар, пока зажата атака

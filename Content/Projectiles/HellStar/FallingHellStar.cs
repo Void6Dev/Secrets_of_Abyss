@@ -6,10 +6,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles.HellStar
+namespace SoADev.Content.Projectiles.HellStar
 {
     // Звезда ада, пока падает: ведёт себя и выглядит как ванильная упавшая звезда, только огненная.
     // Где и когда — HellStarfall. Коснулась земли или лавы — разбивается, на месте остаётся предмет
@@ -25,7 +25,7 @@ namespace SoA.Content.Projectiles.HellStar
         private static readonly SoundStyle Impact = SoundID.Item89 with { Volume = 0.75f, Pitch = -0.15f, MaxInstances = 2 };
         private static readonly SoundStyle Shatter = SoundID.Item10 with { Pitch = -0.3f, MaxInstances = 2 };
 
-        public override string Texture => "SoA/Content/Items/Materials/Ores/HellStar";
+        public override string Texture => "SoADev/Content/Items/Materials/Ores/HellStar";
 
         public override void SetStaticDefaults() => ProjectileID.Sets.DrawScreenCheckFluff[Type] = 400;
 

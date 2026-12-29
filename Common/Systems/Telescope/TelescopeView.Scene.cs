@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Systems.CloakArena;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Призыв глазами смотрящего. Вокруг созвездия гаснет всё небо, его звёзды вспыхивают по одной, проступает
     // тело; он поворачивается лицом к стеклу и в три шага оказывается вплотную, раскрывает мешок — и пустота

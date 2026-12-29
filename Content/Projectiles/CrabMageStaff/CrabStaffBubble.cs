@@ -3,11 +3,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Пузырь посоха краба-мага: тот же пузырь, что у мага из свиты, только меньше и свой.
     // Летит веером, первые HomingTicks тиков подтягивается к ближайшему врагу,
@@ -17,7 +17,7 @@ namespace SoA.Content.Projectiles
     // ai[0]: 0 — летит, ModePopping — лопается (ставит владелец при попадании, остальным приходит по сети)
     public class CrabStaffBubble : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabBubble";
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabBubble";
 
         private const float ModePopping = 1f;
         private const float VisualWidth = 11f;   // пузырь короля — 18

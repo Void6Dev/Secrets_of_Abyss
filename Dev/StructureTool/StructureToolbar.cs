@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Вертикальный тулбар инструмента: три режима выделения, кисть зон зрения и размещение из библиотеки,
     // под чертой — отмена и сохранение, ниже — плашка статуса (размер выделения или

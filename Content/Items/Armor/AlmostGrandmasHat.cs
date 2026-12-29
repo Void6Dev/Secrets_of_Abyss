@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
     // Шляпа как у смотрительницы, из её лавки. Только косметика, часы на ней стоят всегда.
     // Надетая шляпа ниже иконки, иначе закрыла бы глаза.

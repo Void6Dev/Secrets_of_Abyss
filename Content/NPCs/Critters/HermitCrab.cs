@@ -9,11 +9,11 @@ using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Biomes;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     // Рак-отшельник с Ничьего берега: ковыляет по песку, от шагов прячется в раковину и потом
     // осторожно выглядывает. Раковин три — круглая «луна», «волчок» с острой верхушкой и колючая,
@@ -69,7 +69,7 @@ namespace SoA.Content.NPCs.Critters
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.HermitCrab.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.HermitCrab.Bestiary")
             ]);
         }
 

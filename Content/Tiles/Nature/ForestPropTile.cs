@@ -7,7 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Основа того, что генератор расставляет в Чёрном лесу (TideOceanPass.Forest): раковины, узлы, кораллы, алтарь.
     // Стоят под водой, кадры проставлены руками, поэтому опоры не требуют и сами не осыпаются. Не ломаются:

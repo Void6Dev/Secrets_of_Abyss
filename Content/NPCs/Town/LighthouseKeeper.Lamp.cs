@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
-using SoA.Common.Systems;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Common.Systems;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA.Content.NPCs.Town
+namespace SoADev.Content.NPCs.Town
 {
     // Лампа маяка — её работа. В 18:30 она поднимается по лестнице и зажигает лампу, в 5:30
     // поднимается и гасит. Убили её днём — вечером маяк не загорится, пока она не вернётся на рассвете.

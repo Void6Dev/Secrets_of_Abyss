@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Items.Accessories;
+using SoADev.Common.Graphics;
+using SoADev.Content.Items.Accessories;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Туз, сброшенный Перчаткой азарта: взлетает веером, замирает и по очереди с остальными бьёт цель.
     // ai[0] — масть, ai[1] — его очередь, ai[2] — цель (номер NPC + 1)
@@ -18,7 +18,7 @@ namespace SoA.Content.Projectiles
         private const float SeekRange = 1100f;
         private static readonly int[] Flip = { 0, 1, 2, 3, 4, 3, 2, 1 };
 
-        public override string Texture => "SoA/Content/Items/Accessories/GamblingGlove/GamblingGlove_Cards";
+        public override string Texture => "SoADev/Content/Items/Accessories/GamblingGlove/GamblingGlove_Cards";
 
         private ref float Timer => ref Projectile.localAI[0];
         private int Suit => (int)Projectile.ai[0];

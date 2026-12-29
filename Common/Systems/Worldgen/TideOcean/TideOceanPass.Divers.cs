@@ -4,13 +4,13 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.BlackForest;
-using SoA.Common.Systems.Verses;
-using SoA.Common.Utils;
-using SoA.Content.Items.Consumables.Potions;
-using SoA.Content.Items.Materials.FishingDrops;
+using SoADev.Common.Systems.BlackForest;
+using SoADev.Common.Systems.Verses;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Consumables.Potions;
+using SoADev.Content.Items.Materials.FishingDrops;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Что осталось в Чёрном лесу от ныряльщиков: лагеря на дне ярусов и водолазные колокола на цепях.
     // Чем ближе к логову змея, тем лагеря чаще и сильнее разбиты; самое ценное — в обломках у него в логове.
@@ -81,7 +81,7 @@ namespace SoA.Common.Systems.TideOcean
 
         private bool TryPlanSite(string structure, int level, int fromGx, int toGx, int gap = CampGap)
         {
-            if (!StructureIO.TryGetSize(ModContent.GetInstance<SoA>(), structure, out int width, out _))
+            if (!StructureIO.TryGetSize(ModContent.GetInstance<SoADev>(), structure, out int width, out _))
                 return false;
             int half = width / 2 + 1;
             for (int gx = fromGx + half; gx < toGx + half && gx + half < LevelEndGx(level); gx += 3)
@@ -110,7 +110,7 @@ namespace SoA.Common.Systems.TideOcean
 
         private void AddStructureSite(string structure, int level, int gx)
         {
-            if (StructureIO.TryGetSize(ModContent.GetInstance<SoA>(), structure, out int width, out int height))
+            if (StructureIO.TryGetSize(ModContent.GetInstance<SoADev>(), structure, out int width, out int height))
                 _forestSites.Add(new ForestSite { Structure = structure, Level = level, Gx = gx, HalfWidth = width / 2 + 1, Headroom = height + 2 });
         }
 
@@ -125,7 +125,7 @@ namespace SoA.Common.Systems.TideOcean
             var placed = new List<string>();
             foreach (ForestSite site in _forestSites)
             {
-                StructureData data = site.Structure == null ? null : StructureIO.Load(ModContent.GetInstance<SoA>(), site.Structure);
+                StructureData data = site.Structure == null ? null : StructureIO.Load(ModContent.GetInstance<SoADev>(), site.Structure);
                 if (data == null)
                     continue;
 
@@ -196,7 +196,7 @@ namespace SoA.Common.Systems.TideOcean
 
                 // Второй по счёту — пробитый: пусть воздуху в них верят не сразу
                 string structure = taken.Count % 3 == 1 ? PiercedBell : WholeBell;
-                StructureData data = StructureIO.Load(ModContent.GetInstance<SoA>(), structure);
+                StructureData data = StructureIO.Load(ModContent.GetInstance<SoADev>(), structure);
                 if (data == null)
                     return;
                 int gx = WorldGen.genRand.Next(from, to);

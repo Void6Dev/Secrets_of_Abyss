@@ -10,7 +10,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // Бочка с вином: открытый верх, поэтому на неё ничего не ставится,
     // а сама она ставится на пол, платформу, дубовую бочку или на стык двух дубовых.

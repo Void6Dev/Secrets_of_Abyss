@@ -6,12 +6,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Эффект струи Крабьей короны и «Золочёная эгида»: струя воды из-за спины (у подъёма — из-под ног),
     // лента-шлейф за игроком и золотой блик короны. Урона нет, игрока не двигает — двигает
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles
 
         private readonly List<Vector2> _path = new();
 
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabBubble"; // не рисуется
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabBubble"; // не рисуется
 
         private int Age => (int)Projectile.localAI[0];
         private bool Dashing => Projectile.ai[1] == 0f;

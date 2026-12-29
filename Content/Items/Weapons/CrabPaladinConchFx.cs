@@ -5,13 +5,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Эффекты раковины паладина. Звук рога видно: из раструба один за другим уходят звуковые серпы
     // (SoAImpactFx.Horn), воздух за ними преломляется конусом (HornWaveFx), летят брызги и пузыри.

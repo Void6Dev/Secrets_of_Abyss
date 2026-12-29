@@ -4,10 +4,10 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
 
-namespace SoA.Content.Items.Materials.Ores
+namespace SoADev.Content.Items.Materials.Ores
 {
     // Жар поднимается по трещинам камня и раздувает пламя сверху.
     // Исходник Docs/art_sources/LavaShard.aseprite (22x24 арт-пикселя, нижняя строка пустая:

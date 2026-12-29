@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.Utilities;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Graphics.Kelp
+namespace SoADev.Common.Graphics.Kelp
 {
     // Лист на стебле: где растёт (S — px вдоль стебля от комля), в какую сторону, какой
     // картинкой и как держится в воде. Back — за стеблем

@@ -6,11 +6,11 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Biomes;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Ничей берег. Биом не правит ванильный океан, а заменяет его: сначала на след
     // биома штампуется сплошной массив Tidestone, затем из него вырезается всё
@@ -869,7 +869,7 @@ namespace SoA.Common.Systems.TideOcean
 
         // Диагностика уходит в client.log / server.log рядом с логами tModLoader
         private static void Log(string message)
-            => ModContent.GetInstance<global::SoA.SoA>()?.Logger.Info("[TideOcean] " + message);
+            => ModContent.GetInstance<global::SoADev.SoADev>()?.Logger.Info("[TideOcean] " + message);
 
         // Верх земли в столбце. Живое дерево (ствол и листва — сплошные блоки) и облака
         // в счёт не идут: иначе крона у берега читалась сушей, пляж поднимался к ней

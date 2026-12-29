@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ОБУЧЕНИЕ ФАЗЫ 2. После свиты у короля сразу четыре новые атаки (три из них показываются уроком), и раньше они сыпались разом.
     // Теперь первый круг фазы 2 показывает их по одной: новая атака → знакомая → новая…

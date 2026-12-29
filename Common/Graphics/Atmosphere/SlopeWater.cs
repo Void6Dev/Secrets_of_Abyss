@@ -6,9 +6,9 @@ using Terraria.GameContent.Liquid;
 using Terraria.Graphics;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Water;
+using SoADev.Content.Water;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Вода у скоса и половинки блока. Своей воды в такой клетке нет (игра держит жидкость
     // только в пустых клетках), а игра всё равно рисует воду в её пустой части — по соседям.

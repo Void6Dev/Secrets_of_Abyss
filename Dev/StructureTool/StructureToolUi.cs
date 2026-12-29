@@ -7,9 +7,9 @@ using Terraria.GameInput;
 using Terraria.Graphics.Capture;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Срез ввода за кадр. Фронты нажатий считаем сами: ванильные mouseLeftRelease и
     // Main.inputTextEnter зависят от того, в какой фазе кадра их читать

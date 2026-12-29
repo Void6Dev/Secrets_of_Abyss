@@ -2,19 +2,19 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Biomes;
-using SoA.Content.Buffs;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Приливный краб: ритм «защита — выпад — открыт».
     // Бегает боком перебежками; вблизи приседает в стойку: панцирь светлеет, удары звенят
@@ -188,7 +188,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.TideCrab.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.TideCrab.Bestiary")
             ]);
         }
 

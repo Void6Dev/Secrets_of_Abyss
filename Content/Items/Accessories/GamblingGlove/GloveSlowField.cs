@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Вязкое время вокруг раскрытого колеса: снаряды врагов рядом с игроком идут втрое медленнее, всё остальное живёт
     // как обычно. Снаряд обновляется раз в Slowness тиков целиком — вместе с ИИ, таймерами и ударом, поэтому

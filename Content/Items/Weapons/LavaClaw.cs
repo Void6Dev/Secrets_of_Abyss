@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Materials.Ores;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Materials.Ores;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Лавовые когти: быстрые когтистые рывки к курсору, попеременно правой и левой
     // рукой (LavaClawSlash); каждый четвёртый удар — тяжёлый. Попадания копят урон в лавовой

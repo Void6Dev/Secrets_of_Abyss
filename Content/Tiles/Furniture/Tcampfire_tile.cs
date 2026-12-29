@@ -10,9 +10,9 @@ using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // Приливный костёр 3x2: считается костром (бафф регенерации), горит под водой.
     // Лист 54x324: 8 кадров пламени по 36px + нижний ряд — потухший костёр.

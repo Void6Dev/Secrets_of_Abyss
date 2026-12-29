@@ -1,7 +1,7 @@
 using Terraria;
-using SoA.Content.Biomes;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Ступень рыбалки по ходу мира: с ней рыба сильнее в схватке и учит новые манёвры.
     // 0 — начало, 1 — снята первая печать, 2 — Стена Плоти, 3 — Плантера, 4 — Лунный лорд.

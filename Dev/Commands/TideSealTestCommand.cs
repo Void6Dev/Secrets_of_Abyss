@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soaseal <ступень> — вернуть печать в «готовое» состояние, чтобы проверить сцену снятия.
     // Только одиночная игра: в мультиплеере это был бы чит, доступный всем

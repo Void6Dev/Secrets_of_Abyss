@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems.Tide
+namespace SoADev.Common.Systems.Tide
 {
     // Что море оставляет на Ничьём берегу: к каждому рассвету на песке у воды появляется
     // несколько находок (Flotsam_tile), после дождливой ночи больше. Потолок не даёт завалить

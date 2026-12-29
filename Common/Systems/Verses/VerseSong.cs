@@ -4,12 +4,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Systems.Verses
+namespace SoADev.Common.Systems.Verses
 {
     // Чем раковины Чёрного леса выдают себя у этого клиента. Ближайшая спящая поёт свою строку: громкость
     // и сторона — от расстояния, как у любого звука. Кто играет без звука, видит то же: на каждую ноту

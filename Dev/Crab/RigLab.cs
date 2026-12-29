@@ -11,12 +11,12 @@ using Terraria.Graphics;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Systems;
-using SoA.Common.UI;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Systems;
+using SoADev.Common.UI;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Dev
+namespace SoADev.Dev
 {
     // ЛАБОРАТОРИЯ РИГА КОРОЛЯ-КРАБА (F7; только одиночная игра и dev-сборка).
     // Окно поверх мира, ванильный интерфейс на это время спрятан, игрок стоит.
@@ -239,7 +239,7 @@ namespace SoA.Dev
                 transform.Zoom = new Vector2(Math.Max(_zoom, Main.ForcedMinimumZoom));
         }
 
-        // Системы мода идут по полному имени типа: SoA.Dev.* — после SoA.Common.* (CameraFocusFx),
+        // Системы мода идут по полному имени типа: SoADev.Dev.* — после SoADev.Common.* (CameraFocusFx),
         // так что кадр лаборатории перебивает и кинематографическую камеру, и тряску
         public override void ModifyScreenPosition()
         {
@@ -287,7 +287,7 @@ namespace SoA.Dev
             Main.LocalPlayer.mouseInterface = true;
             Main.LocalPlayer.selectedItem = _lockedHotbarSlot;
             Main.playerInventory = false;
-            PlayerInput.LockVanillaMouseScroll("SoA/RigLab");
+            PlayerInput.LockVanillaMouseScroll("SoADev/RigLab");
 
             King_crab king = FindKing();
             if (king == null)
@@ -968,7 +968,7 @@ namespace SoA.Dev
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
             if (index < 0)
                 index = layers.Count;
-            layers.Insert(index, new LegacyGameInterfaceLayer("SoA: Rig Lab", () =>
+            layers.Insert(index, new LegacyGameInterfaceLayer("SoADev: Rig Lab", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

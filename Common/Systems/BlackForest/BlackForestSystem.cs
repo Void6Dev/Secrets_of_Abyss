@@ -6,9 +6,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.BlackForest
+namespace SoADev.Common.Systems.BlackForest
 {
     // Места Чёрного леса, о которых игра должна знать после генерации: логово змея (DeepBeast спит в нём
     // и охотится в его границах), воздух водолазных колоколов (TidePressurePlayer его не трогает) и лагеря.

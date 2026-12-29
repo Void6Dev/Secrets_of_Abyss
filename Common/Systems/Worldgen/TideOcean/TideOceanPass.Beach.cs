@@ -1,8 +1,8 @@
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Сухой пляж: рощицы просоленных пальм и коряги между ними
     public partial class TideOceanPass

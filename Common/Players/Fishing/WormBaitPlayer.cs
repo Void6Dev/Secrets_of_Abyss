@@ -2,11 +2,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Fishing;
-using SoA.Content.NPCs.Critters;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Content.NPCs.Critters;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Клёв на Жареного червяка: берёт его только Шлакоед и только там, где ему есть откуда вынырнуть.
     // Подсекли — ванилла сама заводит NPC у поплавка (по сети через сервер), место в лаве червь

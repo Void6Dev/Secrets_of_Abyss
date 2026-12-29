@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Materials.MonsterDrops
+namespace SoADev.Content.Items.Materials.MonsterDrops
 {
     // Тёмный люминофор: светящаяся слизь медузы-тени, материал для света.
     // Спрайт — комок слизи с каплей рядом: светлый серп слева сверху, тень уходит вправо к капле.

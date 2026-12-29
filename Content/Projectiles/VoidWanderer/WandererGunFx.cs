@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Огонь краденых пушек (Assets/Effects/WandererGuns.fx): вспышка из дула, разрыв ядра и метка. Хвост ядра — из
     // AscentBlaze, цвет у них один. Рисовать внутри Fire: он закрывает пиксельный батч и открывает снова. Все места — мир, px
@@ -24,7 +24,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/WandererGuns");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
         }
 
         public override void Unload()

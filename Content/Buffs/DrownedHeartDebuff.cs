@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // «Не утонул»: герой держится на Тёплом осколке. Только показывает, сколько осталось, —
     // всё поведение в WarmShardPlayer

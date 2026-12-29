@@ -7,11 +7,11 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Садовые угри: полянки тонких рыбок, торчащих из приливного песка на дне порта (зона I).
     // Качаются волной вдоль полянки; кто плывёт рядом — втягиваются в песок, ближние раньше,
@@ -50,7 +50,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (Main.dedServ)
                 return;
-            _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/Ambience/GardenEel");
+            _sheet = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Ambience/GardenEel");
             On_Main.DrawDust += DrawAfterDust;
         }
 

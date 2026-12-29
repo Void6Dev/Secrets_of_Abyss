@@ -6,11 +6,11 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Куски утонувшего гарпунщика. Баллон, торс и ноги — простые горы из атласа
     // (GoreAtlases). Шлем — свой: свет в иллюминаторе ещё горит, потом гаснет с перебоями,

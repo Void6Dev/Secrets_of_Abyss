@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Отладочный снимок биома: весь растр целиком выгружается в PNG один тайл = один пиксель.
     // Биом не влезает ни на экран, ни на карту мира, а посмотреть на него целиком надо.

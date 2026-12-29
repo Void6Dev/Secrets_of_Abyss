@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Причальное кольцо с обрывком верёвки на обруче сваи: двойной маятник, раскачивается от движения самой сваи.
     // На спрайте предмета кольцо нарисовано, в руке и в земле его рисует этот класс поверх DeadweightHeld.
@@ -62,8 +62,8 @@ namespace SoA.Content.Projectiles
         {
             if (!_hung)
                 return;
-            _ringTexture ??= ModContent.Request<Texture2D>("SoA/Content/Projectiles/Deadweight/DeadweightRing", AssetRequestMode.ImmediateLoad);
-            _ropeTexture ??= ModContent.Request<Texture2D>("SoA/Content/Projectiles/Deadweight/DeadweightRope", AssetRequestMode.ImmediateLoad);
+            _ringTexture ??= ModContent.Request<Texture2D>("SoADev/Content/Projectiles/Deadweight/DeadweightRing", AssetRequestMode.ImmediateLoad);
+            _ropeTexture ??= ModContent.Request<Texture2D>("SoADev/Content/Projectiles/Deadweight/DeadweightRope", AssetRequestMode.ImmediateLoad);
             Vector2 shift = offset - Main.screenPosition;
             Main.EntitySpriteDraw(_ringTexture.Value, _hook + shift, null, light, Hang(_hook, _ring), RingPivot, scale, SpriteEffects.None);
             Main.EntitySpriteDraw(_ropeTexture.Value, _ring + shift, null, light, Hang(_ring, _rope), RopePivot, scale, SpriteEffects.None);

@@ -8,12 +8,12 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Biomes;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Biomes;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Шторм над ареной Короля-краба: бой нарастает — портится и небо.
     //   фаза 1 — ясно; фаза 2 — тучи, ветер, дождь; агония — шторм с молниями над морем;
@@ -28,7 +28,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     // Король заявляет нужную силу каждый тик (Request); запроса нет — шторм сам стихает.
     public class KingCrabStorm : ModSystem
     {
-        public const string SkyKey = "SoA:KingCrabStorm";
+        public const string SkyKey = "SoADev:KingCrabStorm";
 
         private const float RiseRate = 1f / 240f;   // шторм набирается за ~4 с
         private const float ClearRate = 1f / 300f;  // и расходится за ~5 (сцена смерти ~6.7 с)

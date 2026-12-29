@@ -5,7 +5,7 @@ using Terraria.GameContent;
 using Terraria.GameContent.ObjectInteractions;
 using Terraria.ID;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Стул, унитаз и диван. На диване сидят лицом туда, куда смотрел игрок, и у края придвигаются к середине, мимо подлокотника
     public class SeatTile(FurnitureSet set, FurnitureKind kind) : FurnitureTile(set, kind)

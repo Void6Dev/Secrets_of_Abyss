@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Materials.MonsterDrops
+namespace SoADev.Content.Items.Materials.MonsterDrops
 {
     // Странная материя: куб, из которого вышли из строя кубики, материал для Чужой молитвы. Откуда падает — Common/Systems/Loot/StrangeMatterDrop.cs
     public class StrangeMatter : ModItem

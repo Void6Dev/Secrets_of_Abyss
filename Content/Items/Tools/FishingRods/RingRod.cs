@@ -3,10 +3,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Content.Items.Tools.FishingRods
+namespace SoADev.Content.Items.Tools.FishingRods
 {
     // Удочка Ничьего берега с кольцом на кончике: поплавок вылетает из кольца, леска выходит из него же.
     // Спрайт лежит по диагонали: рукоять внизу слева, кольцо справа сверху.

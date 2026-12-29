@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // «Золочёная эгида» — Крабья корона + Щит Ктулху + Душа слияния (верстак Тинкера). Всё, что умеет корона,
     // плюс рывки струёй во все 8 сторон (клавиша + направление) с неуязвимостью; двойное «влево/вправо»

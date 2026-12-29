@@ -1,7 +1,7 @@
 using Terraria.GameContent.Drawing;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Выгоревшая просоленная пальма: растёт вперемешку с обычной, отличается только рисунком.
     // Игра берёт лист пальмы по песку под ней, один на вид песка. Поэтому второй рисунок записан

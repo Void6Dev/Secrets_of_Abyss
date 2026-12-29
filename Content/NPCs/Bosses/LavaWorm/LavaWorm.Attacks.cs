@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Content.Projectiles.LavaWorm;
+using SoADev.Common.Systems;
+using SoADev.Content.Projectiles.LavaWorm;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     public partial class LavaWorm
     {

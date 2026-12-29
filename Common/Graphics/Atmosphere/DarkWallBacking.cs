@@ -8,7 +8,7 @@ using Terraria.Graphics;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чернота под стенами без света. Ваниль решает дважды: в кэше стен клетку без света пропускает,
     // а в кэше черноты её закрашивает. Кэши обновляются в разных кадрах, и если между ними мигнул

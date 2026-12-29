@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Weapons
+namespace SoADev.Common.Weapons
 {
     // Вид серпа замаха (ClubProjectile.SwingSweep, шейдер ClubSweep.fx): палитра от пенной кромки
     // к тёмной изнанке и зубья по внешнему краю

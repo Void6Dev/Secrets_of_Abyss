@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // То, что переживает отдельные броски Инферно-сюрикена: угольки и откат.
     // Угольки приносят враги, сгоревшие от огня сюрикена (InfernoEmberGlobalNPC → InfernoEmber);

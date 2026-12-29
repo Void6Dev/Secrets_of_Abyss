@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Намёк на босса следующей версии: в стене за проклятым черепом тёмный проём под решёткой, в нём лежит гора костей.
     // Гора едва заметно дышит. Подошёл игрок — в черепах по одному загораются глаза, отошёл — гаснут.
@@ -22,7 +22,7 @@ namespace SoA.Common.Graphics.Atmosphere
     // Спрайты BoneCage_*.png и BoneMass*.png выгружает bone_mass/export2.py, он же печатает Eyes
     public class BoneCageView : ModSystem
     {
-        private const string TexturePath = "SoA/Content/Tiles/Shrines/";
+        private const string TexturePath = "SoADev/Content/Tiles/Shrines/";
         private const int ArtPx = 2;
         private const int CellPx = 8;                  // кусок спрайта с одним светом
 

@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
+using SoADev.Content.Biomes;
 
-namespace SoA.Content.Items.Materials.Fishes
+namespace SoADev.Content.Items.Materials.Fishes
 {
     // Квестовая рыба рыбака: фонарник из тёмной воды Ничьего берега
     public class LanternfishQuestFish : ModItem
@@ -22,8 +22,8 @@ namespace SoA.Content.Items.Materials.Fishes
 
         public override void AnglerQuestChat(ref string description, ref string catchLocation)
         {
-            description = Language.GetTextValue("Mods.SoA.Items.LanternfishQuestFish.QuestDescription");
-            catchLocation = Language.GetTextValue("Mods.SoA.Items.LanternfishQuestFish.QuestCatchLocation");
+            description = Language.GetTextValue("Mods.SoADev.Items.LanternfishQuestFish.QuestDescription");
+            catchLocation = Language.GetTextValue("Mods.SoADev.Items.LanternfishQuestFish.QuestCatchLocation");
         }
 
         public override void PostUpdate()

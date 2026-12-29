@@ -6,11 +6,11 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Walls;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Walls;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Коралловые арки I зоны — ориентиры открытой воды. На большом и среднем мире между рифом
     // и галеоном помещается одна огромная, во всю котловину с ареной; на малом, где море мелкое,

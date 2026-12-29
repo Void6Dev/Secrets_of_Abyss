@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Systems.BlackForest;
-using SoA.Common.Systems.Verses;
-using SoA.Common.Utils;
+using SoADev.Common.Systems.BlackForest;
+using SoADev.Common.Systems.Verses;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Логово змея (DeepBeast): низкая длинная пещера под дном зала, со стороны моря. Тупик: от печати I до
     // печати II мимо неё идти не надо, но раковина тишины лежит в дальнем её конце, за спящим змеем.
