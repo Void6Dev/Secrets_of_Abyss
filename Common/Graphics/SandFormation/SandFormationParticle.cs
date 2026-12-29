@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     public enum SandFormationGrainKind
     {

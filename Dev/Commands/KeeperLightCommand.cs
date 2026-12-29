@@ -1,8 +1,8 @@
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soalight — показать сцену «луч маяка на игроке» ещё раз: сбрасывает отметку у игрока.
     // Сцена начнётся, когда маяк снова окажется в кадре, а игрок — не вплотную к нему

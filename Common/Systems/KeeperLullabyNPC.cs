@@ -5,7 +5,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Что делает колыбельная с тварями (круг — KeeperLullabySystem):
     //   - внутри круга никто не появляется;

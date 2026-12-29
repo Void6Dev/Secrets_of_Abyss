@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Weapons
+namespace SoADev.Common.Weapons
 {
     // Общее для оружия, которое держит в руке снаряд (дубины, косы, сюрикен в замахе).
     // Руки ставит WeaponPose

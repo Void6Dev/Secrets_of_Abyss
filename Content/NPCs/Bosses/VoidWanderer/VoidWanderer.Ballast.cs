@@ -5,9 +5,9 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Балласт: чтобы подниматься быстрее, выбрасывает добро из мешка. Первая вещь летит прямо в игрока, две — по сторонам от
     // него, и упав они не пропадают: тяжёлое бьётся на осколки, круглое катится следом, лампы и чайник горят

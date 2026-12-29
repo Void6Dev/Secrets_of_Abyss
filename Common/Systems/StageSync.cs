@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Босс со стадиями: ai[0] — стейт, ai[1] — таймер, ai[2] — подстадия, ai[3] — данные стадии.
     // Всё, что StageSync'у нужно знать о таком боссе

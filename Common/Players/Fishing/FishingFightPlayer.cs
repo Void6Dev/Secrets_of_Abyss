@@ -5,9 +5,9 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Запоминает редкость последнего броска рыбалки. Сам поплавок в CatchFish не виден,
     // поэтому FishingFight забирает значение сразу после FishingCheck своего поплавка.

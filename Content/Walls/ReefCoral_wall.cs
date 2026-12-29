@@ -1,13 +1,13 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.Graphics;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Живой риф: сросшиеся колонии — мозговой, звёздчатый и трубчатый кораллы. Из него сложены арки
     // открытой воды (CoralArchPass). На их глубину дневной свет не доходит, поэтому риф слабо светится

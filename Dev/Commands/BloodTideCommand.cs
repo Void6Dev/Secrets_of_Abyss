@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soablood — ночь кровавой луны с глазом прямо сейчас, мимо условий и броска;
     // /soablood elder — ещё и староста из ближайшей воды

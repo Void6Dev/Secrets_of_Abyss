@@ -3,11 +3,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Состояние Королевского копья на игроке:
     //   SlamDamage — счётчик нанесённого урона, копится под игроком в полоску;

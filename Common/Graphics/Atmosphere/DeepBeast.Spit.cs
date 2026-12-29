@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Укус не убил: игрок в пасти. Темнота и жевание, потом она светлеет, и видно, как зверь давится:
     // голову ведёт назад и вверх, горло ходит толчками. Рывок вперёд — и игрок вылетает кувырком

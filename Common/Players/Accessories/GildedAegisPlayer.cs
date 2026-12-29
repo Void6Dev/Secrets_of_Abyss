@@ -6,7 +6,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // «Золочёная эгида» на струе: золотая обводка вокруг персонажа ровно на время неуязвимости —
     // пока бьёт струя и ещё ShellfishCrownPlayer.IFrameTail тиков после неё, гаснет вместе с ней.

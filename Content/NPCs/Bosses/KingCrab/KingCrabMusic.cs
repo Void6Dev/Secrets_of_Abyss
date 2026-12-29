@@ -1,10 +1,10 @@
 using System;
-using SoA.Common.Audio;
+using SoADev.Common.Audio;
 using Terraria;
 using Terraria.ModLoader;
-using Cue = SoA.Content.NPCs.Bosses.KingCrab.KingCrabScore.Cue;
+using Cue = SoADev.Content.NPCs.Bosses.KingCrab.KingCrabScore.Cue;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Музыка Короля-краба: одна песня на весь бой, с каждой фазой быстрее, и гитара забирает в ней больше.
     //   Crawl    — ползёт под песком;                 Arrive — встаёт корона, вырвался, рифф до рёва;

@@ -6,7 +6,7 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Пока на экране заставка босса, игрок замер: висит там, где его застали (хоть в прыжке),
     // ни одна кнопка не работает и ничто его не ранит. Чат остаётся — его игра читает мимо

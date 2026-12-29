@@ -4,17 +4,17 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Пиратский мушкетон в руках: ствол идёт за курсором, на выстреле отъезжает и задирается, раструб
     // выдыхает огонь и клуб дыма. Прицел есть только у владельца, он пишет его в velocity;
     // выстрел все клиенты видят по ванильному itemAnimation
     public class PirateBlunderbussHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Weapons/PirateBlunderbuss";
+        public override string Texture => "SoADev/Content/Items/Weapons/PirateBlunderbuss";
 
         // Точки спрайта 58×20 (ствол вправо)
         private static readonly Vector2 GripPixel = new(16f, 13f);

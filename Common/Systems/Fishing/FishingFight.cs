@@ -7,12 +7,12 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Config;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Systems.Tide;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Tide;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Что происходит на леске прямо сейчас
     public enum FishMove : byte

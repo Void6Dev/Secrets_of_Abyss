@@ -9,7 +9,7 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Что сейчас происходит с панцирем на игроке: разлом (Tick от начала) или рост.
     // Split — строка кадра в арт-пикселях: выше неё треснувший лист, ниже целый

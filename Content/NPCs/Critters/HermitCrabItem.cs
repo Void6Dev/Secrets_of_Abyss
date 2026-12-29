@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     // Пойманный рак-отшельник: выпускается обратно или идёт как наживка
     public class HermitCrabItem : ModItem

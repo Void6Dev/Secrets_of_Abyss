@@ -1,9 +1,9 @@
 using System.Linq;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soafinds — сколько закопанных находок в мире и где; /soafinds go — перенести к ближайшей
     public class BuriedFindsCommand : ModCommand

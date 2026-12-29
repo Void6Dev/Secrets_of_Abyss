@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Tiles.Trophies
+namespace SoADev.Content.Tiles.Trophies
 {
     // Реликвия Пустотного скитальца. Космос на ней настоящий, тот же, что у босса (PocketSpace.fx):
     //   в капюшоне — ночь из его мешка (CloakPass по маске VoidWandererRelic_Mask.png) и звезда вместо лица;
@@ -36,7 +36,7 @@ namespace SoA.Content.Tiles.Trophies
 
         private static readonly Vector2 HoodStar = new(0f, 5f);                 // от центра статуи, px
 
-        protected override string StatuePath => "SoA/Content/Tiles/Trophies/VoidWandererRelic_Statue";
+        protected override string StatuePath => "SoADev/Content/Tiles/Trophies/VoidWandererRelic_Statue";
 
         private Asset<Texture2D> _mask;
 
@@ -44,7 +44,7 @@ namespace SoA.Content.Tiles.Trophies
         {
             base.Load();
             if (!Main.dedServ)
-                _mask = ModContent.Request<Texture2D>("SoA/Content/Tiles/Trophies/VoidWandererRelic_Mask");
+                _mask = ModContent.Request<Texture2D>("SoADev/Content/Tiles/Trophies/VoidWandererRelic_Mask");
         }
 
         public override void Unload()

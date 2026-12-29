@@ -3,11 +3,11 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Common.Players;
+using SoADev.Common.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Причальная свая: то, чем бил староста (DrownedElder). Цикл удара и волны — DeadweightClub.
     // ПКМ вбивает сваю в землю, вторая ПКМ выдёргивает (DeadweightPlanted)
@@ -18,7 +18,7 @@ namespace SoA.Content.Items.Weapons
         private const int PlantUseTime = 20;
 
         // Свая без кольца: в руке и в земле кольцо болтается само (DeadweightTackle)
-        public const string HeldTexturePath = "SoA/Content/Projectiles/Deadweight/DeadweightHeld";
+        public const string HeldTexturePath = "SoADev/Content/Projectiles/Deadweight/DeadweightHeld";
 
         public override void SetDefaults()
         {

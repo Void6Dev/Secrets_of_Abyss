@@ -5,10 +5,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Крабья корона — предмет Expert из мешка Короля-краба (Т14): подъём на струе воды, пока держишь клавишу.
     // Со Щитом Ктулху собирается в «Золочёная эгида» (GildedAegis).

@@ -1,6 +1,6 @@
 using System;
 
-namespace SoA.Common.Graphics.Animation
+namespace SoADev.Common.Graphics.Animation
 {
     // Клип на листе NPC: непрерывный диапазон кадров одной анимации.
     // Лист у NPC в Terraria всегда одностолбцовый, поэтому анимация — это просто

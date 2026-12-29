@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Позы атак. Обычный ход кадров (шаг, мешок) ведёт NextFrame; атака на время забирает тело себе и
     // сама говорит, какой кадр сейчас, — по тому же Timer, по которому бьёт. Поэтому рука, бросившая звезду,

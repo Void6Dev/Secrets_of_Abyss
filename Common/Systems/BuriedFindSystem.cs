@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Players;
-using SoA.Common.Systems.Loot;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Loot;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     public enum BuriedGround : byte { Desert, Oasis, Beach }
 
@@ -241,7 +241,7 @@ namespace SoA.Common.Systems
                 return;
             }
             Finds.Remove(find);
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.BuriedFindDig);
             packet.Write(find.X);
             packet.Write(find.Y);
@@ -256,7 +256,7 @@ namespace SoA.Common.Systems
             int waitingHole = reader.ReadByte();
             if (Main.netMode != NetmodeID.Server || !Dig(Main.player[whoAmI], x, y, waitingHole, out bool gun))
                 return;
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.BuriedFindDug);
             packet.Write(gun);
             packet.Send(whoAmI);

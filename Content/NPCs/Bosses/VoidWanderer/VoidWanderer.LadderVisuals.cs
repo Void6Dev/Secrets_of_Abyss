@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Вознесение: винтовая лестница, камера и звук (ход — .Ladder.cs, рисунок атак — .LadderStopsVisuals.cs, небо и
     // круг — AscensionSky). Ступень — плита, вырезанная из ночи и подшитая золотой ниткой (AscentStep.png: восемь
@@ -27,7 +27,7 @@ namespace SoA.Content.NPCs.Bosses
 
         private static void LoadAscent()
         {
-            const string folder = "SoA/Content/NPCs/Bosses/VoidWanderer/";
+            const string folder = "SoADev/Content/NPCs/Bosses/VoidWanderer/";
             _stepSheet = ModContent.Request<Texture2D>(folder + "AscentStep");
             _sackSheet = ModContent.Request<Texture2D>(folder + "AscentSack");
             _kinSheet = ModContent.Request<Texture2D>(folder + "AscentKin");

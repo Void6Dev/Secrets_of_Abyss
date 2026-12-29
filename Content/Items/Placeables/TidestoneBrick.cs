@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ID;
-using SoA.Content.Tiles;
+using SoADev.Content.Tiles;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     public class TidestoneBrick : ModItem
     {

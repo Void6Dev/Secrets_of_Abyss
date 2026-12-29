@@ -5,9 +5,9 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Брошенное созвездие и заплатки
     public partial class VoidWanderer

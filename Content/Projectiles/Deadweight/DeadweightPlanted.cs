@@ -7,14 +7,14 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Свая, вбитая в землю правой кнопкой. Стоит сама, руки у игрока свободны:
     //  - волна от удара (DeadweightWave) дошла до неё — гудит и гонит свои волны в обе стороны;
@@ -60,7 +60,7 @@ namespace SoA.Content.Projectiles
 
         private static readonly Color Glow = new(255, 70, 50, 0);
         private static readonly Color MudDust = new(96, 74, 62);
-        private static readonly SoundStyle Toll = new("SoA/Assets/Sounds/Tide/DrownedBell") { Volume = 0.5f, Pitch = 0.35f, MaxInstances = 2 };
+        private static readonly SoundStyle Toll = new("SoADev/Assets/Sounds/Tide/DrownedBell") { Volume = 0.5f, Pitch = 0.35f, MaxInstances = 2 };
 
         private PostState _shownState;
         private int _timer;

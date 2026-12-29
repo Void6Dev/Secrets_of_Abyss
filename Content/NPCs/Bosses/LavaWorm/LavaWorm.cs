@@ -9,14 +9,14 @@ using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.Loot;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Materials.Ores;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.Loot;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Materials.Ores;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Лавовый червь — редкий зверь Преисподней, с него падают Эссенция лавы и Инферно-сюрикен. Живёт
     // в глубоких лавовых озёрах, чаще всего в большом (LavaLairSystem — там же появление). Можно выудить
@@ -74,7 +74,7 @@ namespace SoA.Content.NPCs.Bosses
         private static bool Server => Main.netMode != NetmodeID.MultiplayerClient;
         private bool Hidden => ToWorld(_pose.Head).Y > _base.Y - 6f && !(State == EState.Leap && _rings > 0 && Exposed(_rings / 2));
 
-        public override string Texture => "SoA/Content/NPCs/Bosses/LavaWorm/LavaWorm";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/LavaWorm/LavaWorm";
 
         public override void SetStaticDefaults()
         {
@@ -121,7 +121,7 @@ namespace SoA.Content.NPCs.Bosses
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.TheUnderworld,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.LavaWorm.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.LavaWorm.Bestiary")
             ]);
         }
 
@@ -192,7 +192,7 @@ namespace SoA.Content.NPCs.Bosses
             }
             else if (!StartFeel(target, first: true))
             {
-                var text = NetworkText.FromKey("Mods.SoA.NPCs.LavaWorm.NoLava");
+                var text = NetworkText.FromKey("Mods.SoADev.NPCs.LavaWorm.NoLava");
                 if (Main.netMode == NetmodeID.Server)
                     ChatHelper.BroadcastChatMessage(text, Color.Orange);
                 else

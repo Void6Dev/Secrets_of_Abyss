@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ВСТУПЛЕНИЕ: ХВАТ И БРОСОК (на каждом призыве, и коротком тоже). Призвали прямо на годной суше —
     // после жемчужины король не демонстрирует клешни, а идёт к тому, кто его позвал, хватает его клешнёй, держит перед мордой

@@ -17,35 +17,35 @@ public class SoARecipeGroups : ModSystem
         CopperBar = new RecipeGroup(
             () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.CopperBar)}",
             ItemID.CopperBar, ItemID.TinBar);
-        RecipeGroup.RegisterGroup("SoA:CopperBar", CopperBar);
+        RecipeGroup.RegisterGroup("SoADev:CopperBar", CopperBar);
 
         SilverBar = new RecipeGroup(
             () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.SilverBar)}",
             ItemID.SilverBar, ItemID.TungstenBar);
-        RecipeGroup.RegisterGroup("SoA:SilverBar", SilverBar);
+        RecipeGroup.RegisterGroup("SoADev:SilverBar", SilverBar);
 
         GoldBar = new RecipeGroup(
             () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.GoldBar)}",
             ItemID.GoldBar, ItemID.PlatinumBar);
-        RecipeGroup.RegisterGroup("SoA:GoldBar", GoldBar);
+        RecipeGroup.RegisterGroup("SoADev:GoldBar", GoldBar);
 
         AdamantiteBar = new RecipeGroup(
             () => $"{Language.GetTextValue("LegacyMisc.37")} {Lang.GetItemNameValue(ItemID.AdamantiteBar)}",
             ItemID.AdamantiteBar, ItemID.TitaniumBar);
-        RecipeGroup.RegisterGroup("SoA:AdamantiteBar", AdamantiteBar);
+        RecipeGroup.RegisterGroup("SoADev:AdamantiteBar", AdamantiteBar);
 
         // Любые крылья, ванильные и модовые (кроме самих Крыльев на шариках) — для BalloonWings
-        int own = ModContent.ItemType<SoA.Content.Items.Accessories.BalloonWings>();
+        int own = ModContent.ItemType<SoADev.Content.Items.Accessories.BalloonWings>();
         var wings = new System.Collections.Generic.List<int>();
         for (int type = 1; type < ItemLoader.ItemCount; type++)
         {
             if (type != own && ContentSamples.ItemsByType.TryGetValue(type, out Item sample) && sample.wingSlot > 0)
                 wings.Add(type);
         }
-        AnyWings = new RecipeGroup(() => Language.GetTextValue("Mods.SoA.Misc.AnyWings"), wings.ToArray())
+        AnyWings = new RecipeGroup(() => Language.GetTextValue("Mods.SoADev.Misc.AnyWings"), wings.ToArray())
         {
             IconicItemId = ItemID.AngelWings
         };
-        RecipeGroup.RegisterGroup("SoA:AnyWings", AnyWings);
+        RecipeGroup.RegisterGroup("SoADev:AnyWings", AnyWings);
     }
 }

@@ -5,10 +5,10 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Graphics;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Consumables.Keys
+namespace SoADev.Content.Items.Consumables.Keys
 {
     // Ключ от Врат камеры с мерцанием (ShimmerVaultSystem), тратится. Лежит в сундуке
     // эфириевого грота, запасной падает с Пустотного скитальца, пока врата заперты.
@@ -88,7 +88,7 @@ namespace SoA.Content.Items.Consumables.Keys
 
         private static void ApplyShader()
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:AetherKey"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:AetherKey"];
             shader.UseOpacity(1f);
             shader.Apply();
         }

@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Чем отзовётся проглоченный снаряд, когда мешок выплюнет его обратно
     internal enum SpatFlavor : byte

@@ -1,6 +1,6 @@
 using Terraria;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Зелье, которое даёт бафф на время, — как у ванильных
     public abstract class BuffPotion : PotionItem

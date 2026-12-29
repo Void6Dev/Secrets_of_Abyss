@@ -7,10 +7,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Осколок клинка Осколочного копья.
     //
@@ -48,7 +48,7 @@ namespace SoA.Content.Projectiles
         private float _lit;             // 1 — сквозь осколок идёт луч
         private float _linkGlow;        // яркость нити к предыдущему узлу
 
-        public override string Texture => "SoA/Content/Projectiles/ShardedSpear/ShardedSpearShard";
+        public override string Texture => "SoADev/Content/Projectiles/ShardedSpear/ShardedSpearShard";
 
         public int Index => (int)Projectile.ai[0];
         private State Phase

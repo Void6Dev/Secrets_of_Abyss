@@ -6,7 +6,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Просоленная пальма Ничьего берега: обветренный ствол, плотная шапка крупных листьев, плоды
     // светятся ночью (SaltPalmGlow). Растёт и рубится как ванильная пальма, древесина ванильная.
@@ -15,7 +15,7 @@ namespace SoA.Content.Tiles.Nature
     // Половина пальм — выгоревшие, см. BleachedSaltPalm. Исходник — ~/.cache/soa-art/beach/palm3.py
     public class SaltPalm : ModPalmTree
     {
-        internal const string TexturePath = "SoA/Content/Tiles/Nature/SaltPalm";
+        internal const string TexturePath = "SoADev/Content/Tiles/Nature/SaltPalm";
         private const int CoconutChance = 10;
 
         protected virtual string Sheet => TexturePath;

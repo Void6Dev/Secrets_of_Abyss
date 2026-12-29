@@ -6,7 +6,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Trophies
+namespace SoADev.Content.Tiles.Trophies
 {
     // Трофей Короля-краба: вешается на стену, 3x3 тайла, как ванильные трофеи.
     // Текстура — KingCrabTrophy.png рядом, цельная картинка 48x48 без зазоров между тайлами

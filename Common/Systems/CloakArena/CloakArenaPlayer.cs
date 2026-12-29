@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.CloakArena
+namespace SoADev.Common.Systems.CloakArena
 {
     // Игрок в мешке скитальца: переносы внутрь и обратно, невесомость под пустотой, а внутри —
     // обычная тяжесть (арена стоит у верхнего края мира, там её почти нет).

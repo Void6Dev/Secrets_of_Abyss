@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Поза червя. Считается в своих координатах: начало — точка на поверхности лавы (_base), игрок
     // слева. Смотрит вправо — вся картина зеркалится (_side) уже при переводе в мир.

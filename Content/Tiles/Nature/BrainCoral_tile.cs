@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Мозговой коралл: купол с извилинами, в канавках светятся полипы. Два варианта 3x2
     public class BrainCoral_tile : CoralTile

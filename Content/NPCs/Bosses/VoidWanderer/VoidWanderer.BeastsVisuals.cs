@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Рисунок и звук зверей неба (ход и урон — .Beasts.cs, шейдер — SkyBeast). Спят — три фигуры по сторонам от врат;
     // чья очередь, та вспыхивает, рассыпается звёздами и летит вниз. Голубая кромка — декорация, янтарная — бьёт

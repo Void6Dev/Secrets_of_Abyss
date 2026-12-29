@@ -2,10 +2,10 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  РЫВОК ИЗ-ПОД ВОДЫ. Подкоп пришёл под игрока, а над точкой выхода — море. Раньше вода гасила

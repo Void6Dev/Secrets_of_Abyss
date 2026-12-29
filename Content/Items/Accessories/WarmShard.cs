@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Тёплый осколок: то, что светилось в груди старосты (DrownedElder). Механика — в WarmShardPlayer,
     // вид героя — в WarmShardLayer, экран — в DrownedScreenFx

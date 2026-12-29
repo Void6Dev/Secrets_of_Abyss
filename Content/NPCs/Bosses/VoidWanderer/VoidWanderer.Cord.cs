@@ -7,7 +7,7 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Шнурок: развязывает мешок, раскручивает золотой шнурок над головой и бросает петлёй. Петля летит за
     // игроком, пока не поймает или пока не кончится бросок; пойманного подтягивает и душит.

@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Корневой камень: порода Чёрного леса, глыбы, оплетённые корнями ламинарии
     public class Rootstone_tile : ZoneStoneTile

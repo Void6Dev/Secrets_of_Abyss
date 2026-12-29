@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Удар по существу в светящейся воде Ничьего берега вспыхивает облаком искр.
     // HitEffect вызывается у каждого клиента, так что вспышку видят все

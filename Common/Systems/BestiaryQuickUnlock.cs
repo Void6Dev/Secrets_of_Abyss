@@ -1,8 +1,8 @@
 using Terraria.GameContent.Bestiary;
 using Terraria.ModLoader;
-using SoA.Common.Config;
+using SoADev.Common.Config;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // QoL: запись бестиария обычного врага открывается целиком (статы, дропы с шансами) после
     // первого убийства, а не после 50 (порог знамени). Ваниль так уже делает для боссов (quickUnlock).

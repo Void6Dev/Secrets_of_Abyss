@@ -5,14 +5,14 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Удар Лавовых когтей: короткий замах назад, хлёст к курсору и мягкий дохлёст,
     // попеременно правой и левой рукой. За когтем остаются три раскалённых разреза и серп
@@ -23,7 +23,7 @@ namespace SoA.Content.Projectiles
     //   ai[0] — сторона взмаха (±1), ai[1] — 1 для тяжёлого, ai[2] — угол прицела
     public class LavaClawSlash : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Weapons/LavaClaw";
+        public override string Texture => "SoADev/Content/Items/Weapons/LavaClaw";
 
         // ---------- ДУГА ----------
         private const int SlashUpdates = 16;          // 8 тиков × 2 подшага
@@ -404,7 +404,7 @@ namespace SoA.Content.Projectiles
             // Тяжёлый удар отдаётся в камеру: один короткий толчок на каждый четвёртый удар
             if (Heavy && Projectile.owner == Main.myPlayer)
                 ScreenShake.Punch(target.Center, (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitX),
-                    2.5f, 8f, 8, 700f, "SoA:LavaClawHeavy");
+                    2.5f, 8f, 8, 700f, "SoADev:LavaClawHeavy");
         }
 
         // Искра в точке контакта, брызги по ходу взмаха, капли расплава и шипение

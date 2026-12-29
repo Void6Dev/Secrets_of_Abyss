@@ -5,11 +5,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.LavaWorm
+namespace SoADev.Content.Projectiles.LavaWorm
 {
     // Сгусток лавы из пасти червя: летит дугой, на земле разливается горящей лужей. ai[0] — урон лужи
     public class LavaGlob : ModProjectile

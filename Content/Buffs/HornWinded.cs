@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Перезарядка «Боевого рога» раковины паладина: пока висит, ПКМ раковины не работает.
     // Как ванильные «Хаос» жезла раздора или «Слабость от зелий» — таймер виден в панели баффов.

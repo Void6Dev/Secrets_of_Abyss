@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.LobbingMortar;
+using SoADev.Content.Projectiles.LobbingMortar;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     public class DeepBeastLure : GlobalProjectile
     {

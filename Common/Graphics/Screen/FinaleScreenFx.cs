@@ -6,9 +6,9 @@ using Terraria;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Config;
+using SoADev.Common.Config;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Экранный фильтр кульминации босса (CrabFinaleScreen.fx). Слои независимы, каждый со своей силой:
     //   • Submerge  — игрок в воздушном куполе под толщей волны: мир за стенкой пузыря колышется;
@@ -22,7 +22,7 @@ namespace SoA.Common.Graphics
     // а фильтр живёт, пока хоть один слой не погас, и все параметры ставятся каждый тик.
     public class FinaleScreenFx : ModSystem
     {
-        public const string FilterKey = "SoA:CrabFinaleScreen";
+        public const string FilterKey = "SoADev:CrabFinaleScreen";
 
         private const float SubmergeEase = 0.1f;
         private const float DesatEase = 0.04f;

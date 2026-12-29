@@ -7,9 +7,9 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Ненасытный мешок: всасывает всё, чем в него стреляют, и выплёвывает обратно. Что съел,
     // то и летит назад: ихор — ихором, проклятое пламя — пламенем, ракета — взрывом (SpatFlavor).

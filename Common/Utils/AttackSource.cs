@@ -5,7 +5,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Кто из врагов стоит за ударом по игроку. Сама игра помнит только снаряд, поэтому хозяина снаряда
     // (и «снаряда-NPC» вроде шара хаоса) записываем при рождении и рассылаем вместе с ним:

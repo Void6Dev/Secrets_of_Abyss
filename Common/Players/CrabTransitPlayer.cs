@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Пока игрока несёт волна (CrabSummonSystem), он не ходит, не падает, не тонет и не получает
     // урона: всё это время экран закрыт водой, и умереть, не видя почему, было бы нечестно.

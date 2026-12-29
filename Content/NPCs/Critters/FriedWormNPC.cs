@@ -5,7 +5,7 @@ using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     // Жареный червяк, живой: редкая зверушка Преисподней, ползает по берегу лавы. Повадка трюфельного
     // червя: постоишь рядом несколько секунд — ныряет в пепел и удирает прочь прямо сквозь блоки; пропадает
@@ -65,7 +65,7 @@ namespace SoA.Content.NPCs.Critters
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.TheUnderworld,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.FriedWormNPC.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.FriedWormNPC.Bestiary")
             ]);
         }
 

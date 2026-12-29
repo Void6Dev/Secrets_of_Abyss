@@ -7,11 +7,11 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Пузырь Короля-краба. Режимы через ai[0]:
     //   0 — медленный дрейф со всплытием (лопается об тайлы)
@@ -36,7 +36,7 @@ namespace SoA.Content.Projectiles
         // вдвое меньше, и игрок проходил сквозь видимый пузырь
         private const float VisualWidth = 18f;
         // Спрайт лежит рядом с кодом в папке контента, а не по пути пространства имён
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabBubble";
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabBubble";
 
         private const int HomingTicks = 60;
         private const int PopTicks = 14; // длительность анимации лопания (шейдер PopPass)
@@ -158,7 +158,7 @@ namespace SoA.Content.Projectiles
                 return;
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabBubblePop);
                 packet.Write(Projectile.identity);
                 packet.Send();
@@ -250,7 +250,7 @@ namespace SoA.Content.Projectiles
             return new Color(180, 220, 255, 120);
         }
 
-        // Водяной трейл, затем процедурный пузырь (SoA:CrabBubble) или разлёт (SoA:BubblePop)
+        // Водяной трейл, затем процедурный пузырь (SoADev:CrabBubble) или разлёт (SoADev:BubblePop)
         public override bool PreDraw(ref Color lightColor)
         {
             float seed = Projectile.whoAmI * 0.613f; // пер-снарядная фаза колыхания/перелива
@@ -290,11 +290,11 @@ namespace SoA.Content.Projectiles
 
         // ---------- Отрисовка: общая для пузырей короля и посоха краба-мага ----------
 
-        // Разлёт оболочки (шейдер SoA:BubblePop), progress 0..1
+        // Разлёт оболочки (шейдер SoADev:BubblePop), progress 0..1
         internal static void DrawPop(Vector2 center, float progress, float seed, float visualWidth)
         {
             SoAVfx.BeginAdditive(Main.spriteBatch);
-            MiscShaderData pop = GameShaders.Misc["SoA:BubblePop"];
+            MiscShaderData pop = GameShaders.Misc["SoADev:BubblePop"];
             pop.UseOpacity(1f);
             pop.Shader.Parameters["uProgress"]?.SetValue(progress);
             pop.Shader.Parameters["uSeed"]?.SetValue(seed);
@@ -338,7 +338,7 @@ namespace SoA.Content.Projectiles
         internal static void DrawShell(Vector2 center, float seed, float visualWidth)
         {
             SoAVfx.BeginAdditive(Main.spriteBatch);
-            MiscShaderData bubble = GameShaders.Misc["SoA:CrabBubble"];
+            MiscShaderData bubble = GameShaders.Misc["SoADev:CrabBubble"];
             bubble.UseOpacity(1f);
             float size = MathF.Round(visualWidth * 2.6f / 2f) * 2f;
             bubble.Shader.Parameters["uSeed"]?.SetValue(seed);

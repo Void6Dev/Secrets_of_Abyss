@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Игрок на гарпуне утонувшего гарпунщика: его тянет к гарпунщику, тот в конце бьёт древком.
     // Вырваться — любым рывком (ванильный dash, струя Shellfish Crown): гарпун выдёргивается,

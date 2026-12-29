@@ -2,7 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria.GameInput;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Рывок удочкой — мах мышью в одну сторону. Годится и короткий щелчок кистью, и долгое
     // ведение на полсекунды и дольше: мах идёт, пока рука не остановилась и не повернула, и

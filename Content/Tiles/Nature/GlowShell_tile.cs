@@ -6,7 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Светящаяся ракушка: живой огонёк на дне. Лист 54x18: три варианта 1x1
     public class GlowShell_tile : ModTile

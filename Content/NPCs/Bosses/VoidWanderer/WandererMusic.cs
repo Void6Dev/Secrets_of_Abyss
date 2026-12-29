@@ -1,11 +1,11 @@
 using System;
 using Microsoft.Xna.Framework;
-using SoA.Common.Audio;
+using SoADev.Common.Audio;
 using Terraria;
 using Terraria.ModLoader;
-using Cue = SoA.Content.NPCs.Bosses.WandererScore.Cue;
+using Cue = SoADev.Content.NPCs.Bosses.WandererScore.Cue;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Музыка Пустотного скитальца: одна песня на весь бой, части сменяются вместе с ним.
     //   Road     — дорога: ре минор, 168 ударов в минуту; после мешка возвращается сразу с темы;

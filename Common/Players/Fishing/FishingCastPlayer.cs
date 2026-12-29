@@ -5,12 +5,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     public enum CastQuality : byte
     {
@@ -303,7 +303,7 @@ namespace SoA.Common.Players
 
         private static void SendWindUp(int player, WindUp windUp, int direction, int ticks, int ignoreClient = -1)
         {
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.RodWindUp);
             packet.Write((byte)player);
             packet.Write((byte)windUp);

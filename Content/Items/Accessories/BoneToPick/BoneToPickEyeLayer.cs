@@ -6,9 +6,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Горящий глаз под бонусом Кости в горле — пиксельный, как огонь Когтей: всё по сетке арт-пикселей
     // героя (2x2), цвета ступенями без плавных переходов. Глаз — искра-крестик, за ним след по

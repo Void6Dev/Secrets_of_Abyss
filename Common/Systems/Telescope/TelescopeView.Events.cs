@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.GameContent.Events;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Что бывает на небе не каждый день: затмение, кровавая луна, фонарики, метеорит. События в игре
     // включаются разом, здесь каждое проступает само: _age <= 1 (только прильнул) — уже как есть.

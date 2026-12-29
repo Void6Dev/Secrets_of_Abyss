@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Режим размещения постройки жезлом: призрак за курсором, клик ставит её в мир.
     // Курсор держит нижний центр постройки — так её удобно ставить на землю.

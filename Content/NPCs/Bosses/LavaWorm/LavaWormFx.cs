@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Огонь и лава Шлакоеда (Assets/Effects/LavaWorm.fx). Две части:
     //   • формы — рисуются сразу, внутри Open/Close (пламя по телу, жар в пасти, хвост, бугор, кусок спрайта);

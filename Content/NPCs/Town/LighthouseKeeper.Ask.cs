@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Terraria;
-using SoA.Common.Players;
-using SoA.Common.Systems;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
 
-namespace SoA.Content.NPCs.Town
+namespace SoADev.Content.NPCs.Town
 {
     // «Спросить»: игрок сам выбирает, о чём спросить. Каждая тема — несколько кусков, она
     // рассказывает по одному за раз, по порядку; всё рассказала — дальше повторяет по кругу.

@@ -6,15 +6,15 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Graphics.Screen;
-using SoA.Common.Systems;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Projectiles.DrownedElderFight;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Screen;
+using SoADev.Common.Systems;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Projectiles.DrownedElderFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Смерть старосты. Добитый, он падает на колено, осколок в груди качает в него воду: пять глотков,
     // каждый — своя поза (DrownedElder_Swell.png), паузы между ними всё короче. Вдох, тишина — и лопается.
@@ -39,8 +39,8 @@ namespace SoA.Content.NPCs.Bosses
         private const float BlastPushRange = 340f;
         private const float BlastPush = 11f;
 
-        private static readonly SoundStyle Gulp = new("SoA/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 1f, Pitch = -0.7f, MaxInstances = 3 };
-        private static readonly SoundStyle SwellHeart = new("SoA/Assets/Sounds/Tide/Heartbeat") { MaxInstances = 2 };
+        private static readonly SoundStyle Gulp = new("SoADev/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 1f, Pitch = -0.7f, MaxInstances = 3 };
+        private static readonly SoundStyle SwellHeart = new("SoADev/Assets/Sounds/Tide/Heartbeat") { MaxInstances = 2 };
 
         private static Asset<Texture2D> _swell, _swellGlow;
 

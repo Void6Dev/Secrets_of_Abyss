@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Темп боя. Чем меньше у него здоровья в этой части боя, тем короче передышки и длиннее связки:
     //   передышка — сколько он шагает рядом до следующей атаки (Breath);

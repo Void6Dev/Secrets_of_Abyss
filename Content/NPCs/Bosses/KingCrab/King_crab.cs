@@ -8,19 +8,19 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.Utils;
-using SoA.Common.Systems.Loot;
-using SoA.Common.UI;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Items.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.Utils;
+using SoADev.Common.Systems.Loot;
+using SoADev.Common.UI;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     [AutoloadBossHead]
     public partial class King_crab : ModNPC, IStagedNpc
@@ -380,7 +380,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             bestiaryEntry.Info.AddRange(new IBestiaryInfoElement[]
             {
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.King_crab.Bestiary"),
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.King_crab.Bestiary"),
             });
         }
 
@@ -2025,7 +2025,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabAttackLanded);
                 packet.Write((byte)tag);
                 packet.Send();

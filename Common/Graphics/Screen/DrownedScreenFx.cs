@@ -6,17 +6,17 @@ using Terraria;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Players;
+using SoADev.Common.Config;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Graphics.Screen
+namespace SoADev.Common.Graphics.Screen
 {
     // Экран своего героя, пока он утопленник (WarmShardPlayer): вода встаёт до верха экрана, толща темнеет
     // и смыкается. Картинка — DrownedScreen.fx, здесь только плавность и параметры.
     // Выключается настройкой экранных эффектов: тогда остаётся то, что видно на самом герое
     public class DrownedScreenFx : ModSystem
     {
-        private const string FilterKey = "SoA:DrownedScreen";
+        private const string FilterKey = "SoADev:DrownedScreen";
         private const float RisePerTick = 1f / 24f;
         private const float FallPerTick = 1f / 16f;      // всплыл — вода уходит рывком
         private const float DeathFallPerTick = 1f / 80f; // утонул — темнота редеет медленно

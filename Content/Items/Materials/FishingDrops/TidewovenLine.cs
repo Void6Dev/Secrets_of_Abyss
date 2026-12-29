@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Materials.FishingDrops
+namespace SoADev.Content.Items.Materials.FishingDrops
 {
     // Приливная леска: сети деревни, распущенные и пропитанные Тёмным люминофором.
     // Компонент Удочки прилива, из неё леска и получает лиловое свечение.

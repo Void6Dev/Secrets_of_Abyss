@@ -8,9 +8,9 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  ИЗНОС ПО ХОДУ БОЯ (план 2.3). Игрок видит прогресс по самому королю, а не по полоске:
@@ -320,7 +320,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return true;
             if (_bodyWearFailed)
                 return false;
-            _bodyWear = LoadWear(source, "SoA/Content/NPCs/Bosses/KingCrab/KingCrabWear");
+            _bodyWear = LoadWear(source, "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabWear");
             _bodyWearFailed = _bodyWear == null;
             return !_bodyWearFailed;
         }
@@ -333,7 +333,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
                 return true;
             if (_crownWearFailed)
                 return false;
-            _crownWear = LoadWear(crown, "SoA/Content/NPCs/Bosses/KingCrab/KingCrabCrownWear");
+            _crownWear = LoadWear(crown, "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabCrownWear");
             _crownWearFailed = _crownWear == null;
             if (_crownWear != null)
                 BuildGemGlow(_crownWear);

@@ -5,7 +5,7 @@ using ReLogic.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Космический текст: буквы переливаются, внутри мерцают звёзды (Assets/Effects/SpaceText.fx).
     // Так написано название Карманной пустоты в подсказке

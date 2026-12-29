@@ -1,10 +1,10 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Просоленные доски порта: выцветшее дерево с гвоздями, солью и балянусами
     public class SaltPlank_wall : TideWall

@@ -3,9 +3,9 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Content.Items.Consumables.Keys
+namespace SoADev.Content.Items.Consumables.Keys
 {
     // Ключи жителей деревни на озере: каждый отпирает дом своего хозяина (VillageLockSystem) и тратится.
     // Откуда берутся: сетевязальщица — с Утонувшего жителя, рыбак — ловится в озере,
@@ -72,6 +72,6 @@ namespace SoA.Content.Items.Consumables.Keys
 
         public bool CanShowItemDropInUI() => !_spare;
 
-        public string GetConditionDescription() => Language.GetTextValue("Mods.SoA.Misc.ResidentKeyDrop");
+        public string GetConditionDescription() => Language.GetTextValue("Mods.SoADev.Misc.ResidentKeyDrop");
     }
 }

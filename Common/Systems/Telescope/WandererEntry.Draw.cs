@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Рисунок сцены: звезда падает на левую страницу, от неё растекается ночь (ChecklistNight.fx), загорается
     // созвездие, проступает тело, и ночь стягивается в него, а на его месте уже стоит портрет самой страницы.
@@ -28,7 +28,7 @@ namespace SoA.Common.Systems.Telescope
             if (Main.dedServ || !ModLoader.HasMod("BossChecklist"))
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/ChecklistNight");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
         }
 
         private static float Ramp(float t, float from, float to) => MathHelper.Clamp((t - from) / (to - from), 0f, 1f);
@@ -162,8 +162,8 @@ namespace SoA.Common.Systems.Telescope
             if (shown <= 0f)
                 return;
             string name = Lang.GetNPCNameValue(ModContent.NPCType<VoidWanderer>());
-            string line = Terraria.Localization.Language.GetTextValue("Mods.SoA.BossChecklist.VoidWanderer.Found");
-            Texture2D head = ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/VoidWanderer/VoidWanderer_Head_Boss", AssetRequestMode.ImmediateLoad).Value;
+            string line = Terraria.Localization.Language.GetTextValue("Mods.SoADev.BossChecklist.VoidWanderer.Found");
+            Texture2D head = ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/VoidWanderer/VoidWanderer_Head_Boss", AssetRequestMode.ImmediateLoad).Value;
             DrawPanel(sb, anchor, shown, name, line, head);
         }
 

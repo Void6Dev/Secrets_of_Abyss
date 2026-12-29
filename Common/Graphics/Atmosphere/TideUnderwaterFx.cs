@@ -7,16 +7,16 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Biomes;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Экранный фильтр толщи воды (TideUnderwater.fx). Параметры берёт из TideAtmosphere,
     // включён, пока игрок в биоме. Чистая косметика на клиенте
     public class TideUnderwaterFx : ModSystem
     {
-        public const string FilterKey = "SoA:TideUnderwater";
+        public const string FilterKey = "SoADev:TideUnderwater";
 
         // Свет с поверхности: днём тёплый и сильный, ночью слабый лунный
         private static readonly Color DaylightRayColor = new(255, 244, 214);

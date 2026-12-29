@@ -1,10 +1,10 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Природная стена глубин: валуны приливного камня, задник породы в зонах 3-5.
     // Небезопасная — жильём не считается: Main.wallHouse у модовых стен по умолчанию false

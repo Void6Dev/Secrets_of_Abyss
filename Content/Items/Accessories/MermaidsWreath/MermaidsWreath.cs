@@ -1,16 +1,16 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ID;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Венок Русалки: в большом глубоком водоёме воздух тратится втрое медленнее,
     // вокруг носителя — мягкий свет. Плавать не учит. Логика — в MermaidsWreathPlayer
     public class MermaidsWreath : ModItem
     {
         // Спрайт лежит рядом с кодом в папке контента, а не по пути пространства имён
-        public override string Texture => "SoA/Content/Items/Accessories/MermaidsWreath/MermaidsWreath";
+        public override string Texture => "SoADev/Content/Items/Accessories/MermaidsWreath/MermaidsWreath";
 
         public override void SetDefaults()
         {

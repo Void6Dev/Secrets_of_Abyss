@@ -4,7 +4,7 @@ using Terraria.DataStructures;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Урон укуса. Спасают только здоровье, броня и снижение урона (и режим бога). Уклонения, неуязвимость
     // и «не умер, а остался с одной жизнью» — свои («Тёплый осколок») и из чужих модов — на него не действуют:
@@ -42,7 +42,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
         private static void BiteHurt(Player player)
         {
-            PlayerDeathReason reason = PlayerDeathReason.ByCustomReason(NetworkText.FromKey("Mods.SoA.Misc.DeepBeastDeath", player.name));
+            PlayerDeathReason reason = PlayerDeathReason.ByCustomReason(NetworkText.FromKey("Mods.SoADev.Misc.DeepBeastDeath", player.name));
             player.immune = false;
             player.immuneTime = 0;
             _biting = true;

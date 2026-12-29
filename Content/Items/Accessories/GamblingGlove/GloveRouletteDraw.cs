@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Рисунок рулетки Перчатки азарта. Колесо, его осколки и свет из-за него — шейдер GloveRoulette.fx; цифры,
     // значки, фишка и шарик — спрайты поверх: цифры всегда стоят прямо и не мылятся от поворота. Правило игры

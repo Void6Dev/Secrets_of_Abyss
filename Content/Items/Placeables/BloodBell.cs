@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Furniture;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Кровавый колокол, добыча старосты (DrownedElder): висит под потолком, ПКМ ночью зовёт кровавую луну
     public class BloodBell : ModItem

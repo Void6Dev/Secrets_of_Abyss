@@ -5,11 +5,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Смерть: сам червь уже исчез, добыча упала — это только картинка на клиенте. Тело накаляется добела,
     // от лавы к голове одно за другим рвутся кольца, остывают в чёрный шлак и падают обратно; последней — голова

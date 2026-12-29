@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Content.Buffs;
+using SoADev.Common.Config;
+using SoADev.Content.Buffs;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Опьянение Вивиды: мир плывёт (DrunkScreen.fx), интерфейс и курсор ровные.
     // Хмель приходит и уходит плавно, а раз в SwellPeriod накатывает: качает сильнее и двоится.
@@ -19,7 +19,7 @@ namespace SoA.Common.Graphics
     // а параметры ставятся каждый тик
     public class DrunkScreenFx : ModSystem
     {
-        public const string FilterKey = "SoA:DrunkScreen";
+        public const string FilterKey = "SoADev:DrunkScreen";
 
         private const float RiseStep = 1f / 180f;
         private const float SoberStep = 1f / 120f;

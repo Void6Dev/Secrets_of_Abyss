@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems.CloakArena;
+using SoADev.Common.Systems.CloakArena;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Смена частей боя под музыку: мешок накрывает, выпускает, лестница падает и прощание начинается
     // ровно на первой доле музыкальной фразы.

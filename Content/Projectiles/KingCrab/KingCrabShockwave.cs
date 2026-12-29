@@ -5,21 +5,21 @@ using Terraria;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Ударная волна Короля-краба: бежит по земле, гаснет об стены.
-    // Рисуется разломом грунта (шейдер SoA:GroundRupture): у фронта из земли вздымаются
+    // Рисуется разломом грунта (шейдер SoADev:GroundRupture): у фронта из земли вздымаются
     // каменные шипы цвета грунта и оседают позади. Раньше это были два светящихся пятна —
     // полупрозрачный столб, который просто ехал по полу.
     public class KingCrabShockwave : ModProjectile
     {
         // Спрайт лежит рядом с кодом в папке контента, а не по пути пространства имён
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabShockwave";
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabShockwave";
 
         private const int Lifetime = 90;
         private const float MaxStepUp = 36f; // волна по грунту взбирается на уступ до двух блоков
@@ -117,7 +117,7 @@ namespace SoA.Content.Projectiles
             float life = 1f - Projectile.timeLeft / (float)Lifetime;
 
             SoAVfx.BeginAlphaImmediate(Main.spriteBatch);
-            MiscShaderData shader = GameShaders.Misc["SoA:GroundRupture"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:GroundRupture"];
             shader.UseOpacity(1f);
             shader.Shader.Parameters["uProgress"]?.SetValue(life);
             shader.Shader.Parameters["uFront"]?.SetValue(frontX);

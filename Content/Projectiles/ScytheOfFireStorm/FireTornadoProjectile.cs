@@ -7,12 +7,12 @@ using Terraria.Audio;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Огненное торнадо Scythe of Fire Storm: летит по траектории запуска,
     // притягивает и жжёт врагов, плавно затухает; об блоки не проходит.
@@ -26,7 +26,7 @@ namespace SoA.Content.Projectiles
     public class FireTornadoProjectile : ModProjectile
     {
         // Спрайт лежит рядом с кодом в папке владельца, а не по пути пространства имён
-        public override string Texture => "SoA/Content/Projectiles/ScytheOfFireStorm/FireTornadoProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/ScytheOfFireStorm/FireTornadoProjectile";
 
         public const int PhysicalSize = 36;
 
@@ -510,7 +510,7 @@ namespace SoA.Content.Projectiles
             Vector2 size = new(MathF.Ceiling(half) * 2f + 4f, MathF.Ceiling(body.Y * 0.68f) * 2f + 12f);
 
             SoAVfx.BeginPixelImmediate(Main.spriteBatch);
-            MiscShaderData shader = GameShaders.Misc[_steam ? "SoA:SteamGeyser" : "SoA:FireTornado"];
+            MiscShaderData shader = GameShaders.Misc[_steam ? "SoADev:SteamGeyser" : "SoADev:FireTornado"];
             shader.UseOpacity(1f);
             EffectParameterCollection parameters = shader.Shader.Parameters;
             parameters["uProgress"]?.SetValue(LifeProgress);

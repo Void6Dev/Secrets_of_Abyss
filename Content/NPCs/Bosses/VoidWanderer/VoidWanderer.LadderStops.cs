@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.VoidWandererFight;
+using SoADev.Content.Projectiles.VoidWandererFight;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Атаки вознесения. Идут парами, внутри пары порядок случайный; по дороге они берут то, мимо чего летят:
     //   Chime   — бьёт посохом: доли круга разгораются и встают столбами света, соседние — свободны;

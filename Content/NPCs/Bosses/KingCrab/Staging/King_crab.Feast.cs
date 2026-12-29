@@ -6,12 +6,12 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Animation;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ЛАКОМСТВО. Жемчужина на королевском алтаре — приманка. Позванный с алтаря король выходит
     // из песка не перед игроком, а сбоку от алтаря, со стороны, дальней от игрока; тянется
@@ -253,7 +253,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private void DrawPearl(SpriteBatch spriteBatch, Vector2 world, float rotation, float scale, Vector2 screenPos, Color drawColor)
         {
-            _pearlTex ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabPearl", AssetRequestMode.ImmediateLoad);
+            _pearlTex ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabPearl", AssetRequestMode.ImmediateLoad);
             Texture2D tex = _pearlTex.Value;
             // Перламутр чуть светится сам — в тёмной пещере не пропадает в клешне
             Color color = Color.Lerp(drawColor, Color.White, 0.35f);

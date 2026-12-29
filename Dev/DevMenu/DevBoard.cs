@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using Terraria;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     public enum DevStatus
     {
@@ -73,7 +73,7 @@ namespace SoA.Common.UI
         // и git видит изменения. Файл рядом с сейвами — старое место, берётся,
         // только если в исходниках доски нет, а там она осталась
         private static string SourcesFilePath
-            => Path.Combine(Main.SavePath, "ModSources", nameof(SoA), "Docs", "DevBoard.txt");
+            => Path.Combine(Main.SavePath, "ModSources", nameof(SoADev), "Docs", "DevBoard.txt");
 
         private static string SaveFolderFilePath => Path.Combine(Main.SavePath, FileName);
 
@@ -256,7 +256,7 @@ namespace SoA.Common.UI
             try
             {
                 var text = new StringBuilder();
-                text.AppendLine("// Доска задач SoA. Правится и из игры, и снаружи — игра перечитывает файл при открытии меню (F5 — вручную).");
+                text.AppendLine("// Доска задач SoADev. Правится и из игры, и снаружи — игра перечитывает файл при открытии меню (F5 — вручную).");
                 text.AppendLine("// [ ] новое   [>] в работе   [x] готово   [~] отложено");
                 text.AppendLine("// # Секция, #- свёрнутая секция, строка с отступом — подробность задачи.");
                 text.AppendLine();

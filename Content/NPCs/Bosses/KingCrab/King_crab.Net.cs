@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // МУЛЬТИПЛЕЕР. Бой решает сервер, клиент показывает его целым: доигрывает начатую стадию до удара
     // и берёт следующую с сервера (Common/Systems/StageSync.cs). Здесь — то, что StageSync спрашивает

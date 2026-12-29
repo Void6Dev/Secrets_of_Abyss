@@ -8,9 +8,9 @@ using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Content.Items.Accessories;
+using SoADev.Content.Items.Accessories;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Проклятый череп 3x3 со свечами, один на мир: комнату под него строит SkullRoomPass.
     // Задел под босса следующей версии: он уже лежит за решёткой позади черепа (BoneCageView). Ломается любой киркой, пока вместо себя роняет «Кость в горле»

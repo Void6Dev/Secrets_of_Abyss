@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Живой провод подрос (LiveWire.Feed): только вид, без урона. Пускает владелец, видят все.
     // Держится на игроке: в первый тик вспышка, кольцо электрической пыли и треск,
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles
         private bool _started;
         private int _seed;
 
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow"; // рисуется молниями
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow"; // рисуется молниями
 
         private bool Maxed => Projectile.ai[0] >= 1f;
         private float Life => Projectile.timeLeft / (float)LifeTicks;

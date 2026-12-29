@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Белые силуэты спрайтов для вспышек «попадание / полный заряд»: тинт обычного спрайта
     // только затемняет, а вспышке нужен чистый белый по форме. Строится при первой отрисовке

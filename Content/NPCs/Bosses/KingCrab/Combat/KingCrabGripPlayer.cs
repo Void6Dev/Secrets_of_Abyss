@@ -14,7 +14,7 @@ using Terraria.ModLoader;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Игрок в пинцере Короля-краба (King_crab.Grip.cs): вырывание по подсказке, запрет управления,
     // покачивание от рывков. Держит его король — каждый тик зовёт MarkHeld; перестал звать
@@ -262,7 +262,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             int at = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
             if (at < 0)
                 return;
-            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: King Crab Grip Hint", () =>
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: King Crab Grip Hint", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

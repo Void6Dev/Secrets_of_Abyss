@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // ПЛАВНИК. Король ведёт клешню в толще песка, и над грунтом идёт только острие — как плавник
     // по воде, режет поверхность по прямой. Её перепрыгивают (высота 60 px, прыжок 106: хватает
@@ -35,7 +35,7 @@ namespace SoA.Content.Projectiles
         private const float OpenAjar = 0.32f;
         private const float MaxStepPerTick = 32f; // перепад на тик: круче — упёрся и ушёл в песок
 
-        public override string Texture => "SoA/Content/NPCs/Bosses/KingCrab/KingCrabClawTip";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabClawTip";
 
         private float StartX { get => Projectile.localAI[1]; set => Projectile.localAI[1] = value; }
         private int WarnTicks => Math.Max(1, (int)Projectile.ai[0]);

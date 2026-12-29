@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Рисует зверей неба (Assets/Effects/SkyBeast.fx) из частей атласа SkyBeasts.png: Put складывает части от дальней к
     // ближней, Draw рисует сразу всех — сначала кромку каждой, потом тела, поэтому швов между частями нет.
@@ -52,8 +52,8 @@ namespace SoA.Content.NPCs.Bosses
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/SkyBeast");
-            _atlas = ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/VoidWanderer/SkyBeasts");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _atlas = ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/VoidWanderer/SkyBeasts");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
         }
 
         public override void Unload()

@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Задник комнаты Карманной пустоты — окно в космос. Сама стена — тёмная основа; космос
     // (переливы туманности, звёзды, падающие звёзды, редкое солнце) рисует поверх неё

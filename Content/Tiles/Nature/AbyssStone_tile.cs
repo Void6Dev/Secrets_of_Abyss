@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Камень бездны: гладкие чёрные глыбы на самом дне
     public class AbyssStone_tile : ZoneStoneTile

@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Клавиша способности комплекта брони, одна на все комплекты мода
     public class ArmorAbilitySystem : ModSystem

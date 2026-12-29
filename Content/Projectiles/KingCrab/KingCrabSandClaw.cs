@@ -7,11 +7,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Клешня из песка: король под землёй бьёт снизу в точку, где стоял игрок. Как медвежий капкан:
     //   1. Предупреждение (ai[0] тиков): блоки трескаются всё глубже, песок кипит и начинает
@@ -25,7 +25,7 @@ namespace SoA.Content.Projectiles
     // не рисует, и одни тайлы нижнюю часть не прятали — в темноте она висела на чёрном.
     public class KingCrabSandClaw : ModProjectile
     {
-        public override string Texture => "SoA/Content/NPCs/Bosses/KingCrab/KingCrabClawBase";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabClawBase";
 
         public const int StrikeTicks = 40;      // подъём + захлоп + уход после предупреждения
         public const int HitboxHeight = 96;     // на сколько клешня возвышается над грунтом
@@ -458,8 +458,8 @@ namespace SoA.Content.Projectiles
         // Общая для клешни из песка, плавника и выхода короля
         internal static void DrawPincer(Vector2 wrist, float rotation, float open, Vector2 scale, bool flip, Color color, float groundY)
         {
-            Texture2D baseTex = ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabClawBase").Value;
-            _tip ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabClawTip");
+            Texture2D baseTex = ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabClawBase").Value;
+            _tip ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabClawTip");
             Texture2D tipTex = _tip.Value;
 
             Vector2 hingeOffset = new Vector2(flip ? -(ClawBaseHinge.X - ClawBaseShoulder.X) : ClawBaseHinge.X - ClawBaseShoulder.X,

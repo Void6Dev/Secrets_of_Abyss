@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.DataStructures;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Удочка, которая держит рыбу лучше, чем дала бы одна сила ловли: её множители
     // ложатся поверх выведенных характеристик

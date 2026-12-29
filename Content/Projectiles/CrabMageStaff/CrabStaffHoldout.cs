@@ -6,15 +6,15 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // ПОСОХ КРАБА-МАГА В РУКАХ: снаряд-держатель живёт, пока посох выбран, сам рисует посох
     // и ведёт обе руки игрока. Ванильная отрисовка предмета выключена (noUseGraphic).
@@ -35,7 +35,7 @@ namespace SoA.Content.Projectiles
     // заряд — по живому CrabStaffCharge, удар — по появлению CrabStaffGeyser.
     public class CrabStaffHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Weapons/CrabMageStaff";
+        public override string Texture => "SoADev/Content/Items/Weapons/CrabMageStaff";
 
         private const int WindupTicks = 4;
         private const int ThrustTicks = 5;

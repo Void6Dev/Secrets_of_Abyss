@@ -8,13 +8,13 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Показ утонувшего гарпунщика. Всё здесь — косметика клиента, на бой не влияет.
     //   • Иллюминатор светится сам: маска — зелёные пиксели стекла прямо из листа (RuntimeGlowMask),

@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.Audio;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Чем заставка одного босса отличается от другой: имя, шрифт, цвет, эмблема, звук.
     // Всё остальное (рамка, движение, тайминг) общее и живёт в BossIntro.

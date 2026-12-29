@@ -5,14 +5,14 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Systems.TideOcean;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Tiles.Shrines;
-using SoA.Content.Walls;
+using SoADev.Common.Systems.TideOcean;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Shrines;
+using SoADev.Content.Walls;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Камера с мерцанием под пляжем Ничьего берега — единственное мерцание в мире: ванильный
     // Эфир не строится (AetherGrottoSitePass).

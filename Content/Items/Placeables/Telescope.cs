@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Furniture;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Телескоп: ставится на пол, ПКМ — посмотреть на небо (Common/Systems/Telescope)
     public class Telescope : ModItem
@@ -23,7 +23,7 @@ namespace SoA.Content.Items.Placeables
             CreateRecipe()
                 .AddIngredient(ItemID.Lens, 2)
                 .AddIngredient(ItemID.Glass, 6)
-                .AddRecipeGroup("SoA:GoldBar", 8)
+                .AddRecipeGroup("SoADev:GoldBar", 8)
                 .AddRecipeGroup(RecipeGroupID.Wood, 10)
                 .AddTile(TileID.Anvils)
                 .Register();

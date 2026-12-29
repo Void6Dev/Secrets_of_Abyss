@@ -8,10 +8,10 @@ using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Content.NPCs.Critters
+namespace SoADev.Content.NPCs.Critters
 {
     // Цапля на озере у деревни: днём стоит на мелководье, бьёт клювом рыбу, переступает.
     // Заметила игрока — вытягивает шею; подошёл ближе — улетает. К ночи улетает сама.
@@ -42,7 +42,7 @@ namespace SoA.Content.NPCs.Critters
 
         // Голос, как у ванильных криттеров: тип Ambient, тихо, редко и только на клиенте.
         // Взлёт — громкое хриплое «фраанк», на мелководье — редкое «кек-кек», насторожилась — короткое «гок»
-        private const string SoundPath = "SoA/Assets/Sounds/Swamp/";
+        private const string SoundPath = "SoADev/Assets/Sounds/Swamp/";
         private static readonly SoundStyle FlushSound = new(SoundPath + "HeronFlush", 1, 2, SoundType.Ambient) { Volume = 0.5f, PitchVariance = 0.15f, MaxInstances = 2 };
         private static readonly SoundStyle CallSound = new(SoundPath + "HeronCall", 1, 2, SoundType.Ambient) { Volume = 0.3f, PitchVariance = 0.15f, MaxInstances = 2 };
         private static readonly SoundStyle GruntSound = new(SoundPath + "HeronGrunt", 1, 2, SoundType.Ambient) { Volume = 0.25f, PitchVariance = 0.1f, MaxInstances = 2 };
@@ -74,7 +74,7 @@ namespace SoA.Content.NPCs.Critters
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Jungle,
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Times.DayTime,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.Heron.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.Heron.Bestiary")
             ]);
         }
 

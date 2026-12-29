@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Items.Consumables.Keys
+namespace SoADev.Content.Items.Consumables.Keys
 {
     // Ключ Врат — ключ первой печати (Docs/Story.md, «Печати и ключи»): кусок пелагиума,
     // вплавленный в корону Короля-краба. Первая из пяти частей целого пелагиевого ключа — его

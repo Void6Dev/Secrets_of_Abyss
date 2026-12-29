@@ -7,14 +7,14 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Экранная волна рога раковины паладина (HornWave.fx): воздух преломляется фронтами,
     // которые расходятся конусом от раструба. Центр едет за раструбом, пока герой трубит.
     // Косметика на клиенте, под настройкой экранных эффектов (как волна рёва короля)
     public class HornWaveFx : ModSystem
     {
-        public const string FilterKey = "SoA:HornWave";
+        public const string FilterKey = "SoADev:HornWave";
         private const float MaxDistance = 1800f;   // дальше от камеры — не включаем
 
         private static Func<(Vector2 bell, Vector2 axis)?> _follow;

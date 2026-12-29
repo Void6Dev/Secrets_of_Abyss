@@ -1,7 +1,7 @@
 using System;
 using Terraria;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Ступени мира для журнала смотрительницы: часть улова ждёт следующей
     public enum WorldStage : byte

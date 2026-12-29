@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Настройки гейзера. Один в один параметры TideGeyser.fx, только в шейдере они
     // упакованы по float4 (у ps_3_0 всего 224 константных регистра, на россыпи

@@ -7,12 +7,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Common.Weapons;
-using Bag = SoA.Content.Items.Tools.PocketVoid;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Common.Weapons;
+using Bag = SoADev.Content.Items.Tools.PocketVoid;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Карманная пустота в руках. Сцена, пока кнопка зажата:
     //   1) мешок поднимается и раскрывает горло (кадры 0→3);
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles
     // ai[0]: бит 0 — режим (Bag.Mode), биты 1–2 — исход (Flag); ai[1], ai[2] — угол области в тайлах.
     public class PocketVoidHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/PocketVoid/PocketVoidHoldout";
+        public override string Texture => "SoADev/Content/Projectiles/PocketVoid/PocketVoidHoldout";
 
         private const int Frames = 4;
         private const int FrameWidth = 26;

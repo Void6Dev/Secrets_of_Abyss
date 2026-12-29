@@ -1,17 +1,17 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Dusts;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Dusts;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Падающий блок Tidesand: ванильный ИИ падающего тайла,
     // при приземлении ставит обратно Tidesand_tile (маппинг в TileID.Sets.FallingBlockProjectile)
     public class TidesandBallFalling : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Placeables/Tidesand";
+        public override string Texture => "SoADev/Content/Items/Placeables/Tidesand";
 
         public override void SetStaticDefaults()
         {

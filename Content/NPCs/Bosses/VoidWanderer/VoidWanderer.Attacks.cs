@@ -5,9 +5,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.CloakArena;
+using SoADev.Common.Systems.CloakArena;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Порядок атак и всё общее для них. Между атаками — рывок или связка рывков (.Pace.cs), одно и то же подряд не повторяется.
     //   Дорога: мешок, созвездие, комета; с PatchLife — ещё заплатки и шнурок.

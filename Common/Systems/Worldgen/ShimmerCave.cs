@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Terraria;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Очертания пещеры с мерцанием для ShimmerVaultPass: только маска, тайлов не трогает.
     // Координаты — расстояние от устья вглубь суши и строка мира.

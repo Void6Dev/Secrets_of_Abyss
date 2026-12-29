@@ -4,9 +4,9 @@ using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Физика стеблей приливной флоры в воде. Стебель — цепь сегментов, у каждого свой
     // угол от вертикали; сегмент стоит на верхушке нижнего, так что поворот любого

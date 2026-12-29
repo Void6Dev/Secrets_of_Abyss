@@ -5,9 +5,9 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Странная материя: 1% с любого врага в данже после Голема, кроме боссов (и с врагов других модов), 10% с самого Голема.
     // С Голема в классике падает прямо с него, в эксперте/мастере лежит в мешке (каждому игроку свой бросок)
@@ -66,6 +66,6 @@ namespace SoA.Common.Systems.Loot
 
         public bool CanShowItemDropInUI() => true;
 
-        public string GetConditionDescription() => Language.GetTextValue("Mods.SoA.Misc.StrangeMatterDrop");
+        public string GetConditionDescription() => Language.GetTextValue("Mods.SoADev.Misc.StrangeMatterDrop");
     }
 }

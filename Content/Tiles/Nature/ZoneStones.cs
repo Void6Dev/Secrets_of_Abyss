@@ -1,7 +1,7 @@
 using System;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Какая порода лежит в какой зоне Ничьего берега. Всё, что спрашивает «это камень моря?»
     // (счётчик биома, опоры кораллов и ракушек, пыль), спрашивает здесь, а не про один Tidestone

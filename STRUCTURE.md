@@ -1,4 +1,15 @@
-# Структура проекта SoA
+# Структура проекта SoADev
+
+Мод живёт в двух версиях, и у каждой своя папка в `ModSources`:
+
+| Версия | Папка | Что это |
+|---|---|---|
+| `SoADev` — для автора | `SoADev` | этот репозиторий. Правки только здесь. В списке модов — «Secrets of Abyss DEV», на значке плашка DEV |
+| `SoA` — для людей | `SoA` | готовая копия без `Dev/` и комментариев, её и публикуем. Руками не править: `python3 Dev/Release/release.py` делает её заново |
+
+Имя мода tModLoader берёт из имени папки, и оно же — корневое пространство имён, поэтому в коде везде `SoADev`,
+а в `SoA` его превращает скрипт. Обычный значок лежит в `Dev/Release/icon.png`. Вместе версии не включаются (`Dev/TwinGuard`),
+а предметы, миры и настройки у них разные.
 
 ## Правило раскладки
 
@@ -18,7 +29,7 @@ tML ищет текстуру по `namespace + имя класса`, **не п�
 подпапке владельца, стоит явный оверрайд:
 
 ```csharp
-public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
+public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 ```
 
 У категорий предметов (`Items/Materials/Ores`, `Items/Tools/FishingRods` и т. п.) наоборот:
@@ -27,7 +38,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 
 Забыл оверрайд — компилятор промолчит, а в игре будет «Asset could not be found».
 **После любого переноса файлов** запусти `python3 Docs/tools/check_asset_paths.py`: он
-обходит все строки `"SoA/..."` и `Assets.Request(...)` и все текстурные классы без
+обходит все строки `"SoADev/..."` и `Assets.Request(...)` и все текстурные классы без
 оверрайда и называет каждый спрайт, которого нет там, где его ищет tML. Должно быть 0 ошибок.
 
 Перенос только `.cs` (без спрайта) безопасен и без смены пространства имён. Сохранённые
@@ -117,7 +128,8 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 
 ### Dev — только сборка разработчика
 
-Компилируется, только если есть файл `Dev/ENABLED` (в git не попадает); релиз — `dotnet build -p:SoaDev=false`.
+Есть только в `SoADev`. Кнопка «Собрать» в игре берёт `Dev/` всегда, а `dotnet build` — только с файлом `Dev/ENABLED`
+(в git не попадает; отключить разово — `-p:SoaDev=false`). В версию для людей `Dev/` не попадает: её убирает `Dev/Release/release.py`.
 Основной код не ссылается на типы из `Dev/`.
 
 | Папка | Что внутри |
@@ -126,6 +138,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Crab` | Rig Lab (F7), лаборатория и отладка Короля-краба |
 | `DevMenu` | доска задач разработчика (ё), меню, снимки, `SoADevConfig` |
 | `StructureTool` | жезл структур и его интерфейс |
+| `Release` | `release.py` — готовит папку `SoA` для людей; обычный значок мода |
 | `Worldgen` | снимок Ничьего берега в `TideOceanPreview` после каждой генерации мира |
 
 ### Assets — то, что не привязано к классу

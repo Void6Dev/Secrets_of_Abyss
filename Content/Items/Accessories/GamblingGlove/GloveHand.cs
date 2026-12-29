@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Terraria;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Серия выигрышей: тузы на руках и выгоревшие сектора колеса. Красные тузы дают крит, чёрные — ход и защиту;
     // цвет туза — цвет сектора, на который ставили. Пока тузы на руках, их можно сбросить во врага или рискнуть ими ещё раз

@@ -5,7 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Внешний вид ленты: всё, что не зависит от конкретного пути. Цвет тела и затухание
     // задаёт вызывающий функцией цвета, здесь — характер самой ленты
@@ -72,7 +72,7 @@ namespace SoA.Common.Graphics
             new VertexPositionColorTexture[smoothed.Length * 2];
 
         private static Effect Effect =>
-            (effect ??= ModContent.Request<Effect>("SoA/Assets/Effects/SoATrail", AssetRequestMode.ImmediateLoad)).Value;
+            (effect ??= ModContent.Request<Effect>("SoADev/Assets/Effects/SoATrail", AssetRequestMode.ImmediateLoad)).Value;
 
         // points — путь в мировых координатах, от головы к хвосту
         public static void Draw(ReadOnlySpan<Vector2> points, WidthFunction width, ColorFunction color,

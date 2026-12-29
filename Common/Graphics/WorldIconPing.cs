@@ -9,7 +9,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Иконка-ответ в мире вместо строки в чате: над тем, что не поддалось, вспыхивает и дрожит
     // то, что нужно, — ключ над запертым люком, голова босса над печатью, приманка над чашей
@@ -115,7 +115,7 @@ namespace SoA.Common.Graphics
             if (Pings.Count == 0)
                 return;
             int index = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
-            layers.Insert(Math.Max(0, index), new LegacyGameInterfaceLayer("SoA: World Icon Ping", () =>
+            layers.Insert(Math.Max(0, index), new LegacyGameInterfaceLayer("SoADev: World Icon Ping", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

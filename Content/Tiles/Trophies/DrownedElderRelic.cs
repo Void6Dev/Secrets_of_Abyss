@@ -5,7 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Trophies
+namespace SoADev.Content.Tiles.Trophies
 {
     // Реликвия Утонувшего старосты. За шляпой висит луна его ночи (маленькая BloodMoonEye): открывает веко,
     // следит за своим игроком, моргает. Потом трижды бьёт колокол — от статуи идут красные круги (RelicFx.fx,
@@ -40,15 +40,15 @@ namespace SoA.Content.Tiles.Trophies
         private Asset<Effect> _effect;
         private Asset<Texture2D> _moon;
 
-        protected override string StatuePath => "SoA/Content/Tiles/Trophies/DrownedElderRelic_Statue";
+        protected override string StatuePath => "SoADev/Content/Tiles/Trophies/DrownedElderRelic_Statue";
 
         public override void Load()
         {
             base.Load();
             if (Main.dedServ)
                 return;
-            _effect = ModContent.Request<Effect>("SoA/Assets/Effects/RelicFx");
-            _moon = ModContent.Request<Texture2D>("SoA/Content/Tiles/Trophies/DrownedElderRelic_Moon");
+            _effect = ModContent.Request<Effect>("SoADev/Assets/Effects/RelicFx");
+            _moon = ModContent.Request<Texture2D>("SoADev/Content/Tiles/Trophies/DrownedElderRelic_Moon");
         }
 
         public override void Unload()

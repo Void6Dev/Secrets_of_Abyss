@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Graphics;
-using SoA.Common.Systems;
-using SoA.Common.UI;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems;
+using SoADev.Common.UI;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Заставка (общая — BossIntro): пока звёзды собираются в фигуру, экран становится кадром;
     // проступило тело — удар и имя. Дальше он уже шагает рядом, но первой атаки ждёт, пока
@@ -20,10 +20,10 @@ namespace SoA.Content.NPCs.Bosses
 
         private static readonly BossIntroStyle IntroStyle = new()
         {
-            NameKey = "Mods.SoA.NPCs.VoidWanderer.DisplayName",
-            EpithetKey = "Mods.SoA.Misc.VoidWandererSubtitle",
-            Font = "SoA/Assets/Textures/UI/BossIntro/Void",
-            Emblem = "SoA/Assets/Textures/UI/BossIntro/EmblemStar",
+            NameKey = "Mods.SoADev.NPCs.VoidWanderer.DisplayName",
+            EpithetKey = "Mods.SoADev.Misc.VoidWandererSubtitle",
+            Font = "SoADev/Assets/Textures/UI/BossIntro/Void",
+            Emblem = "SoADev/Assets/Textures/UI/BossIntro/EmblemStar",
             Accent = new Color(128, 70, 214),
             AccentDark = new Color(52, 24, 110),
             Line = new Color(206, 190, 255),

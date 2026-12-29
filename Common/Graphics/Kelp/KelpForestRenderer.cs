@@ -5,12 +5,12 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems;
-using SoA.Content.Tiles.Nature;
-using Strand = SoA.Common.Systems.TideKelpPhysics.Strand;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems;
+using SoADev.Content.Tiles.Nature;
+using Strand = SoADev.Common.Systems.TideKelpPhysics.Strand;
 
-namespace SoA.Common.Graphics.Kelp
+namespace SoADev.Common.Graphics.Kelp
 {
     // Подводный лес целиком: каждый стебель приливной флоры — сплошная лента-меш вдоль его
     // физической цепи (TideKelpPhysics), без стыков между тайлами. На ленту натянута

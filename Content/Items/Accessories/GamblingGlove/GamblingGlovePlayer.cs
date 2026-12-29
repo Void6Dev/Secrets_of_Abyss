@@ -6,11 +6,11 @@ using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Buffs;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Content.Buffs;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Ставка игрока и её последствия. Выигрыши копят тузов (GloveHand): рискнуть ими ещё раз, держать или сбросить во врага
     // щелчком по середине колеса. Проигрыш сжигает серию, а с перчаткой на тильте можно отыграться. Игра при этом идёт, и герой ходит как обычно,

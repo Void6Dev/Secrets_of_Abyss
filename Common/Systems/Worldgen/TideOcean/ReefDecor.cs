@@ -3,10 +3,10 @@ using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Tiles.Nature;
+using SoADev.Common.Utils;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Посадка кораллов: какой вид вырастет в точке дна
     public static class ReefDecor

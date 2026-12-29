@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Задник болота у деревни: шесть слоёв густого леса с параллаксом поверх ванильного фона
     // джунглей — горизонт в дымке, дальний джунглевый лес с бородами мха, стена джунглей под сплошным
@@ -130,14 +130,14 @@ namespace SoA.Common.Graphics.Atmosphere
             _ground = new Asset<Texture2D>[Layers.Length];
             for (int i = 0; i < Layers.Length; i++)
             {
-                string path = "SoA/Common/Backgrounds/Swamp/" + Layers[i].Texture;
+                string path = "SoADev/Common/Backgrounds/Swamp/" + Layers[i].Texture;
                 _layers[i] = ModContent.Request<Texture2D>(path);
                 if (!Layers[i].InWater)
                     _ground[i] = ModContent.Request<Texture2D>(path + "_Ground");
             }
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/SwampBackdrop");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
-            _undergrowth = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Swamp/SwampUndergrowth");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
+            _undergrowth = ModContent.Request<Texture2D>("SoADev/Common/Backgrounds/Swamp/SwampUndergrowth");
             On_Main.DoDraw_WallsAndBlacks += DrawBeforeWalls;
         }
 

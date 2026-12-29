@@ -7,10 +7,10 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Weapons;
+using SoADev.Common.Players;
+using SoADev.Common.Weapons;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Удочка в руках. Наклон и изгиб считает FishingRodMotion; здесь они ложатся на позу:
     // передняя рука идёт через WeaponPose и поднимается вместе с удочкой, рукоять лежит

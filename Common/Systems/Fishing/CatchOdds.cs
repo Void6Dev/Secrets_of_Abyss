@@ -9,9 +9,9 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     public enum CatchGroup : byte
     {
@@ -304,7 +304,7 @@ namespace SoA.Common.Systems.Fishing
                 {
                     _failedHooks.Add(hook.FullName);
                     drop = before;
-                    ModContent.GetInstance<SoA>().Logger.Warn($"Keeper's Logbook: CatchFish of {hook.FullName} failed, its catches are left out", e);
+                    ModContent.GetInstance<SoADev>().Logger.Warn($"Keeper's Logbook: CatchFish of {hook.FullName} failed, its catches are left out", e);
                 }
             }
 

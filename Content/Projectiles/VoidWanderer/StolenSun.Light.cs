@@ -2,11 +2,11 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Свет украденного солнца и тень от построек. Раз в тик во все стороны пускаем Turns лучей до первого блока; карта
     // расстояний уходит в шейдер (StarDeath.fx, LightPass), и по ней же решается, обожжёт ли игрока: рисунок

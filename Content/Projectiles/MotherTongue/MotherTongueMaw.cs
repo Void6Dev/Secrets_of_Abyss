@@ -8,13 +8,13 @@ using Terraria.Audio;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses.KingCrab;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles.MotherTongue
+namespace SoADev.Content.Projectiles.MotherTongue
 {
     // Чаша из-под земли — большой перевёрнутый колокол с клыками. Вырастает под добычей, язык выгибается из неё
     // и хватает, утаскивает внутрь, клыки смыкаются, и чаша расплывается кровью (BloodMelt.fx). Язык бьёт всех, кого задел по длине, клыки — всех, кто над чашей.
@@ -51,13 +51,13 @@ namespace SoA.Content.Projectiles.MotherTongue
 
         private const int Points = 32;
 
-        private static readonly SoundStyle Rise = new("SoA/Assets/Sounds/Weapons/MotherTongueRise") { Volume = 1f, PitchVariance = 0.06f, MaxInstances = 2 };
+        private static readonly SoundStyle Rise = new("SoADev/Assets/Sounds/Weapons/MotherTongueRise") { Volume = 1f, PitchVariance = 0.06f, MaxInstances = 2 };
         private static readonly SoundStyle Lash = SoundID.Item152 with { Volume = 0.55f, Pitch = -0.35f, PitchVariance = 0.1f, MaxInstances = 3 };
-        private static readonly SoundStyle Latch = new("SoA/Assets/Sounds/Swamp/LeechLatch") { Volume = 0.6f, Pitch = -0.15f, PitchVariance = 0.1f, MaxInstances = 3 };
-        private static readonly SoundStyle Chomp = new("SoA/Assets/Sounds/Weapons/MotherTongueBite") { Volume = 1f, PitchVariance = 0.08f, MaxInstances = 2 };
-        private static readonly SoundStyle Swallow = new("SoA/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 0.6f, Pitch = -0.5f, MaxInstances = 2 };
+        private static readonly SoundStyle Latch = new("SoADev/Assets/Sounds/Swamp/LeechLatch") { Volume = 0.6f, Pitch = -0.15f, PitchVariance = 0.1f, MaxInstances = 3 };
+        private static readonly SoundStyle Chomp = new("SoADev/Assets/Sounds/Weapons/MotherTongueBite") { Volume = 1f, PitchVariance = 0.08f, MaxInstances = 2 };
+        private static readonly SoundStyle Swallow = new("SoADev/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 0.6f, Pitch = -0.5f, MaxInstances = 2 };
 
-        private static readonly SoundStyle Melt = new("SoA/Assets/Sounds/Swamp/LeechDetach") { Volume = 0.55f, Pitch = -0.5f, PitchVariance = 0.1f, MaxInstances = 2 };
+        private static readonly SoundStyle Melt = new("SoADev/Assets/Sounds/Swamp/LeechDetach") { Volume = 0.55f, Pitch = -0.5f, PitchVariance = 0.1f, MaxInstances = 2 };
 
         private static Asset<Texture2D> _front, _tongue;
 
@@ -78,7 +78,7 @@ namespace SoA.Content.Projectiles.MotherTongue
         private static Color Spray => Main.rand.NextBool(3) ? DrownedHauler.BloodFoam : DrownedHauler.BloodWater;
         private static float SprayStep => Main.rand.NextBool(3) ? 4f : 2f;
 
-        public override string Texture => "SoA/Content/Projectiles/MotherTongue/MotherTongueMaw_Back";
+        public override string Texture => "SoADev/Content/Projectiles/MotherTongue/MotherTongueMaw_Back";
 
         public override void Load()
         {
@@ -507,7 +507,7 @@ namespace SoA.Content.Projectiles.MotherTongue
         private void BeginMelt(Texture2D tex)
         {
             Rectangle frame = tex.Frame(1, FangFrames, 0, FangFrame());
-            MiscShaderData shader = GameShaders.Misc["SoA:BloodMelt"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:BloodMelt"];
             EffectParameterCollection set = shader.Shader.Parameters;
             set["uTexSize"].SetValue(tex.Size());
             set["uFrame"].SetValue(new Vector4(frame.X, frame.Y, frame.Width, frame.Height));

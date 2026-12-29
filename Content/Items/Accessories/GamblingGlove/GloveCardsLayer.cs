@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Удача Перчатки азарта на герое: вокруг него каруселью ходят тузы. Это рука серии (GloveHand):
     // красные масти — крит, чёрные — ход и защита. На крите вспыхивают, под конец разлетаются.

@@ -1,10 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Config;
-using SoA.Content.Biomes;
+using SoADev.Common.Config;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Течения Ничьего берега: поле скоростей воды, px за тик. Своё у каждой зоны:
     //   I   — приливный размах: вода медленно ходит к берегу и обратно;

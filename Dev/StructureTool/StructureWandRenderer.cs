@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.UI;
-using SoA.Common.Utils;
+using SoADev.Common.Systems;
+using SoADev.Common.UI;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.DevTools
+namespace SoADev.Content.Items.DevTools
 {
     // Живое превью выделения в мире: заливка по клеткам маски, контур только по
     // внешним границам и прямоугольник текущего мазка. Геометрия контура кэшируется

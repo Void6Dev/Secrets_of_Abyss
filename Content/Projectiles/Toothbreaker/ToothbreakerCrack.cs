@@ -1,8 +1,8 @@
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Окно добивания Зубодробилки. Полный удар оглушает цель, и пока она оглушена — чем угодно,
     // хоть Королевским копьём, — быстрые удары молотом бьют критом и выбивают клыки.

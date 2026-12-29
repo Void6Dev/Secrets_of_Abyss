@@ -5,11 +5,11 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles.DrownedElderFight
+namespace SoADev.Content.Projectiles.DrownedElderFight
 {
     // Волна от удара сваи: бежит по тому, что под ней, — по земле, мосткам или по воде.
     // Перепрыгивается. Уступ выше ClimbTiles или обрыв глубже DropTiles — гаснет.
@@ -41,7 +41,7 @@ namespace SoA.Content.Projectiles.DrownedElderFight
 
         private bool _broken;
 
-        public override string Texture => "SoA/Content/Projectiles/DrownedElder/ElderWave";
+        public override string Texture => "SoADev/Content/Projectiles/DrownedElder/ElderWave";
 
         public override void SetStaticDefaults()
         {

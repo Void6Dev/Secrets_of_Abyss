@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
     // Снежинки на орбите вокруг игрока в сете флинксов. Орбита наклонная: та половина,
     // что уходит за спину, рисуется слоем за персонажем и тусклее, ближняя — поверх него.

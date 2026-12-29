@@ -3,13 +3,13 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.PocketRoom;
-using SoA.Common.Systems.Telescope;
-using SoA.Content.Items.Placeables;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.PocketRoom;
+using SoADev.Common.Systems.Telescope;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soavoid — призвать Пустотного скитальца; /soavoid 2 — сразу мешок (вторая фаза), /soavoid 3 —
     // выпустить из мешка: и то и другое — через порог здоровья, как в бою. /soavoid <атака> — следующей

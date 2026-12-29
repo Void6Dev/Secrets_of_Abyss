@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Морской веер: кружевная горгония на короткой ножке. Два варианта 3x3
     public class FanCoral_tile : CoralTile

@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     // Сборка предмета из отдельных песчинок. Зёрна лежат россыпью, просыпаются
     // вразнобой, дугами слетаются на свои места в силуэте спрайта и садятся —

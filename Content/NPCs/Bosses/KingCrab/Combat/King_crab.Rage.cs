@@ -9,11 +9,11 @@ using Terraria.GameContent;
 using Terraria.UI;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Biomes;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Biomes;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  «ЯРОСТЬ ОКЕАНА» — океан принадлежит королю, и уходить из него нарушителю он не даёт.
@@ -25,7 +25,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     //  Порядок: игрок вышел → предупреждение (RageWarnTicks) → если не вернулся, состояние
     //  OceanRage: разгорание ауры → охота → таран/захват → вернулся в океан → угасание → обычный AI.
     //
-    //  Аура — второй проход шейдера SoA:CrabRage по силуэту КАЖДОЙ части (см. DrawRageOverlay),
+    //  Аура — второй проход шейдера SoADev:CrabRage по силуэту КАЖДОЙ части (см. DrawRageOverlay),
     //  поэтому светятся панцирь, ноги, клешни и корона одинаково.
     //  Решения о входе и выходе принимает только сервер: биомные флаги удалённых игроков
     //  на чужих клиентах недостоверны.
@@ -787,7 +787,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             int at = layers.FindIndex(l => l.Name == "Vanilla: Entity Health Bars");
             if (at < 0)
                 return;
-            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: King Crab Rage Warning", () =>
+            layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: King Crab Rage Warning", () =>
             {
                 int type = ModContent.NPCType<King_crab>();
                 foreach (NPC npc in Main.ActiveNPCs)

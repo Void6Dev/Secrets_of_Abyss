@@ -8,11 +8,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.ID;
-using SoA.Common.Systems.Fishing;
-using SoA.Common.Systems.JungleLake;
-using SoA.Content.Biomes;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Прибор схватки над поплавком: латунный иллюминатор с катушкой. Всё, что надо знать, — на нём:
     //  - за стеклом дно этого водоёма и рыба на леске: чем ближе улов, тем выше она поднялась;

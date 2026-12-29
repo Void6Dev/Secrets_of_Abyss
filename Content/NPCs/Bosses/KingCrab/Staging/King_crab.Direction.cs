@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.UI;
-using SoA.Common.Graphics;
+using SoADev.Common.UI;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // РЕЖИССУРА БОЯ: камера и погода по ходу схватки. Раньше камера работала только
     // в кат-сценах, а бой между ними был снят как обычный: король то и дело уходил за край кадра.

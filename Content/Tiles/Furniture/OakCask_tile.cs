@@ -6,7 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // Дубовая бочка: декор без хранилища. Верх — стол и твёрдая крышка,
     // поэтому бочки ставятся друг на друга (и на стык двух — пирамидой), а сверху можно

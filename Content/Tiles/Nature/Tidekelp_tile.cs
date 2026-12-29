@@ -7,7 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Приливная флора: стебель из 1x1 сегментов, растущий со дна вверх сквозь толщу
     // воды. Один тайл держит все три вида — лозу, папоротник и пузырчатый куст: логика

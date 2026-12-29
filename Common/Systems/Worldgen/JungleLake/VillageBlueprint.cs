@@ -2,9 +2,9 @@ using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.JungleLake
+namespace SoADev.Common.Systems.JungleLake
 {
     // Деревня на озере — одна авторская постройка, Assets/Structures/village.str: дома, дерево,
     // само озеро с берегами и дном. Обмеры снимаются с файла, поэтому деревню можно перестроить

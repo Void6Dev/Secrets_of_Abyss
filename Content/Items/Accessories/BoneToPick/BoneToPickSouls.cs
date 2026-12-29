@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Души, что вылетают из лежащей Кости в горле: пиксельный огонёк-пламя 5x9 арт-пикселей —
     // круглое донце с белой серединой, сиреневая кайма, кверху язычок, который колышется,

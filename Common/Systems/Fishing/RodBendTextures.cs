@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Согнутые версии спрайта удочки. Удочка в руке лежит по диагонали: рукоять внизу слева,
     // кончик вверху справа. Изгиб — сдвиг столбцов арт-пикселей вниз (к рыбе) или вверх

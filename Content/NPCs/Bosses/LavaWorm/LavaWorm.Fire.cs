@@ -2,11 +2,11 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Огонь на черве: грива вдоль спины, сгусток перед плевком, бугор перед выныриванием. Всё выводится из состояния
     // и таймера, свои у него только сглаженные накал, ветер и толчки жара. Формы — LavaWormFx.

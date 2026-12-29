@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Content.Items.Tools
+namespace SoADev.Content.Items.Tools
 {
     // Гарпун-хук: крюк, который вцепляется и во врагов (HarpoonHookProjectile).
     // Выпадает из Утонувшего гарпунщика. Спрайт — Docs/art_sources/HarpoonHook.aseprite (экспорт --scale 2)

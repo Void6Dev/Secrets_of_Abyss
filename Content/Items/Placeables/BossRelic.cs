@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Реликвия босса: только в Master, 100%, падает с самого босса, как ванильные (MasterModeCommonDrop).
     // Item.master даёт подпись «Мастер» в подсказке. Иконка — статуя на ванильном пьедестале.

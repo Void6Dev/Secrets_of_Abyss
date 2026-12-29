@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Иллюминатор — окно в её мир: за ней море и небо как сейчас в игре.
     //   - небо и вода по времени суток: день, закат и рассвет, ночь; в кровавую луну небо и

@@ -8,13 +8,13 @@ using Terraria.GameContent.Events;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Ночь открытого глаза (Docs/Story.md, «Кровавая луна») — кровавая луна мода: луна в небе
     // оказывается глазом (BloodMoonEye), из воды встаёт своё. Обычные ванильные остаются рядом с ней.

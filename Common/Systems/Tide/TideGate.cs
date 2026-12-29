@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Врата Прилива — печать I: плита 10x10 тайлов в шахте и косяки по 5 тайлов с боков. Здесь размеры,
     // время сцены и правка тайлов; рисует и озвучивает TideGateView, открывает TideSealSystem.

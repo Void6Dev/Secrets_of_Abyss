@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Зоны зрения: клетки мира, где темно всё, чего персонаж не видит по прямой
     // (корабль, дома деревни). Зоны приходят из построек (бит StateSightZone в .str),

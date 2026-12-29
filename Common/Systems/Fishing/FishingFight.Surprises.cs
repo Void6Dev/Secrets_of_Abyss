@@ -5,12 +5,12 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.JungleLake;
-using SoA.Content.Biomes;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.Biomes;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Сюрпризы: в части схваток, не больше одного за раз, решается на подсечке.
     //  - Хищник приходит, когда рыба первый раз выдохлась: крупная тень плывёт к ней с открытой

@@ -5,7 +5,7 @@ using Terraria.GameContent.ObjectInteractions;
 using Terraria.ID;
 using Terraria.Localization;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Сундук и комод — ванильное хранилище на 40 мест. У комода верхний ряд открывает ящики, нижний — выбор одежды
     public class ContainerTile(FurnitureSet set, FurnitureKind kind) : FurnitureTile(set, kind)

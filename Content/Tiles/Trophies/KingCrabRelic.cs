@@ -5,7 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Trophies
+namespace SoADev.Content.Tiles.Trophies
 {
     // Реликвия Короля-краба (общее для реликвий — BossRelicTile).
     // Корона — отдельная текстура: она сидит на панцире и покачивается сама по себе.
@@ -13,8 +13,8 @@ namespace SoA.Content.Tiles.Trophies
     // каждый экспортируется отдельно x2 в KingCrabRelic_Statue.png и KingCrabRelic_Crown.png.
     public class KingCrabRelic : KingCrabRelicTile
     {
-        protected override string StatuePath => "SoA/Content/Tiles/Trophies/KingCrabRelic_Statue";
-        protected override string CrownPath => "SoA/Content/Tiles/Trophies/KingCrabRelic_Crown";
+        protected override string StatuePath => "SoADev/Content/Tiles/Trophies/KingCrabRelic_Statue";
+        protected override string CrownPath => "SoADev/Content/Tiles/Trophies/KingCrabRelic_Crown";
     }
 
     // Альтернативная реликвия (из обычной в мерцании и обратно): статуя цельная, корона нарисована на ней,
@@ -22,7 +22,7 @@ namespace SoA.Content.Tiles.Trophies
     // та же статуя, но с пьедесталом: перерисуешь статую — обнови и иконку.
     public class KingCrabRelicAlt : KingCrabRelicTile
     {
-        protected override string StatuePath => "SoA/Content/Tiles/Trophies/KingCrabRelicAlt_Statue";
+        protected override string StatuePath => "SoADev/Content/Tiles/Trophies/KingCrabRelicAlt_Statue";
     }
 
     // Вокруг обеих — прилив: кольцо воды (RelicFx.fx, TidePass) кружит и прибывает от пьедестала до панциря,
@@ -64,8 +64,8 @@ namespace SoA.Content.Tiles.Trophies
                 return;
             if (CrownPath != null)
                 crownTexture = ModContent.Request<Texture2D>(CrownPath);
-            ringEffect = ModContent.Request<Effect>("SoA/Assets/Effects/RelicFx");
-            splashEffect = ModContent.Request<Effect>("SoA/Assets/Effects/BloodWater");
+            ringEffect = ModContent.Request<Effect>("SoADev/Assets/Effects/RelicFx");
+            splashEffect = ModContent.Request<Effect>("SoADev/Assets/Effects/BloodWater");
         }
 
         public override void Unload()

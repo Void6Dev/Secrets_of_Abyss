@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.Fishes;
+using SoADev.Content.Items.Materials.Fishes;
 
-namespace SoA.Content.Items.Consumables.Food
+namespace SoADev.Content.Items.Consumables.Food
 {
     // Уха из групера: высшая сытость за глубоководный улов.
     // Спрайт — три кадра, как у всей еды: иконка, в руке, на тарелке

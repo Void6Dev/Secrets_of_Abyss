@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Основа пород глубоких зон (и приливного кирпича): узор 8×4 тайла и рваный край. Какая зона из чего сложена — ZoneStones
     public abstract class ZoneStoneTile : ModTile

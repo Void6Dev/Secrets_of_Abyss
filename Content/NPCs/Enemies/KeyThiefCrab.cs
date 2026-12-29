@@ -10,13 +10,13 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Краб-воришка: мелкий краб утащил ключ от каюты капитана и носит его в клешне — ключ блестит,
     // видно издалека. Живёт у затонувшего корабля, пока каюта заперта (KeyThiefSpawner).
@@ -95,7 +95,7 @@ namespace SoA.Content.NPCs.Enemies
         private Vector2 _home;
         private int _stuck;
 
-        public override string Texture => "SoA/Content/NPCs/Enemies/TideCrab";
+        public override string Texture => "SoADev/Content/NPCs/Enemies/TideCrab";
 
         public override void SetStaticDefaults()
         {
@@ -125,7 +125,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.KeyThiefCrab.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.KeyThiefCrab.Bestiary")
             ]);
         }
 

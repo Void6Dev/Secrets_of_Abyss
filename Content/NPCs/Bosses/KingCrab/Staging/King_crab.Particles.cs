@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Тяжёлые эффекты ударов поверх ванильной пыли: обломки грунта, клубы пыли, брызги, искры,
     // свет на мир и волна-преломление экрана. Ванильная пыль — 8 px и живёт миг, поэтому

@@ -1,10 +1,10 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
     // Комплект — см. ChitinHelmet
     [AutoloadEquip(EquipType.Legs)]

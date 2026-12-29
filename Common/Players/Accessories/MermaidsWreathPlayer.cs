@@ -3,10 +3,10 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Accessories;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Accessories;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Венок Русалки. Работает только в большом и глубоком водоёме: под водой воздух тратится
     // втрое медленнее, вокруг носителя мягкий золотистый свет. Плавать не учит.

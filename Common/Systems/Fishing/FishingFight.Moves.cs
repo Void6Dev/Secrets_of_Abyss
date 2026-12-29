@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Ходы рыбы и рывки удочкой. Считает только владелец поплавка; часы хода (AdvanceClocks)
     // тикают у всех, чтобы тени и прыжок шли плавно между пакетами

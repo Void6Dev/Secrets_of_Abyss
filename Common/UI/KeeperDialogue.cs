@@ -12,10 +12,10 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Config;
-using SoA.Content.NPCs.Town;
+using SoADev.Common.Config;
+using SoADev.Content.NPCs.Town;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Своё окно разговора со Смотрительницей маяка вместо ванильного. Приёмы — из диалогов
     // Calamity Fables и The Stars Above (код не брался). Части класса:
@@ -139,9 +139,9 @@ namespace SoA.Common.UI
         {
             if (Main.dedServ)
                 return;
-            _sheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/KeeperDialogSheet");
-            _bust = ModContent.Request<Texture2D>("SoA/Assets/Textures/UI/KeeperDialogBust");
-            _tick = new SoundStyle("SoA/Assets/Sounds/Keeper/Tick", 1, 3)
+            _sheet = ModContent.Request<Texture2D>("SoADev/Assets/Textures/UI/KeeperDialogSheet");
+            _bust = ModContent.Request<Texture2D>("SoADev/Assets/Textures/UI/KeeperDialogBust");
+            _tick = new SoundStyle("SoADev/Assets/Sounds/Keeper/Tick", 1, 3)
             {
                 Volume = 0.32f,
                 PitchVariance = 0.12f,
@@ -191,7 +191,7 @@ namespace SoA.Common.UI
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: NPC / Sign Dialog");
             if (index < 0)
                 return;
-            layers.Insert(index, new LegacyGameInterfaceLayer("SoA: Keeper's Farewell", () =>
+            layers.Insert(index, new LegacyGameInterfaceLayer("SoADev: Keeper's Farewell", () =>
             {
                 DrawLeaving(Main.spriteBatch);
                 return true;
@@ -391,7 +391,7 @@ namespace SoA.Common.UI
                             Text = topics[i].Label, Id = IdTopic + i, Icon = IconTopics + i,
                             Heard = topics[i].Heard, Total = topics[i].Pieces, Fresh = topics[i].Fresh
                         });
-                _buttons.Add(new Button { Text = Language.GetTextValue("Mods.SoA.NPCs.LighthouseKeeper.Ask.Back"), Id = IdBack, Icon = IconBack });
+                _buttons.Add(new Button { Text = Language.GetTextValue("Mods.SoADev.NPCs.LighthouseKeeper.Ask.Back"), Id = IdBack, Icon = IconBack });
             }
             else
             {

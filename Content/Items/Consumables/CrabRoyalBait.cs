@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     public class CrabRoyalBait : ModItem
     {

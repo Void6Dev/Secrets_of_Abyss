@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.MonsterDrops
+namespace SoADev.Content.Items.Materials.MonsterDrops
 {
     // Гарантированный дроп с Короля-краба — материал для будущих крафтов
     public class RoyalChitin : ModItem

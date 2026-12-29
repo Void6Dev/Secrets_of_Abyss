@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Маленькие когти на обеих кистях, пока оружие в руке. Рука, которая прямо сейчас бьёт,
     // рисуется самим ударом (LavaClawSlash), здесь — стойка и свободная рука

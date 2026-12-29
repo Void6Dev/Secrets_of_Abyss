@@ -1,7 +1,7 @@
 using System;
 using Terraria.DataStructures;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Насколько редким вышел улов. Берётся из бросков самой рыбалки, а не из редкости
     // предмета: так модовые и ванильные рыбы дерутся по одной шкале

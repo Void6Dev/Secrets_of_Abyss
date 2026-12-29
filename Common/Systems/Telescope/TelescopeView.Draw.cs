@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Рисунок окуляра. Порядок: небо (TelescopeSky.fx, SkyPass) — звёзды и созвездия кодом — стекло и обод
     // (RimPass). Всё на одной сетке арт-пикселя; на больших экранах он крупнее.
@@ -36,8 +36,8 @@ namespace SoA.Common.Systems.Telescope
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/TelescopeSky");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
-            _lanternSheet = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SkyLantern");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
+            _lanternSheet = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SkyLantern");
         }
 
         public override void Unload()

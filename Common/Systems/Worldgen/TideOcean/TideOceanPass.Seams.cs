@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Стык биома с ванильным миром со стороны чужой породы
     public partial class TideOceanPass

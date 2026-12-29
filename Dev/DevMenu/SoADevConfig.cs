@@ -2,7 +2,7 @@ using System.ComponentModel;
 using Terraria.ModLoader;
 using Terraria.ModLoader.Config;
 
-namespace SoA.Common.Config
+namespace SoADev.Common.Config
 {
     // Клиентские настройки разработки: сюда попадает всё, что нужно только автору
     // и не должно влиять на игру у других.

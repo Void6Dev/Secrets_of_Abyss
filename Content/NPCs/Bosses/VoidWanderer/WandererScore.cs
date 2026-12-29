@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NVorbis;
-using SoA.Common.Audio;
+using SoADev.Common.Audio;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Песня Пустотного скитальца целиком: одна дорожка, внутри — части боя и связки между ними (карта — в тегах .ogg).
     // О смене узнаёт заранее, и босс сам начинает её на границе фразы (PhraseAfter). Смена части:

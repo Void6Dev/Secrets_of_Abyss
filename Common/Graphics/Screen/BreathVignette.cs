@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Graphics.Screen
+namespace SoADev.Common.Graphics.Screen
 {
     // Задержка дыхания Поющей раковины: последние секунды перед удушьем края экрана темнеют,
     // задыхаясь — темнота пульсирует, как стук в висках, и густеет. Отпустил — уходит за секунду.
@@ -73,7 +73,7 @@ namespace SoA.Common.Graphics.Screen
         {
             if (_strength <= 0f)
                 return;
-            layers.Insert(0, new LegacyGameInterfaceLayer("SoA: Breath Vignette", () =>
+            layers.Insert(0, new LegacyGameInterfaceLayer("SoADev: Breath Vignette", () =>
             {
                 Draw(Main.spriteBatch);
                 return true;

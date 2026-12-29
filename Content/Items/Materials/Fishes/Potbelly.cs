@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.Fishes
+namespace SoADev.Content.Items.Materials.Fishes
 {
     // Пузанок: улов Чёрного леса (зона II, за первой печатью). Его раздутый плавательный
     // пузырь держит давление глубины, из него варят Зелье глубокого вдоха.

@@ -5,10 +5,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Projectiles;
+using SoADev.Common.Players;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Инферно-сюрикен: зажал — сюрикен раскаляется в руке, отпустил — бросок. Зарядку,
     // замах и вид броска ведёт InfernoShurikenHeld, полёт — InfernoShurikenProjectile.

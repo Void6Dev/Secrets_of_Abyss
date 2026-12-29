@@ -2,7 +2,7 @@ using System;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Низкоуровневые операции по тайлам для генпассов. Вынесены отдельно, потому что
     // одни и те же четыре строки с проверкой границ мира нужны и деревне, и арке,

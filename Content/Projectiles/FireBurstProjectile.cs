@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Огненный взрыв адского тира как обычный снаряд игрока (Когти, Инферно-сюрикен).
     // Урон через StrikeNPC шёл на каждой машине и мимо защиты с критами; снаряд владельца
@@ -15,7 +15,7 @@ namespace SoA.Content.Projectiles
     //   damage — урон взрыва, ai[0] — радиус, ai[1] — сила эффектов 0..1 (если наследник не считает её сам)
     public abstract class FireBurstProjectile : ModProjectile
     {
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";
 
         private const int DamageTicks = 3;            // бьёт в первые тики, дальше только догорает
         private const int RingSegments = 40;
@@ -92,7 +92,7 @@ namespace SoA.Content.Projectiles
             if (punch > 0f && Main.LocalPlayer.Distance(at) < 1000f)
             {
                 ScreenShake.Punch(at, Main.rand.NextVector2Unit(),
-                    punch, 8f, 16, 1000f, "SoA:" + Name);
+                    punch, 8f, 16, 1000f, "SoADev:" + Name);
             }
             if (intensity > ShockwaveThreshold)
                 RoarShockwaveFx.Trigger(at, 26f, 0.35f + 0.35f * intensity);

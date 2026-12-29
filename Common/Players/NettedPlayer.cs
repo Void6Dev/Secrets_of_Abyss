@@ -8,10 +8,10 @@ using Terraria.DataStructures;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Content.Buffs;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Игрок в сети Утонувшего жителя (VillagerNet). Сеть — дебафф NettedDebuff, его синхронизирует
     // ваниль, поэтому накинутую сеть видят все. Пока она на нём:
@@ -201,7 +201,7 @@ namespace SoA.Common.Players
         private const int Frames = 3;
         private static Asset<Texture2D> _texture;
 
-        public override void Load() => _texture = ModContent.Request<Texture2D>("SoA/Content/Projectiles/VillagerNetDrape");
+        public override void Load() => _texture = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/VillagerNetDrape");
         public override void Unload() => _texture = null;
 
         public override Position GetDefaultPosition() => PlayerDrawLayers.AfterLastVanillaLayer;

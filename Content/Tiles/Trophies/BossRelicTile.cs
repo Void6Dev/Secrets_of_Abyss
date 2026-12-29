@@ -2,7 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -12,7 +12,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Trophies
+namespace SoADev.Content.Tiles.Trophies
 {
     // Реликвия босса (Master): ванильный пьедестал 3x4, над ним парит золотая статуя. Рисуется в
     // SpecialDraw теми же числами, что у ванильных (TileDrawing.DrawMasterTrophies). Наследник даёт

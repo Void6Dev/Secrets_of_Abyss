@@ -1,16 +1,16 @@
-using SoA.Content.Tiles.Furniture.Sets;
+using SoADev.Content.Tiles.Furniture.Sets;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Предмет мебельного набора: ставит свой тайл, цена и рецепт — как у ванильных наборов.
     // Регистрирует FurnitureSet, а не автозагрузка
     [Autoload(false)]
     public class FurnitureItem(FurnitureSet set, FurnitureKind kind) : ModItem
     {
-        private const string Folder = "SoA/Content/Items/Placeables/";
+        private const string Folder = "SoADev/Content/Items/Placeables/";
 
         [CloneByReference] private readonly FurnitureSet _set = set;
         private readonly FurnitureKind _kind = kind;

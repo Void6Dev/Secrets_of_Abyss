@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Основа ModPlayer'а одного аксессуара. Предмет в UpdateAccessory зовёт Equip, а в
     // ResetEffects всё сбрасывается само, так что в наследниках остаётся только механика.

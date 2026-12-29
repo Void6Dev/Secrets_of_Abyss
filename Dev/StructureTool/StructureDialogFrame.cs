@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Общая рамка окон инструмента построек: затемнение мира за окном, карточка
     // с тенью, шапка с заголовком и крестиком закрытия внутри неё

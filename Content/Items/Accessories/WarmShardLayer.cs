@@ -6,10 +6,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Герой-утопленник (WarmShardPlayer): кожа бледнеет в синеву, в груди горит осколок, под ногами лужа.
     // Когда тянет на дно, весь собранный рисунок героя съезжает вниз и срезается по её поверхности

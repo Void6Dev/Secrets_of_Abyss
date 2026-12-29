@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Проклятый череп: один на мир, стоит в своей комнате в данже (SkullRoomPass).
     // Из тайла выпадает «Кость в горле», а не он сам, поэтому игроку его не достать: предмет есть только в dev-сборке

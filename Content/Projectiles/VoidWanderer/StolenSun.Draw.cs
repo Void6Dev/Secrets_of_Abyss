@@ -5,13 +5,13 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.CloakArena;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Рисунок звезды на дальнем плане, за стенами арены (зовёт VoidWanderer.DrawBackdrop). Диск с языками —
     // Assets/Effects/StolenSun.fx, теми же формулами, что и спрайт; сам спрайт (4 кадра) остался образцом и запасным видом.
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
             if (Main.dedServ)
                 return;
             _sunEffect = Mod.Assets.Request<Effect>("Assets/Effects/StolenSun");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
         }
 
         public override void Unload()

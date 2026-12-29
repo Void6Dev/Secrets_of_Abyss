@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Игрок, в которого вцепилась болотная пиранья: рыба висит мёртвым грузом, не даёт
     // улететь, в воде тянет ко дну. На берегу она не просто грызёт, а тащит в озеро: всё время

@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Graphics.Shaders;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Водяной купол (CrabWaterDome.fx): щит короля в борьбе за корону и купол игрока (PlayerDome)
     internal struct WaterDome
@@ -35,7 +35,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             Vector2 topLeft = ((Center - Quad / 2f) / 2f).Floor() * 2f;
             float ground = Ground - topLeft.Y;
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabWaterDome"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabWaterDome"];
             shader.UseOpacity(1f);
             EffectParameterCollection p = shader.Shader.Parameters;
             p["uTime"]?.SetValue(Main.GameUpdateCount % 36000 / 60f);

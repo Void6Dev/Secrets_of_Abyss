@@ -2,10 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Items.Materials.Fishes;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Materials.Fishes;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Рыбий жир: лечит не сразу, а порциями (FishOilPlayer), и полученный удар обрывает лечение.
     // Зато болезнь от зелий короче обычной.

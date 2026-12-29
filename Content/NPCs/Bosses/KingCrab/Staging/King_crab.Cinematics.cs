@@ -9,13 +9,13 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Common.UI;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Common.UI;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Постановка появления и смерти.
     //
@@ -489,10 +489,10 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Заставка с именем (BossIntro — общая для боссов). На повторных призывах — только имя, коротко
         private static readonly BossIntroStyle IntroCard = new()
         {
-            NameKey = "Mods.SoA.Misc.KingCrabTitle",
-            EpithetKey = "Mods.SoA.Misc.KingCrabSubtitle",
-            Font = "SoA/Assets/Textures/UI/BossIntro/Crown",
-            Emblem = "SoA/Assets/Textures/UI/BossIntro/EmblemCrown",
+            NameKey = "Mods.SoADev.Misc.KingCrabTitle",
+            EpithetKey = "Mods.SoADev.Misc.KingCrabSubtitle",
+            Font = "SoADev/Assets/Textures/UI/BossIntro/Crown",
+            Emblem = "SoADev/Assets/Textures/UI/BossIntro/EmblemCrown",
             Accent = new Color(206, 48, 58),
             AccentDark = new Color(110, 20, 44),
             HitSound = CrabSounds.TitleHit,

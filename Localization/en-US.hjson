@@ -1,5 +1,5 @@
 Mods: {
-	SoA: {
+	SoADev: {
 		Items: {
 			LighthouseLamp: {
 				DisplayName: Lighthouse Lamp
@@ -1699,7 +1699,7 @@ Mods: {
 				DisplayName: Client Config
 
 				ScreenShake: {
-					Label: "[i:SoA/LobbingMortar] Screen Shake"
+					Label: "[i:SoADev/LobbingMortar] Screen Shake"
 					Tooltip:
 						'''
 						Enables screen shake from the mod's weapons, explosions and bosses.
@@ -1708,7 +1708,7 @@ Mods: {
 				}
 
 				CinematicCamera: {
-					Label: "[i:SoA/Telescope] Cinematic Camera"
+					Label: "[i:SoADev/Telescope] Cinematic Camera"
 					Tooltip:
 						'''
 						During boss fights, the camera leans toward the boss to keep both of you on screen.
@@ -1728,7 +1728,7 @@ Mods: {
 				}
 
 				BossScreenEffects: {
-					Label: "[i:SoA/SingingConch] Screen Effects"
+					Label: "[i:SoADev/SingingConch] Screen Effects"
 					Tooltip:
 						'''
 						Enables full-screen effects such as shockwaves, distortion, flashes and color shifts.
@@ -1738,7 +1738,7 @@ Mods: {
 				}
 
 				FlashIntensity: {
-					Label: "[i:SoA/LighthouseLamp] Flash Intensity"
+					Label: "[i:SoADev/LighthouseLamp] Flash Intensity"
 					Tooltip:
 						'''
 						Sets the brightness of flashes in percent: storm lightning, heavy blows and boss entrances.
@@ -1748,7 +1748,7 @@ Mods: {
 				}
 
 				DrunkScreen: {
-					Label: "[i:SoA/Vivida] Drunkenness"
+					Label: "[i:SoADev/Vivida] Drunkenness"
 					Tooltip:
 						'''
 						Sets how much the screen sways after drinking Vivida, in percent.
@@ -1767,7 +1767,7 @@ Mods: {
 				}
 
 				KeeperDialogue: {
-					Label: "[i:SoA/KeepersLogbook] Lighthouse Keeper Dialogue Window"
+					Label: "[i:SoADev/KeepersLogbook] Lighthouse Keeper Dialogue Window"
 					Tooltip:
 						'''
 						Replaces the vanilla chat window of the Lighthouse Keeper with a custom one.
@@ -1792,7 +1792,7 @@ Mods: {
 				}
 
 				AmbientLife: {
-					Label: "[i:SoA/GlowGuppy] Living World"
+					Label: "[i:SoADev/GlowGuppy] Living World"
 					Tooltip:
 						'''
 						Adds schools of fish, garden eels and fish that leap out of the water.
@@ -1802,7 +1802,7 @@ Mods: {
 				}
 
 				FishingFights: {
-					Label: "[i:SoA/FangHook] Fish Fight Back"
+					Label: "[i:SoADev/FangHook] Fish Fight Back"
 					Tooltip:
 						'''
 						After hooking a fish, you have to pull it in yourself.
@@ -1815,7 +1815,7 @@ Mods: {
 				}
 
 				ChargedCasts: {
-					Label: "[i:SoA/TidecallerRod] Charged Casts"
+					Label: "[i:SoADev/TidecallerRod] Charged Casts"
 					Tooltip:
 						'''
 						Hold the use button to wind up a cast and release it to throw the line.
@@ -1858,7 +1858,7 @@ Mods: {
 			}
 
 			SoADevConfig: {
-				DisplayName: SoA Dev Tools
+				DisplayName: SoADev Dev Tools
 
 				EnableDevMenu: {
 					Label: "[i:Wrench] Enable Dev Menu"
@@ -2139,7 +2139,7 @@ Mods: {
 		Fishing.StreakTooltip: Clean catches in a row: {0} (best: {1})
 
 		DevMenu: {
-			Title: SoA — to do
+			Title: SoADev — to do
 			Hint: LMB cycles status, RMB steps back, click a header to fold, click the counter to hide done, F5 reloads, F2 screenshots, Esc closes
 			HiddenSuffix: "  — done are hidden"
 			ShotSaved: Screenshot noted on the board: {0}

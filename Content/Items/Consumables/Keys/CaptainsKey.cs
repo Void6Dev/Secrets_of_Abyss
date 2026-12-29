@@ -4,9 +4,9 @@ using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Content.Items.Consumables.Keys
+namespace SoADev.Content.Items.Consumables.Keys
 {
     // Ключ от каюты капитана затонувшего корабля: отпирает единственный люк в каюту
     // (SunkenShipSystem) и тратится. Пока каюта заперта, его таскает краб-воришка у корабля
@@ -58,7 +58,7 @@ namespace SoA.Content.Items.Consumables.Keys
             public bool CanShowItemDropInUI() => true;
 
             public string GetConditionDescription()
-                => Language.GetTextValue("Mods.SoA.Misc.CaptainsKeyDrop");
+                => Language.GetTextValue("Mods.SoADev.Misc.CaptainsKeyDrop");
         }
     }
 }

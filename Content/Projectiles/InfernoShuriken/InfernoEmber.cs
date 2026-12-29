@@ -6,15 +6,15 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Уголёк сгоревшего врага: всплывает над телом, потом летит к владельцу и влетает
     // в свободную ячейку счётчика над его головой (InfernoEmberCounterLayer). Не бьёт.
     public class InfernoEmber : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/InfernoShuriken/InfernoEmber";
+        public override string Texture => "SoADev/Content/Projectiles/InfernoShuriken/InfernoEmber";
 
         private const int RiseTicks = 16;
         private const float StartSpeed = 4f;

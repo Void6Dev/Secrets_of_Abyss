@@ -9,10 +9,10 @@ using Terraria.Enums;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Items.Placeables;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Tiles.Furniture
+namespace SoADev.Content.Tiles.Furniture
 {
     // Прибрежный факел: горит под водой (в лаве гаснет)
     public class Ttorch_tile : ModTile

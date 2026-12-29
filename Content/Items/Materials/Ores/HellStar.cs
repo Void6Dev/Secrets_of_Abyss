@@ -5,10 +5,10 @@ using Terraria.ID;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Materials.Ores
+namespace SoADev.Content.Items.Materials.Ores
 {
     // Жар вспыхивает в ядре, расходится к кончикам лучей и слетает с них искрами.
     // Исходник Docs/art_sources/HellStar.aseprite (13x16 арт-пикселей, нижняя строка пустая:

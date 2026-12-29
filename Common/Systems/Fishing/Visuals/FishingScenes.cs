@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Все схватки, которые видно этому клиенту. Поплавок каждый тик подтверждает свою сцену
     // (Keep), а доживает она сама: волны расходятся и после того, как поплавка не стало.

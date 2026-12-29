@@ -4,9 +4,9 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Удочку в руке рисует ванилла; мы только подменяем её текстуру на согнутую
     // (RodBendTextures). Метка перед слоем предмета запоминает, откуда в кэше начинаются

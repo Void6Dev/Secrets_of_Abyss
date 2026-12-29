@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Graphics.CameraModifiers;
-using SoA.Common.Config;
+using SoADev.Common.Config;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Единственный вход для тряски экрана в моде: игрок может выключить её в настройках
     // (SoAClientConfig.ScreenShake). Новую тряску добавлять только через Punch

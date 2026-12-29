@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Взрыв Инферно-сюрикена (см. FireBurstProjectile): от маленького хлопка лёгкого броска
     // до широкого взрыва на полном Жаре. Выглядит как ванильный взрыв (граната, взрывная пуля):

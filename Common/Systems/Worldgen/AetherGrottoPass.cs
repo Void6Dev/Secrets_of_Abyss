@@ -6,10 +6,10 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Эфириевый грот: полость из эфириевых блоков в пещерах между Ничьим берегом и серединой
     // мира. Посередине святилище, в его сундуке ключ от Врат камеры с мерцанием (ShimmerVaultPass).

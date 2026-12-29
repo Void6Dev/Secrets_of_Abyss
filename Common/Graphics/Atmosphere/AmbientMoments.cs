@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Biomes;
+using SoADev.Common.Players;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Редкие моменты: то, чего обычно нет. Фон (задники, частицы, петли звука) идёт всегда,
     // а место запоминается по исключениям. Раз в одну-две минуты, если игрок там, где моменту
@@ -50,7 +50,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int GullMinTicks = 60 * 18, GullMaxTicks = 60 * 50;
         private const float GullNearWaterTiles = 45f;
 
-        private static readonly SoundStyle Bell = new("SoA/Assets/Sounds/Tide/DrownedBell")
+        private static readonly SoundStyle Bell = new("SoADev/Assets/Sounds/Tide/DrownedBell")
         {
             Type = SoundType.Ambient, Volume = 0.75f, PitchVariance = 0.04f, MaxInstances = 3,
         };

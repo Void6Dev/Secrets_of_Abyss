@@ -7,9 +7,9 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Экспорт/размещение построек. Формат — TagCompound (.str):
     // легенды типов тайлов и стен хранятся по именам для модовых типов,
@@ -352,7 +352,7 @@ namespace SoA.Common.Utils
         // комнате чужие сущности возвращает сам снимок (PocketSnapshot)
         private static void PlaceTileEntities(int x0, int y0, int w, int h)
         {
-            var entities = new List<ModTileEntity>(ModContent.GetInstance<SoA>().GetContent<ModTileEntity>());
+            var entities = new List<ModTileEntity>(ModContent.GetInstance<SoADev>().GetContent<ModTileEntity>());
             if (entities.Count == 0)
                 return;
 
@@ -470,6 +470,14 @@ namespace SoA.Common.Utils
         private static string WallKey(int type)
             => type < WallID.Count ? "v:" + type : "m:" + WallLoader.GetWall(type).FullName;
 
+        // Одни и те же .str читают обе версии мода, SoA для людей и своя у автора, а имя мода у них разное.
+        // Начало имени общее, по нему и узнаём свои блоки
+        private static string OwnName(string fullName)
+        {
+            int slash = fullName.IndexOf('/');
+            return slash > 0 && fullName.StartsWith("SoA") ? ModContent.GetInstance<SoADev>().Name + fullName[slash..] : fullName;
+        }
+
         // Ключи легенды: "v:<id>" — ванильный по номеру (так пишет экспорт),
         // "n:<имя из TileID/WallID>" — ванильный по имени (так пишут постройки,
         // собранные скриптом: имя не спутать), "m:<Мод/Тайл>" — модовый
@@ -484,7 +492,7 @@ namespace SoA.Common.Utils
                     result[i] = int.Parse(key[2..]);
                 else if (key.StartsWith("n:"))
                     result[i] = TileID.Search.TryGetId(key[2..], out int id) ? id : -1;
-                else if (ModContent.TryFind(key[2..], out ModTile modTile))
+                else if (ModContent.TryFind(OwnName(key[2..]), out ModTile modTile))
                     result[i] = modTile.Type;
                 else
                     result[i] = -1; // модовый тайл исчез — клетка останется пустой
@@ -506,7 +514,7 @@ namespace SoA.Common.Utils
                     result[i] = int.Parse(key[2..]);
                 else if (key.StartsWith("n:"))
                     result[i] = WallID.Search.TryGetId(key[2..], out int id) ? id : -1;
-                else if (ModContent.TryFind(key[2..], out ModWall modWall))
+                else if (ModContent.TryFind(OwnName(key[2..]), out ModWall modWall))
                     result[i] = modWall.Type;
                 else
                     result[i] = -1;

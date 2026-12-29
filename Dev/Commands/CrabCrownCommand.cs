@@ -1,8 +1,8 @@
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soacrabcrown [секунды] — сразу к финалу «борьба за корону» (King_crab.CrownWar.cs): король сразу
     // теряет здоровье до 20% и корону. Число — через сколько секунд придёт первая большая волна.

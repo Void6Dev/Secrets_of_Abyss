@@ -4,12 +4,12 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Graphics.Screen;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Graphics.Screen;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Задник борьбы за корону (CrabStormSky.fx): над морем крутится воронка туч, из неё опускаются смерчи,
     // за островами во весь горизонт растёт стена воды — она и есть таймер до большой волны.
@@ -28,7 +28,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         private static Asset<Effect> _effect;
 
         private static Effect Effect =>
-            (_effect ??= ModContent.Request<Effect>("SoA/Assets/Effects/CrabStormSky", AssetRequestMode.ImmediateLoad)).Value;
+            (_effect ??= ModContent.Request<Effect>("SoADev/Assets/Effects/CrabStormSky", AssetRequestMode.ImmediateLoad)).Value;
 
         public static void DrawSky(SpriteBatch sb)
         {

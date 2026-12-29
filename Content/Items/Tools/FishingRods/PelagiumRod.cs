@@ -2,10 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Fishing;
-using SoA.Content.Projectiles;
+using SoADev.Common.Systems.Fishing;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Tools.FishingRods
+namespace SoADev.Content.Items.Tools.FishingRods
 {
     // Пелагиевая удочка: снасть Древних, которая дошла с ними до дна. Ловится легендарным уловом
     // в зоне V (после Лунного лорда) и изредка лежит в ящике бездны того же времени.

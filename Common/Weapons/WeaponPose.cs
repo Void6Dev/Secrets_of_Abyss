@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Weapons
+namespace SoADev.Common.Weapons
 {
     // Поза рук оружия: какую позу оружие хочет показать в этом тике.
     // Углы — ванильный поворот руки для взгляда вправо: 0 — рука вниз, -π/2 — вперёд, -π — вверх,

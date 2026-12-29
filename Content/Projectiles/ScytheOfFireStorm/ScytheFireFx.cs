@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Огненный серп взмаха: вокруг какого плеча идёт, где сейчас кончик лезвия и какой хвост за ним
     public struct ScytheArc
@@ -102,7 +102,7 @@ namespace SoA.Content.Projectiles
         {
             float power = MathHelper.Lerp(WeakSweep, 1f, arc.Charge);
             float tongue = SweepTongue * power;
-            MiscShaderData shader = Prepare("SoA:ScytheSweep", arc.Center, arc.Radius + tongue + 20f, arc.Seed,
+            MiscShaderData shader = Prepare("SoADev:ScytheSweep", arc.Center, arc.Radius + tongue + 20f, arc.Seed,
                 out Vector2 corner, out Vector2 size);
             EffectParameterCollection p = shader.Shader.Parameters;
             p["uA"]?.SetValue(new Vector4(arc.Angle, arc.Span, burn, arc.Charge));
@@ -115,7 +115,7 @@ namespace SoA.Content.Projectiles
         public static void DrawCrescent(SpriteBatch sb, Vector2 center, float rotation, float radius, float thickness,
             float tail, float burn, float seed)
         {
-            MiscShaderData shader = Prepare("SoA:ScytheCrescent", center, radius * 1.5f + tail, seed,
+            MiscShaderData shader = Prepare("SoADev:ScytheCrescent", center, radius * 1.5f + tail, seed,
                 out Vector2 corner, out Vector2 size);
             EffectParameterCollection p = shader.Shader.Parameters;
             p["uRot"]?.SetValue(new Vector2(MathF.Cos(-rotation), MathF.Sin(-rotation)));
@@ -129,7 +129,7 @@ namespace SoA.Content.Projectiles
             if (sprite.Scale < 0.1f)
                 return;
             float radius = Vector2.Distance(sprite.Origin, sprite.BladeTo) * sprite.Scale + reach + 24f;
-            MiscShaderData shader = Prepare("SoA:ScytheBlade", sprite.Grip, radius, seed, out Vector2 corner, out Vector2 size);
+            MiscShaderData shader = Prepare("SoADev:ScytheBlade", sprite.Grip, radius, seed, out Vector2 corner, out Vector2 size);
             SetSprite(shader, sprite);
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(wind.X, wind.Y, reach, heat));
             shader.Shader.Parameters["uFloor"]?.SetValue(sprite.Floor - sprite.Grip.Y);
@@ -145,7 +145,7 @@ namespace SoA.Content.Projectiles
         // Накал поверх спрайта: только пиксели лезвия, рисунок сохраняется
         public static void DrawBladeHeat(SpriteBatch sb, in ScytheSprite sprite, Color light, float heat, float flash)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:ScytheHeat"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ScytheHeat"];
             shader.UseOpacity(1f);
             SetSprite(shader, sprite);
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(heat, flash, 0f, 0f));

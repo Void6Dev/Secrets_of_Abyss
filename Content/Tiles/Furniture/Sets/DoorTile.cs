@@ -3,7 +3,7 @@ using Terraria.GameContent.ObjectInteractions;
 using Terraria.ID;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Дверь: закрытая и открытая — два тайла, переключает их сам движок по OpenDoorID / CloseDoorID.
     // У закрытой в листе три колонки (игра берёт любую), у открытой — в обе стороны

@@ -5,9 +5,9 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Animation;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Клешни Короля-краба — четырёхчастный риг: плечевой сегмент → локоть → предплечье →
     // запястье → клешня (основание + подвижный коготь). Рука решается двухкостным IK

@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Снимок экрана для заметки. Берём кадр из бэкбуфера уже после того, как меню
     // закрылось: в снимке должна быть игра, а не оверлей доски задач

@@ -1,12 +1,12 @@
 using Terraria.Audio;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Звуки Шлакоеда: камень снаружи, лава внутри. Собраны из заготовок sfxgen
     // (~/Programs/sfxgen/out/bosses_v1, sounds.py — рецепт каждого)
     internal static class LavaWormSounds
     {
-        private const string Path = "SoA/Assets/Sounds/LavaWorm/";
+        private const string Path = "SoADev/Assets/Sounds/LavaWorm/";
 
         // ---------- ЛАВА ----------
         public static readonly SoundStyle Rumble = new(Path + "Rumble") { MaxInstances = 2 };              // идёт под лавой

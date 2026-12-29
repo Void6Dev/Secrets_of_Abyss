@@ -1,14 +1,14 @@
 using System;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
-using SoA.Content.Tiles.Nature;
-using SoA.Content.Walls;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
+using SoADev.Content.Walls;
 using Terraria;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Раскладывает по зонам их породу. Идёт последним по морю: все пассы до него строят из одного
     // Tidestone, здесь он по глубине меняется на камень зоны. В городе меняется и стена за ним. Форма пещер прежняя
@@ -28,7 +28,7 @@ namespace SoA.Common.Systems.TideOcean
         {
             progress.Message = "Layering the sea bed";
             int replaced = Apply();
-            ModContent.GetInstance<SoA>().Logger.Info($"[ZoneStones] заменено тайлов: {replaced}");
+            ModContent.GetInstance<SoADev>().Logger.Info($"[ZoneStones] заменено тайлов: {replaced}");
         }
 
         public static int Apply()

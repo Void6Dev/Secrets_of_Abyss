@@ -1,9 +1,9 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
+using SoADev.Common.Graphics.Atmosphere;
 
-namespace SoA.Content.Dusts
+namespace SoADev.Content.Dusts
 {
     // Брызги болотной воды (SwampWaterStyle): тяжёлые тёмные капли — взлетают невысоко, в
     // воздухе вязнут, падают быстро и, шлёпнувшись в озеро, толкают зеркало. Под светом мира

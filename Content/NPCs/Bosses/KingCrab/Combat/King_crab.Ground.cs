@@ -1,9 +1,9 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  ГРУНТ ПОД КОРОЛЁМ. Тайлы не двигаются и не перекрашиваются: сдвинутый блок в Террарии

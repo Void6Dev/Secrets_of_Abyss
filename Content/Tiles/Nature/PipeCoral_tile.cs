@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Трубчатый коралл: пучок розовых труб со светлыми ободками. Два варианта 2x3
     public class PipeCoral_tile : CoralTile

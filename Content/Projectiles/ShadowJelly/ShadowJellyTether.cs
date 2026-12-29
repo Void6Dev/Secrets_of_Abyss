@@ -5,10 +5,10 @@ using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Common.Graphics;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Common.Graphics;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Ток между двумя медузами-тенями стайки (ai0, ai1). Бьёт всех, кто пересекает дугу.
     // Живёт, пока обе проводят ток, видят друг друга и не разошлись дальше BreakRange
@@ -17,7 +17,7 @@ namespace SoA.Content.Projectiles
     public class ShadowJellyTether : ModProjectile
     {
         // Своего спрайта нет — всё рисуется в PreDraw
-        public override string Texture => "SoA/Content/NPCs/Enemies/ShadowJelly";
+        public override string Texture => "SoADev/Content/NPCs/Enemies/ShadowJelly";
 
         private const int FadeInTicks = 30;
         private const float HitWidth = 8f;
@@ -28,7 +28,7 @@ namespace SoA.Content.Projectiles
         private static readonly Color HaloColor = new(180, 80, 230);
 
         // Треск в момент, когда дуга начинает бить; клетка из нескольких дуг — один треск
-        private static readonly SoundStyle IgniteSound = new("SoA/Assets/Sounds/Tide/ShadowJellyTether")
+        private static readonly SoundStyle IgniteSound = new("SoADev/Assets/Sounds/Tide/ShadowJellyTether")
         {
             Volume = 0.35f, PitchVariance = 0.15f, MaxInstances = 1,
         };

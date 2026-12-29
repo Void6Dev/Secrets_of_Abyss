@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ПОЯВЛЕНИЕ ИЗ ВОДЫ. Призвали на воде или у воды — король не идёт к игроку под песком,
     // а ждёт в ближайшей воде перед ним: в тишине со дна поднимаются пузыри, вода вскипает,

@@ -2,7 +2,7 @@ using System.IO;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Флаги убитых боссов мода: сохраняются в мире и синхронизируются в мультиплеере
     public class DownedBossSystem : ModSystem

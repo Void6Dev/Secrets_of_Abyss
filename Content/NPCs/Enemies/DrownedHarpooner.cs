@@ -8,14 +8,14 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Materials;
-using SoA.Content.Biomes;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Tools;
-using SoA.Content.Projectiles.Harpooner;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Materials;
+using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.Projectiles.Harpooner;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Утонувший гарпунщик: водолаз в латунном шлеме, спустился за экспедицией и не поднялся.
     // Ритм «прицел — выстрел — без гарпуна»:
@@ -71,7 +71,7 @@ namespace SoA.Content.NPCs.Enemies
         ];
 
         // Руки с ружьём (DrownedHarpooner_Gun): точки от плеча вдоль ствола, px, ствол вправо
-        internal const string GunTexture = "SoA/Content/NPCs/Enemies/DrownedHarpooner_Gun";
+        internal const string GunTexture = "SoADev/Content/NPCs/Enemies/DrownedHarpooner_Gun";
         private static readonly Vector2 GunOrigin = new(5f, 7f);       // плечо в текстуре
         private static readonly Vector2 Muzzle = new(44f, 0f);          // отсюда идёт верёвка
         private static readonly Vector2 SpearCenter = new(36f, 0f);     // заряженный гарпун торчит из дула
@@ -167,7 +167,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.DrownedHarpooner.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.DrownedHarpooner.Bestiary")
             ]);
         }
 

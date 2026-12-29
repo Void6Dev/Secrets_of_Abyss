@@ -8,11 +8,11 @@ using Terraria.GameContent;
 using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Biomes;
-using SoA.Content.Water;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Biomes;
+using SoADev.Content.Water;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Задник Ничьего берега: море до горизонта и три гряды на нём — дальние острова в дымке
     // (OceanHorizon), острова с джунглями (OceanIslands), рифы с обломками мачт (OceanReefs);
@@ -110,9 +110,9 @@ namespace SoA.Common.Graphics.Atmosphere
 
             _layers = new Asset<Texture2D>[Layers.Length];
             for (int i = 0; i < Layers.Length; i++)
-                _layers[i] = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Ocean/" + Layers[i].Texture);
-            _water = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Ocean/OceanWater");
-            _ship = ModContent.Request<Texture2D>("SoA/Common/Backgrounds/Ocean/OceanShipwreck");
+                _layers[i] = ModContent.Request<Texture2D>("SoADev/Common/Backgrounds/Ocean/" + Layers[i].Texture);
+            _water = ModContent.Request<Texture2D>("SoADev/Common/Backgrounds/Ocean/OceanWater");
+            _ship = ModContent.Request<Texture2D>("SoADev/Common/Backgrounds/Ocean/OceanShipwreck");
             On_Main.DoDraw_WallsAndBlacks += DrawBeforeWalls;
         }
 

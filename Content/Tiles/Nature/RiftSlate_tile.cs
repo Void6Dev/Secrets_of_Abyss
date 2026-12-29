@@ -2,13 +2,13 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Utils;
-using SoA.Content.Items.Placeables;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Сланец Разлома: почти отвесные сколы, из щелей смотрят красные глаза. Глаза горят и в полной темноте,
     // но только у поверхности: иначе они были бы видны сквозь толщу породы. Вокруг себя ничего не освещают

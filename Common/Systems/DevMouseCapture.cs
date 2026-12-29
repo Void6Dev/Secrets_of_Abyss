@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
-    // Отладочные инструменты (папка Dev/, только dev-сборка — см. SoA.csproj) забирают
+    // Отладочные инструменты (папка Dev/, только dev-сборка — см. SoADev.csproj) забирают
     // левую кнопку себе: пока флаг стоит, игрок не бьёт и не замахивается удочкой.
     // Ставят его в обновлении мира до игроков. В обычной сборке флаг всегда false.
     public static class DevMouseCapture

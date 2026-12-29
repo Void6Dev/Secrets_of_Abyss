@@ -5,13 +5,13 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
 using Terraria.Audio;
 using Terraria.ID;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Процедурные ноги Короля-краба (прототип).
     // Чистая косметика: считается локально на каждом клиенте из синхронизированных
@@ -96,15 +96,15 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            _legUpper ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabLegUpper", AssetRequestMode.ImmediateLoad);
-            _legLower ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabLegLower", AssetRequestMode.ImmediateLoad);
-            _clawBase ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabClawBase", AssetRequestMode.ImmediateLoad);
-            _clawTip ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabClawTip", AssetRequestMode.ImmediateLoad);
-            _armUpper ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabArmUpper", AssetRequestMode.ImmediateLoad);
-            _armLower ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabArmLower", AssetRequestMode.ImmediateLoad);
+            _legUpper ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabLegUpper", AssetRequestMode.ImmediateLoad);
+            _legLower ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabLegLower", AssetRequestMode.ImmediateLoad);
+            _clawBase ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabClawBase", AssetRequestMode.ImmediateLoad);
+            _clawTip ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabClawTip", AssetRequestMode.ImmediateLoad);
+            _armUpper ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabArmUpper", AssetRequestMode.ImmediateLoad);
+            _armLower ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabArmLower", AssetRequestMode.ImmediateLoad);
             // Кость руки: своя текстура, когда появится KingCrabArmBone.png; до тех пор — верхний сегмент ноги
-            _armBone ??= ModContent.HasAsset("SoA/Content/NPCs/Bosses/KingCrab/KingCrabArmBone")
-                ? ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabArmBone", AssetRequestMode.ImmediateLoad)
+            _armBone ??= ModContent.HasAsset("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabArmBone")
+                ? ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabArmBone", AssetRequestMode.ImmediateLoad)
                 : _legUpper;
 
             // Манекен бестиария не стоит на земле — процедурные ноги и подъём тела там

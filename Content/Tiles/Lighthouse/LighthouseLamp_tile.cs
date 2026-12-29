@@ -6,9 +6,9 @@ using Terraria.Enums;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Tiles.Lighthouse
+namespace SoADev.Content.Tiles.Lighthouse
 {
     // Лампа маяка: на полу 2x2, под потолком 2x3 — сверху тайл подвеса. Сама только светит
     // и хранит состояние (LighthouseLampEntity); луч рисует LighthouseBeamRenderer,

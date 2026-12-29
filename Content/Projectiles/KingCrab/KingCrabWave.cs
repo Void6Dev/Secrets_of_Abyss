@@ -6,18 +6,18 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Водяной вал Короля-краба. Режимы через ai[0]:
     //   0 — бежит по земле (Tsunami Clap): прижат к полу, гаснет об стены. Рисуется спрайтом
     //   Tamed — та же волна, но слушается игрока с короной (King_crab.CrownWar.cs): бьёт короля
     //   ≥ 1 — кусок приливной стены (Tide Call): летит по прямой сквозь тайлы. Код из WallCode:
-    //       номер вала снизу, есть ли над/под ним брешь и где она. Волну рисует шейдер SoA:TideCurtain
+    //       номер вала снизу, есть ли над/под ним брешь и где она. Волну рисует шейдер SoADev:TideCurtain
     //       одним квадом от верхнего вала, спрайт не нужен
     // ai[1] > 0 — сколько тиков вал идёт, потом оседает (вал за рывком — короче, стена прилива —
     // длиннее, через всю арену); 0 — стандартная жизнь Lifetime
@@ -69,7 +69,7 @@ namespace SoA.Content.Projectiles
         // Возраст считаем сами: жизнь вала задаётся снаружи (ai[1]), и от timeLeft его не вывести
         private float Age => Projectile.localAI[0];
 
-        public override string Texture => "SoA/Content/NPCs/Bosses/KingCrab/KingCrabWave";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabWave";
 
         public override void SetStaticDefaults()
         {
@@ -329,7 +329,7 @@ namespace SoA.Content.Projectiles
 
             SpriteBatch sb = Main.spriteBatch;
             SoAVfx.BeginPixelImmediate(sb);
-            MiscShaderData shader = GameShaders.Misc["SoA:TideCurtain"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:TideCurtain"];
             shader.UseOpacity(1f);
             shader.Shader.Parameters["uSizePx"]?.SetValue(size);
             shader.Shader.Parameters["uWorldTL"]?.SetValue(topLeft);

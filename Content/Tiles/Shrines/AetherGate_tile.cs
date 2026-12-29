@@ -8,11 +8,11 @@ using Terraria.GameContent.Drawing;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Врата в камеру с мерцанием под Ничьим берегом. Не ломаются, открываются ключом
     // по ПКМ (ShimmerVaultSystem). Тайл обычный, без кадров: спрайт 3x7 рисует SpecialDraw по
@@ -102,7 +102,7 @@ namespace SoA.Content.Tiles.Shrines
             float awake = Awake();
 
             SoAVfx.BeginPixelImmediate(spriteBatch);
-            MiscShaderData halo = GameShaders.Misc["SoA:AetherGateHalo"];
+            MiscShaderData halo = GameShaders.Misc["SoADev:AetherGateHalo"];
             halo.UseOpacity(1f);
             halo.Shader.Parameters["uAwake"]?.SetValue(awake);
             halo.Shader.Parameters["uQuad"]?.SetValue(new Vector2(HaloWidthPx, texture.Height));
@@ -110,7 +110,7 @@ namespace SoA.Content.Tiles.Shrines
             int haloX = (int)at.X + (texture.Width - HaloWidthPx) / 2;
             spriteBatch.Draw(texture, new Rectangle(haloX, (int)at.Y, HaloWidthPx, TilePx), row, Color.White);
 
-            MiscShaderData lit = GameShaders.Misc["SoA:AetherGate"];
+            MiscShaderData lit = GameShaders.Misc["SoADev:AetherGate"];
             lit.UseOpacity(1f);
             EffectParameterCollection parameters = lit.Shader.Parameters;
             int right = gate.Right - 1;

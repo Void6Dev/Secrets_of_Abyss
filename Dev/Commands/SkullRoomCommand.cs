@@ -2,9 +2,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soaskull — в комнату с проклятым черепом, к двери. Только одиночная игра
     public class SkullRoomCommand : ModCommand

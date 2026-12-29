@@ -11,13 +11,13 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Consumables;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Consumables;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Святилище жемчужины глубины: пьедестал 3x2 в шахте под снятой печатью. Появляется
     // вместе со снятием (TideSealSystem), поэтому есть и в старых мирах. Стоит уже под
@@ -161,7 +161,7 @@ namespace SoA.Content.Tiles.Shrines
                 !TryFindSpot(centerX, bottom + 2, bottom + FallbackDepthBelowSeal, true, out origin) &&
                 !TryFindSpot(centerX, bottom + 2, bottom + FallbackDepthBelowSeal, false, out origin))
             {
-                ModContent.GetInstance<SoA>().Logger.Warn($"No room for the pearl shrine under seal {site.Step}");
+                ModContent.GetInstance<SoADev>().Logger.Warn($"No room for the pearl shrine under seal {site.Step}");
                 return;
             }
 

@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Созвездие: где какая звезда в каждом кадре листа. Арт-пиксели от угла кадра, фигура смотрит вправо.
     // Таблицу печатает тот же генератор, что и лист; слой stars в Docs/art_sources/VoidWanderer.aseprite —

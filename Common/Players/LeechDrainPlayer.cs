@@ -1,10 +1,10 @@
 using System;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Buffs;
-using SoA.Content.NPCs.Enemies;
+using SoADev.Content.Buffs;
+using SoADev.Content.NPCs.Enemies;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Игрок, из которого пьёт тинная пиявка: она не ранит, а забирает максимальное здоровье.
     // Выпитое возвращается само, понемногу, когда на игроке не висит ни одной пиявки.

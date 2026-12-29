@@ -7,10 +7,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Materials.MonsterDrops
+namespace SoADev.Content.Items.Materials.MonsterDrops
 {
     // «Душа слияния» — одна штука со Стены плоти (в эксперте — в её мешке, см. SoulOfFusionDrop).
     // Нужна для объединения особо сильных аксессуаров.

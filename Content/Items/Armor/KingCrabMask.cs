@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Armor
+namespace SoADev.Content.Items.Armor
 {
     // Маска Короля-краба: 1/7 с босса в Classic, в Expert и Master — из мешка (как ванильные маски).
     // Пока маска видна на голове (слот брони или косметики), любой рывок игрока выглядит как рывок

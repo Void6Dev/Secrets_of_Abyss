@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     // Детерминированный «рандом» сборки: чистая хеш-функция от (seed, зерно, канал).
     // Main.rand здесь использовать нельзя — на разных клиентах он разойдётся, и одна

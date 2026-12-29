@@ -4,7 +4,7 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Звери неба: три созвездия из телескопа во плоти, один за другим, порядок случайный. Каждый ищет игрока сам, поэтому
     // ни стоять, ни просто бежать нельзя:

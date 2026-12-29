@@ -5,9 +5,9 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Большое лавовое озеро с островами (LavaLairPass) и появление лавового червя. У этого озера он
     // встречается часто, в прочих больших озёрах Преисподней — редко; всегда один.

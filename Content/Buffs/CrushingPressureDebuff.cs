@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Давление глубины. Вешается и снимается каждый тик из TidePressurePlayer:
     // сам по себе ничего не делает, это индикатор для игрока — иконка и подсказка,

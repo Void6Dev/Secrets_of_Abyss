@@ -5,9 +5,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Dev;
+using SoADev.Dev;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // РИГ В ЛАБОРАТОРИИ (Dev/Crab/RigLab.cs; только dev-сборка). Здесь — модель ручек:
     // где точки рига передней клешни и правых ног стоят в мире, как сдвиг ручки меняет число,
@@ -186,7 +186,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // Числа — прямо в исходник рига, только в строках этих полей
         internal static string SaveRigToSource()
         {
-            string path = Path.Combine(Main.SavePath, "ModSources", "SoA", "Content", "NPCs", "Bosses", "KingCrab", "Body", "King_crab.Rig.cs");
+            string path = Path.Combine(Main.SavePath, "ModSources", "SoADev", "Content", "NPCs", "Bosses", "KingCrab", "Body", "King_crab.Rig.cs");
             if (!File.Exists(path))
                 return "Not found: " + path;
 

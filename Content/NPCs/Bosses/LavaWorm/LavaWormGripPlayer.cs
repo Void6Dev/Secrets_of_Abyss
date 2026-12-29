@@ -8,9 +8,9 @@ using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Игрок в крючьях лавового червя: рвётся любыми клавишами движения. Держит и таскает его сам червь
     // (LavaWorm.CarryHeld), здесь — нажатия, запрет управления и полёт на берег, когда отпустили
@@ -131,7 +131,7 @@ namespace SoA.Content.NPCs.Bosses
         {
             int at = layers.FindIndex(layer => layer.Name == "Vanilla: Entity Health Bars");
             if (at >= 0)
-                layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoA: Lava Worm Grip", () =>
+                layers.Insert(at + 1, new LegacyGameInterfaceLayer("SoADev: Lava Worm Grip", () =>
                 {
                     Draw(Main.spriteBatch);
                     return true;

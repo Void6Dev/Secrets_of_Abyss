@@ -4,9 +4,9 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Сапоги Кунки. Под водой — «сухая» физика: вода не режет скорость.
     // Прыжок под водой — один невысокий гребок до следующего касания дна.

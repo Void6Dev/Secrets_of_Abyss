@@ -2,10 +2,10 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Items.Accessories;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Accessories;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Рыбак хвалит за серию чистых выловов и выдаёт бирку — каждую по разу на героя.
     // Смотрит на лучшую серию, а не на текущую: дойти до него, не упустив ни одной рыбы,
@@ -34,7 +34,7 @@ namespace SoA.Common.Systems.Fishing
             }
 
             if (best >= 0)
-                chat = Language.GetTextValue($"Mods.SoA.AnglerTags.Praise{best}", fisher.BestStreak);
+                chat = Language.GetTextValue($"Mods.SoADev.AnglerTags.Praise{best}", fisher.BestStreak);
         }
     }
 }

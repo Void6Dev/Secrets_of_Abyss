@@ -4,9 +4,9 @@ using Terraria.ID;
 using Terraria.DataStructures;
 using Microsoft.Xna.Framework;
 using Terraria.ObjectData;
-using SoA.Content.Tiles.Nature;
+using SoADev.Content.Tiles.Nature;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     public class Tidesand : ModItem
     {

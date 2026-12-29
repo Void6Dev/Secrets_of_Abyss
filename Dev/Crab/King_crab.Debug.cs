@@ -6,11 +6,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Content.Projectiles;
-using SoA.Dev;
+using SoADev.Common.Config;
+using SoADev.Content.Projectiles;
+using SoADev.Dev;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ОТЛАДКА ПОЛИРОВКИ (/soacrab, Dev/Commands/CrabDebugCommand.cs; только одиночная игра и dev-сборка):
     // вызвать атаку, выставить здоровье и темп, заморозить короля в клипе — галерея поз.

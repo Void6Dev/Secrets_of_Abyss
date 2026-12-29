@@ -5,9 +5,9 @@ using Terraria.DataStructures;
 using Terraria.GameContent.Events;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.Telescope
+namespace SoADev.Common.Systems.Telescope
 {
     // Призыв Пустотного скитальца. Созвездие-путник всю ясную ночь идёт по небу и в полночь стоит на самом
     // верху. С начала хардмода он там останавливается, и если в это время поймать его в телескоп, он
@@ -75,7 +75,7 @@ namespace SoA.Common.Systems.Telescope
                 Begin(player);
                 return;
             }
-            ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
             packet.Write((byte)SoAPacketType.WandererCall);
             packet.Send();
         }
@@ -99,7 +99,7 @@ namespace SoA.Common.Systems.Telescope
             _where = player.Center + new Vector2(player.direction * SpawnAside, -SpawnAbove);
             if (Main.netMode == NetmodeID.Server)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.WandererCall);
                 packet.Send();
             }
@@ -115,7 +115,7 @@ namespace SoA.Common.Systems.Telescope
                 return;
             int type = ModContent.NPCType<VoidWanderer>();
             if (!NPC.AnyNPCs(type))
-                NPC.NewNPC(new EntitySource_WorldEvent("SoA: Telescope"), (int)_where.X, (int)_where.Y, type);
+                NPC.NewNPC(new EntitySource_WorldEvent("SoADev: Telescope"), (int)_where.X, (int)_where.Y, type);
         }
     }
 

@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Звуковая волна Поющей раковины: невидимый урон под нарисованными серпами (CrabPaladinConchFx.Blast).
     // Стоит у раструба, фронт растёт по той же кривой, что серп в шейдере (CrabImpact.fx, HornPS),
@@ -13,7 +13,7 @@ namespace SoA.Content.Projectiles
     //   ai[0] — угол оси, ai[1] — дальность фронта (px), ai[2] — полуширина конуса (рад)
     public class ConchSoundWave : ModProjectile
     {
-        public override string Texture => "SoA/Assets/Textures/Vfx/SoftGlow";
+        public override string Texture => "SoADev/Assets/Textures/Vfx/SoftGlow";
 
         private float AxisAngle => Projectile.ai[0];
         private float Reach => Projectile.ai[1];

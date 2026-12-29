@@ -6,11 +6,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Weapons;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Weapons;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Аквапила в руках. Удержание, валку деревьев и положение у руки ведёт ванильный
     // ИИ сверла; здесь — отрисовка, урон по линии полотна и вся «жизнь» пилы:
@@ -28,7 +28,7 @@ namespace SoA.Content.Projectiles
     internal class AquasawProjectile : ModProjectile
     {
         // Спрайт лежит рядом с кодом в папке владельца, а не по пути пространства имён
-        private const string GlowTexturePath = "SoA/Content/Projectiles/AquasawProjectile_Glow";
+        private const string GlowTexturePath = "SoADev/Content/Projectiles/AquasawProjectile_Glow";
 
         // Лист 58×104: 4 кадра по 26 px (24 px картинки + 2 px отступа). Высота листа обязана
         // делиться на число кадров — игра режет его поровну

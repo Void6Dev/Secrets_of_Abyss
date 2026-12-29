@@ -1,9 +1,9 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Верлет-верёвка с двумя закреплёнными концами для косметики: гарпун на верёвке, лассо, леска.
     // В отличие от Animation.VerletChain (висюльки с одним корнем — усы, водоросли) здесь оба

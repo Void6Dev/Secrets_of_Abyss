@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace SoA.Common.Graphics.SandFormation
+namespace SoADev.Common.Graphics.SandFormation
 {
     // Точки посадки зёрен, снятые с альфа-канала спрайта. Ничего про конкретный
     // предмет не знает: меч, кирка, зелье, самоцвет — всё раскладывается одинаково.

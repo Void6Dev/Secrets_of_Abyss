@@ -2,14 +2,14 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.DataStructures;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Projectiles;
-using SoA.Common.Utils;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Projectiles;
+using SoADev.Common.Utils;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Клинок из шести осколков, которые держит вода. Клик — осколок повисает под курсором,
     // зажатие — струя воды проходит через все осколки, отпускание или ПКМ — клинок собирается обратно.

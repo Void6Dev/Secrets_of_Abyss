@@ -6,9 +6,9 @@ using Terraria;
 using Terraria.GameInput;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Клавиша, ввод и слой интерфейса Перчатки азарта. Игра при раскрытом колесе идёт, рядом с игроком
     // вязнут только снаряды врагов (GloveSlowField)
@@ -65,7 +65,7 @@ namespace SoA.Content.Items.Accessories
 
         // У своего колеса лишнее с экрана уходит
         private static bool Keeps(string layer)
-            => layer.StartsWith("Vanilla: Interface Logic") || layer.StartsWith("SoA: Glove")
+            => layer.StartsWith("Vanilla: Interface Logic") || layer.StartsWith("SoADev: Glove")
                 || layer is "Vanilla: Cursor" or "Vanilla: Player Chat" or "Vanilla: Resource Bars" or "Vanilla: Ingame Options" or "Vanilla: Fancy UI"
                     or "Vanilla: Hide UI Toggle" or "Vanilla: Capture Manager Check";
 
@@ -76,7 +76,7 @@ namespace SoA.Content.Items.Accessories
             if (!GloveRouletteDraw.Needed)
                 return;
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Entity Health Bars");
-            layers.Insert(Math.Max(index, 0), new LegacyGameInterfaceLayer("SoA: Glove Roulette", () =>
+            layers.Insert(Math.Max(index, 0), new LegacyGameInterfaceLayer("SoADev: Glove Roulette", () =>
             {
                 GloveRouletteDraw.Draw(Main.spriteBatch);
                 return true;

@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Graphics;
 using Terraria.ModLoader;
-using SoA.Common.Config;
+using SoADev.Common.Config;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Кинематографический захват камеры. Три независимых слоя:
     //   • Focus  — плавно уводит взгляд на точку в мире, держит и возвращает игроку (кат-сцены);

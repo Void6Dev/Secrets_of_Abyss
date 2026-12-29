@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.FishingDrops
+namespace SoADev.Content.Items.Materials.FishingDrops
 {
     // Затонувшая снасть: «мусорный» улов Прибрежья — обрывки сетей рыбацкой деревни.
     // В отличие от ванильной жести, идёт в дело: из неё собирается удочка биома.

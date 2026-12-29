@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ObjectData;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Utils
+namespace SoADev.Common.Utils
 {
     // Режим, в котором очередной мазок мышью применяется к маске
     public enum SelectionMode

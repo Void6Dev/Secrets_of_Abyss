@@ -2,11 +2,11 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Consumables.Potions;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Consumables.Potions;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Рыбий жир (FishOil): лечение порциями за HealTicks. Любой полученный удар обрывает его,
     // урон от дебаффов — нет. Считает только владелец: своё здоровье он рассылает сам.

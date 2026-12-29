@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Ванильные «имбовые» сборки дополнительно требуют Душу слияния (одна со Стены плоти).
     // Свои сборки (Золочёная эгида, Крылья на шариках, Цветок слияния) добавляют её в своих AddRecipes

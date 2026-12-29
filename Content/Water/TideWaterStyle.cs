@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Water
+namespace SoADev.Content.Water
 {
     // Тёмная вода Ничьего берега. Текстуры: TideWaterStyle.png (поверхность),
     // _Block (заливка), _Slope (склоны) — размеры совпадают с ванильным форматом

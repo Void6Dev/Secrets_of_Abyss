@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Метка кнута Живой провод (LiveWire): прислужники бьют меченого сильнее,
     // и раз в SparkCooldownTicks их удар даёт разряд в ближайшего другого врага

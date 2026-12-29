@@ -10,14 +10,14 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Медуза-тень: светящаяся мина. Не гонится — дрейфует по течениям Ничьего берега и толкается
     // редкими сокращениями колокола, держится стайкой. Подплыл близко — свет гаснет,
@@ -124,11 +124,11 @@ namespace SoA.Content.NPCs.Enemies
 
         // Свои звуки — ~/Programs/sfxgen (Stable Audio Open). Кольцо разряжается разом:
         // MaxInstances сводит одновременные разряды в один, а не в громкую стопку
-        private static readonly SoundStyle BlinkSound = new("SoA/Assets/Sounds/Tide/ShadowJellyBlink")
+        private static readonly SoundStyle BlinkSound = new("SoADev/Assets/Sounds/Tide/ShadowJellyBlink")
         {
             Volume = 0.55f, PitchVariance = 0.15f, MaxInstances = 3,
         };
-        private static readonly SoundStyle DischargeSound = new("SoA/Assets/Sounds/Tide/ShadowJellyDischarge")
+        private static readonly SoundStyle DischargeSound = new("SoADev/Assets/Sounds/Tide/ShadowJellyDischarge")
         {
             Volume = 0.55f, PitchVariance = 0.1f, MaxInstances = 1,
         };
@@ -178,7 +178,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.ShadowJelly.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.ShadowJelly.Bestiary")
             ]);
         }
 

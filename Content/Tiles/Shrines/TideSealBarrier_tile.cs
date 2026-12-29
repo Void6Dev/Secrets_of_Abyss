@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework.Graphics;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Мембрана печати: ею затыкается проход между зонами, пока ступень не пройдена.
     // Не ломается ничем — ни киркой, ни взрывчаткой, ни жидкостью: единственный способ

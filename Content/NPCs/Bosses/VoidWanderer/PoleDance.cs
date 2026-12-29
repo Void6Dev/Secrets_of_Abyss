@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Узоры Полярной звезды: где какая звезда в каждый тик. Всё считается из времени и зерна, поэтому на всех машинах
     // небо одно и то же и по сети не ходит ни одного снаряда. Об игре здесь ничего: файл собирает и проверочный стенд,

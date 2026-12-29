@@ -6,9 +6,9 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.NPCs.Town;
+using SoADev.Content.NPCs.Town;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Нота Тростниковой флейты: звучит в первый тик и всплывает, как ноты колыбельной.
     // ai[0] — полутон от ля первой октавы, ai[1] — чья: 0 — игрока, иначе номер NPC смотрительницы + 1.
@@ -69,7 +69,7 @@ namespace SoA.Content.Projectiles
                     nearest = i;
             }
             string voice = FromKeeper ? "FluteReply" : "FlutePipe";
-            SoundEngine.PlaySound(new SoundStyle("SoA/Assets/Sounds/Keeper/" + voice + (nearest + 1))
+            SoundEngine.PlaySound(new SoundStyle("SoADev/Assets/Sounds/Keeper/" + voice + (nearest + 1))
             {
                 Volume = FromKeeper ? KeeperVolume : PlayerVolume,
                 Pitch = (Semitone - Recorded[nearest]) / 12f,

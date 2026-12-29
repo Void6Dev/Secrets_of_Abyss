@@ -5,10 +5,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Players;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     // Интерфейс рыбалки: прибор схватки (FishingDevice), «!» над головой, пока рыба клюёт, и
     // шкала силы с зоной удачного заброса на замахе (FishingCastPlayer). Всё рисуется в мировых
@@ -52,7 +52,7 @@ namespace SoA.Common.UI
             if (Main.gameMenu || (!_device.Visible && LocalBobber() == null && !Main.LocalPlayer.GetModPlayer<FishingCastPlayer>().Charging))
                 return;
 
-            layers.Insert(0, new LegacyGameInterfaceLayer("SoA: Fishing Fight", () =>
+            layers.Insert(0, new LegacyGameInterfaceLayer("SoADev: Fishing Fight", () =>
             {
                 var caster = Main.LocalPlayer.GetModPlayer<FishingCastPlayer>();
                 FishingFight bobber = LocalBobber();

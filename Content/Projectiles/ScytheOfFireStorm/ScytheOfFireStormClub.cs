@@ -7,12 +7,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Коса огненной бури в руке. Цикл замах → зарядка → взмах — в ClubProjectile; здесь:
     //  - жар ползёт по лезвию от древка к кончику, за ним поднимаются языки пламени (ScytheFireFx);
@@ -58,7 +58,7 @@ namespace SoA.Content.Projectiles
         private Vector2 _wind = -Vector2.UnitY;
         private Vector2 _lastBlade;
 
-        public override string Texture => "SoA/Content/Items/Weapons/ScytheOfFireStorm";
+        public override string Texture => "SoADev/Content/Items/Weapons/ScytheOfFireStorm";
 
         // Спрайт 112×112: хват на нижней трети древка, стык лезвия с древком, кончик лезвия
         protected override Vector2 GripPixel => new(36f, 72f);

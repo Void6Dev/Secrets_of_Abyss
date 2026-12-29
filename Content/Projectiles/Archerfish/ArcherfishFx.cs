@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Вода Брызгуна (Archerfish.fx): тела летящих струй, всплески о врага и о блок, кольца
     // давления у пасти и «остатки» струи, которая уже умерла, но её вода ещё долетает
@@ -201,7 +201,7 @@ namespace SoA.Content.Projectiles
             Vector2 min = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
             Vector2 max = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
 
-            MiscShaderData shader = GameShaders.Misc["SoA:ArcherJet"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ArcherJet"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, halfWidth, squash, fade));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(traveled, age, wet ? 1f : 0f, mass));
             shader.Shader.Parameters["uC"]?.SetValue(new Vector4(WaterLight(tip), axis.X >= 0f ? 1f : -1f));
@@ -221,7 +221,7 @@ namespace SoA.Content.Projectiles
         private static void DrawRing(ref Blast blast, float progress)
         {
             float extent = blast.Data.Y + blast.Data.Z + 6f;
-            MiscShaderData shader = GameShaders.Misc["SoA:ArcherRing"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ArcherRing"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, blast.Data.X, blast.Data.Y, blast.Data.Z));
             shader.Shader.Parameters["uC"]?.SetValue(new Vector4(WaterLight(blast.Position), 0f));
             TideSpearFx.DrawRegion(shader, blast.Position - new Vector2(extent), new Vector2(extent * 2f),
@@ -231,7 +231,7 @@ namespace SoA.Content.Projectiles
         private static void DrawSplat(ref Blast blast, float progress)
         {
             float extent = blast.Data.X * 1.4f + 10f;
-            MiscShaderData shader = GameShaders.Misc["SoA:ArcherSplat"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ArcherSplat"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, blast.Data.X, blast.Data.Y, blast.Data.Z));
             shader.Shader.Parameters["uC"]?.SetValue(new Vector4(WaterLight(blast.Position), 0f));
             TideSpearFx.DrawRegion(shader, blast.Position - new Vector2(extent), new Vector2(extent * 2f),
@@ -241,7 +241,7 @@ namespace SoA.Content.Projectiles
         private static void DrawWall(ref Blast blast, float progress)
         {
             float extent = blast.Data.X * 1.6f + 10f;
-            MiscShaderData shader = GameShaders.Misc["SoA:ArcherWall"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ArcherWall"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, blast.Data.X, blast.Data.Y, blast.Data.Z));
             shader.Shader.Parameters["uC"]?.SetValue(new Vector4(WaterLight(blast.Position), 0f));
             TideSpearFx.DrawRegion(shader, blast.Position - new Vector2(extent), new Vector2(extent * 2f),

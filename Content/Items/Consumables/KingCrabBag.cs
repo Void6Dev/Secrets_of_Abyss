@@ -3,10 +3,10 @@ using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Мешок Короля-краба. Как у ванильных боссов: падает в Expert и Master, каждому игроку свой;
     // в Classic всё это падает напрямую (см. King_crab.ModifyNPCLoot).

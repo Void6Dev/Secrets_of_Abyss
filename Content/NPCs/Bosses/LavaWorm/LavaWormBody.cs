@@ -5,7 +5,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Невидимый кусок тела лавового червя: по нему попадают, здоровье у них общее (realLife).
     // Где он сейчас, говорит голова (LavaWorm.PlaceBody). ai[0] — голова, ai[1] — номер
@@ -17,7 +17,7 @@ namespace SoA.Content.NPCs.Bosses
 
         internal static int RingOf(int index) => FirstRing + index * RingStep;
 
-        public override string Texture => "SoA/Content/NPCs/Bosses/LavaWorm/LavaWorm_Tail";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/LavaWorm/LavaWorm_Tail";
 
         private int Index => (int)NPC.ai[1];
 

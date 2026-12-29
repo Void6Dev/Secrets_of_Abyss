@@ -6,13 +6,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Graphics.Screen;
-using SoA.Common.Systems.CloakArena;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Screen;
+using SoADev.Common.Systems.CloakArena;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Что звезда делает с постройками. В полдень всё, до чего достаёт свет, загорается (CloakArenaBurn): за одной стеной
     // не отсидеться, она исчезает прямо перед игроком. Лучи затмения прожигают остатки насквозь, а дыра срывает

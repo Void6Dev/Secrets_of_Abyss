@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Предмет каждому участнику боя свой, на месте смерти NPC (как мешок босса).
     // Ванильный DropLocalPerClientAndResetsNPCMoneyTo0 делает то же, но обнуляет NPC.value —

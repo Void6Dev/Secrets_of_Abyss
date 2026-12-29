@@ -7,14 +7,14 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Полноэкранная «звуковая волна» рёва (RoarShockwave.fx): круговой фронт рефракции,
     // расходящийся от точки в мире до ~половины экрана. Чистая косметика, работает
     // только на клиенте; вызывается из AI босса через Trigger().
     public class RoarShockwaveFx : ModSystem
     {
-        public const string FilterKey = "SoA:RoarShockwave";
+        public const string FilterKey = "SoADev:RoarShockwave";
         private const int MaxWaves = 3;              // столько же фронтов разворачивает шейдер
         private const float WaveSpacing = 0.18f;     // сдвиг прогресса между фронтами каскада
         private const int ShakeTicks = 20;           // длительность толчка камеры на волну

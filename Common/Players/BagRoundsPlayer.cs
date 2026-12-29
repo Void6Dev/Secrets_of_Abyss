@@ -4,7 +4,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Что персонаж уже получил из каждого мешка в текущем круге (Common/Systems/Loot/BagRounds).
     // Храним имена, а не номера: номера предметов модов меняются от запуска к запуску.

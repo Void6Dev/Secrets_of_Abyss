@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Враг собран из частей, и его кадр с телом не совпадает: огонь по кадру ему не рисуем. Свой он рисует сам,
     // сила — HellFireGlobalNPC.OpacityOf
@@ -30,11 +30,11 @@ namespace SoA.Content.Buffs
 
         // Языки за врагом. Звать до отрисовки NPC (PreDraw)
         public static void DrawFlames(SpriteBatch sb, NPC npc, float opacity)
-            => Draw(sb, npc, opacity, "SoA:HellfireFlame", ReachFor(npc));
+            => Draw(sb, npc, opacity, "SoADev:HellfireFlame", ReachFor(npc));
 
         // Раскалённая кромка поверх спрайта. Звать после отрисовки NPC (PostDraw)
         public static void DrawRim(SpriteBatch sb, NPC npc, float opacity)
-            => Draw(sb, npc, opacity, "SoA:HellfireRim", 0f);
+            => Draw(sb, npc, opacity, "SoADev:HellfireRim", 0f);
 
         private static void Draw(SpriteBatch sb, NPC npc, float opacity, string shaderKey, float reach)
         {

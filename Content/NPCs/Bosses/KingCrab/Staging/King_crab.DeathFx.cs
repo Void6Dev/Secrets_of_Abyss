@@ -6,11 +6,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
-using SoA.Common.Config;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Config;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ЭФФЕКТЫ СЦЕНЫ СМЕРТИ (раскладка по тикам — King_crab.Cinematics.cs).
     //   • Удар током: молния бьёт в корону — король на миг белый силуэт, дальше силуэт мигает
@@ -76,7 +76,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (!Dissolving)
                 return;
             SoAVfx.BeginPixelImmediate(sb);
-            _dissolveShader ??= GameShaders.Misc["SoA:CrabDissolve"];
+            _dissolveShader ??= GameShaders.Misc["SoADev:CrabDissolve"];
             _dissolveShader.Shader.Parameters["uProgress"]?.SetValue(progress);
             _dissolveShader.Shader.Parameters["uMode"]?.SetValue(crumble ? 1f : 0f);
             _dissolveActive = true;
@@ -271,7 +271,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         // offset — сдвиг силуэта: со сдвигами под тушей выходит сияние вокруг контура
         private void DrawShockSilhouette(SpriteBatch sb, Vector2 screenPos, Color color, float opacity)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabElectric"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabElectric"];
             shader.UseColor(color);
             shader.UseOpacity(opacity);
             shader.Apply();

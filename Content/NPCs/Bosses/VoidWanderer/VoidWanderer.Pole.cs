@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Полярная звезда: последнее перед вознесением. Посох в небо — тело рассеивается, остаётся одно созвездие, и бить
     // нечего: пока ночь кружит вокруг полюса, он неуязвим, надо продержаться. Узоры — PoleDance, небо — PoleSky.

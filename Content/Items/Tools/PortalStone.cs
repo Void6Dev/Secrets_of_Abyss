@@ -6,13 +6,13 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Tools
+namespace SoADev.Content.Items.Tools
 {
     // Портальный камень: бесконечное Зелье червоточины. Пока он у игрока — в инвентаре, свинье-копилке,
     // сейфе, Кузнице защитника или Бездонном мешке, — карта даёт телепорт к игрокам команды
@@ -140,7 +140,7 @@ namespace SoA.Content.Items.Tools
         public static string TeleportCooldownText(int ticks)
         {
             int seconds = (ticks + 59) / 60;
-            return Language.GetTextValue("Mods.SoA.Misc.PortalStone.TeleportCooldown", $"{seconds / 60}:{seconds % 60:00}");
+            return Language.GetTextValue("Mods.SoADev.Misc.PortalStone.TeleportCooldown", $"{seconds / 60}:{seconds % 60:00}");
         }
 
         // ---------- бесконечная червоточина ----------

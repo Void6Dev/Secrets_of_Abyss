@@ -10,11 +10,11 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
 using ReLogic.Content;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Большая волна борьбы за корону (King_crab.CrownWar.cs): гигантская ломающаяся волна с моря через всю арену.
     // Форма — клешня самого короля: гребень и нижний палец смыкаются, пока волна идёт.
@@ -118,9 +118,9 @@ namespace SoA.Content.Projectiles
         // Муть — цвет грунта, приглушённый серо-лиловым: синий Tidesand иначе сливается с водой
         private static readonly Vector3 SiltGrey = new(0.55f, 0.52f, 0.62f);
 
-        public const string SheetPath = "SoA/Content/Projectiles/KingCrab/KingCrabTidalWall";
+        public const string SheetPath = "SoADev/Content/Projectiles/KingCrab/KingCrabTidalWall";
         public override string Texture => SheetPath;
-        private const string BreakSheetPath = "SoA/Content/Projectiles/KingCrab/KingCrabTidalBreak";
+        private const string BreakSheetPath = "SoADev/Content/Projectiles/KingCrab/KingCrabTidalBreak";
         private static Asset<Texture2D> _hugeSheet, _breakSheet;
 
         // Маска «здесь вода» по пикселям спрайта, только на клиентах (на сервере игроков не бьют:
@@ -381,7 +381,7 @@ namespace SoA.Content.Projectiles
             const int cell = BaseScale / PixelPx;
             if (tex.Width != ArtWidth * cell * SheetColumns || tex.Height != ArtHeight * cell * Frames / SheetColumns)
             {
-                ModContent.GetInstance<SoA>().Logger.Warn($"KingCrabTidalWall.png is {tex.Width}x{tex.Height}, expected {ArtWidth * cell * SheetColumns}x{ArtHeight * cell * Frames / SheetColumns}");
+                ModContent.GetInstance<SoADev>().Logger.Warn($"KingCrabTidalWall.png is {tex.Width}x{tex.Height}, expected {ArtWidth * cell * SheetColumns}x{ArtHeight * cell * Frames / SheetColumns}");
                 return _mask = new bool[ArtWidth * ArtHeight];
             }
             var data = new Color[ArtWidth * cell * ArtHeight * cell];
@@ -813,7 +813,7 @@ namespace SoA.Content.Projectiles
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             Texture2D quad = SoAVfx.Quad;
             SoAVfx.BeginPixelImmediate(sb);
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabWaveSprite"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabWaveSprite"];
             shader.UseOpacity(1f);
             EffectParameterCollection p = shader.Shader.Parameters;
             p["uSprite"]?.SetValue(new Vector4(_draw.Size.X, _draw.Size.Y, Scale, _draw.Frame));

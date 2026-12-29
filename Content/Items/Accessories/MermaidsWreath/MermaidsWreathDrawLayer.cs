@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Нимб над головой: мягко покачивается, светится ореолом, время от времени по нему
     // пробегает блик. Разгорается и гаснет плавно (MermaidsWreathPlayer.Glow), при нехватке воздуха пульсирует
@@ -38,7 +38,7 @@ namespace SoA.Content.Items.Accessories
             var halo = player.GetModPlayer<MermaidsWreathPlayer>();
             float glow = halo.Glow;
 
-            var texture = ModContent.Request<Texture2D>("SoA/Content/Items/Accessories/MermaidsWreath/MermaidsWreath_Head").Value;
+            var texture = ModContent.Request<Texture2D>("SoADev/Content/Items/Accessories/MermaidsWreath/MermaidsWreath_Head").Value;
             int frameHeight = texture.Height / FrameCount;
             Rectangle sourceRect = new(0, halo.haloFrame * frameHeight, texture.Width, frameHeight);
 

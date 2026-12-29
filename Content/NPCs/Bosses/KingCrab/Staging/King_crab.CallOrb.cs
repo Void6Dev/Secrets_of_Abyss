@@ -5,11 +5,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ШАР НАД КОРОНОЙ — атака, которую король не успел бросить (стейт CrownCall, часы — CallAge).
     // Молния бьёт в него не сама по себе: он держит над металлической короной ком морской воды с током.

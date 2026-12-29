@@ -5,16 +5,16 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Graphics;
 using Terraria.Audio;
-using SoA.Content.Tiles.Furniture;
-using SoA.Content.Tiles.Lighthouse;
-using SoA.Content.Tiles.Shrines;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Content.Tiles.Furniture;
+using SoADev.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Shrines;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Печати прилива: каждая ступень держит проход в следующую зону. Когда босс ступени
     // убит, на замке проступает трещина — печать готова: стоит игроку подойти к ней (или
@@ -206,7 +206,7 @@ namespace SoA.Common.Systems
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.SealActivate);
                 packet.Write((byte)step);
                 packet.Send();
@@ -251,7 +251,7 @@ namespace SoA.Common.Systems
 
             if (Main.netMode == NetmodeID.Server)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.SealRitual);
                 packet.Write((byte)step);
                 packet.Write((byte)playerIndex);
@@ -370,7 +370,7 @@ namespace SoA.Common.Systems
         {
             if (Main.netMode == NetmodeID.Server)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.SealCracked);
                 packet.Write((byte)step);
                 packet.Send();

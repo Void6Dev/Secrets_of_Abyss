@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Замах броска: копьё в руке, пока зажат ПКМ. Игрок отводит его назад, копит силу,
     // и на отпускании оно уходит в RoyalRegaliaThrown — чем дольше держал, тем быстрее
@@ -51,7 +51,7 @@ namespace SoA.Content.Projectiles
         private int _flash;
         private float _spin;
 
-        public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 
         private float Power => MathHelper.Clamp(Projectile.ai[0] / ChargeTicks, 0f, 1f);
 

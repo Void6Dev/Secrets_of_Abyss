@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Materials.Fishes
+namespace SoADev.Content.Items.Materials.Fishes
 {
     // Лоцман: редкий улов Затопленного порта (зона I). Держится у свай и ходит за крупной
     // рыбой. Идёт в Зелье хватки.

@@ -9,11 +9,11 @@ using Terraria.ID;
 using Terraria.Map;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Placeables;
-using SoA.Content.NPCs.Town;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.NPCs.Town;
 
-namespace SoA.Content.Tiles.Lighthouse
+namespace SoADev.Content.Tiles.Lighthouse
 {
     // Пилон Ничьего берега: работает только в самом биоме, жителей нужно двое, как ванильным.
     // Смотрительница маяка считается за двоих (LighthouseKeeperSystem), поэтому у маяка хватает её одной
@@ -27,11 +27,11 @@ namespace SoA.Content.Tiles.Lighthouse
         private static readonly Vector2 CrystalOffset = new(0f, -12f);
 
         // Смотрительница одна и счастья у неё нет (NoTownNPCHappiness), поэтому ей довольной быть не нужно
-        private static readonly Condition KeeperOrHappySeller = new("Mods.SoA.Conditions.KeeperOrHappySeller",
+        private static readonly Condition KeeperOrHappySeller = new("Mods.SoADev.Conditions.KeeperOrHappySeller",
             () => Main.LocalPlayer.TalkNPC?.type == ModContent.NPCType<LighthouseKeeper>()
                 || Condition.HappyEnoughToSellPylons.IsMet());
 
-        private static readonly Condition InNobodysShore = new("Mods.SoA.Conditions.InNobodysShore",
+        private static readonly Condition InNobodysShore = new("Mods.SoADev.Conditions.InNobodysShore",
             () => Main.LocalPlayer.InModBiome<NobodysShoreBiome>());
 
         private Asset<Texture2D> _crystal;

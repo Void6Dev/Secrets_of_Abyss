@@ -7,11 +7,11 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // БОРЬБА ЗА КОРОНУ: король отбирает её руками. Раньше он только бежал за носителем и давил тушей.
     //
@@ -261,7 +261,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabClashStart);
                 packet.Write(Sync.NextClaim());
                 packet.Send();
@@ -304,7 +304,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 // Раньше пакета об уроне: иначе сервер счёл бы его ударом, выбившим корону на песок
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CrabClashEnd);
                 packet.Write(Sync.NextClaim());
                 packet.Write(won);

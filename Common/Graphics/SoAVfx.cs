@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.SandFormation;
+using SoADev.Common.Graphics.SandFormation;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
-    // Общие визуальные примитивы поверх готовых шейдеров мода (SoA:CrabAura / SoA:CrabRing)
+    // Общие визуальные примитивы поверх готовых шейдеров мода (SoADev:CrabAura / SoADev:CrabRing)
     // и переиспользуемых текстур. Инкапсулируют свап спрайтбатча в Immediate+Additive и обратно,
     // чтобы вызывающие (босс, снаряды) не дублировали Begin/End-бойлерплейт.
     public static class SoAVfx
@@ -27,23 +27,23 @@ namespace SoA.Common.Graphics
 
         // BeamDistortion.png — звезда-вспышка с лучами, а НЕ мягкое пятно. Раньше ею
         // рисовалось любое свечение, отсюда колючий вид эффектов. Теперь она нужна только
-        // там, где вспышка задумана (аура SoA:CrabAura крутит именно её, луч Sharded Spear)
+        // там, где вспышка задумана (аура SoADev:CrabAura крутит именно её, луч Sharded Spear)
         // и как запасной вариант, пока нет текстур из Docs/SpriteSpecs.md, раздел «VFX».
         public static Texture2D Blob =>
-            (_blob ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/BeamDistortion", AssetRequestMode.ImmediateLoad)).Value;
+            (_blob ??= ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/BeamDistortion", AssetRequestMode.ImmediateLoad)).Value;
 
         // Мягкое круглое пятно — свечения, капли, ореолы (DrawTintedGlow)
         public static Texture2D SoftGlow =>
-            LoadOptional(ref _softGlow, ref _softGlowChecked, "SoA/Assets/Textures/Vfx/SoftGlow");
+            LoadOptional(ref _softGlow, ref _softGlowChecked, "SoADev/Assets/Textures/Vfx/SoftGlow");
 
         // Мягкий вытянутый штрих — линии, блики, ореол древка, дуги (DrawTintedQuad, DrawTravellingArcs)
         public static Texture2D SoftStreak =>
-            LoadOptional(ref _softStreak, ref _softStreakChecked, "SoA/Assets/Textures/Vfx/SoftStreak");
+            LoadOptional(ref _softStreak, ref _softStreakChecked, "SoADev/Assets/Textures/Vfx/SoftStreak");
 
         // Шум ленты SoATrail: горизонтальные струи, бесшовный. Серым по чёрному — шейдер
         // читает яркость. Без файла лента берёт общий WaveNoise
         public static Texture2D TrailNoise =>
-            LoadOptional(ref _trailNoise, ref _trailNoiseChecked, "SoA/Assets/Textures/Vfx/TrailNoise", Noise);
+            LoadOptional(ref _trailNoise, ref _trailNoiseChecked, "SoADev/Assets/Textures/Vfx/TrailNoise", Noise);
 
         // Белый квад для шейдеров с процедурной формой: они текстуру не читают, им нужна
         // только геометрия с uv 0..1 на всю площадь. Создаётся кодом — рисовать тут нечего.
@@ -287,7 +287,7 @@ namespace SoA.Common.Graphics
         }
 
         public static Texture2D Noise =>
-            (_noise ??= ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/WaveNoise", AssetRequestMode.ImmediateLoad)).Value;
+            (_noise ??= ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/WaveNoise", AssetRequestMode.ImmediateLoad)).Value;
 
         // Настоящий аддитив для премультиплицированного цвета: источник * 1 + приёмник * 1.
         // Ванильный BlendState.Additive умножает источник на ЕГО ЖЕ альфу (SourceAlpha), поэтому
@@ -440,7 +440,7 @@ namespace SoA.Common.Graphics
         public static readonly Color KnightZoneColor = new(255, 208, 84);
         public static readonly Color MageZoneColor = new(86, 214, 255);
 
-        // Зона удара (SoA:DangerZone): прямоугольник на грунте с рамкой, бегущими полосами и
+        // Зона удара (SoADev:DangerZone): прямоугольник на грунте с рамкой, бегущими полосами и
         // заливкой-таймером. bottomCenter — точка на поверхности, progress 0..1 — доля
         // предупреждения до удара. safe — безопасная зона (голубая, без полос и мигания).
         //
@@ -486,7 +486,7 @@ namespace SoA.Common.Graphics
                 return;
             sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-            MiscShaderData shader = GameShaders.Misc["SoA:DangerZone"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:DangerZone"];
             Texture2D tex = Quad;
             for (int i = 0; i < _zoneCount; i++)
             {
@@ -514,7 +514,7 @@ namespace SoA.Common.Graphics
             _zoneCount = 0;
         }
 
-        // Электрическое поле (SoA:ElectricField): круг диаметром diameterPx с искрящей кромкой
+        // Электрическое поле (SoADev:ElectricField): круг диаметром diameterPx с искрящей кромкой
         // и трескучими нитями внутри. progress 0..1 — доля заряда до разряда: кромка смыкается,
         // нитей больше, в конце мигает. active — разряд идёт: поле целое и трещит без мигания.
         // Вызывать внутри BeginAlphaImmediate/EndAdditive
@@ -523,7 +523,7 @@ namespace SoA.Common.Graphics
         {
             if (diameterPx < 2f || opacity <= 0f)
                 return;
-            MiscShaderData shader = GameShaders.Misc["SoA:ElectricField"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ElectricField"];
             shader.UseOpacity(opacity);
             shader.UseColor(color);
             shader.Shader.Parameters["uProgress"]?.SetValue(MathHelper.Clamp(progress, 0f, 1f));
@@ -571,14 +571,14 @@ namespace SoA.Common.Graphics
                 DepthStencilState.None, Main.Rasterizer, null, WorldTransform);
         }
 
-        // Столб воды (SoA:CrabGeyser). bottomCenter — точка на грунте, sizePx — квад: столб занимает
+        // Столб воды (SoADev:CrabGeyser). bottomCenter — точка на грунте, sizePx — квад: столб занимает
         // 1/1.18 высоты и 0.38 ширины, остальное — гребень, брызги и юбка пены (см. CrabGeyser.fx),
         // rise и fall — 0..1, см. CrabGeyser.fx. Вызывать внутри BeginAlphaImmediate/EndAdditive
         public static void DrawGeyser(SpriteBatch sb, Vector2 bottomCenter, Vector2 sizePx, float rise, float fall, Color color, float opacity = 1f)
         {
             if (rise <= 0f || opacity <= 0f)
                 return;
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabGeyser"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabGeyser"];
             shader.UseOpacity(opacity);
             shader.UseColor(color);
             shader.Shader.Parameters["uRise"]?.SetValue(MathHelper.Clamp(rise, 0f, 1f));
@@ -593,12 +593,12 @@ namespace SoA.Common.Graphics
                 sizePx / tex.Size(), SpriteEffects.None, 0);
         }
 
-        // Приливная аура через SoA:CrabAura (каустика расходящимися кольцами + пузыри).
+        // Приливная аура через SoADev:CrabAura (каустика расходящимися кольцами + пузыри).
         // sizePx — диаметр в мире. Вызывать внутри BeginAdditive/EndAdditive.
         // blend: 0 — холодная вода, 1 — мутный песок.
         public static void DrawGlow(SpriteBatch sb, Vector2 worldPos, float sizePx, float opacity, float blend = 0f)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabAura"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabAura"];
             shader.UseOpacity(opacity);
             shader.Shader.Parameters["uBlend"]?.SetValue(blend);
             shader.Apply();
@@ -626,11 +626,11 @@ namespace SoA.Common.Graphics
                 tex.Size() / 2f, new Vector2(sizePx.X / tex.Width, sizePx.Y / tex.Height), SpriteEffects.None, 0);
         }
 
-        // Пиксельное облако грунта (SoA:BurrowBurst). basePos — точка на поверхности, низ облака.
+        // Пиксельное облако грунта (SoADev:BurrowBurst). basePos — точка на поверхности, низ облака.
         // Рисовать внутри BeginAlphaImmediate/EndAdditive: пыль непрозрачная, не светится
         public static void DrawBurrowBurst(Vector2 basePos, float widthPx, float heightPx, float progress, Vector3 color)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:BurrowBurst"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:BurrowBurst"];
             shader.UseOpacity(0.85f);
             shader.UseColor(color); // uColor ставится в Apply из внутреннего поля
             shader.Shader.Parameters["uProgress"]?.SetValue(progress);
@@ -641,24 +641,24 @@ namespace SoA.Common.Graphics
                 new Vector2(noise.Width / 2f, noise.Height), new Vector2(widthPx / noise.Width, heightPx / noise.Height), SpriteEffects.None, 0);
         }
 
-        // Свап в аддитивный Immediate-режим с наложенным SoA:CrabRage. Шейдер остаётся
+        // Свап в аддитивный Immediate-режим с наложенным SoADev:CrabRage. Шейдер остаётся
         // привязанным на весь батч, поэтому все части босса, нарисованные следом, горят
         // одинаково — одним Apply, без per-part настройки. Закрывать EndAdditive.
         public static void BeginRageOverlay(SpriteBatch sb, float intensity, float heartPulse = 0f)
         {
             BeginAdditive(sb);
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabRage"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabRage"];
             shader.UseOpacity(intensity);
             shader.Shader.Parameters["uPulse"]?.SetValue(heartPulse);
             shader.Apply();
         }
 
-        // Ударная волна через SoA:CrabRing: фронт с язычками песка, к концу расширения
+        // Ударная волна через SoADev:CrabRing: фронт с язычками песка, к концу расширения
         // рассыпается в крупинки. progress 0..1 = радиус фронта.
         // blend: 0 — пена, 1 — песок. Вызывать внутри BeginAdditive/EndAdditive.
         public static void DrawRing(SpriteBatch sb, Vector2 worldPos, float sizePx, float progress, float opacity, float blend = 0f)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:CrabRing"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:CrabRing"];
             shader.UseOpacity(opacity);
             shader.Shader.Parameters["uProgress"]?.SetValue(progress);
             shader.Shader.Parameters["uBlend"]?.SetValue(blend);
@@ -668,14 +668,14 @@ namespace SoA.Common.Graphics
                 tex.Size() / 2f, new Vector2(sizePx / tex.Width, sizePx / tex.Height), SpriteEffects.None, 0);
         }
 
-        // Шлейф скорости (SoA:SpeedRush) — конус штрихов позади разогнанного снаряда.
+        // Шлейф скорости (SoADev:SpeedRush) — конус штрихов позади разогнанного снаряда.
         // worldPos — центр квада, rotation — направление движения (квад «остриём» вперёд),
         // lengthPx/widthPx — габариты шлейфа в мире, intensity 0..1 — превышение порога.
         // Вызывать внутри BeginAdditive/EndAdditive.
         public static void DrawSpeedRush(SpriteBatch sb, Vector2 worldPos, float rotation,
             float lengthPx, float widthPx, float intensity, float opacity)
         {
-            MiscShaderData rush = GameShaders.Misc["SoA:SpeedRush"];
+            MiscShaderData rush = GameShaders.Misc["SoADev:SpeedRush"];
             rush.UseOpacity(opacity);
             rush.Shader.Parameters["uProgress"]?.SetValue(intensity);
             rush.Apply();

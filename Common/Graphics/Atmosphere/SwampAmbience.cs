@@ -6,9 +6,9 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Живность в воздухе болота у деревни:
     //   • Firefly — в сумерках и ночью бродят у земли и над водой, мерцают; самые яркие

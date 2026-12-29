@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Content.Biomes;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Ниже Затопленного порта (зоны II–V Ничьего берега) пусто: никто не появляется сам,
     // ни свои, ни ванильные, ни из других модов. Кто заводит тварей мимо спавна

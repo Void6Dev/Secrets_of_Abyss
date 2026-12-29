@@ -2,11 +2,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Content.NPCs.Bosses;
-using SoA.Content.NPCs.Critters;
+using SoADev.Common.Systems;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Critters;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soaworm — лавовый червь у ближайшей лавы; /soaworm lake — на средний остров его озера;
     // /soaworm half — сразу половина здоровья; /soaworm bait — Жареный червяк в шести блоках перед игроком.

@@ -6,11 +6,11 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Content.Projectiles;
-using SoA.Content.Walls;
+using SoADev.Common.Graphics;
+using SoADev.Content.Projectiles;
+using SoADev.Content.Walls;
 
-namespace SoA.Common.Systems.PocketRoom
+namespace SoADev.Common.Systems.PocketRoom
 {
     // Космос Карманной пустоты (Assets/Effects/PocketSpace.fx). Стены комнаты — окно в космос:
     // туманность переливается, звёзды мерцают, падают метеоры, слои едут с параллаксом. Рисуется
@@ -49,7 +49,7 @@ namespace SoA.Common.Systems.PocketRoom
             if (Main.dedServ)
                 return;
             _effect = Mod.Assets.Request<Effect>("Assets/Effects/PocketSpace");
-            _noise = ModContent.Request<Texture2D>("SoA/Assets/Textures/Vfx/SwampNoise");
+            _noise = ModContent.Request<Texture2D>("SoADev/Assets/Textures/Vfx/SwampNoise");
             On_Main.DoDraw_WallsAndBlacks += DrawAfterWalls;
         }
 

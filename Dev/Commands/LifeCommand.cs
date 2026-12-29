@@ -2,12 +2,12 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems.Tide;
-using SoA.Content.Biomes;
-using SoA.Content.NPCs.Critters;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.Tide;
+using SoADev.Content.Biomes;
+using SoADev.Content.NPCs.Critters;
 
-namespace SoA.Common.Commands
+namespace SoADev.Common.Commands
 {
     // /soalife <crab [дом 0-3]|heron|wash|eels> — живность биомов сейчас, не дожидаясь спавна и рассвета.
     // Находки ложатся вне кадра, как и по утрам: пройдись по пляжу. Угри — не NPC, а косметика

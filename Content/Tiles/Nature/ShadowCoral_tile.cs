@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Теневой коралл: мелкая оленерогая поросль. Три варианта 1x2
     public class ShadowCoral_tile : CoralTile

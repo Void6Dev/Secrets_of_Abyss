@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Болотная вода у деревни вязкая (SwampWater): разгон и ход вдвое тяжелее, без ввода тело
     // быстро встаёт, прыжок из воды ниже, тонет медленно и всплывает с усилием — как

@@ -1,9 +1,9 @@
-using SoA.Content.Walls;
+using SoADev.Content.Walls;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Стены Ничьего берега в руках игрока: 4 стены из блока на верстаке и обратно
     public abstract class TideWallItem : ModItem

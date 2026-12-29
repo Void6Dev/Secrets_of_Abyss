@@ -6,12 +6,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles.LobbingMortar
+namespace SoADev.Content.Projectiles.LobbingMortar
 {
     // НАВЕСНАЯ МОРТИРА В РУКАХ: снаряд-держатель живёт, пока мортира выбрана, сам рисует её
     // и ведёт обе руки (WeaponPose). Ванильная отрисовка предмета выключена (noUseGraphic).
@@ -26,7 +26,7 @@ namespace SoA.Content.Projectiles.LobbingMortar
     // Выстрел все клиенты видят по ванильному itemAnimation владельца
     public class LobbingMortarHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Items/Weapons/LobbingMortar";
+        public override string Texture => "SoADev/Content/Items/Weapons/LobbingMortar";
 
         // Точки на спрайте (пиксели, ствол вправо)
         private static readonly Vector2 GripPixel = new(10f, 20f);

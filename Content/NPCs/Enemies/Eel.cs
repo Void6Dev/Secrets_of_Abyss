@@ -9,12 +9,12 @@ using Terraria.GameContent.ItemDropRules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
-using SoA.Common.Graphics;
-using SoA.Content.Biomes;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Graphics;
+using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.NPCs.Enemies
+namespace SoADev.Content.NPCs.Enemies
 {
     // Угорь: кружит вокруг жертвы змейкой, заряжается и бьёт рывком, после разряда
     // на мгновение беззащитен. Хитбокс только на голове — тело рисуется мешем по следу головы.
@@ -136,7 +136,7 @@ namespace SoA.Content.NPCs.Enemies
             bestiaryEntry.Info.AddRange(
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Ocean,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.Eel.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.Eel.Bestiary")
             ]);
         }
 

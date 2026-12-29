@@ -1,9 +1,9 @@
 using System;
 using Terraria;
 using Terraria.ID;
-using SoA.Common.Utils;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Растровый буфер биома. Вся резьба идёт по нему и только в самом конце
     // однократно переносится в тайлы мира. Так сглаживание, эрозия и проверка

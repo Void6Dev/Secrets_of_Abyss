@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // СТОЛБ ВОДЫ МАГА: одна настоящая колонна с хитбоксом по видимой воде, а не поток пузырей.
     //   1. Предупреждение (ai[0] тиков): на грунте вспухает и кипит лужа, в будущей колонне снизу вверх
@@ -25,7 +25,7 @@ namespace SoA.Content.Projectiles
         private const int FallTicks = 16;
         private static readonly Color Water = new(120, 200, 255);
 
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabBubble";
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabBubble";
 
         private int WarnTicks => Math.Max(1, (int)Projectile.ai[0]);
         private int ColumnTicks => Math.Max(RiseTicks + FallTicks, (int)Projectile.ai[1]);

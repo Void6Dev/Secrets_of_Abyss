@@ -5,9 +5,9 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Items.Materials.FishingDrops;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Выброшенное морем: находка на песке, подбирается правой кнопкой или киркой.
     // Лист 144x22, клетка 22x20: гребешок, звезда, витая раковина, бутылка, водоросли, поплавок.

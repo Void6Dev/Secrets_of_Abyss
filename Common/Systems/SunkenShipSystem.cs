@@ -8,13 +8,13 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Graphics;
-using SoA.Common.Systems.TideOcean;
-using SoA.Common.Utils;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Systems.TideOcean;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Затонувший корабль после генерации: где он лежит, какие клетки его, где каюта капитана.
     //
@@ -141,7 +141,7 @@ namespace SoA.Common.Systems
             if (!Placed)
                 return;
 
-            StructureData data = StructureIO.Load(ModContent.GetInstance<SoA>(), StructureName);
+            StructureData data = StructureIO.Load(ModContent.GetInstance<SoADev>(), StructureName);
             if (data == null)
                 return;
 
@@ -361,7 +361,7 @@ namespace SoA.Common.Systems
             SoundEngine.PlaySound(SoundID.Unlock, new Vector2(x * 16 + 8, y * 16 + 8));
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.CabinUnlock);
                 packet.Send();
             }

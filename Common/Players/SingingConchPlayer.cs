@@ -5,9 +5,9 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Weapons;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Поющая раковина: прицел, вдох и задержка дыхания.
     // Зажатая ЛКМ держит раковину у губ (SingingConch.UseStyle), здесь копится вдох. Ступени — каждые

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
-namespace SoA.Common.Graphics.Animation
+namespace SoADev.Common.Graphics.Animation
 {
     // Кейфреймовая анимация процедурных ригов: клип = набор треков (слой → ключи по времени),
     // AnimPlayer крутит базовый луп + один-шот реакции поверх и семплирует позу каждого слоя на тик.

@@ -7,12 +7,12 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // «Дурной глаз» в руках. Светит (ЛКМ зажата) конусом из лучей, которые кончаются на блоках, как у
     // зверя (DeepBeast.Light.cs), и рисует его тем же шейдером. Ведёшь по сторонам — конус широкий и короткий,
@@ -23,7 +23,7 @@ namespace SoA.Content.Projectiles
     // ai[0] — светит, ai[1] — тревога 0..1, velocity — куда целится владелец
     public class EvilEyeHoldout : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/EvilEye/EvilEyeHoldout";
+        public override string Texture => "SoADev/Content/Projectiles/EvilEye/EvilEyeHoldout";
 
         private const float LightShare = 0.2f;          // урон света от урона укуса, раз в LightHitTicks
         private const int LightHitTicks = 60;
@@ -57,7 +57,7 @@ namespace SoA.Content.Projectiles
         private const float NerveStep = 3f;
         private static readonly Color[] NerveColors = { new(194, 96, 90), new(147, 49, 58), new(107, 24, 42), new(147, 49, 58) };
 
-        private static readonly SoundStyle Heart = new("SoA/Assets/Sounds/Tide/HeartbeatFast") { MaxInstances = 2 };
+        private static readonly SoundStyle Heart = new("SoADev/Assets/Sounds/Tide/HeartbeatFast") { MaxInstances = 2 };
 
         private static Asset<Texture2D> _iris;
 
@@ -415,7 +415,7 @@ namespace SoA.Content.Projectiles
         // Глаз: веки и белок — кадр листа, зрачок ходит по шару отдельно и светится сам
         public static void DrawEye(Vector2 world, Vector2 look, int frame, float alarm, int direction, Color light, float shine = 0f)
         {
-            Texture2D ball = ModContent.Request<Texture2D>("SoA/Content/Projectiles/EvilEye/EvilEyeHoldout").Value;
+            Texture2D ball = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/EvilEye/EvilEyeHoldout").Value;
             frame = Math.Clamp(frame, 0, FrameCount - 1);
             Rectangle source = ball.Frame(1, FrameCount, 0, frame);
             SpriteEffects flip = direction < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;

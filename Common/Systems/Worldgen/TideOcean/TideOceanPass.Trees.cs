@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Common.Systems.TideOcean
+namespace SoADev.Common.Systems.TideOcean
 {
     // Что осталось от прежней суши на месте моря и пляжа. Биом шире ванильного океана, и под воду
     // уходит кусок леса или джунглей. Живое дерево перенос сетки в мир намеренно не трогает

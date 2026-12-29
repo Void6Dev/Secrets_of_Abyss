@@ -1,8 +1,8 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using SoA.Common.Graphics.Particles;
+using SoADev.Common.Graphics.Particles;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Всплески боевых зелий при глотке. Только картинка: на сервере частицы не рождаются
     public static class PotionFx

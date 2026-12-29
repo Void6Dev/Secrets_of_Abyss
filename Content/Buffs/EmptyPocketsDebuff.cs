@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Перезарядка Перчатки азарта: ставить нечего. Таймер виден в панели баффов, как у HornWinded
     public class EmptyPocketsDebuff : ModBuff

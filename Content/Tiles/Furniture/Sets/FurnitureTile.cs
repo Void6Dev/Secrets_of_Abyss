@@ -10,14 +10,14 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Furniture.Sets
+namespace SoADev.Content.Tiles.Furniture.Sets
 {
     // Тайл мебельного набора. Размер, опора и свойства — от ванильного тёзки; своё — лист, свечение _Glow и цвета набора.
     // Сам по себе — мебель без действий: стол, верстак, ванна, раковина, шкаф, пианино, платформа
     [Autoload(false)]
     public class FurnitureTile(FurnitureSet set, FurnitureKind kind) : ModTile
     {
-        private const string Folder = "SoA/Content/Tiles/Furniture/";
+        private const string Folder = "SoADev/Content/Tiles/Furniture/";
         protected const int Cell = 18;
 
         private Asset<Texture2D> _glow;

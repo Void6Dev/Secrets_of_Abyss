@@ -6,9 +6,9 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // «Крылья на шариках» — Связка шариков + любые крылья + Душа слияния (верстак Тинкера).
     // Запоминает, какие крылья ушли в крафт, и летает ровно как они: Item.wingSlot подменяется
@@ -115,8 +115,8 @@ namespace SoA.Content.Items.Accessories
         public override void ModifyTooltips(List<TooltipLine> tooltips)
         {
             string text = WingType > 0
-                ? Language.GetTextValue("Mods.SoA.Misc.BalloonWings.Bound", Lang.GetItemNameValue(WingType))
-                : Language.GetTextValue("Mods.SoA.Misc.BalloonWings.Unbound");
+                ? Language.GetTextValue("Mods.SoADev.Misc.BalloonWings.Bound", Lang.GetItemNameValue(WingType))
+                : Language.GetTextValue("Mods.SoADev.Misc.BalloonWings.Unbound");
             tooltips.Add(new TooltipLine(Mod, "BoundWings", text));
         }
 

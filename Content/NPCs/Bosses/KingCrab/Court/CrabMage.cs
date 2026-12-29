@@ -6,14 +6,14 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
-using SoA.Content.Projectiles;
+using SoADev.Common.Systems;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Краб-маг: вторая половина свиты. Сам почти не бьёт и мрёт быстро, но держит
     // дистанцию, уходит в песок при сближении и прячется за спину паладина.
@@ -23,7 +23,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
     public class CrabMage : ModNPC, IStagedNpc
     {
         // Спрайт лежит в Court/ рядом с кодом, а неймспейс общий с королём — см. STRUCTURE.md
-        public override string Texture => "SoA/Content/NPCs/Bosses/KingCrab/Court/CrabMage";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/Court/CrabMage";
 
         private enum MageState
         {

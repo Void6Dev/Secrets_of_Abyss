@@ -2,9 +2,9 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using SoA.Content.Items.Tools;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Content.NPCs.Town
+namespace SoADev.Content.NPCs.Town
 {
     // Дуэт: рядом играют на Тростниковой флейте — она останавливается, поворачивается к игроку и
     // подыгрывает на своей. Что и когда играть, решает FlutePlayer; сюда приходит каждая её нота

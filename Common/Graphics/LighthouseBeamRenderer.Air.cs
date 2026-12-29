@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Что видно в свете луча, а без него нет:
     //   - пылинки и водяная взвесь — пиксели 2x2, медленно плывут по ветру. Живут в мире, а не в луче:

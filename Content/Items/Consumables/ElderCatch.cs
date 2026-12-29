@@ -4,12 +4,12 @@ using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Weapons;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Улов старосты: сетчатый узел с его горба, вылетает из взрыва (DrownedElder.Swell.cs).
     // Все четыре награды сразу, в каждом мешке. Ключ от его дома падает отдельно, мимо мешка.

@@ -3,7 +3,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Серая нажимная плита из камня: в ванили её только покупают у Механика или находят в ловушках
     public class PressurePlateRecipe : ModSystem

@@ -5,9 +5,9 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Отрисовка огня Когтей (LavaClaw.fx) и общая геометрия когтя на руке.
     // Все Draw* звать внутри SoAVfx.BeginPixelImmediate / EndPixelBatch
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles
             float reach, float spacing, float halfWidth, bool heavy, float seed)
         {
             float extent = reach * 1.12f + spacing * 1.15f + (heavy ? 62f : 16f);
-            MiscShaderData shader = GameShaders.Misc["SoA:LavaSlash"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:LavaSlash"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(side, arc, head, cool));
             shader.Shader.Parameters["uB"]?.SetValue(new Vector4(reach, spacing, halfWidth, heavy ? 1f : 0f));
             DrawPass(shader, pivot, new Vector2(extent), aim, seed);
@@ -38,14 +38,14 @@ namespace SoA.Content.Projectiles
         public static void DrawBurst(Vector2 center, float radius, float progress, float rakeAngle, float intensity, float seed)
         {
             float extent = radius * 1.75f;
-            MiscShaderData shader = GameShaders.Misc["SoA:LavaBurst"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:LavaBurst"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, radius, intensity, 0f));
             DrawPass(shader, center, new Vector2(extent), rakeAngle, seed);
         }
 
         public static void DrawImpact(Vector2 center, float angle, float progress, float size)
         {
-            MiscShaderData shader = GameShaders.Misc["SoA:LavaImpact"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:LavaImpact"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(progress, size, 0f, 0f));
             DrawPass(shader, center, new Vector2(size * 1.15f), angle, 0f);
         }
@@ -53,7 +53,7 @@ namespace SoA.Content.Projectiles
         public static void DrawScar(Vector2 center, float angle, float heat, float length, float spacing, float width, float seed)
         {
             float extent = length * 1.2f + spacing * 2f + 8f;
-            MiscShaderData shader = GameShaders.Misc["SoA:LavaScar"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:LavaScar"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(heat, length, spacing, width));
             DrawPass(shader, center, new Vector2(extent), angle, seed);
         }
@@ -65,7 +65,7 @@ namespace SoA.Content.Projectiles
             Vector2 end = start + angle.ToRotationVector2() * length;
             Vector2 min = Vector2.Min(start, end) - new Vector2(Margin);
             Vector2 max = Vector2.Max(start, end) + new Vector2(Margin);
-            MiscShaderData shader = GameShaders.Misc["SoA:LavaDash"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:LavaDash"];
             shader.Shader.Parameters["uA"]?.SetValue(new Vector4(length, head, cool, 0f));
             DrawRegion(shader, min, max - min, start, angle, seed);
         }
@@ -139,11 +139,11 @@ namespace SoA.Content.Projectiles
         private const int CoolestLit = 6;
 
         // Большой коготь удара: арт-пиксели 2×2, кончики смотрят вправо-вверх
-        private static readonly Sheet Strike = new("SoA/Content/Items/Weapons/LavaClaw",
+        private static readonly Sheet Strike = new("SoADev/Content/Items/Weapons/LavaClaw",
             cell: 2, wrist: new Vector2(5f, 19f), flow: new Vector2(1f, -1f), waveDensity: 0.36f);
 
         // Маленький коготь в руке: арт-пиксели 2×2, как у героя, кончики смотрят вправо
-        private static readonly Sheet Held = new("SoA/Content/Items/Weapons/LavaClaw_Held",
+        private static readonly Sheet Held = new("SoADev/Content/Items/Weapons/LavaClaw_Held",
             cell: 2, wrist: new Vector2(1f, 5f), flow: Vector2.UnitX, waveDensity: 0.8f);
 
         public static Texture2D Base => Strike.Base;

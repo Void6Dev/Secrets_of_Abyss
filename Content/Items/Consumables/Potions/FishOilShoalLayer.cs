@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Items.Consumables.Potions
+namespace SoADev.Content.Items.Consumables.Potions
 {
     // Рыбий жир лечит: вокруг героя кругом ходит косяк рыбок в золотом свете. Удар его распугивает (FishOilPlayer).
     // Два слоя: дальняя половина круга проходит за героем, ближняя — перед ним.
@@ -48,7 +48,7 @@ namespace SoA.Content.Items.Consumables.Potions
             float shoal = oil.Shoal;
             float spread = 0.35f + 0.65f * MathF.Sin(shoal * MathHelper.PiOver2);
 
-            Texture2D tex = ModContent.Request<Texture2D>("SoA/Content/Items/Consumables/Potions/FishOil_Shoal").Value;
+            Texture2D tex = ModContent.Request<Texture2D>("SoADev/Content/Items/Consumables/Potions/FishOil_Shoal").Value;
             Texture2D soft = SoAVfx.SoftGlow;
             Vector2 center = drawInfo.Position + player.Size / 2f - Main.screenPosition;
             for (int fish = 0; fish < FishCount; fish++)

@@ -1,10 +1,10 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Tools
+namespace SoADev.Content.Items.Tools
 {
     // Металлоискатель: ищет вещи, закопанные в песке пустынь, у оазисов и на пляжах (BuriedFindSystem).
     // Работает, пока он в руках; писк, поза и раскопки — TreasureDetectorHoldout.

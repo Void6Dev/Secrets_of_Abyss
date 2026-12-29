@@ -1,5 +1,5 @@
 {
-    "tmodloader.rootNamespace": "SoA",
+    "tmodloader.rootNamespace": "SoADev",
     "explorer.fileNesting.enabled": true,
     "explorer.fileNesting.patterns": {
         "*.fx": "${capture}.fxc"

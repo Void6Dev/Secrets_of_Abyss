@@ -7,9 +7,9 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
+using SoADev.Common.Systems;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Зрение в зонах (SightZoneSystem). Клетки зоны темны всегда, кроме тех, что игрок видит
     // по прямой: снаружи в дом заглянуть можно только через дверь или окно. Пока голова
@@ -23,7 +23,7 @@ namespace SoA.Common.Graphics
     // сломали блок). Shadowcasting обходит только видимые клетки — стены отсекают сектора разом.
     public class SightVision : ModSystem
     {
-        public const string FilterKey = "SoA:Sight";
+        public const string FilterKey = "SoADev:Sight";
 
         private const int MarginTiles = 3;          // запас за краем кадра: камера едет между тиками
         // Включаемся заранее, пока зона ещё за краем кадра: фильтр ванилла проявляет

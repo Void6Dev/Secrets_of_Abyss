@@ -2,9 +2,9 @@ using Terraria;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Душа слияния — ровно одна со Стены плоти: в классике падает с самой Стены,
     // в эксперте/мастере лежит в её мешке (каждому игроку свой)

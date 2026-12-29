@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Biomes;
+using SoADev.Common.Utils;
+using SoADev.Content.Biomes;
 
-namespace SoA.Common.Systems.Tide
+namespace SoADev.Common.Systems.Tide
 {
     // Волны шторма на море Ничьего берега: на сколько пикселей вода в столбце стоит выше ровного уровня.
     // Тайлы не меняются. Волна только поднимается над ними, впадина — почти ровный уровень, поэтому жидкость

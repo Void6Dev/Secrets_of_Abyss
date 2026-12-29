@@ -11,7 +11,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace SoA.Content.Tiles.Nature
+namespace SoADev.Content.Tiles.Nature
 {
     // Общая основа кораллов биома: растёт на приливном грунте, слабо светит, кончики дышат светом.
     // Лист — варианты по горизонтали, рядом <имя>_Glow с той же раскладкой: только светящиеся пиксели.

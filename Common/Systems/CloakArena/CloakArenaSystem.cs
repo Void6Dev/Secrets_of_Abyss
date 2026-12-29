@@ -7,10 +7,10 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Common.Utils;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Systems.CloakArena
+namespace SoADev.Common.Systems.CloakArena
 {
     // Арена второй фазы Пустотного скитальца — изнанка его мешка: бархатные стенки, внутри на верёвках
     // висит то, что он унёс (хижина, каюта капитана, кусок причала, обломок трюма с троном).
@@ -50,7 +50,7 @@ namespace SoA.Common.Systems.CloakArena
             {
                 if (_data == null)
                 {
-                    _data = StructureIO.Load(ModContent.GetInstance<SoA>(), StructureName);
+                    _data = StructureIO.Load(ModContent.GetInstance<SoADev>(), StructureName);
                     if (_data != null)
                     {
                         _outside = FloodOutside(_data);

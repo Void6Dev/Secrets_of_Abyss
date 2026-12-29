@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Посох краба-мага у игрока.
     // Перезарядка столба воды: после выпуска столба новый заряд можно начать только через

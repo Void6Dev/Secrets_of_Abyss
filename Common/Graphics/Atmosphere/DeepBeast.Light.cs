@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Свет из глаз чудовища. Он же — смертельная зона: что нарисовано, тем и видит, ни пикселем больше.
     // Веер лучей идёт по клеткам мира и кончается на блоке и у зеркала воды. Корабль — не исключение: в пробоины

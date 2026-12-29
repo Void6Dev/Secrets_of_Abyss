@@ -3,11 +3,11 @@ using System.IO;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Content.Biomes;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Content.Biomes;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Common.Systems.Tide
+namespace SoADev.Common.Systems.Tide
 {
     // Шторм на море Ничьего берега. Начинается ли он, решает сервер (Active), и пока повод один — погода
     // мира: идёт дождь и дует сильный ветер. Силу (Strength) каждый набирает у себя: по ней живут волны

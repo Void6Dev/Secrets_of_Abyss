@@ -2,11 +2,11 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Systems.JungleLake;
-using SoA.Common.UI;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.UI;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Живая поверхность вокруг поплавка. Вода в Террарии плоская, поэтому гребни дорисовываем
     // поверх неё: ряд узлов через NodeStep пикселей связан пружинами, толчок в одном месте

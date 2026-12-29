@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Удары по звёздному кругу, общие для всех атак вознесения: от места удара в обе стороны бегут валы света, вверх летят
     // осколки. Бьёт скиталец, кит, краб, якорь и добро из мешка. Каждая машина складывает удары у себя в тот же

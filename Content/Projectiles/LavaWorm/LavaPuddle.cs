@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.LavaWorm
+namespace SoADev.Content.Projectiles.LavaWorm
 {
     // Горящая лужа на земле: стоять нельзя, перепрыгнуть можно. ai[0] = 1 — маленькая, от капли
     public class LavaPuddle : ModProjectile

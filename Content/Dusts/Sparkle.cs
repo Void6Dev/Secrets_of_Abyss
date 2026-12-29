@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Dusts
+namespace SoADev.Content.Dusts
 {
 	public class Sparkle : ModDust
 	{

@@ -5,10 +5,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Пересборка Королевского копья: пока зажата ПКМ, воткнутое где-то копьё переливается
     // песком в руку хозяина — каждый пиксель древка летит рекой и встаёт в тот же пиксель
@@ -29,7 +29,7 @@ namespace SoA.Content.Projectiles
 
         private const int TrickleEvery = 8;
 
-        public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
+        public override string Texture => "SoADev/Content/Projectiles/RoyalRegalia/RoyalRegaliaProjectile";
 
         public float Progress => MathHelper.Clamp(Projectile.ai[0] / ForgeTicks, 0f, 1f);
 

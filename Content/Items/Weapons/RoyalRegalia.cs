@@ -4,12 +4,12 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Projectiles;
-using SoA.Content.Items.Placeables;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Projectiles;
+using SoADev.Content.Items.Placeables;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Апгрейд ванильного трезубца клешнёй Короля-краба — выходит копьё.
     //

@@ -9,11 +9,11 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Weapons
+namespace SoADev.Common.Weapons
 {
     // Основа тяжёлого оружия с зарядкой в духе Spirit Reforged — дубины, молоты, косы.
     // Весь цикл — один снаряд в руке:
@@ -630,7 +630,7 @@ namespace SoA.Common.Weapons
             float size = 4f * (float)Math.Ceiling((radius + tooth) / 2f) + 8f;
 
             SoAVfx.BeginPixelImmediate(Main.spriteBatch);
-            MiscShaderData shader = GameShaders.Misc["SoA:ClubSweep"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:ClubSweep"];
             shader.UseOpacity(1f);
             shader.UseColor(SoAImpactFx.BloodWaterLight(tip));
             EffectParameterCollection parameters = shader.Shader.Parameters;

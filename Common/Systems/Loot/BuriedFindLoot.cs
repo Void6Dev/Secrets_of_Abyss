@@ -6,13 +6,13 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
-using SoA.Content.Items.Accessories;
-using SoA.Content.Items.Consumables.Potions;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Weapons;
+using SoADev.Content.Items.Accessories;
+using SoADev.Content.Items.Consumables.Potions;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Common.Systems.Loot
+namespace SoADev.Common.Systems.Loot
 {
     // Что лежит под песком. Из каждой ямы — одна вещь: уникальная, деталь мобильника, редкость или добыча.
     // Детали — только те, которых у игрока ещё нет ни в сумке, ни в копилках (собранные приборы

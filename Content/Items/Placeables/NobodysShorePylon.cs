@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.Enums;
 using Terraria.ModLoader;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA.Content.Items.Placeables
+namespace SoADev.Content.Items.Placeables
 {
     // Пилон Ничьего берега: продаёт смотрительница маяка, цена как у ванильных пилонов
     public class NobodysShorePylon : ModItem

@@ -1,9 +1,9 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Content.Projectiles.LobbingMortar;
+using SoADev.Content.Projectiles.LobbingMortar;
 
-namespace SoA.Content.Items.Ammo
+namespace SoADev.Content.Items.Ammo
 {
     // Известковое ядро — свой тип патронов, им стреляет только Навесная мортира.
     // Крафт: ракушка + камень на верстаке, ещё сыплются из балянуса-пушкаря.

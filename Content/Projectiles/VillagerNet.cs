@@ -6,10 +6,10 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Content.Buffs;
+using SoADev.Common.Players;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Рыбацкая сеть Утонувшего жителя. Летит по дуге: первые OpenTicks — ком, потом раскрывается.
     // Накрыла игрока — тот в сетях (NettedPlayer). Попадание видит только клиент этого игрока:

@@ -5,7 +5,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Вознесение, последнее: с неба разматывается винтовая лестница из света, под игроком раскрывается звёздный
     // круг — и всё вместе поднимается домой, к вратам. Скиталец идёт по ступеням вокруг, игрок — с ним, не за ним:

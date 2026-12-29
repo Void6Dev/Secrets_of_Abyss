@@ -8,10 +8,10 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using SoA.Content.Buffs;
-using SoA.Content.Projectiles;
+using SoADev.Content.Buffs;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Живой провод: угорь, пойманный на удочку, работает как кнут. Доступен с начала:
     // клюёт в Затопленном порту (зона I) и Чёрном лесу, реже — в обычном океане и в лесных прудах.

@@ -7,10 +7,10 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // КОСТЬ В ГОРЛЕ. 30% каждого полученного удара не снимается сразу, а застревает «комом»
     // и уходит за 4 секунды (каждый удар — своим куском, как Stagger). Пока ком в горле:
@@ -372,7 +372,7 @@ namespace SoA.Common.Players
             if (Lump > 0f && damageSource.SourceOtherIndex >= 0 && damageSource.SourceNPCIndex < 0
                 && damageSource.SourceProjectileType <= 0 && damageSource.SourcePlayerIndex < 0)
                 damageSource = PlayerDeathReason.ByCustomReason(
-                    NetworkText.FromKey("Mods.SoA.DeathMessages.Choked", Player.name));
+                    NetworkText.FromKey("Mods.SoADev.DeathMessages.Choked", Player.name));
             return true;
         }
 

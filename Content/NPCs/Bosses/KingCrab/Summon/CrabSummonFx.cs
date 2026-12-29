@@ -9,11 +9,11 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Tiles.Shrines;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Tiles.Shrines;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // Всё, что призыв показывает и звучит. Клиент: читает общее состояние CrabSummonSystem и рисует
     // по нему, поэтому одна и та же сцена получается у всех без своего расписания и своих пакетов.
@@ -315,7 +315,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
         {
             if (WipeShown)
             {
-                layers.Add(new LegacyGameInterfaceLayer("SoA: Crab Summon Wipe",
+                layers.Add(new LegacyGameInterfaceLayer("SoADev: Crab Summon Wipe",
                     () => { DrawWipe(Main.spriteBatch); return true; }, InterfaceScaleType.None));
             }
 
@@ -323,7 +323,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_letterbox > 0.01f)
             {
                 int under = layers.FindIndex(layer => layer.Name is "Vanilla: Map / Minimap" or "Vanilla: Resource Bars");
-                layers.Insert(under >= 0 ? under : 0, new LegacyGameInterfaceLayer("SoA: Crab Letterbox",
+                layers.Insert(under >= 0 ? under : 0, new LegacyGameInterfaceLayer("SoADev: Crab Letterbox",
                     () => { DrawLetterbox(Main.spriteBatch); return true; }, InterfaceScaleType.None));
             }
 
@@ -331,7 +331,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
 
         private static void DrawWipe(SpriteBatch sb)
         {
-            _transit ??= ModContent.Request<Effect>("SoA/Assets/Effects/CrabTransit", AssetRequestMode.ImmediateLoad);
+            _transit ??= ModContent.Request<Effect>("SoADev/Assets/Effects/CrabTransit", AssetRequestMode.ImmediateLoad);
             Effect effect = _transit.Value;
             int w = Main.screenWidth, h = Main.screenHeight;
             float overhang = w * WipeOverhangShare;
@@ -391,7 +391,7 @@ namespace SoA.Content.NPCs.Bosses.KingCrab
             if (_beachPearl == Vector2.Zero)
                 return;
 
-            _pearlTex ??= ModContent.Request<Texture2D>("SoA/Content/NPCs/Bosses/KingCrab/KingCrabPearl", AssetRequestMode.ImmediateLoad);
+            _pearlTex ??= ModContent.Request<Texture2D>("SoADev/Content/NPCs/Bosses/KingCrab/KingCrabPearl", AssetRequestMode.ImmediateLoad);
             SpriteBatch sb = Main.spriteBatch;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);

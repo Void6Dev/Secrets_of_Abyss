@@ -6,11 +6,11 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Content.Projectiles.VoidWandererFight
+namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Ядро из краденой пушки: летит прямо, сквозь постройки, и рвётся на отметке. Ранит и самого скитальца, если
     // подвести его под выстрел. ai[0] — босс, ai[1], ai[2] — отметка.
@@ -27,7 +27,7 @@ namespace SoA.Content.Projectiles.VoidWandererFight
 
         private Vector2 Mark => new(Projectile.ai[1], Projectile.ai[2]);
 
-        public override string Texture => "SoA/Content/Projectiles/VoidWanderer/StolenCannonball";
+        public override string Texture => "SoADev/Content/Projectiles/VoidWanderer/StolenCannonball";
 
         public override void SetStaticDefaults()
         {

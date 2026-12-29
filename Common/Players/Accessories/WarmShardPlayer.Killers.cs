@@ -5,11 +5,11 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
-using SoA.Content.NPCs.Bosses;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
+using SoADev.Content.NPCs.Bosses;
 
-namespace SoA.Common.Players
+namespace SoADev.Common.Players
 {
     // Убийцы героя: все, кто бил его последние GrudgeTicks до смерти, и тот, кто добил. Список есть только
     // у владельца осколка, поэтому и светятся они (WarmShardMarks) только ему

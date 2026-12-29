@@ -8,14 +8,14 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using ReLogic.Content;
 using Terraria.GameContent;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
-using SoA.Content.Buffs;
-using SoA.Content.Projectiles;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
+using SoADev.Content.Buffs;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Раковина краба-паладина: дроп Короля-краба (1 из 3 вместе с Регалией и посохом краба-мага).
     // Призывает краба-паладина (CrabPaladinMinion), он вылезает из песка у ног игрока.
@@ -27,7 +27,7 @@ namespace SoA.Content.Items.Weapons
     public class CrabPaladinConch : ModItem
     {
         // Звук рога. Пока файла нет — ванильная заглушка (см. BlowSound)
-        private const string BlowSoundPath = "SoA/Assets/Sounds/Weapons/ConchBlow";
+        private const string BlowSoundPath = "SoADev/Assets/Sounds/Weapons/ConchBlow";
 
         public override void SetStaticDefaults()
         {
@@ -66,14 +66,14 @@ namespace SoA.Content.Items.Weapons
             : SoundID.Item44 with { Pitch = -0.3f };
 
         // Боевая волна Поющей раковины — плотнее и тяжелее сигнального гудка
-        private const string RoarSoundPath = "SoA/Assets/Sounds/Weapons/ConchRoar";
+        private const string RoarSoundPath = "SoADev/Assets/Sounds/Weapons/ConchRoar";
         private static SoundStyle? _roarSound;
         public static SoundStyle RoarSound => _roarSound ??= new SoundStyle(RoarSoundPath) { PitchVariance = 0.08f, MaxInstances = 3 };
 
         // Рог (ElevenLabs, horn_el1 дубль A): полный — сильный заряд и «Боевой рог»,
         // слабый — тот же рог тише, короче, без низа и верха, для ступени 1
-        public static readonly SoundStyle HornFullSound = new("SoA/Assets/Sounds/Weapons/HornFull") { PitchVariance = 0.05f, MaxInstances = 2 };
-        public static readonly SoundStyle HornWeakSound = new("SoA/Assets/Sounds/Weapons/HornWeak") { PitchVariance = 0.06f, MaxInstances = 2 };
+        public static readonly SoundStyle HornFullSound = new("SoADev/Assets/Sounds/Weapons/HornFull") { PitchVariance = 0.05f, MaxInstances = 2 };
+        public static readonly SoundStyle HornWeakSound = new("SoADev/Assets/Sounds/Weapons/HornWeak") { PitchVariance = 0.06f, MaxInstances = 2 };
 
         // Раковина на курсоре (слот 58) считается оружием в руке, а ПКМ в мире её выбрасывает —
         // тот же клик не должен трубить в рог
@@ -411,7 +411,7 @@ namespace SoA.Content.Items.Weapons
 
             Texture2D tex = player.HeldItem.ModItem is CrabPaladinConch
                 ? CrabPaladinConchLayer.HeldTexture(player.HeldItem)
-                : ModContent.Request<Texture2D>("SoA/Content/Items/Weapons/CrabPaladinConch_Held").Value;
+                : ModContent.Request<Texture2D>("SoADev/Content/Items/Weapons/CrabPaladinConch_Held").Value;
             Vector2 above = drawInfo.Position + new Vector2(player.width / 2f, -16f - rise);
             Vector2 screen = SoAVfx.OnPlayerGrid(above - Main.screenPosition, drawInfo.Position);
             SpriteEffects effects = player.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;

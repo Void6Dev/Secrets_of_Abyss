@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using SoA.Common.Graphics;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Всё, что вылетает из рулетки: монеты, карты, искры, осколки колеса и туз, который бьёт врага на крите.
     // Своя система, а не пыль: рисуется поверх колеса. Тикает из UpdateUI, рисуется слоем рулетки.

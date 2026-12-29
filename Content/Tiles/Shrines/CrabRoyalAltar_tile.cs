@@ -12,15 +12,15 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Content.Biomes;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Items.Placeables;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Content.Biomes;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Tiles.Shrines
+namespace SoADev.Content.Tiles.Shrines
 {
     // Королевский приливный алтарь 5x7: ПКМ с Королевской приманкой в инвентаре
     // приносит её в жертву и призывает Короля-краба.

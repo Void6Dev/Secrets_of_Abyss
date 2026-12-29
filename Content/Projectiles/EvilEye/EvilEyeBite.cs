@@ -6,11 +6,11 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Atmosphere;
-using SoA.Common.Utils;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Чудовище по зову «Дурного глаза». Выныривает дугой: снизу из-за края кадра, из глубины за блоками,
     // в верхней точке кусает добычу и уходит вниз по другую сторону, пока не скроется весь, с хвостом.
@@ -19,7 +19,7 @@ namespace SoA.Content.Projectiles
     // ai[0] — добыча, ai[1] — в какую сторону плывёт
     public class EvilEyeBite : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/EvilEye/EvilEyeHoldout";
+        public override string Texture => "SoADev/Content/Projectiles/EvilEye/EvilEyeHoldout";
 
         private const int RiseTicks = 22;
         private const int ChewTicks = 10;
@@ -39,11 +39,11 @@ namespace SoA.Content.Projectiles
         private const float JawsNear = 0.05f, JawsFar = 0.13f;     // по u: поверх мобов — только у самой добычи
         private const float GlareU = 0.6f;              // красный отсвет глаз на земле и стенах
 
-        private static readonly SoundStyle Roar = new("SoA/Assets/Sounds/Tide/SeaBeastHunt")
+        private static readonly SoundStyle Roar = new("SoADev/Assets/Sounds/Tide/SeaBeastHunt")
         {
             Volume = 0.55f, Pitch = 0.05f, PitchVariance = 0.1f, MaxInstances = 2,
         };
-        private static readonly SoundStyle Snap = new("SoA/Assets/Sounds/Tide/SeaBeastBite")
+        private static readonly SoundStyle Snap = new("SoADev/Assets/Sounds/Tide/SeaBeastBite")
         {
             Volume = 0.8f, PitchVariance = 0.08f, MaxInstances = 2,
         };

@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Резиновая перчатка гарпунщика: ток угря и теневой медузы через неё не проходит.
     // Исходник иконки — Docs/art_sources/RubberGlove.aseprite (экспорт --scale 2)

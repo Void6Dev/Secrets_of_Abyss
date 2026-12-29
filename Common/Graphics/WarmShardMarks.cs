@@ -7,10 +7,10 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI;
-using SoA.Common.Players;
-using SoA.Common.Utils;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Убийцы героя-утопленника (WarmShardPlayer.Killers), видно только ему: враг горит тёплым и обведён,
     // толща воды вокруг него расступается (uKillers в DrownedScreen.fx), а под боссом — сколько урона
@@ -88,7 +88,7 @@ namespace SoA.Common.Graphics
             if (Numbers.Count == 0)
                 return;
             int index = layers.FindIndex(layer => layer.Name == "Vanilla: Entity Health Bars");
-            layers.Insert(index + 1, new LegacyGameInterfaceLayer("SoA: Warm Shard Need", () =>
+            layers.Insert(index + 1, new LegacyGameInterfaceLayer("SoADev: Warm Shard Need", () =>
             {
                 DrawNumbers(Main.spriteBatch);
                 return true;

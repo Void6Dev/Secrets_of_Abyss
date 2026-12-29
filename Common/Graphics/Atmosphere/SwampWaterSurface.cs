@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Config;
-using SoA.Common.Systems.JungleLake;
+using SoADev.Common.Config;
+using SoADev.Common.Systems.JungleLake;
 
-namespace SoA.Common.Graphics.Atmosphere
+namespace SoADev.Common.Graphics.Atmosphere
 {
     // Зеркало болотного озера: вязкая рябь. По всей ширине озера — поле высот, столбец на
     // арт-пиксель (2 px). Волна идёт медленно и быстро вязнет: вязкость гасит мелкую рябь раньше

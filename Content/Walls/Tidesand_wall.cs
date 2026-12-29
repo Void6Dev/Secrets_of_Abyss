@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
-using SoA.Content.Dusts;
-using SoA.Content.Items.Placeables;
+using SoADev.Content.Dusts;
+using SoADev.Content.Items.Placeables;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Walls
+namespace SoADev.Content.Walls
 {
     // Слежавшийся песок: волнистые слои с вдавленными ракушками. Ставится там, где порода
     // в клетке — Tidesand, чтобы стена за спиной совпадала с тем, во что упирается кирка.

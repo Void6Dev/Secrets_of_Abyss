@@ -7,7 +7,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace SoA.Content.Tiles.Lighthouse
+namespace SoADev.Content.Tiles.Lighthouse
 {
     // Состояние лампы маяка: куда смотрит луч и горит ли она. Живёт в мире,
     // сохраняется и ходит по сети. Менять его может любой игрок цепью или кликом
@@ -37,7 +37,7 @@ namespace SoA.Content.Tiles.Lighthouse
         public float BeamAngle => float.IsNaN(Angle) ? SeawardAngle : Angle;
 
         // Горит на экране: по-настоящему или на время сцены первой встречи (KeeperGreetingSystem)
-        public bool ShowsLit => Lit || global::SoA.Common.Systems.KeeperGreetingSystem.Forces(this);
+        public bool ShowsLit => Lit || global::SoADev.Common.Systems.KeeperGreetingSystem.Forces(this);
 
         private float SeawardAngle => Position.X < Main.maxTilesX / 2 ? MathHelper.Pi : 0f;
 

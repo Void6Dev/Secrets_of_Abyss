@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ModLoader;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Лавовая метка Когтей: только маркер «враг раскалён». Продлевается каждым ударом;
     // когда истечёт, метку подрывает LavaExplosionGlobalNPC снарядом LavaClawBurst

@@ -3,10 +3,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.UI;
-using SoA.Common.Utils;
+using SoADev.Common.UI;
+using SoADev.Common.Utils;
 
-namespace SoA.Content.Items.DevTools
+namespace SoADev.Content.Items.DevTools
 {
     // Жезл построек (v4). Выделение: зажатая ЛКМ протягивает прямоугольный мазок, режим
     // (заменить / добавить / вырезать) складывает из мазков постройку любой формы,
@@ -18,7 +18,7 @@ namespace SoA.Content.Items.DevTools
     public class StructureWand : ModItem
     {
         // Жезл живёт в Dev/ (только dev-сборка), а не рядом со своим пространством имён
-        public override string Texture => "SoA/Dev/StructureTool/StructureWand";
+        public override string Texture => "SoADev/Dev/StructureTool/StructureWand";
 
         public override void SetDefaults()
         {

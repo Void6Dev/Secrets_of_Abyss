@@ -3,15 +3,15 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria.ModLoader;
-using SoA.Common.UI;
+using SoADev.Common.UI;
 
-namespace SoA.Common.Systems.Fishing
+namespace SoADev.Common.Systems.Fishing
 {
     // Спрайты рыбалки (Assets/Textures/Fishing) и рисование рыбы столбиками: тело гнётся волной
     // от головы к хвосту и поворачивается, не сходя с пиксельной сетки. Все рыбы смотрят вправо
     public static class FishingArt
     {
-        private const string Folder = "SoA/Assets/Textures/Fishing/";
+        private const string Folder = "SoADev/Assets/Textures/Fishing/";
         private const int Px = PixelMask.ArtPixel;
 
         private static Asset<Texture2D> _shadows, _predator, _fin, _chest, _hud;

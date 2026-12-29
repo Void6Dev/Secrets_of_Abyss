@@ -4,10 +4,10 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Weapons;
-using SoA.Content.Projectiles;
+using SoADev.Common.Weapons;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.Items.Weapons
+namespace SoADev.Content.Items.Weapons
 {
     // Пиратский мушкетон: Pellets дробин широким веером, но недалеко — дальше RangePx дробь гаснет.
     // Отдача толкает героя от выстрела: вниз под ноги — подбрасывает. В воздухе в полную силу она бьёт один

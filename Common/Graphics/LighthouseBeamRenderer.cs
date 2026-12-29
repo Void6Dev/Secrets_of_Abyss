@@ -8,11 +8,11 @@ using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Systems;
-using SoA.Content.Tiles.Lighthouse;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
+using SoADev.Content.Tiles.Lighthouse;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Лучи маяков. Рисуются из системы, а не из PreDraw лампы: отрисовка тайлов
     // кэшируется на несколько кадров, и вращающийся луч в ней дёргался бы.
@@ -248,7 +248,7 @@ namespace SoA.Common.Graphics
 
             SpriteBatch sb = Main.spriteBatch;
             bool began = false;
-            var shader = GameShaders.Misc["SoA:LighthouseBeam"];
+            var shader = GameShaders.Misc["SoADev:LighthouseBeam"];
             Texture2D quad = SoAVfx.Quad;
             for (int i = 0; i < _visible.Count; i++)
             {

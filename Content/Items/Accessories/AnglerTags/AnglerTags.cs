@@ -2,10 +2,10 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Бирки рыбака: награда за серию чистых выловов подряд (FishingFightPlayer.BestStreak).
     // Выдаёт рыбак, когда к нему подходишь с рекордом (AnglerTagGifts). Медная — за 5,
@@ -14,7 +14,7 @@ namespace SoA.Content.Items.Accessories
     // подмотка быстрее (FishingRodStats). На персонаже — три пикселя на груди (*_Neck.png)
     public abstract class AnglerTag : ModItem
     {
-        public override string Texture => "SoA/Content/Items/Accessories/AnglerTags/" + Name;
+        public override string Texture => "SoADev/Content/Items/Accessories/AnglerTags/" + Name;
 
         public abstract int Streak { get; }
         protected abstract int FishingPower { get; }

@@ -4,9 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
+using SoADev.Common.Graphics;
 
-namespace SoA.Content.Buffs
+namespace SoADev.Content.Buffs
 {
     // Моб со своей позой оглушения: вместо заморозки ИИ он входит в неё на время дебаффа,
     // и анимация играет. ИИ при этом крутится — моб сам держит позу ticks тиков.

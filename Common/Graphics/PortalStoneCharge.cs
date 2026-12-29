@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
-using SoA.Content.Items.Tools;
+using SoADev.Content.Items.Tools;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Перезарядка Портального камня прямо на его иконке, обе — по часовой стрелке от верха.
     // Телепорт: червоточина в проёме гаснет и разгорается заново. Новый портал: по кромке камня

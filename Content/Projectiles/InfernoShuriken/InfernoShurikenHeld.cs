@@ -6,13 +6,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Players;
-using SoA.Common.Utils;
-using SoA.Common.Weapons;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Graphics;
+using SoADev.Common.Players;
+using SoADev.Common.Utils;
+using SoADev.Common.Weapons;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Инферно-сюрикен в руке: весь цикл от зажатия до броска.
     //  1. Зарядка: рука отводится за голову по кривой, свободная рука тянется к цели.
@@ -62,7 +62,7 @@ namespace SoA.Content.Projectiles
         // Отрисовка
         private const float RingStartRadius = 72f;
         private const float RingEndRadius = 16f;     // совпадает с краем спрайта
-        private const string HeldTexturePath = "SoA/Content/Items/Weapons/InfernoShuriken";
+        private const string HeldTexturePath = "SoADev/Content/Items/Weapons/InfernoShuriken";
 
         private static readonly Color EmberColor = new(120, 22, 10);
         private static readonly Color HeatOrange = new(255, 120, 30);

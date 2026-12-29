@@ -9,10 +9,10 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.GameContent.ItemDropRules;
-using SoA.Common.Graphics;
-using SoA.Content.Items.Consumables.Keys;
+using SoADev.Common.Graphics;
+using SoADev.Content.Items.Consumables.Keys;
 
-namespace SoA.Common.Systems
+namespace SoADev.Common.Systems
 {
     // Камера с мерцанием после генерации (ShimmerVaultPass): где она, заперты ли Врата.
     //
@@ -135,7 +135,7 @@ namespace SoA.Common.Systems
             SoundEngine.PlaySound(SoundID.Unlock, center);
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                ModPacket packet = ModContent.GetInstance<SoA>().GetPacket();
+                ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
                 packet.Write((byte)SoAPacketType.AetherGateOpen);
                 packet.Send();
                 return;
@@ -241,6 +241,6 @@ namespace SoA.Common.Systems
 
         public bool CanShowItemDropInUI() => true;
 
-        public string GetConditionDescription() => Language.GetTextValue("Mods.SoA.Misc.AetherKeyDrop");
+        public string GetConditionDescription() => Language.GetTextValue("Mods.SoADev.Misc.AetherKeyDrop");
     }
 }

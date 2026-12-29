@@ -6,13 +6,13 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Common.Players;
-using SoA.Content.Items.Weapons;
-using SoA.Content.NPCs.Bosses.KingCrab;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Players;
+using SoADev.Content.Items.Weapons;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Заряд столба воды посоха краба-мага: живёт, пока зажата ПКМ.
     // Снаряд стоит на грунте под курсором и ходит за ним: там кипит лужа (CrabStaffFx.DrawPool),
@@ -28,7 +28,7 @@ namespace SoA.Content.Projectiles
     // Счётчик заряда ai[0] крутят все стороны; ai[1] = 1 — мана кончилась, заряд встал.
     public class CrabStaffCharge : ModProjectile
     {
-        public override string Texture => "SoA/Content/Projectiles/KingCrab/KingCrabBubble";
+        public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabBubble";
 
         private const int MaxChargeTicks = 75;
         internal const int ChargeSteps = 3;

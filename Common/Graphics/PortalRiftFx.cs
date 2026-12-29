@@ -6,7 +6,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace SoA.Common.Graphics
+namespace SoADev.Common.Graphics
 {
     // Разрывы телепорта Портального камня (шейдер PortalRift.fx): щель → воронка → рукава наружу.
     // Уход играет то же самое в обратную сторону. Замах камнем раскрывает воронку за спиной игрока
@@ -161,7 +161,7 @@ namespace SoA.Common.Graphics
 
             sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-            MiscShaderData shader = GameShaders.Misc["SoA:PortalRift"];
+            MiscShaderData shader = GameShaders.Misc["SoADev:PortalRift"];
             EffectParameterCollection parameters = shader.Shader.Parameters;
             Texture2D quad = SoAVfx.Quad;
             for (int i = 0; i < count; i++)

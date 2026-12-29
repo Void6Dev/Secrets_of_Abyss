@@ -2,10 +2,10 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using SoA.Common.Players;
-using SoA.Common.Systems.Fishing;
+using SoADev.Common.Players;
+using SoADev.Common.Systems.Fishing;
 
-namespace SoA.Content.Items.Accessories
+namespace SoADev.Content.Items.Accessories
 {
     // Снасть для схватки с рыбой: множители FishingRodStats поверх удочки.
     // Сторожок — из ящика прилива, рукавица — из ящика бездны, вместе у гоблина — Чуткая рукавица.
@@ -13,7 +13,7 @@ namespace SoA.Content.Items.Accessories
     // Спрайты — Docs/art_sources/QuiverTip, TarredMitt и DeftMitt.aseprite (экспорт --scale 2)
     public abstract class FightTackle : ModItem
     {
-        public override string Texture => "SoA/Content/Items/Accessories/FightTackle/" + Name;
+        public override string Texture => "SoADev/Content/Items/Accessories/FightTackle/" + Name;
 
         protected abstract FishingRodStats Bonus { get; }
         protected virtual int FishingPower => 0;

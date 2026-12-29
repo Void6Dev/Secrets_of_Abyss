@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Animation;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Animation;
 
-namespace SoA.Content.NPCs.Bosses.KingCrab
+namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
     // ==========================================================================================
     //  ЕДИНОЕ ТЕЛО. Клипы задают намерение (поза, момент удара), а здесь живёт всё, что

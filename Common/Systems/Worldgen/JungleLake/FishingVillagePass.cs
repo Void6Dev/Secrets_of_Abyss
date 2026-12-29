@@ -7,14 +7,14 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
-using SoA.Common.Utils;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Materials.FishingDrops;
-using SoA.Content.Items.Materials.MonsterDrops;
-using SoA.Content.Items.Placeables;
-using SoA.Content.Items.Weapons;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.Items.Weapons;
 
-namespace SoA.Common.Systems.JungleLake
+namespace SoADev.Common.Systems.JungleLake
 {
     // Дома рыбацкой деревни на озере в джунглях: море деревню погубило, и жить у него больше некому.
     // Сама деревня уже стоит — её целиком ставит JungleLakePass. Здесь то, чего файл постройки

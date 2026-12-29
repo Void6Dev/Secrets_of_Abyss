@@ -7,17 +7,17 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Systems;
-using SoA.Common.Systems.Loot;
-using SoA.Common.Utils;
-using SoA.Content.Buffs;
-using SoA.Content.Items.Consumables;
-using SoA.Content.Items.Consumables.Keys;
-using SoA.Content.Items.Placeables;
-using SoA.Content.NPCs.Enemies;
-using SoA.Content.Projectiles;
+using SoADev.Common.Systems;
+using SoADev.Common.Systems.Loot;
+using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
+using SoADev.Content.Items.Consumables;
+using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Items.Placeables;
+using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Projectiles;
 
-namespace SoA.Content.NPCs.Bosses
+namespace SoADev.Content.NPCs.Bosses
 {
     // Утонувший староста: мини-босс кровавой луны у озера деревни (Docs/Story.md, «Кровавая луна»).
     // Встаёт из озера после полуночи (BloodTideSystem), раз за ночь. Волочит вырванную причальную сваю.
@@ -93,7 +93,7 @@ namespace SoA.Content.NPCs.Bosses
         internal bool Anchored => State == EState.Moored && _lines > 0;
         private int _lines;
 
-        public override string Texture => "SoA/Content/NPCs/Bosses/DrownedElder/DrownedElder";
+        public override string Texture => "SoADev/Content/NPCs/Bosses/DrownedElder/DrownedElder";
         public override string BossHeadTexture => Texture + "_Head_Boss";
 
         public override void SetStaticDefaults()
@@ -138,7 +138,7 @@ namespace SoA.Content.NPCs.Bosses
             [
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Jungle,
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Events.BloodMoon,
-                new FlavorTextBestiaryInfoElement("Mods.SoA.NPCs.DrownedElder.Bestiary")
+                new FlavorTextBestiaryInfoElement("Mods.SoADev.NPCs.DrownedElder.Bestiary")
             ]);
         }
 

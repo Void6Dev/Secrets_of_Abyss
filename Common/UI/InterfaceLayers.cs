@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Terraria.UI;
 
-namespace SoA.Common.UI
+namespace SoADev.Common.UI
 {
     public static class InterfaceLayers
     {

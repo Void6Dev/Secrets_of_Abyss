@@ -3,10 +3,10 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Utils;
-using SoA.Content.Items.Materials.MonsterDrops;
+using SoADev.Common.Utils;
+using SoADev.Content.Items.Materials.MonsterDrops;
 
-namespace SoA.Content.Items.Consumables
+namespace SoADev.Content.Items.Consumables
 {
     // Чужая молитва: призывает Культиста-лунатика без ритуала у входа в данж (запасной путь, если культисты не приходят)
     public class BorrowedPrayer : ModItem

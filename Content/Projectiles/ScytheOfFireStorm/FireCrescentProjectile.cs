@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using SoA.Common.Graphics;
-using SoA.Common.Graphics.Particles;
-using SoA.Content.Buffs;
+using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
+using SoADev.Content.Buffs;
 
-namespace SoA.Content.Projectiles
+namespace SoADev.Content.Projectiles
 {
     // Огненный серп Косы огненной бури — ответ на короткий клик без заряда.
     // Короткий бросок: быстро тормозит и гаснет, прошивает врагов и поджигает.
@@ -27,7 +27,7 @@ namespace SoA.Content.Projectiles
 
         private float Fade => Math.Min(Projectile.timeLeft / (float)FadeTicks, 1f);
 
-        public override string Texture => "SoA/Content/Items/Weapons/ScytheOfFireStorm"; // сам не рисуется, см. PreDraw
+        public override string Texture => "SoADev/Content/Items/Weapons/ScytheOfFireStorm"; // сам не рисуется, см. PreDraw
 
         public override void SetDefaults()
         {
