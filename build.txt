@@ -1,9 +1,9 @@
-displayName = Secrets of Abyss
+displayName = Secrets of Abyss DEV
 author = Void2
-version = 0.3
+version = 0.3.1
 # Сцена записи Скитальца рисуется поверх окна чеклиста: наш слой должен вставать после его слоя
 # Шкалы Thorium должны быть уже в списке слоёв, когда телескоп и перчатка азарта прячут интерфейс
 # После Фаргоса: наши правила спавна, червоточин и возрождения должны ложиться поверх его (FargoCompat)
 sortAfter = BossChecklist, ThoriumMod, Fargowiltas, FargowiltasSouls, FargoSeeds
 # В .tmod не кладём документацию, исходники арта и шейдеров (игра грузит .fxc), компилятор шейдеров
-buildIgnore = Docs/*, Properties/*, Assets/Effects/Compiler/*, *.md, *.py, *.aseprite, *.wav, *.fx, *.user, Dev/ENABLED
+buildIgnore = Docs/*, Properties/*, Assets/Effects/Compiler/*, *.md, *.py, *.aseprite, *.wav, *.fx, *.user, Dev/ENABLED, Dev/Release/*

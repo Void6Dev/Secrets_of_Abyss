@@ -1,20 +1,15 @@
-Secrets of Abyss — a mod about the ocean, its depths and vanilla qol.
-
-Needs a new world: the biomes, the ship and the village only appear in newly generated ones.
-
+Secrets of Abyss — a big(in the future) mod about the ocean, its depths and vanilla qol.
 Features:
-- 1 new biome (Nobody's Shore) and 1 mini-biome (a fishing village by a jungle lake)
-- 2 pre-Hardmode bosses (kinda one, because the second one is a miniboss)
-- 1 secret Hardmode boss (Really secret)
+- 1 new biome (Nobody's Shore) and 1 mini-biome (Jungle Village)
+- 3 bosses: 2 pre-Hardmode bosses (kinda one, because the second one is a miniboss),
+1 secret Hardmode boss (Really secret) and 1 elite enemy.
 - 1 sick secret monster (not that secret, but still cool)
-- A Blood Moon of its own: the drowned rise from the water
-- A sunken ship to loot, locked until someone is beaten
+- Around 160 items (17 weapons, 17 accessories, 1 armor set and a hood, 2 furniture sets)
+- 10 new enemies, 4 critters, 1 npc.
+- Some additions to Blood moon
 - The Shimmer has moved: it hides in a cave under Nobody's Shore, behind a gate that needs a key
-- An NPC: the Lighthouse Keeper
-- Around 100 items (17 weapons, 16 accessories, 1 armor set and a hood)
-- 10 new enemies and 3 critters
-- New fishes, crates, rods and 2 potions
-- Reworked fishing system, to be a bit more fun and brainlive (opposite to braindead). Can be switched off too
+- Reworked fishing system, to be a bit more fun and brainlive (opposite to braindead). Can be switched off in config.
+- New fishes, crates, rods and 5 potions
 - Quality of life (each can be switched off):
   - Skip the respawn timer (1.4.5 backport)
   - One kill fully unlocks an enemy's Bestiary entry
@@ -25,3 +20,5 @@ Planned:
 - More bosses (pre-Hardmode, Hardmode and post-Moon Lord)
 - More items, enemies and a second biome
 - More sections in the Modded ocean
+
+MOD STILL IN EARLY DEVELOPMENT SO IF YOU FIND A BUG WRITE IT HERE OR TO ME.
