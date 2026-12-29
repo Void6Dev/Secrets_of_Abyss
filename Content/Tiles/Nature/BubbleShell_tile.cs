@@ -14,7 +14,7 @@ namespace SoA.Content.Tiles.Nature
         private static readonly Color BubbleColor = new(190, 235, 255);
 
         protected override (int Width, int Height) Tiles => (Size, Size);
-        protected override Vector3 LightColor => new(0.16f, 0.38f, 0.46f);
+        protected override Vector3 LightColor => new(0.06f, 0.14f, 0.17f);
         protected override Color MapColor => new(170, 225, 240);
 
         public override void EmitParticles(int i, int j, Tile tile, short tileFrameX, short tileFrameY, Color tileLight, bool visible)

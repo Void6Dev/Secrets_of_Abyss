@@ -57,6 +57,7 @@ namespace SoA.Content.Tiles.Shrines
         private static readonly Vector3 SealedLight = new(0.32f, 0.10f, 0.42f);
         private static readonly Vector3 OpenLight = new(0.16f, 0.55f, 0.68f);
         private static readonly Vector3 ReadyLight = new(0.20f, 0.50f, 0.75f);
+        private const float DeepShare = 0.45f;     // ниже порта темно, и печать там светит вполсилы
 
         private static readonly Color SymbolLit = new(175, 115, 255);
 
@@ -137,6 +138,8 @@ namespace SoA.Content.Tiles.Shrines
                 light = ReadyLight * (0.75f + 0.25f * (float)Math.Sin(Main.GlobalTimeWrappedHourly * 3f));
             else
                 light = SealedLight;
+            if (NobodysShoreWorldData.BelowPort(i, j))
+                light *= DeepShare;
 
             r = light.X;
             g = light.Y;

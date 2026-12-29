@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -7,6 +8,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Systems;
+using SoA.Common.Systems.BlackForest;
 using SoA.Content.Buffs;
 using SoA.Content.Biomes;
 
@@ -26,7 +28,8 @@ namespace SoA.Common.Players
     //
     // Спрятаться от давления в воздухе нельзя. Выкопанный карман или туннель в стене
     // выключали главное — воздух не тратился, и урона не было. Теперь вне воды глубина
-    // давит напрямую: по 1 урону, и каждую секунду чаще — до 1 урона за тик.
+    // давит напрямую: по 1 урону, и каждую секунду чаще — до 1 урона за тик. Одно исключение —
+    // воздух под водолазными колоколами Чёрного леса: он там с тех пор, как их опустили.
     public class TidePressurePlayer : ModPlayer
     {
         public const int MaxPearls = 4;
@@ -45,6 +48,7 @@ namespace SoA.Common.Players
         private const int DryLevelStepTicks = 60;
         private const int MaxDryLevel = 7;
         private const int SlowestDryHitTicks = 60;
+        private const float HeadHalfPx = 8f;
         private const float PressurePerDryLevel = 0.5f;   // чтобы в подсказке было видно, как давит
 
         // Единица lifeRegen — полжизни в секунду: 120 = 1 жизнь за каждый тик
@@ -122,11 +126,12 @@ namespace SoA.Common.Players
             }
         }
 
-        // Голова над водой на глубине бывает только в выкопанной пустоте: генератор
+        // Голова над водой на глубине бывает только в выкопанной пустоте да под колоколом: больше генератор
         // ниже печатей воздуха не оставляет
         private void UpdateDryLevel()
         {
-            _headInWater = Collision.DrownCollision(Player.position, Player.width, Player.height, Player.gravDir);
+            _headInWater = Collision.DrownCollision(Player.position, Player.width, Player.height, Player.gravDir)
+                || BlackForestSystem.InBell(HeadCenter);
 
             // В мирах до таблицы стенки чаши след известен только прямоугольником,
             // и в него попадают сухие пещеры джунглей — там удушье убивало бы зря
@@ -141,6 +146,8 @@ namespace SoA.Common.Players
                 ? Math.Max(0, _dryLevel - 1)
                 : Math.Min(MaxDryLevel, _dryLevel + 1);
         }
+
+        private Vector2 HeadCenter => Player.gravDir > 0f ? Player.Top + new Vector2(0f, HeadHalfPx) : Player.Bottom - new Vector2(0f, HeadHalfPx);
 
         private bool HidingInAir => !_headInWater && _dryLevel > 0;
 

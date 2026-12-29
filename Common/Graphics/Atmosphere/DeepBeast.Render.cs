@@ -80,6 +80,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static Vector2 _origin;                 // точка мира в пикселе (0, 0) целей
         private static bool _drawn;                     // цели этого кадра готовы
         private static bool _frontDrawn;
+        private static bool _framed;                    // в этом кадре цели уже обновлены
         private static bool _broken;
 
         private static MeshVertex[] _vertices = new MeshVertex[4096];
@@ -109,6 +110,7 @@ namespace SoA.Common.Graphics.Atmosphere
             _tongue = Mod.Assets.Request<Texture2D>("Assets/Textures/Ambience/DeepBeastHead_Tongue");
             _headGlow = Mod.Assets.Request<Texture2D>("Assets/Textures/Ambience/DeepBeastHead_Glow");
             On_Main.CheckMonoliths += RenderBeforeFrame;
+            On_Main.DoDraw_WallsAndBlacks += DrawOverWalls;
             On_Main.DrawInfernoRings += DrawOverWorld;
             On_Main.DrawInfernoRings += DrawPhantomJaws;
         }
@@ -131,9 +133,21 @@ namespace SoA.Common.Graphics.Atmosphere
 
         #region Цели
 
+        // Лес рисует змея в логове внутри своего кадра (DrawInForest), и чей хук отработает раньше, не важно:
+        // кто первый попросит, тот и рисует
         private static void RenderBeforeFrame(On_Main.orig_CheckMonoliths orig)
         {
+            _framed = false;
             orig();
+            RenderFrame();
+        }
+
+        internal static void RenderFrame()
+        {
+            if (_framed)
+                return;
+            _framed = true;
+            _inForest = false;
             _drawn = false;
             _frontDrawn = false;
             _phantomsDrawn = false;
@@ -235,6 +249,8 @@ namespace SoA.Common.Graphics.Atmosphere
             Vector3 light = Vector3.Max(murk * 1.5f + new Vector3(murk.Z * 0.35f), HeadFloor);
             Vector3 glare = Vector3.Lerp(HeadLit, HeadLit * new Vector3(1.35f, 0.62f, 0.62f), _alarm);
             light = Vector3.Max(light, glare * _light);
+            if (_lair)
+                light *= LairHeadGain;
             light = Vector3.Lerp(light, Vector3.One, 0.45f * near);
             var tint = new Color(Vector3.Min(light, Vector3.One));
 
@@ -257,7 +273,8 @@ namespace SoA.Common.Graphics.Atmosphere
             }
             Part(_jawbone.Value, hinge, JawHinge, open, scale, tint);
             Part(_skull.Value, joint, NeckPivot, 0f, scale, tint);
-            float glow = (0.75f + 0.25f * MathF.Sin(_age * 0.05f)) * (_blind ? BlindGlow : 1f) * MathHelper.Lerp(1f, EmberHeadGlow, _ember);
+            float glow = (0.75f + 0.25f * MathF.Sin(_age * 0.05f)) * (_blind ? BlindGlow : 1f) * MathHelper.Lerp(1f, EmberHeadGlow, _ember)
+                * MathHelper.Lerp(1f, ShutEyeGlow, _shut);
             Part(_headGlow.Value, joint, NeckPivot, 0f, scale, Color.Lerp(new Color(new Vector3(0.9f, 1f, 0.7f) * glow), new Color(255, 70, 50), _alarm));
             sb.End();
         }
@@ -276,7 +293,7 @@ namespace SoA.Common.Graphics.Atmosphere
         }
 
         // Нужны ли OceanBackdrop окна в толщу в этом кадре
-        internal static bool WantsWindows => _drawn;
+        internal static bool WantsWindows => _drawn && !_lair;
 
         internal static void AddWindow(Rectangle worldArea, Color murk)
         {
@@ -286,7 +303,7 @@ namespace SoA.Common.Graphics.Atmosphere
         // Зовёт OceanBackdrop вне Begin/End, сразу после толщи
         internal static void Draw(SpriteBatch sb, RasterizerState rasterizer)
         {
-            if (!_drawn || _windows.Count == 0)
+            if (!WantsWindows || _windows.Count == 0)
             {
                 _windows.Clear();
                 return;
@@ -341,7 +358,7 @@ namespace SoA.Common.Graphics.Atmosphere
             parameters["uGlowColor"]?.SetValue(GlowColor);
             // Днём у поверхности огни едва тлеют, ночью и в глубине — видны издалека
             float sky = Main.ColorOfTheSkies.ToVector3().Length() / 1.732f;
-            parameters["uGlow"]?.SetValue(MathHelper.Lerp(GlowDark, GlowDay, sky));
+            parameters["uGlow"]?.SetValue(_lair ? GlowDark * LairGlow : MathHelper.Lerp(GlowDark, GlowDay, sky));
             BindNoise(Main.graphics.GraphicsDevice);
             return effect;
         }
@@ -684,7 +701,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 Vector2 screen = at - Main.screenPosition;
                 if (screen.X < -64f || screen.X > Main.screenWidth + 64f || screen.Y < -64f || screen.Y > Main.screenHeight + 64f)
                     continue;
-                Vector3 light = GlowColor * (WaterLight * VisAt(_ring[i]));
+                Vector3 light = GlowColor * (WaterLight * VisAt(_ring[i]) * (_lair ? LairGlow : 1f));
                 Lighting.AddLight(at, light.X, light.Y, light.Z);
             }
         }

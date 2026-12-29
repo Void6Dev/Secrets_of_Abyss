@@ -13,7 +13,7 @@ namespace SoA.Content.Tiles.Nature
 
         protected override (int Width, int Height) Tiles => (Size, Size);
         protected override bool Breakable => true;
-        protected override Vector3 LightColor => new(0.34f, 0.12f, 0.42f);
+        protected override Vector3 LightColor => new(0.15f, 0.05f, 0.19f);
         protected override Color MapColor => new(150, 70, 170);
 
         public override void SetStaticDefaults()

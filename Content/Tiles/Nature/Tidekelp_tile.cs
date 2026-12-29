@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
+using SoA.Content.Biomes;
 
 namespace SoA.Content.Tiles.Nature
 {
@@ -53,6 +54,7 @@ namespace SoA.Content.Tiles.Nature
 
         private const float GlowPulseSpeed = 0.02f;
         private const float GlowPulseDepth = 0.18f;
+        private const float ForestGlow = 0.4f;
         private const int ClusterChance = 6;      // 1 из N сегментов лозы — пара плодов
 
         // Биолюминесценция: стебель тлеет ровно, верхушка светит заметно ярче.
@@ -216,13 +218,16 @@ namespace SoA.Content.Tiles.Nature
         private static float GlowPulse(int i, int j) => 1f + GlowPulseDepth *
             MathF.Sin(Main.GameUpdateCount * GlowPulseSpeed + i * 0.7f + j * 0.23f);
 
+        // Чёрный лес тёмный весь: ниже порта лоза только тлеет
+        internal static float GlowAt(int i, int j) => NobodysShoreWorldData.BelowPort(i, j) ? ForestGlow : 1f;
+
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
             Tile tile = Main.tile[i, j];
             SpeciesTraits traits = Traits[SpeciesAt(tile)];
             // Плоды светят сами из KelpForestRenderer — там они и висят
             Vector3 glow = VariantOf(tile) == VariantCrown ? traits.CrownGlow : traits.StemGlow;
-            float pulse = GlowPulse(i, j);
+            float pulse = GlowPulse(i, j) * GlowAt(i, j);
 
             r += glow.X * pulse;
             g += glow.Y * pulse;

@@ -26,8 +26,9 @@ namespace SoA.Content.Tiles.Shrines
         private const float LampArc = 7f;           // крайние ниже
         private const float FluteHeight = 66f;
         private static readonly Color LampDark = new(38, 46, 58);
-        private static readonly Vector3 IdleLight = new(0.14f, 0.24f, 0.30f);
-        private static readonly Vector3 SungLight = new(0.40f, 0.95f, 0.90f);
+        private static readonly Vector3 IdleLight = new(0.06f, 0.11f, 0.14f);
+        private static readonly Vector3 SungLight = new(0.12f, 0.28f, 0.26f);
+        private const float LampHalo = 22f, SungLampHalo = 38f, LampHaloGain = 0.45f;
 
         protected override (int Width, int Height) Tiles => (Width, Height);
         protected override Vector3 LightColor => IdleLight;
@@ -70,7 +71,7 @@ namespace SoA.Content.Tiles.Shrines
                 Vector2 at = center + new Vector2(side * LampSpacing, -LampHeight + side * side / count * LampArc + MathF.Sin(time * 1.8f + k) * 1.5f);
                 bool lit = VerseSystem.IsAwake(k);
                 if (lit)
-                    VerseShell_tile.Glow(spriteBatch, at, progress * count > k ? 54f : 30f, VerseSong.SongColor * 0.8f);
+                    VerseShell_tile.Glow(spriteBatch, at, progress * count > k ? SungLampHalo : LampHalo, VerseSong.SongColor * LampHaloGain);
                 DrawLamp(spriteBatch, at, lit ? VerseSong.SongColor : LampDark);
             }
 

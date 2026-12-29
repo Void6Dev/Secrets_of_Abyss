@@ -23,8 +23,10 @@ namespace SoA.Content.Tiles.Shrines
         private const float RingFrom = 26f, RingTo = 150f;
         private const int ArcDots = 21;
         private const float ArcRadius = 50f;
-        private static readonly Vector3 SleepLight = new(0.10f, 0.26f, 0.30f);
-        private static readonly Vector3 AwakeLight = new(0.45f, 1.05f, 1.0f);
+        private static readonly Vector3 SleepLight = new(0.05f, 0.13f, 0.15f);
+        private static readonly Vector3 AwakeLight = new(0.11f, 0.26f, 0.25f);
+        private const float SleepHalo = 60f, AwakeHalo = 88f;
+        private const float SleepHaloGain = 0.16f, AwakeHaloGain = 0.26f;
 
         protected override (int Width, int Height) Tiles => (Width, Height);
         protected override Vector3 LightColor => SleepLight;
@@ -64,7 +66,7 @@ namespace SoA.Content.Tiles.Shrines
             Vector2 center = VerseSystem.Shells[shell].Center - Main.screenPosition;
             bool awake = VerseSystem.IsAwake(shell);
             float breath = 0.8f + 0.2f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2f + shell);
-            Glow(spriteBatch, center, awake ? 150f : 74f, VerseSong.SongColor * ((awake ? 0.5f : 0.22f) * breath));
+            Glow(spriteBatch, center, awake ? AwakeHalo : SleepHalo, VerseSong.SongColor * ((awake ? AwakeHaloGain : SleepHaloGain) * breath));
 
             float wave = VerseSong.WaveProgress(shell);
             if (wave < 1f)

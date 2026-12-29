@@ -26,6 +26,7 @@ namespace SoA.Common.Graphics.Atmosphere
     //     (DeepBeast.Choke.cs). Глаз — оружие «Дурной глаз»;
     //   • На корабль оно не заплывает, но если игрок там, рыщет за кораблём и светит сквозь дыры: спасает не сам
     //     корабль, а целая стена за спиной. Увидело сквозь дыру — бросится и туда, если не успеть отойти;
+    //   • В Чёрном лесу у него логово: там оно спит, и будит его шум (DeepBeast.Lair.cs).
     // Никогда не тает в воде: приходит и уходит за край кадра. Здесь, в порту, встреч две, а пока глаз
     // не добыт — изредка ещё (DeepBeastPlayer), когда им быть — решает AmbientMoments.
     // Плывёт само: голова рулит к цели с ограниченным поворотом, тело идёт по её следу в трёх
@@ -44,6 +45,9 @@ namespace SoA.Common.Graphics.Atmosphere
             Choke,      // взрыв в пасти: давится, теряет глаз
             Leave,      // уходит за кадр
             Lull,
+            Sleep,      // спит в логове
+            Wake,       // подняло голову
+            Return,     // плывёт обратно ложиться
         }
 
         // Тело, px в его собственном масштабе (на расстоянии 0 — 1:1)
@@ -190,6 +194,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void Reset()
         {
             _active = false;
+            _lair = false;
             _host = null;
             Dread = 0f;
             Danger = 0f;
@@ -490,22 +495,35 @@ namespace SoA.Common.Graphics.Atmosphere
 
             // Уходя, отпускает воду не сразу: пока хвост в кадре — тишина
             bool near = _active && !Lulling && !(_stage == Stage.Leave && _unseen > 0);
-            Dread = near ? Math.Min(Dread + 1f / DreadInTicks, 1f) : Math.Max(Dread - 1f / DreadOutTicks, 0f);
-            Hush = near || Lulling ? Math.Min(Hush + 1f / DreadInTicks, 1f) : Math.Max(Hush - 1f / DreadOutTicks, 0f);
+            float dread = !near ? 0f : _stage is Stage.Sleep or Stage.Return ? SleepDread : 1f;
+            Dread = Toward(Dread, dread);
+            Hush = Toward(Hush, Lulling ? 1f : dread);
             HeartPulse = HeartPulse > 0.01f ? HeartPulse * 0.90f : 0f;
             UpdateBlack();
             UpdateFling(Main.LocalPlayer);
 
             if (_active)
                 CheckHost();
+            if (!_active)
+                CheckLair(Main.LocalPlayer);
             if (_active)
                 Advance();
             else
                 Danger = Math.Max(Danger - 0.01f, 0f);
         }
 
+        // Накрывает быстро, отпускает медленно
+        private static float Toward(float value, float goal)
+            => value < goal ? Math.Min(value + 1f / DreadInTicks, goal) : Math.Max(value - 1f / DreadOutTicks, goal);
+
         private static void Enter(Stage stage)
         {
+            // Из логова уходит, только потеряв глаз
+            if (_lair && stage == Stage.Leave && !_blind)
+            {
+                _bedAt = 0;
+                stage = Stage.Return;
+            }
             _stage = stage;
             _stageAge = 0;
             _covered = 0;
@@ -533,13 +551,21 @@ namespace SoA.Common.Graphics.Atmosphere
                 return;
             }
 
-            bool cut = player.dead || Strayed(player);
-            if (cut && _stage != Stage.Leave)
+            if (_lair)
+                WatchLair(player);
+            else if (_stage != Stage.Leave && (player.dead || Strayed(player)))
                 Enter(Stage.Leave);
 
             ListenTo(player);
             switch (_stage)
             {
+                case Stage.Sleep:
+                    UpdateSleep(player);
+                    UpdateLight(player);
+                    UpdateHeart(player);
+                    return;
+                case Stage.Wake: UpdateWake(player); break;
+                case Stage.Return: UpdateReturn(player); break;
                 case Stage.Far: UpdateFar(player); break;
                 case Stage.Search: UpdateSearch(player); break;
                 case Stage.Notice: UpdateNotice(player); break;
@@ -655,6 +681,11 @@ namespace SoA.Common.Graphics.Atmosphere
 
         private static float ClampHeight(float y, float fromX, float toX)
         {
+            if (_lair)
+            {
+                LairBounds(fromX, toX, out float roof, out float floor);
+                return MathHelper.Clamp(y, roof, floor);
+            }
             float top = _surfaceY + SurfaceGapPx;
             if (_prowl)
                 return MathHelper.Clamp(y, top, Math.Max(_lowestY, top));
@@ -674,6 +705,8 @@ namespace SoA.Common.Graphics.Atmosphere
                 _heardIn--;
             bool busy = Ponder(player);
             // Осмотрело всё — уходит за кадр той стороной, куда смотрит
+            if (!busy && _spotsLeft <= 0 && _lair)
+                StartRound(player);
             if (!busy && _spotsLeft <= 0)
             {
                 SwimAcross(player, NearTurn);
@@ -787,6 +820,8 @@ namespace SoA.Common.Graphics.Atmosphere
             _heardIn = HeardCooldown;
             // Пока шумит — идёт по пятам, а не к месту, где услышало впервые
             _spot = player.Center + back / distance * (HeardStopPx - SpotReachPx);
+            if (_lair)
+                _spot.X = ClampToLair(_spot.X);
             _spot.Y = ClampHeight(_spot.Y, _spot.X - 200f, _spot.X + 200f);
             _spotAge = 0;
             _peer = 0;
@@ -809,6 +844,8 @@ namespace SoA.Common.Graphics.Atmosphere
                     Main.rand.NextFloat(-440f, 440f));
                 p.X = MathHelper.Clamp(p.X, player.Center.X - HalfView + 160f, player.Center.X + HalfView - 160f);
                 p.Y = MathHelper.Clamp(p.Y, player.Center.Y - halfHeight, player.Center.Y + halfHeight);
+                if (_lair)
+                    p.X = ClampToLair(p.X);
                 p.Y = ClampHeight(p.Y, p.X - 200f, p.X + 200f);
 
                 float score = Main.rand.NextFloat(0.6f);
@@ -868,7 +905,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
         // Над палубой не протиснуться — обходит корабль далеко позади, свет оттуда не достаёт
         private static bool Blocked(float x)
-            => FloorBetween(x - _dir * 300f, x + _dir * 1300f) < _surfaceY + SurfaceGapPx;
+            => !_lair && FloorBetween(x - _dir * 300f, x + _dir * 1300f) < _surfaceY + SurfaceGapPx;
 
         private static bool KeepsBack(float x) => _prowl || Blocked(x);
 
@@ -901,7 +938,7 @@ namespace SoA.Common.Graphics.Atmosphere
             Steer(LungeTarget(player), 0.8f, 0.07f, 0.2f);
             _jaw = MathHelper.Lerp(_jaw, 1f, 0.14f);
             _emerge = Math.Min(_emerge + 1f / NoticeTicks, 1f);
-            if (TookCover(player))
+            if (TookCover(player) || OutOfReach(player))
                 LoseHim();
             else if (_stageAge >= NoticeTicks)
                 Enter(Stage.Lunge);
@@ -926,7 +963,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
             // Корабль его не пускает (Swim), кроме как в пробоину, за которой видно игрока. Прижаться к борту
             // снаружи — не спасение, укрыться за обшивкой — спасение
-            if (TookCover(player) || _walled > WalledTicks)
+            if (TookCover(player) || _walled > WalledTicks || OutOfReach(player))
             {
                 _speed = Math.Min(_speed, 4f);
                 LoseHim();
@@ -957,7 +994,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static void LoseHim()
         {
             _missed = true;
-            Enter(_pass >= LastPass ? Stage.Leave : Stage.Search);
+            Enter(_pass >= LastPass && !_lair || OutOfReach(Main.LocalPlayer) ? Stage.Leave : Stage.Search);
             _dir = _heading.X >= 0f ? 1f : -1f;
             _exposure = 0f;
             _calm = CalmTicks;
@@ -1069,20 +1106,26 @@ namespace SoA.Common.Graphics.Atmosphere
 
             // Палуба и дно: мягко выталкивает вверх, как бы ни рулило. Вдали оно за кораблём, а не в нём
             PushTrail();
-            if (_reaching || _head.Z > TouchDepth * 1.4f)
+            if (_reaching || _head.Z > TouchDepth * 1.4f || _stage == Stage.Return)
                 return;
             Vector2 at = Apparent(_head);
-            float roof = _surfaceY + SurfaceGapPx * 0.6f;
+            float roof = _surfaceY + SurfaceGapPx * 0.6f, floor;
+            if (_lair)
+                LairBounds(at.X - 60f, at.X + 60f, out roof, out floor);
+            else
+                floor = Math.Max(FloorBetween(at.X - 120f, at.X + _dir * 260f), _surfaceY + SurfaceGapPx * 0.5f);
             if (at.Y < roof && _stage != Stage.Lunge)
                 _head.Y += Math.Min((roof - at.Y) * 0.12f, 9f) / ScaleAt(_head);
-            float floor = Math.Max(FloorBetween(at.X - 120f, at.X + _dir * 260f), _surfaceY + SurfaceGapPx * 0.5f);
             if (at.Y > floor)
                 _head.Y -= (_stage == Stage.Lunge ? at.Y - floor : Math.Min((at.Y - floor) * 0.06f, 7f)) / ScaleAt(_head);
         }
 
-        // Задел ближнюю часть тела в открытой воде. Через блоки и за стеной — не считается
+        // Задел ближнюю часть тела в открытой воде. Через блоки и за стеной — не считается. В логове ему
+        // тесно, и тело проходит над каждым укрытием: там губит только свет
         private static bool Touches(Player player)
         {
+            if (_lair)
+                return false;
             Point tile = player.Center.ToTileCoordinates();
             if (!WorldGen.InWorld(tile.X, tile.Y, 2) || Main.tile[tile.X, tile.Y].WallType > 0 || InRefuge(tile.X, tile.Y))
                 return false;
@@ -1142,12 +1185,16 @@ namespace SoA.Common.Graphics.Atmosphere
                     Stage.Far => 0.15f + 0.3f * near,
                     Stage.Search => 0.2f + 0.55f * near + 0.45f * _exposure,
                     Stage.Notice or Stage.Lunge => 1f,
+                    Stage.Sleep => SleepDanger,
+                    Stage.Wake => 0.8f,
                     _ => 0.5f * near,
                 };
                 if (!hidden)
                     interval = MathHelper.Lerp(HeartFar, HeartClose, MathF.Pow(near, 1.15f));
                 if (_stage is Stage.Notice or Stage.Lunge)
                     interval = HeartClose;
+                else if (_stage == Stage.Sleep)
+                    interval = SleepHeart;
             }
             Danger = MathHelper.Lerp(Danger, MathHelper.Clamp(target, 0f, 1f), 0.06f);
             _alarm = _stage is Stage.Notice or Stage.Lunge ? Math.Min(_alarm + 0.14f, 1f) : MathHelper.Lerp(_alarm, _exposure * 0.8f, 0.2f);

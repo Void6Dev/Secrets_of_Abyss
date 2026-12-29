@@ -7,7 +7,7 @@ using SoA.Common.Graphics.Particles;
 
 namespace SoA.Common.Systems.Verses
 {
-    // Раковина Омута пуглива. Шумят быстрое движение и любой предмет в руках, чем ближе — тем громче для
+    // Раковина в логове змея пуглива. Шумят быстрое движение и любой предмет в руках, чем ближе — тем громче для
     // неё; замрёшь — шум спадает. Спугнул — захлопнулась на несколько секунд. Подобрался вплотную
     // и дал ей привыкнуть — проснулась. Идёт у своего игрока, на чужой шум не отзывается
     public static class SilenceTrial
@@ -57,8 +57,7 @@ namespace SoA.Common.Systems.Verses
             float loudness = 0f;
             if (heard)
             {
-                float speed = Math.Abs(player.velocity.X) + Math.Abs(player.velocity.Y) * VerticalShare;
-                loudness = Math.Max(0f, speed - QuietSpeed) * NoisePerSpeed + (player.itemAnimation > 0 ? NoiseFromItem : 0f);
+                loudness = Loudness(player);
                 loudness *= MathHelper.Lerp(1f, 0.35f, distance / EarRangePx);
             }
 
@@ -73,6 +72,13 @@ namespace SoA.Common.Systems.Verses
             Trust = MathHelper.Clamp(Trust + (settling ? 1f : -1.5f) / CalmTicks, 0f, 1f);
             if (Trust >= 1f)
                 VerseSystem.RequestAwaken(index);
+        }
+
+        // Насколько игрок сейчас шумит, за тик. Тем же слухом слышит его змей в логове (DeepBeast.Lair)
+        internal static float Loudness(Player player)
+        {
+            float speed = Math.Abs(player.velocity.X) + Math.Abs(player.velocity.Y) * VerticalShare;
+            return Math.Max(0f, speed - QuietSpeed) * NoisePerSpeed + (player.itemAnimation > 0 ? NoiseFromItem : 0f);
         }
 
         private static void Startle(Vector2 center)

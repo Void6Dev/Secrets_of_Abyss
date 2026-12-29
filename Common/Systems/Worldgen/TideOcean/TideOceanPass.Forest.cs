@@ -17,7 +17,8 @@ namespace SoA.Common.Systems.TideOcean
     // печати стояли в сотне тайлов друг от друга, и две трети зала игрок не видел. Теперь лес надо
     // пройти целиком: по нему разбросаны четыре поющие раковины (VerseSystem), и одна из них —
     // в тупике со стороны моря, в другую сторону от выхода. От моря вглубь суши:
-    //   Омут       тупик с низким сводом, почти без зарослей.      Раковина тишины
+    //   Логово     низкая пещера под дном зала, там спит змей.     Раковина тишины
+    //              Вырезает её TideOceanPass.Lair
     //   Опушка     место под входом: подлесок, светло и просторно
     //   Чаща       лоза от пола до свода, поваленные стволы.        Раковина в корнях; выше,
     //              на полке под сводом, —                           раковина эха
@@ -27,11 +28,13 @@ namespace SoA.Common.Systems.TideOcean
     // каменными настилами: вход ведёт на верхний, проёмы вниз — в дальних от него концах, поэтому
     // спускаются змейкой, через весь объём. В низком ярус один, и полка эха висит гнездом под сводом.
     //
+    // Между раковинами — следы ныряльщиков: лагеря и водолазные колокола (TideOceanPass.Divers).
+    //
     // Каменных колонн здесь нет намеренно: вертикаль держат сами водоросли, а частокол из породы резал
     // зал на глухие нефы. Стволы лежат наклонно, полые, с дырами — их обходят, по ним забираются наверх
     public partial class TideOceanPass
     {
-        private enum Grove { Hollow, Glade, Thicket, Dell }
+        private enum Grove { Hollow, Glade, Thicket, Dell, Trampled }
 
         // Как растёт лес в каждой части. Fill — высота рощи долей от местного просвета: зал пережимается,
         // и постоянная высота дала бы то лес, то щетину. BareOneIn — каждый такой столбец пустой
@@ -48,6 +51,8 @@ namespace SoA.Common.Systems.TideOcean
                     Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesFern, Tidekelp_tile.SpeciesBush],
                 30, 72, 5, 18, 0.62f, 0.97f, 6),
             new([Tidekelp_tile.SpeciesBush], 3, 8, 16, 34, 0.05f, 0.10f, 3),
+            // У зева логова: что змей не выдрал, придавлено ко дну
+            new([Tidekelp_tile.SpeciesBush], 4, 9, 3, 8, 0.02f, 0.06f, 2),
         ];
 
         private const int ForestMaxHeight = 110;       // стебель во всю высоту яруса
@@ -76,7 +81,6 @@ namespace SoA.Common.Systems.TideOcean
 
         private const int EntryClear = 20;             // под шахтой входа ничего не растёт и не лежит
         private const int GladeReach = 45;             // от входа до первых раковин по обе стороны
-        private const float HollowShare = 0.32f;       // место раковины тишины между торцом и входом
         private const float KnotsShare = 0.28f;        // места раковин в чаще
         private const float NestShare = 0.72f;
 
@@ -112,7 +116,8 @@ namespace SoA.Common.Systems.TideOcean
 
         private sealed class ForestSite
         {
-            public VerseTrial? Trial;                  // null — алтарь
+            public VerseTrial? Trial;                  // null — алтарь или постройка
+            public string Structure;                   // имя .str (TideOceanPass.Divers)
             public int Level;
             public int Gx, Gy = -1;                    // Gy — первая строка грунта
             public int HalfWidth;
@@ -139,9 +144,6 @@ namespace SoA.Common.Systems.TideOcean
             _dellGx = _forestLimit - _dellHalf - 6;
             _forestExitGx = Math.Min(_dellGx + (int)(_dellHalf * ExitShare), DescentInlandLimit() - ShaftRadius * 3);
 
-            int hollowEnd = _forestEntryGx - GladeReach;
-            int hollowGx = Math.Clamp((int)TideNoise.Lerp(ShellThickness, _forestEntryGx, HollowShare),
-                ShellThickness + 24, Math.Max(ShellThickness + 24, hollowEnd));
             int thicketFrom = _forestEntryGx + GladeReach;
             int thicketTo = _dellGx - _dellHalf;
             int knotsGx = (int)TideNoise.Lerp(thicketFrom, thicketTo, KnotsShare);
@@ -149,31 +151,36 @@ namespace SoA.Common.Systems.TideOcean
 
             int middleGx = (thicketFrom + thicketTo) / 2;
             _levels = Math.Clamp((int)MathF.Round((RawDeepFloorGy(middleGx) - RawDeepRoofGy(middleGx)) / LevelHeight), 1, MaxLevels);
+            PlanLair();
 
             _forestSites.Clear();
-            _forestSites.Add(new ForestSite { Trial = VerseTrial.Silence, Level = BottomLevel, Gx = hollowGx, HalfWidth = 10 });
+            _forestSites.Add(new ForestSite { Trial = VerseTrial.Silence, Level = BottomLevel, Gx = ShellThickness + LairEndRound + 4, HalfWidth = 10 });
             // На среднем ярусе, если он есть: там он иначе остался бы просто дорогой
             _forestSites.Add(new ForestSite { Trial = VerseTrial.Knots, Level = _levels == MaxLevels ? 1 : BottomLevel, Gx = knotsGx, HalfWidth = 7 });
             _forestSites.Add(new ForestSite { Trial = VerseTrial.Echo, Level = 0, Gx = nestGx, HalfWidth = NestHalfWidth - 1, OnNest = _levels == 1 });
             _forestSites.Add(new ForestSite { Trial = VerseTrial.Chase, Level = BottomLevel, Gx = _dellGx - (int)(_dellHalf * RunawayShare), HalfWidth = 8 });
             _forestSites.Add(new ForestSite { Level = BottomLevel, Gx = _dellGx, HalfWidth = 9, Headroom = 12 });
             PlanDeckGaps(thicketFrom, thicketTo);
+            PlanDivers();
         }
 
         // Проёмы в настилах. Под входом его нет: с верхнего яруса спускаются в его концах, со среднего —
-        // посередине, и каждый ярус приходится пройти
+        // посередине, и каждый ярус приходится пройти. На дно выводят перед зевом логова: внутрь — только щель
         private void PlanDeckGaps(int thicketFrom, int thicketTo)
         {
             _deckGaps.Clear();
+            if (_hasLoft || _levels > 1)
+                _deckGaps.Add((LevelOverLair, _lairCrackGx, CrackHalf));
             for (int deck = 0; deck < _levels - 1; deck++)
             {
                 if (deck == 0)
                 {
-                    _deckGaps.Add((deck, ShellThickness + 40, DeckGapHalf));
+                    if (deck != LevelOverLair)
+                        _deckGaps.Add((deck, ShellThickness + 40, DeckGapHalf));
                     _deckGaps.Add((deck, thicketTo - DeckGapHalf, DeckGapHalf));
                 }
                 else
-                    _deckGaps.Add((deck, _forestEntryGx + WorldGen.genRand.Next(-20, 21), DeckGapHalf));
+                    _deckGaps.Add((deck, Math.Max(_forestEntryGx + WorldGen.genRand.Next(-20, 21), _lairMouthGx + DropFromMouth), DeckGapHalf));
 
                 for (int tries = 0; tries < 20; tries++)
                 {
@@ -202,8 +209,15 @@ namespace SoA.Common.Systems.TideOcean
             }
         }
 
+        // Столбцы, в которых у яруса есть дно с зарослями: в логове не растёт ничего
+        private int LevelStartGx(int level) => level == BottomLevel ? _lairMouthGx : ShellThickness + 6;
+
+        private int LevelEndGx(int level) => level == Loft ? _lairMouthGx : _forestLimit;
+
         private Grove GroveAt(int gx, int level)
         {
+            if (level == BottomLevel && gx < _lairMouthGx + TrampledOut)
+                return Grove.Trampled;
             if (gx < _forestEntryGx - GladeReach)
                 return Grove.Hollow;
             // Светлая опушка — только там, куда и правда входят
@@ -261,6 +275,7 @@ namespace SoA.Common.Systems.TideOcean
             }
 
             LayDecks();
+            CarveLair();
             AddCavernRelief();
             HangEntryLedge();
             CarvePits();
@@ -363,10 +378,12 @@ namespace SoA.Common.Systems.TideOcean
             => (int)TideNoise.Lerp(DeckMinThickness, DeckMaxThickness, TideNoise.Fbm(gx * 0.06f, ChColumn + 151 + deck * 7, 2));
 
         private int LevelRoofGyAt(int gx, int level)
-            => level == 0 ? DeepRoofGyAt(gx) : Math.Max(DeepRoofGyAt(gx), DeckTopGyAt(gx, level - 1) + DeckThicknessAt(gx, level - 1));
+            => InLairColumns(gx, level) ? LairRoofGyAt(gx)
+                : level <= 0 ? DeepRoofGyAt(gx) : Math.Max(DeepRoofGyAt(gx), DeckTopGyAt(gx, level - 1) + DeckThicknessAt(gx, level - 1));
 
         private int LevelFloorGyAt(int gx, int level)
-            => level == BottomLevel ? DeepFloorGyAt(gx) : DeckTopGyAt(gx, level);
+            => level == Loft ? LoftFloorGyAt(gx)
+                : level == BottomLevel ? LairFloorGyAt(gx) : DeckTopGyAt(gx, level);
 
         // Настилы между ярусами. Края проёмов сходят на нет, а не обрублены
         private void LayDecks()
@@ -398,10 +415,10 @@ namespace SoA.Common.Systems.TideOcean
         // В проплешине корни свисают со свода гуще, а дно чистое
         private void AddCavernRelief()
         {
-            for (int level = 0; level < _levels; level++)
+            for (int level = FirstLevel; level < _levels; level++)
             {
-                int gx = ShellThickness + 6;
-                while (gx < _forestLimit - 6)
+                int gx = LevelStartGx(level) + (level == BottomLevel ? 8 : 0);
+                while (gx < LevelEndGx(level) - 6)
                 {
                     int roofGy = LevelRoofGyAt(gx, level);
                     int floorGy = LevelFloorGyAt(gx, level);
@@ -452,13 +469,13 @@ namespace SoA.Common.Systems.TideOcean
         // она срезала бы низ, и под ней остался бы запертый карман
         private void CarvePits()
         {
-            const int MinDepth = 14, SiteMargin = 30, Tries = 40;
+            const int MinDepth = 14, SiteMargin = 30, Tries = 40, PitFromMouth = 24;
             int deepest = _gForestBottom - ForestFloorMargin - 2;
             int wanted = WorldGen.genRand.Next(2, 5);
 
             for (int i = 0; i < Tries && wanted > 0; i++)
             {
-                int gx = WorldGen.genRand.Next(ShellThickness + 40, Math.Max(ShellThickness + 60, _forestLimit - 40));
+                int gx = WorldGen.genRand.Next(_lairMouthGx + PitFromMouth, Math.Max(_lairMouthGx + PitFromMouth + 20, _forestLimit - 40));
                 int floorGy = DeepFloorGyAt(gx);
                 if (deepest - floorGy < MinDepth || NearForestSite(gx, BottomLevel, SiteMargin))
                     continue;
@@ -498,7 +515,8 @@ namespace SoA.Common.Systems.TideOcean
             for (int level = 0; level < _levels; level++)
             {
                 int to = level == BottomLevel ? _dellGx - _dellHalf : _forestLimit - 60;
-                int gx = ShellThickness + 70 + WorldGen.genRand.Next(0, 30);
+                int from = level == BottomLevel ? _lairMouthGx + 8 : ShellThickness + 20;
+                int gx = Math.Max(from, ShellThickness + 70) + WorldGen.genRand.Next(0, 30);
                 while (gx < to)
                 {
                     int side = WorldGen.genRand.NextBool() ? 1 : -1;
@@ -511,7 +529,7 @@ namespace SoA.Common.Systems.TideOcean
                         || level == 0 && Math.Min(gx, endGx) < _forestEntryGx + EntryClear && Math.Max(gx, endGx) > _forestEntryGx - EntryClear
                         || nestFootGx >= 0 && Math.Abs(gx - nestFootGx) < run + 30
                         || _levels == 1 && Math.Abs(endGx - SiteOf(VerseTrial.Echo).Gx) < NestHalfWidth + 16;
-                    if (!blocked && height >= TrunkMinHall && endGx > ShellThickness + 20 && endGx < to)
+                    if (!blocked && height >= TrunkMinHall && endGx > from && endGx < to)
                     {
                         float rise = Math.Min(run * WorldGen.genRand.NextFloat(0.4f, 0.75f), height * 0.55f);
                         LayTrunk(gx, LevelFloorGyAt(gx, level) + 2, endGx, LevelFloorGyAt(gx, level) - rise, height);
@@ -618,7 +636,7 @@ namespace SoA.Common.Systems.TideOcean
         private int GroundGyAt(int gx, int level)
         {
             const int Headroom = 5;
-            int from = level == BottomLevel ? _gForestBottom - 3 : DeckTopGyAt(gx, level) + DeckMinThickness / 2;
+            int from = level == BottomLevel ? _gForestBottom - 3 : LevelFloorGyAt(gx, level) + DeckMinThickness / 2;
             int to = LevelRoofGyAt(gx, level);
             int open = 0;
             for (int gy = from; gy > to; gy--)
@@ -639,6 +657,8 @@ namespace SoA.Common.Systems.TideOcean
 
             foreach (ForestSite site in _forestSites)
             {
+                if (site.Structure != null)
+                    continue;
                 if (site.Trial == null)
                 {
                     altar = PlaceProp((ushort)ModContent.TileType<VerseAltar_tile>(), site.Gx, site.Gy,
@@ -668,6 +688,8 @@ namespace SoA.Common.Systems.TideOcean
 
             // На мировой порядок (слева направо) кораллы не завязаны: ноту хранит стиль тайла
             VerseSystem.Register(shells, knots, chimes, altar);
+            PlaceDivers();
+            PublishLair();
             int bubbles = PlaceBubbleShells();
 
             Log($"чёрный лес: ярусов {_levels}, вход {_grid.ToWorldX(_forestEntryGx)}, выход {_grid.ToWorldX(_forestExitGx)}, зал до {_grid.ToWorldX(_forestLimit)}, "
@@ -709,6 +731,8 @@ namespace SoA.Common.Systems.TideOcean
             int placed = 0;
             foreach (ForestSite site in _forestSites)
             {
+                if (site.Structure != null)
+                    continue;
                 bool done = site.Trial == VerseTrial.Echo
                     ? TryPlaceBubble(site.Gx + NestBubbleOffset, site.Gy, 0)
                     : TryPlaceBubbleNear(site.Gx + site.HalfWidth - 1, site.Level);
@@ -724,9 +748,9 @@ namespace SoA.Common.Systems.TideOcean
                 placed += TryPlaceBubble(ledgeGx, ledgeGy, 1) ? 1 : 0;
             }
 
-            for (int level = 0; level < _levels; level++)
+            for (int level = FirstLevel; level < _levels; level++)
             {
-                for (int gx = ShellThickness + 16; gx < _forestLimit - 12; gx += BubbleStep + WorldGen.genRand.Next(-4, 5))
+                for (int gx = ShellThickness + 16; gx < LevelEndGx(level) - 12; gx += BubbleStep + WorldGen.genRand.Next(-4, 5))
                     placed += TryPlaceBubbleNear(gx, level) ? 1 : 0;
             }
             return placed;
@@ -781,17 +805,18 @@ namespace SoA.Common.Systems.TideOcean
             ushort tidestoneType = (ushort)ModContent.TileType<Tidestone_tile>();
 
             int strands = 0;
-            for (int level = 0; level < _levels; level++)
+            for (int level = FirstLevel; level < _levels; level++)
             {
-                int gx = ShellThickness + 6;
-                while (gx < _forestLimit)
+                int gx = LevelStartGx(level) - (level == BottomLevel ? TrampledIn : 0);
+                int endGx = LevelEndGx(level);
+                while (gx < endGx)
                 {
                     GroveStyle style = GroveStyles[(int)GroveAt(gx, level)];
                     int width = WorldGen.genRand.Next(style.MinWidth, style.MaxWidth + 1);
                     int groveSpecies = style.Mix[WorldGen.genRand.Next(style.Mix.Length)];
                     float groveFill = WorldGen.genRand.NextFloat(style.MinFill, style.MaxFill);
 
-                    for (int column = gx; column < Math.Min(gx + width, _forestLimit); column++)
+                    for (int column = gx; column < Math.Min(gx + width, endGx); column++)
                     {
                         if (WorldGen.genRand.NextBool(style.BareOneIn) || NearForestSite(column, level, 1)
                             || level < BottomLevel && NearDeckGap(column, level, 1))

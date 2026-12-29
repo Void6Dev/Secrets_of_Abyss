@@ -97,7 +97,8 @@ namespace SoA.Common.Graphics.Atmosphere
             if (Dimmed)
                 on = false;
             _light = on ? Math.Min(_light + LightKindle, 1f) : Math.Max(_light - 0.08f, 0f);
-            _ember = Dimmed ? Math.Min(_ember + EmberGain, 1f) : Math.Max(_ember - EmberFade, 0f);
+            _ember = _stage == Stage.Sleep ? MathHelper.Lerp(_ember, SightVision.BlocksSight(cell.X, cell.Y) ? 0f : SleepGlint, 0.08f)
+                : Dimmed ? Math.Min(_ember + EmberGain, 1f) : Math.Max(_ember - EmberFade, 0f);
 
             for (int i = 0; i < Rays; i++)
             {

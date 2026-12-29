@@ -116,10 +116,10 @@ namespace SoA.Common.Systems.Verses
                 origins.Add(shell.Origin);
             }
             tag["trials"] = trials;
-            tag["shells"] = Pack(origins);
-            tag["knots"] = Pack(_knots);
-            tag["chimes"] = Pack(_chimes);
-            tag["altar"] = Pack([_altar]);
+            tag["shells"] = PointTags.Pack(origins);
+            tag["knots"] = PointTags.Pack(_knots);
+            tag["chimes"] = PointTags.Pack(_chimes);
+            tag["altar"] = PointTags.Pack([_altar]);
             tag["awakened"] = _awakened;
             tag["sung"] = Sung;
         }
@@ -127,36 +127,17 @@ namespace SoA.Common.Systems.Verses
         public override void LoadWorldData(TagCompound tag)
         {
             IList<byte> trials = tag.GetList<byte>("trials");
-            List<Point> origins = Unpack(tag.GetList<int>("shells"));
-            List<Point> altar = Unpack(tag.GetList<int>("altar"));
+            List<Point> origins = PointTags.Unpack(tag.GetList<int>("shells"));
+            List<Point> altar = PointTags.Unpack(tag.GetList<int>("altar"));
             if (trials.Count == 0 || trials.Count != origins.Count || altar.Count == 0)
                 return;
 
             var shells = new List<VerseShell>();
             for (int i = 0; i < trials.Count; i++)
                 shells.Add(new VerseShell((VerseTrial)trials[i], origins[i]));
-            Register(shells, Unpack(tag.GetList<int>("knots")), Unpack(tag.GetList<int>("chimes")), altar[0]);
+            Register(shells, PointTags.Unpack(tag.GetList<int>("knots")), PointTags.Unpack(tag.GetList<int>("chimes")), altar[0]);
             _awakened = tag.GetInt("awakened");
             Sung = tag.GetBool("sung");
-        }
-
-        private static List<int> Pack(List<Point> points)
-        {
-            var flat = new List<int>();
-            foreach (Point point in points)
-            {
-                flat.Add(point.X);
-                flat.Add(point.Y);
-            }
-            return flat;
-        }
-
-        private static List<Point> Unpack(IList<int> flat)
-        {
-            var points = new List<Point>();
-            for (int i = 0; i + 1 < flat.Count; i += 2)
-                points.Add(new Point(flat[i], flat[i + 1]));
-            return points;
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -167,12 +148,10 @@ namespace SoA.Common.Systems.Verses
             foreach (VerseShell shell in _shells)
             {
                 writer.Write((byte)shell.Trial);
-                WritePoint(writer, shell.Origin);
+                writer.WritePoint(shell.Origin);
             }
-            writer.Write((byte)_chimes.Count);
-            foreach (Point chime in _chimes)
-                WritePoint(writer, chime);
-            WritePoint(writer, _altar);
+            writer.WritePoints(_chimes);
+            writer.WritePoint(_altar);
             writer.Write((byte)_awakened);
             writer.Write(Sung);
         }
@@ -186,22 +165,12 @@ namespace SoA.Common.Systems.Verses
             if (count == 0)
                 return;
             for (int i = 0; i < count; i++)
-                _shells.Add(new VerseShell((VerseTrial)reader.ReadByte(), ReadPoint(reader)));
-            count = reader.ReadByte();
-            for (int i = 0; i < count; i++)
-                _chimes.Add(ReadPoint(reader));
-            _altar = ReadPoint(reader);
+                _shells.Add(new VerseShell((VerseTrial)reader.ReadByte(), reader.ReadPoint()));
+            reader.ReadPoints(_chimes);
+            _altar = reader.ReadPoint();
             _awakened = reader.ReadByte();
             Sung = reader.ReadBoolean();
         }
-
-        private static void WritePoint(BinaryWriter writer, Point point)
-        {
-            writer.Write((short)point.X);
-            writer.Write((short)point.Y);
-        }
-
-        private static Point ReadPoint(BinaryReader reader) => new(reader.ReadInt16(), reader.ReadInt16());
 
         public static void HandlePacket(SoAPacketType type, BinaryReader reader, int whoAmI)
         {

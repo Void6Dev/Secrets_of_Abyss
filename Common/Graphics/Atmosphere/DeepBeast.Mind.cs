@@ -356,7 +356,7 @@ namespace SoA.Common.Graphics.Atmosphere
 
         internal static void Tempt(Vector2 at, Projectile stick = null)
         {
-            if (!_active || at.Y < _surfaceY || InRefuge(at))
+            if (!_active || Asleep || at.Y < _surfaceY || InRefuge(at))
                 return;
             _lurePending = true;
             _lureAt = at;
@@ -482,6 +482,8 @@ namespace SoA.Common.Graphics.Atmosphere
                     Main.rand.NextFloat(-LureSpotRise, LureSpotRise));
                 p.X = MathHelper.Clamp(p.X, player.Center.X - HalfView + SpotSidePx, player.Center.X + HalfView - SpotSidePx);
                 p.Y = MathHelper.Clamp(p.Y, player.Center.Y - halfHeight, player.Center.Y + halfHeight);
+                if (_lair)
+                    p.X = ClampToLair(p.X);
                 p.Y = ClampHeight(p.Y, p.X - SpotFloorPx, p.X + SpotFloorPx);
 
                 float score = Main.rand.NextFloat(LureSpotRandom) - Vector2.Distance(at, p) / LureSpotWayPx;

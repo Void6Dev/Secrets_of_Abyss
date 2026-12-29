@@ -47,8 +47,8 @@ namespace SoA.Common.Graphics.Kelp
         // слой ещё умножается на свет мира, как стена
         private static readonly BackdropLayer[] BackdropLayers =
         {
-            new(0.30f, 0.12f, 30f, 1.0f, 1.0f, 0.45f, 101),
-            new(0.55f, 0.25f, 40f, 0.45f, 1.30f, 0.60f, 202),
+            new(0.30f, 0.12f, 30f, 1.0f, 1.0f, 0.24f, 101),
+            new(0.55f, 0.25f, 40f, 0.45f, 1.30f, 0.32f, 202),
         };
 
         private const int BackdropZone = 2;                // Чёрный лес
@@ -57,7 +57,7 @@ namespace SoA.Common.Graphics.Kelp
         private const float BackdropWaterShade = 0.14f;    // толща воды между силуэтами, до света
         // Свет не ниже этого: в Чёрном лесу мир почти не освещён, и честная стена была бы
         // чёрной — лес за ней тлеет сам, как и живой лес (SelfLight)
-        private const float BackdropLightFloor = 0.4f;
+        private const float BackdropLightFloor = 0.28f;
         private const float BackdropEdgeFade = 0.12f;      // доля зоны по глубине на переход в стены
 
         private static RenderTarget2D _backTarget;
@@ -145,6 +145,8 @@ namespace SoA.Common.Graphics.Kelp
                 CollectBackdropLayer(index, tone, out Vector2 layerShift);
                 _layerShift[index] = shift + layerShift / Pixel;
                 DrawMeshes(device, _layerMeshes[index], _atlasHaze.Value, BlendState.AlphaBlend, _layerShift[index], false);
+                if (index == 0)
+                    DeepBeast.DrawInForest(_origin);
             }
 
             // 3. Свет мира — как на стене

@@ -182,8 +182,9 @@ namespace SoA.Common.Systems.Verses
 
         private static void Shine()
         {
+            const float ShineLight = 0.45f;
             const int NoteEvery = 26;
-            Lighting.AddLight(_position, VerseSong.SongColor.ToVector3() * 0.9f);
+            Lighting.AddLight(_position, VerseSong.SongColor.ToVector3() * ShineLight);
             SoAParticles.SpawnGlow(_position + Main.rand.NextVector2Circular(3f, 3f), Vector2.Zero, VerseSong.SongColor, 26f, 5f, 18);
             if (Main.rand.NextBool(4))
                 SoAParticles.SpawnBubble(_position, Main.rand.NextVector2Circular(0.6f, 0.6f), Main.rand.NextFloat(2.5f, 4.5f), VerseSong.SongColor, 70);

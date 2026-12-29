@@ -55,6 +55,8 @@ namespace SoA.Common.Graphics.Kelp
             new(0.46f, 0.54f, 0.48f),
         };
 
+        private const float SelfLightDark = 0.45f;
+
         // По плану глубины: яркость, примесь цвета воды, тлеет ли свечение стебля и листьев
         private static readonly float[] PlanBrightness = { 0.42f, 0.72f, 1f };
         private static readonly float[] PlanFog = { 0.62f, 0.30f, 0f };
@@ -171,6 +173,7 @@ namespace SoA.Common.Graphics.Kelp
         private static Vector3 _flatColor;
         private static float _flatAlpha = 1f;
         private static float _glowScale = 1f;
+        private static float _selfScale = 1f;       // то же для собственного тления ткани
         private static readonly List<Strand> _visible = new();
         private static readonly Dictionary<long, KelpLayout> _layouts = new();
         private static readonly List<long> _staleLayouts = new();
@@ -257,9 +260,15 @@ namespace SoA.Common.Graphics.Kelp
                     Curve(strand.Points, fruit.S, out Vector2 position, out _);
                     float size = 0.7f + 0.3f * fruit.Size;
                     Lighting.AddLight(position + new Vector2(fruit.Side * 6f, fruit.Stalk + 6f),
-                        FruitLight * (strength * size));
+                        FruitLight * (strength * size * GlowOf(strand)));
                 }
             }
+        }
+
+        private static float GlowOf(Strand strand)
+        {
+            Point root = strand.Points[0].ToTileCoordinates();
+            return Tidekelp_tile.GlowAt(root.X, root.Y - 1);
         }
 
         #region Кадр в цель
@@ -533,7 +542,9 @@ namespace SoA.Common.Graphics.Kelp
                 if (mesh.Layout != layout || mesh.Due(interval) || IsDisturbed(strand))
                 {
                     BeginMesh(mesh);
+                    _glowScale = _selfScale = GlowOf(strand);
                     BuildStrand(strand, layout, view);
+                    _glowScale = _selfScale = 1f;
                     EndMesh(mesh, layout);
                 }
                 mesh.UsedFrame = _frame;
@@ -1006,7 +1017,7 @@ namespace SoA.Common.Graphics.Kelp
                 return new Color(Vector3.Min(_flatColor * shade, Vector3.One)) * _flatAlpha;
 
             Vector3 light = Lighting.GetColor((int)(world.X / 16f), (int)(world.Y / 16f)).ToVector3();
-            light = Vector3.Max(light, SelfLight[layout.Species]) * layout.Tint;
+            light = Vector3.Max(light, SelfLight[layout.Species] * MathHelper.Lerp(SelfLightDark, 1f, _selfScale)) * layout.Tint;
             int plan = layout.Plan;
             float fog = PlanFog[plan];
             Vector3 color = light * (PlanBrightness[plan] * shade * (1f - fog)) + _fog * (fog * 2.2f);

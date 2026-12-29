@@ -28,6 +28,7 @@ namespace SoA.Common.Systems.Verses
 
         private const int AltarPause = 100;             // замолчал дольше — куплет сначала
         private const int AltarBubbles = 90;
+        private const float NoteLight = 0.3f, BurstLight = 0.55f, BurstGlow = 0.55f;    // лес тёмный: песня его не освещает
 
         public static readonly Color SongColor = new(120, 235, 225);
         public static readonly Color AlarmColor = new(255, 120, 90);
@@ -164,7 +165,7 @@ namespace SoA.Common.Systems.Verses
 
             Vector2 at = VerseSystem.AltarCenter + new Vector2(MathHelper.Lerp(-34f, 34f, AltarProgress), -30f);
             SoAParticles.SpawnGlow(at, new Vector2(0f, -1.2f), SongColor, 26f, 8f, 30);
-            SoAParticles.AddLight(at, SongColor, 0.7f, 20);
+            SoAParticles.AddLight(at, SongColor, NoteLight, 20);
             if (_altarNote >= verse.Length)
             {
                 _altarNote = 0;
@@ -208,8 +209,8 @@ namespace SoA.Common.Systems.Verses
 
         private static void Burst(Vector2 center, int bubbles)
         {
-            SoAParticles.SpawnGlow(center, Vector2.Zero, SongColor, 40f, 220f, 34);
-            SoAParticles.AddLight(center, SongColor, 1.6f, 60);
+            SoAParticles.SpawnGlow(center, Vector2.Zero, SongColor * BurstGlow, 40f, 180f, 34);
+            SoAParticles.AddLight(center, SongColor, BurstLight, 60);
             for (int i = 0; i < bubbles; i++)
             {
                 Vector2 velocity = Main.rand.NextVector2Circular(3.4f, 2.6f) - new Vector2(0f, 1.2f);
