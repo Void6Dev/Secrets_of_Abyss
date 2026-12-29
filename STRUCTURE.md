@@ -81,6 +81,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Systems/Fishing` | рыбалка: этапы, схватка с рыбой, удочки (позы, изгиб, статы), подарки за бирки, воды и шансы журнала смотрительницы (`FishingWaters`, `CatchOdds`, биомы других модов — `ModdedWaters`; окно — `UI/LogbookUI`) |
 | `Systems/Tide` | Ничий берег: печати, течения, находки на берегу, физика водорослей, возмущения воды, запрет спавна ниже порта (`DeepSeaSpawns`) |
 | `Systems/Verses` | куплеты Чёрного леса: `VerseSystem` (раковины, узлы, алтарь — состояние мира и сеть; шапка), `VerseSong` (песня спящих, алтарь, сцены), испытания `SilenceTrial`, `EchoTrial`, `ChaseTrial`, ноты — `VerseMelody` |
+| `Systems/BlackForest` | места Чёрного леса после генерации: `BlackForestSystem` (логово змея срезами, воздух колоколов, лагеря — сохранение и сеть; шапка), `BellBubbles` (пузыри из-под целого колокола) |
 | `Systems/Loot` | `BagRounds` (честные мешки), `DropPerPlayerRule`, `TavernkeepGrapes` (виноград у Трактирщика) |
 | `Systems/Telescope` | вид в телескоп (затмение, фонарики и метеорит — `TelescopeView.Events`), призыв Скитальца, его запись в Boss Checklist (`WandererEntry`) |
 | `Systems/CloakArena` | арена второй фазы Скитальца (`Assets/Structures/CloakArena.str`) |
@@ -93,7 +94,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Graphics/Particles`, `Animation`, `Kelp`, `Geyser`, `SandFormation` | частицы и удары; ключевые кадры и риги; подводный лес; гейзер; фигуры из песка |
 | `Backgrounds` | `Ocean/` (рисует `OceanBackdrop`), `SunkenPort/` (`SunkenPortBackdrop`), `Swamp/` (рисует `SwampBackdrop`; рисовать в `SwampLayer_*_Color.png`, данные собирает `Docs/art_refs/swamp/build_swamp_layers.sh`). tML регистрирует фоновым слотом всё под `Backgrounds/`. Задники своим кодом обязаны проверять `Main.BackgroundEnabled` |
 | `UI` | `SoAHudDraw`, `BossIntro/` — заставка босса (общая рамка; имя, шрифт, цвет — `BossIntroStyle` у босса), полоска схватки с рыбой, прицел копья, `KeeperDialogue*` — окно разговора со Смотрительницей |
-| `Utils` | `SoACombat`, `SoAEasing`, `SoAPhysics`, `FluteVoice` (голоса флейт), `WaterShore`, `ChestRemoval` (только через него убирать сундуки), `ChestFill`, `BodyGores`, `GoreAtlases`, `PatternTile`/`PatternWall`, шум; `Structures/` — формат и размещение построек |
+| `Utils` | `SoACombat`, `SoAEasing`, `SoAPhysics`, `FluteVoice` (голоса флейт), `WaterShore`, `ChestRemoval` (только через него убирать сундуки), `ChestFill`, `PointTags` (точки в тегах и пакетах), `BodyGores`, `GoreAtlases`, `PatternTile`/`PatternWall`, шум; `Structures/` — формат и размещение построек |
 | `Weapons` | общие основы оружия: `WeaponPose` (все руки оружия — через него), `ClubItem`/`ClubProjectile`, `HeldProjectiles`, `SweepStyle` |
 | `Commands` | `/soa` — список команд мода (остальные команды — в `Dev/Commands`) |
 | `Config` | `SoAClientConfig` |
@@ -102,7 +103,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 
 | Фича | Где |
 |---|---|
-| Чудовище глубины и «Дурной глаз» | `Graphics/Atmosphere/DeepBeast*.cs` (шапка в `DeepBeast.cs`), `Graphics/Screen/DeepBeastScreenFx`, `NPCs/Enemies/TideBeast`, `Items/Weapons/EvilEye`, `Projectiles/EvilEye/` |
+| Чудовище глубины и «Дурной глаз» | `Graphics/Atmosphere/DeepBeast*.cs` (шапка в `DeepBeast.cs`; сон и охота в логове — `DeepBeast.Lair.cs`), `Graphics/Screen/DeepBeastScreenFx`, `NPCs/Enemies/TideBeast`, `Items/Weapons/EvilEye`, `Projectiles/EvilEye/` |
 | Перчатка азарта | `Items/Accessories/GamblingGlove/` (шапка в `GamblingGlove.cs`) |
 | Карманная пустота | `Items/Tools/PocketVoid`, `Projectiles/PocketVoid/`, `Systems/PocketRoom/`, `Tiles/VoidMasonry`, `Walls/VoidMasonryWall`, шейдер `PocketSpace.fx` |
 | Портальный камень | `Items/Tools/PortalStone` (шапка), `Players/PortalStonePlayer` (свой портал, сеть), `Systems/PortalStoneView` (портал в мире и на карте), `Graphics/PortalRiftFx` (разрыв телепорта, шейдер `PortalRift.fx`), `Graphics/PortalStoneCharge` (перезарядка на иконке) |
@@ -112,7 +113,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | Затонувший корабль и ключи | `Systems/SunkenShipSystem`, `Worldgen/SunkenShipWorldgen`, `Items/Consumables/Keys`, `NPCs/Enemies/KeyThiefCrab`, `Systems/SightZoneSystem` |
 | Камера с мерцанием и эфириевый грот | `Systems/ShimmerVaultSystem` (шапка), `Worldgen/ShimmerVaultPass`, `Worldgen/AetherGrottoPass`, `Tiles/Shrines/AetherGate_tile` (свет и рельеф — `Effects/AetherGate.fx` + `AetherGate_Map.png`), `Items/Consumables/Keys/AetherKey` |
 | Лавовое озеро и червь | `Worldgen/LavaLairPass` (скалы и клинья лавы; шапка), `Systems/LavaLairSystem` (место озера, появление червя), `NPCs/Bosses/LavaWorm/`, `Projectiles/LavaWorm/`; эссенция лавы падает только с него |
-| Чёрный лес и куплеты | `Worldgen/TideOcean/TideOceanPass.Forest` (форма зала, ярусы, площадки; шапка), `Systems/Verses/`, `Tiles/Shrines/VerseShell_tile`, `VerseAltar_tile`, `Tiles/Nature/ForestPropTile`, `Players/Tide/BubbleShellPlayer` (воздух), `Players/FlutePlayer` |
+| Чёрный лес и куплеты | `Worldgen/TideOcean/TideOceanPass.Forest` (форма зала, ярусы, площадки; шапка), `.Lair` (логово змея), `.Divers` (лагеря ныряльщиков, колокола, добыча), `Systems/BlackForest/`, `Systems/Verses/`, `Tiles/Shrines/VerseShell_tile`, `VerseAltar_tile`, `Tiles/Nature/ForestPropTile`, `Players/Tide/BubbleShellPlayer` (воздух), `Players/FlutePlayer` |
 | Комната проклятого черепа | `Worldgen/SkullRoomPass` (зал в данже), `Systems/SkullRoomSystem` (место, сеть), `Tiles/Shrines/CursedSkull_tile`, `Graphics/Atmosphere/BoneCageView` (решётка с горой костей — намёк на босса; шапка) |
 | Кровавая луна | `Systems/BloodTideSystem`, `Atmosphere/BloodMoonEye`, `NPCs/Bosses/DrownedElder`, `NPCs/Enemies/DrownedVillager`, `DrownedHauler`, `MooringLine` |
 | Смотрительница маяка | `NPCs/Town/LighthouseKeeper`, `Systems/Keeper*`, `LighthouseKeeperSystem`, `UI/KeeperDialogue*`, `Tiles/Lighthouse` |
@@ -139,7 +140,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Sounds` | `Weapons/` — всё оружие одной папкой, имя начинается с оружия; `KingCrab/`, `Keeper/`, `Glove/` (Перчатка азарта, список — `GloveSounds.cs`), `Wanderer/` (пушки и лучи, `WandererSounds.cs`), `LavaWorm/` (`LavaWormSounds.cs`), `Swamp/`, `Tide/` (эмбиент — ogg из Sonniss GDC 2026, авторство не требуется) |
 | `Music` | музыка |
 | `Gores` | горы, по атласу на моба: ряд одинаковых ячеек, по куску в каждой. Порядок и имена кусков — `Common/Utils/GoreAtlases.cs`, зеркальные копии делаются сами |
-| `Structures` | постройки (`.str`, правятся жезлом структур): корабль, маяк, арена Скитальца, дома |
+| `Structures` | постройки (`.str`, правятся жезлом структур): корабль, маяк, арена Скитальца, дома, лагеря и колокола ныряльщиков (`diver_camp_*`, `diving_bell*`), обломки и остов в логове змея (`lair_*`) |
 
 ## Общие компоненты — не растаскивать по владельцам
 

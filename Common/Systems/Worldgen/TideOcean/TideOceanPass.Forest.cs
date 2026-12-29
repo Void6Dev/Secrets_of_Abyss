@@ -523,9 +523,10 @@ namespace SoA.Common.Systems.TideOcean
                     int height = LevelFloorGyAt(gx, level) - LevelRoofGyAt(gx, level);
                     int run = Math.Min(WorldGen.genRand.Next(44, 74), (int)(height * 0.9f));
                     int endGx = gx + side * run;
-                    // Комель не ложится ни на раковину, ни в проём, а ствол к гнезду не задевает
+                    // Комель не ложится ни на раковину, ни в проём, ствол не накрывает щель логова и не задевает тот, что к гнезду
                     bool blocked = NearForestSite(gx, level, 14) || NearForestSite(endGx, level, 4)
                         || level < BottomLevel && NearDeckGap(gx, level, 10)
+                        || level == LevelOverLair && Math.Min(gx, endGx) < _lairCrackGx + CrackClear && Math.Max(gx, endGx) > _lairCrackGx - CrackClear
                         || level == 0 && Math.Min(gx, endGx) < _forestEntryGx + EntryClear && Math.Max(gx, endGx) > _forestEntryGx - EntryClear
                         || nestFootGx >= 0 && Math.Abs(gx - nestFootGx) < run + 30
                         || _levels == 1 && Math.Abs(endGx - SiteOf(VerseTrial.Echo).Gx) < NestHalfWidth + 16;
@@ -750,7 +751,7 @@ namespace SoA.Common.Systems.TideOcean
 
             for (int level = FirstLevel; level < _levels; level++)
             {
-                for (int gx = ShellThickness + 16; gx < LevelEndGx(level) - 12; gx += BubbleStep + WorldGen.genRand.Next(-4, 5))
+                for (int gx = ShellThickness + 16; gx < LevelEndGx(level) - 12; gx += (InLairColumns(gx, level) ? LairBubbleStep : BubbleStep) + WorldGen.genRand.Next(-4, 5))
                     placed += TryPlaceBubbleNear(gx, level) ? 1 : 0;
             }
             return placed;

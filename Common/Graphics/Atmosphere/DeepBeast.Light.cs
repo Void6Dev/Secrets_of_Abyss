@@ -80,7 +80,7 @@ namespace SoA.Common.Graphics.Atmosphere
             // Заплыл за корабль или вышел из-за него: свет сперва гаснет, потом загорается по другую сторону
             if (_stage is not (Stage.Notice or Stage.Lunge))
             {
-                bool behind = _head.Z >= ShipDepth && (overShip || _head.Z >= LightDepth);
+                bool behind = !_lair && _head.Z >= ShipDepth && (overShip || _head.Z >= LightDepth);
                 if (behind != _behind)
                 {
                     if (_light <= 0f)
@@ -200,7 +200,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static bool HoleAt(Vector2 at)
         {
             int x = (int)(at.X / 16f), y = (int)(at.Y / 16f);
-            if (SightVision.BlocksSight(x, y))
+            if (!WorldGen.InWorld(x, y) || SightVision.BlocksSight(x, y))
                 return false;
             int wall = Main.tile[x, y].WallType;
             return wall == WallID.None || Main.wallLight[wall];

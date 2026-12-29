@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using SoA.Common.Graphics.Atmosphere;
+using SoA.Common.Systems.BlackForest;
 using SoA.Content.Walls;
 using SoA.Content.Biomes;
 using Strand = SoA.Common.Systems.TideKelpPhysics.Strand;
@@ -60,6 +61,12 @@ namespace SoA.Common.Graphics.Kelp
         private const float BackdropLightFloor = 0.28f;
         private const float BackdropEdgeFade = 0.12f;      // доля зоны по глубине на переход в стены
 
+        private const float LairFadeTiles = 24f;           // от зева логова наружу
+        // В логове лозы нет, она примята: силуэты там тонут в темноте, а поверх неё лежит змей
+        private const float LairGloom = 0.86f;
+        private const float LairDeepTiles = 18f;           // от зева внутрь темнота сгущается
+        private static readonly Vector3 LairWater = new(0.010f, 0.022f, 0.030f);
+
         private static RenderTarget2D _backTarget;
         private static bool _hasBackdrop;
         private static readonly Dictionary<long, Strand> _backdropStrands = new();
@@ -69,6 +76,7 @@ namespace SoA.Common.Graphics.Kelp
 
         // Клетки экрана: доля дальнего леса (0 — обычная стена или блок) и свет по углам
         private static float[] _cellCover = Array.Empty<float>();
+        private static float[] _cellLair = Array.Empty<float>();       // насколько клетка в глубине логова змея
         private static Vector3[] _cornerLight = Array.Empty<Vector3>();
         private static Vector3[] _tileLight = Array.Empty<Vector3>();
         private static VertexPositionColorTexture[] _cells = Array.Empty<VertexPositionColorTexture>();
@@ -83,7 +91,7 @@ namespace SoA.Common.Graphics.Kelp
             public VertexPositionColorTexture[] Vertices = new VertexPositionColorTexture[1 << 12];
             public int Quads;
         }
-        private static readonly CellMesh _waterCells = new(), _lightCells = new(), _eraseCells = new();
+        private static readonly CellMesh _waterCells = new(), _lightCells = new(), _eraseCells = new(), _lairCells = new();
         private static Rectangle _cellArea;
         private static uint _cellTick;
         private static bool _cellAny;
@@ -114,6 +122,7 @@ namespace SoA.Common.Graphics.Kelp
             Water,
             Light,
             Erase,
+            Lair,
         }
 
         // Дешёвая проверка до обхода клеток: камера в биоме у II зоны. «Фон: выкл.» в настройках
@@ -145,8 +154,6 @@ namespace SoA.Common.Graphics.Kelp
                 CollectBackdropLayer(index, tone, out Vector2 layerShift);
                 _layerShift[index] = shift + layerShift / Pixel;
                 DrawMeshes(device, _layerMeshes[index], _atlasHaze.Value, BlendState.AlphaBlend, _layerShift[index], false);
-                if (index == 0)
-                    DeepBeast.DrawInForest(_origin);
             }
 
             // 3. Свет мира — как на стене
@@ -156,7 +163,11 @@ namespace SoA.Common.Graphics.Kelp
             for (int index = 0; index < BackdropLayers.Length; index++)
                 DrawMeshes(device, _layerMeshes[index], _atlasGlow.Value, EmissiveBlend, _layerShift[index], true);
 
-            // 5. Где дальнего леса нет — стираем: там видна настоящая стена или блок
+            // 5. Логово: темнота поверх лозы и змей в ней. Светит он сам, свет мира ему не нужен
+            DrawPass(device, white, _lairCells.Vertices, _lairCells.Quads, BlendState.AlphaBlend, shift);
+            DeepBeast.DrawInForest(_origin);
+
+            // 6. Где дальнего леса нет — стираем: там видна настоящая стена или блок
             DrawPass(device, white, _eraseCells.Vertices, _eraseCells.Quads, EraseBlend, shift);
             return true;
         }
@@ -178,6 +189,7 @@ namespace SoA.Common.Graphics.Kelp
             BuildCells(_waterCells, area, CellPass.Water, tone * BackdropWaterShade, white);
             BuildCells(_lightCells, area, CellPass.Light, Vector3.One, white);
             BuildCells(_eraseCells, area, CellPass.Erase, Vector3.Zero, white);
+            BuildCells(_lairCells, area, CellPass.Lair, LairWater, white);
         }
 
         private static void BuildCells(CellMesh into, Rectangle area, CellPass pass, Vector3 color, Texture2D white)
@@ -196,7 +208,10 @@ namespace SoA.Common.Graphics.Kelp
         private static bool MeasureCells(int left, int top, int columns, int rows)
         {
             if (_cellCover.Length < columns * rows)
+            {
                 _cellCover = new float[columns * rows];
+                _cellLair = new float[columns * rows];
+            }
             if (_cornerLight.Length < (columns + 1) * (rows + 1))
                 _cornerLight = new Vector3[(columns + 1) * (rows + 1)];
 
@@ -211,6 +226,7 @@ namespace SoA.Common.Graphics.Kelp
                 {
                     float cover = CellCover(left + x, top + y, stoneWall, sandWall, shellWall);
                     _cellCover[y * columns + x] = cover;
+                    _cellLair[y * columns + x] = cover > 0f ? BlackForestSystem.LairDepth(left + x, top + y, LairDeepTiles) : 0f;
                     any |= cover > 0f;
                 }
             }
@@ -255,8 +271,11 @@ namespace SoA.Common.Graphics.Kelp
             if (depth < BackdropZone - 1 || depth > BackdropZone)
                 return 0f;
             float fraction = depth - (BackdropZone - 1);
-            return MathHelper.SmoothStep(0f, 1f, Math.Min(fraction / BackdropEdgeFade, 1f))
-                * MathHelper.SmoothStep(0f, 1f, Math.Min((1f - fraction) / BackdropEdgeFade, 1f));
+            float below = MathHelper.SmoothStep(0f, 1f, Math.Min((1f - fraction) / BackdropEdgeFade, 1f));
+            // Логово змея лежит у самого дна зоны, а его видно только в дальнем лесу: там он не тает
+            if (below < 1f)
+                below = Math.Max(below, BlackForestSystem.LairNearness(x, LairFadeTiles));
+            return MathHelper.SmoothStep(0f, 1f, Math.Min(fraction / BackdropEdgeFade, 1f)) * below;
         }
 
         private static void BuildCells(int left, int top, int columns, int rows, CellPass pass, Vector3 color,
@@ -296,13 +315,14 @@ namespace SoA.Common.Graphics.Kelp
         private static void BuildCellRuns(int left, int top, int columns, int rows, CellPass pass, Color fill,
             Vector2 uv)
         {
+            float[] share = pass == CellPass.Lair ? _cellLair : _cellCover;
             for (int y = 0; y < rows; y++)
             {
                 int x = 0;
                 while (x < columns)
                 {
-                    float cover = _cellCover[y * columns + x];
-                    bool wanted = pass == CellPass.Water ? cover > 0f : cover < 1f;
+                    float cover = share[y * columns + x];
+                    bool wanted = pass == CellPass.Erase ? cover < 1f : cover > 0f;
                     if (!wanted)
                     {
                         x++;
@@ -310,10 +330,15 @@ namespace SoA.Common.Graphics.Kelp
                     }
 
                     int start = x;
-                    while (x < columns && _cellCover[y * columns + x] == cover)
+                    while (x < columns && share[y * columns + x] == cover)
                         x++;
 
-                    Color c = pass == CellPass.Water ? fill : new Color(0, 0, 0, (int)((1f - cover) * 255f));
+                    Color c = pass switch
+                    {
+                        CellPass.Water => fill,
+                        CellPass.Lair => fill * (cover * LairGloom),
+                        _ => new Color(0, 0, 0, (int)((1f - cover) * 255f)),
+                    };
                     var world = new Vector2((left + start) * 16f, (top + y) * 16f);
                     float width = (x - start) * 16f;
                     AddCell(ToTarget(world), ToTarget(world + new Vector2(width, 0f)),

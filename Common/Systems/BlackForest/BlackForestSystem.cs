@@ -69,6 +69,17 @@ namespace SoA.Common.Systems.BlackForest
             return at.Y > roof - 16f - slack && at.Y < floor + 16f + slack;
         }
 
+        // 1 — над столбцами логова, дальше спадает до 0 за fade тайлов
+        public static float LairNearness(int tileX, float fade)
+            => HasLair ? Math.Clamp(1f - Math.Max(LairLeft - tileX, tileX - LairRight) / fade, 0f, 1f) : 0f;
+
+        // 0 — вне логова и в самом зеве, 1 — в fade тайлах от зева и глубже
+        public static float LairDepth(int tileX, int tileY, float fade)
+        {
+            var at = new Vector2(tileX * 16f + 8f, tileY * 16f + 8f);
+            return InLair(at) ? Math.Clamp(Math.Abs(at.X - MouthX) / (fade * 16f), 0f, 1f) : 0f;
+        }
+
         public static bool InBell(Vector2 at)
         {
             Point tile = at.ToTileCoordinates();

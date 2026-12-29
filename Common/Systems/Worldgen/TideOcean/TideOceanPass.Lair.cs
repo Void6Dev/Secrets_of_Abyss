@@ -31,8 +31,11 @@ namespace SoA.Common.Systems.TideOcean
         private const int MinLoftHeight = 16, MinLoftWidth = 50;
 
         private const int LairRibStep = 13;
+        private const int LairBubbleStep = 16;                   // мимо спящего плывут медленно: воздух нужен чаще
         private const float LairRibHeight = 9f, LairRibLean = 7f;
-        private const int CrackHalf = 4;
+        private const int CrackHalf = 4, CrackClear = 14;        // полуширина; столько от неё до поваленного ствола
+        private const float CrackWallShare = 0.6f;               // где над логовом глухо: доля высоты стены от зева до свода зала
+        private const int CrackMinRise = 28;                     // ниже ход слился бы с зевом и оставил в воде обломки свода
         private const float CrackShare = 0.56f;                  // от торца до зева
         private const int DropFromMouth = 32;                    // проём с яруса выше выводит перед зевом, а не в логово
 
@@ -124,26 +127,52 @@ namespace SoA.Common.Systems.TideOcean
             }
 
             RaiseLairRibs();
+            CarveLairCrack();
+        }
+
+        // Второй выход: на ярус или балкон над логовом, а где над ним сплошной камень — наискось, в стену зала над зевом
+        private void CarveLairCrack()
+        {
+            int topGx = _lairCrackGx, topGy;
+            float narrow = 1.9f, wide = 2.7f;
             if (_hasLoft || _levels > 1)
+                topGy = LevelFloorGyAt(_lairCrackGx, LevelOverLair) - 3;
+            else
             {
-                CarveTunnel(_lairCrackGx, LevelFloorGyAt(_lairCrackGx, LevelOverLair) - 3, _lairCrackGx + WorldGen.genRand.Next(-7, 8),
-                    LairRoofGyAt(_lairCrackGx) + 3, 1.9f, 2.7f, TideGrid.Water, ChCanyon + 211, 0.5f);
+                topGx = _lairMouthGx + CrackHalf;
+                topGy = (int)TideNoise.Lerp(LairRoofGyAt(_lairMouthGx), DeepRoofGyAt(topGx), CrackWallShare);
+                (narrow, wide) = (2.8f, 3.5f);      // ход пологий: в узком пловец застрянет
+                if (LairRoofGyAt(_lairMouthGx) - topGy < CrackMinRise)
+                {
+                    Log("логово: зал над зевом низкий, щели нет");
+                    return;
+                }
             }
+            CarveTunnel(topGx, topGy, _lairCrackGx + WorldGen.genRand.Next(-7, 8), LairRoofGyAt(_lairCrackGx) + 3,
+                narrow, wide, TideGrid.Water, ChCanyon + 211, 0.5f);
         }
 
         // Ребро встаёт со дна и клонится: под ним прячутся и от света сбоку, и от света сверху.
         // Клонятся через одно в разные стороны, а со свода между ними свисают такие же
+        // Обломки и остов — сами укрытия: ребро встаёт там, где до ближайшего уже далеко
         private void RaiseLairRibs()
         {
-            int lean = 1;
-            for (int gx = SiteOf(VerseTrial.Silence).Gx + 20; gx < _lairMouthGx - 6; gx += LairRibStep + WorldGen.genRand.Next(-1, 4))
+            int lean = 1, cover = SiteOf(VerseTrial.Silence).Gx + LairRibStep / 2, gap = LairRibStep;
+            for (int gx = cover; gx < _lairMouthGx - 2; gx++)
             {
-                int hangingGx = gx + LairRibStep / 2;
-                if (hangingGx < _lairMouthGx - 4 && Math.Abs(hangingGx - _lairCrackGx) > CrackHalf + 4)
-                    LairRib(hangingGx, LairRoofGyAt(hangingGx) - 2, 1f, -lean * 0.5f, WorldGen.genRand.NextFloat(0.6f, 1.1f));
-                if (NearForestSite(gx, BottomLevel, 4))
+                if (NearForestSite(gx, BottomLevel, 2))
+                    cover = gx;
+                if (gx - cover < gap)
                     continue;
+                cover = gx;
+                gap = LairRibStep + WorldGen.genRand.Next(-1, 3);
                 LairRib(gx, LairFloorGyAt(gx) + 2, -1f, lean, WorldGen.genRand.NextFloat(0.9f, 1.2f));
+                lean = -lean;
+            }
+            for (int gx = SiteOf(VerseTrial.Silence).Gx + LairRibStep; gx < _lairMouthGx - 4; gx += LairRibStep + WorldGen.genRand.Next(-1, 4))
+            {
+                if (Math.Abs(gx - _lairCrackGx) > CrackHalf + 4)
+                    LairRib(gx, LairRoofGyAt(gx) - 2, 1f, lean * 0.5f, WorldGen.genRand.NextFloat(0.6f, 1.1f));
                 lean = -lean;
             }
         }
@@ -152,8 +181,8 @@ namespace SoA.Common.Systems.TideOcean
         {
             float height = LairRibHeight * size, reach = LairRibLean * size * lean;
             float kneeGx = footGx + reach * 0.22f, kneeGy = footGy + up * height * 0.72f;
-            _grid.Capsule(footGx, footGy, kneeGx, kneeGy, 2.3f, TideGrid.Stone, ChColumn + 173, 0.22f, footprintOnly: true);
-            _grid.Capsule(kneeGx, kneeGy, footGx + reach, footGy + up * height * 1.12f, 1.9f, TideGrid.Stone, ChColumn + 179, 0.18f, footprintOnly: true);
+            _grid.Capsule(footGx, footGy, kneeGx, kneeGy, 2.4f, TideGrid.Stone, ChColumn + 173, 0.14f, footprintOnly: true);
+            _grid.Capsule(kneeGx, kneeGy, footGx + reach, footGy + up * height * 1.12f, 2.1f, TideGrid.Stone, ChColumn + 179, 0.08f, footprintOnly: true);
         }
 
         #endregion

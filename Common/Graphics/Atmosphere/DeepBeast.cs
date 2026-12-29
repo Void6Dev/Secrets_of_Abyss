@@ -683,7 +683,7 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             if (_lair)
             {
-                LairBounds(fromX, toX, out float roof, out float floor);
+                LairBounds(fromX, toX, LairFloorGap, out float roof, out float floor);
                 return MathHelper.Clamp(y, roof, floor);
             }
             float top = _surfaceY + SurfaceGapPx;
@@ -1074,14 +1074,17 @@ namespace SoA.Common.Graphics.Atmosphere
             _speed = MathHelper.Lerp(_speed, speed, ease);
             Vector3 want = SafeUnit(target - _head, _heading);
             float dot = MathHelper.Clamp(Vector3.Dot(_heading, want), -1f, 1f);
-            // Назад разворачивается через глубину, а не на месте. В поиске — всегда прочь от зрителя
+            // Назад разворачивается через глубину, а не на месте. В поиске и по пути на лежбище — прочь от зрителя
             if (dot < -0.85f)
             {
-                want = SafeUnit(want + new Vector3(0f, 0f, _stage != Stage.Search && target.Z < _head.Z ? -1.4f : 1.4f), want);
+                want = SafeUnit(want + new Vector3(0f, 0f, _stage != Stage.Search && _stage != Stage.Return && target.Z < _head.Z ? -1.4f : 1.4f), want);
                 dot = MathHelper.Clamp(Vector3.Dot(_heading, want), -1f, 1f);
             }
             float angle = MathF.Acos(dot);
             _heading = angle <= turn ? want : SafeUnit(Vector3.Lerp(_heading, want, turn / angle), want);
+            // В логове ближе лежбища не всплывает: у самых глаз оно разворачивалось бы на весь экран
+            if (_lair && _stage != Stage.Lunge && _head.Z < LairNearest && _heading.Z < 0f)
+                _heading = SafeUnit(new Vector3(_heading.X, _heading.Y, 0.05f), want);
         }
 
         private static void Swim()
@@ -1106,12 +1109,12 @@ namespace SoA.Common.Graphics.Atmosphere
 
             // Палуба и дно: мягко выталкивает вверх, как бы ни рулило. Вдали оно за кораблём, а не в нём
             PushTrail();
-            if (_reaching || _head.Z > TouchDepth * 1.4f || _stage == Stage.Return)
+            if (_reaching || !_lair && _head.Z > TouchDepth * 1.4f)
                 return;
             Vector2 at = Apparent(_head);
             float roof = _surfaceY + SurfaceGapPx * 0.6f, floor;
             if (_lair)
-                LairBounds(at.X - 60f, at.X + 60f, out roof, out floor);
+                LairBounds(at.X - 60f, at.X + 60f, _stage == Stage.Return ? LieFloorGap : LairFloorGap, out roof, out floor);
             else
                 floor = Math.Max(FloorBetween(at.X - 120f, at.X + _dir * 260f), _surfaceY + SurfaceGapPx * 0.5f);
             if (at.Y < roof && _stage != Stage.Lunge)

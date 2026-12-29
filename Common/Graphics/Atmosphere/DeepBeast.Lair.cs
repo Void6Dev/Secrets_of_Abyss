@@ -20,14 +20,19 @@ namespace SoA.Common.Graphics.Atmosphere
         private const float LairSeenX = 78f * 16f, LairSeenY = 60f * 16f;    // с такого расстояния до логова оно уже лежит на месте
         private const float LairSlackPx = 5f * 16f;     // игрок ещё в логове, если вышел за стену не дальше
         private const int LairOutTicks = 40;
-        private const float LairRoofGap = 80f, LairFloorGap = 86f, LairWallGap = 150f;
+        private const float TracedExposure = 0.35f;     // столько в свету — уже след, а не мелькнувший рукав
+        private const float LairRoofGap = 80f, LairFloorGap = 86f, LieFloorGap = 34f, LairWallGap = 150f;
 
-        private const float SleepEarPx = 30f * 16f;     // от ближайшей части тела
-        private const float SleepFarHearing = 0.35f;
+        // Во сне слышит вполуха: от ребра до ребра можно проплыть и в полную силу, но потом надо замереть,
+        // пока шум не уляжется. Телом чует только то, что совсем рядом
+        private const float SleepHearing = 0.45f;       // доля от чуткости раковины тишины
+        private const float SleepEarPx = 34f * 16f, SleepFarHearing = 0.35f;     // от головы
+        private const float SkinPx = 8f * 16f, SkinHearing = 0.5f;               // от любой части тела
         private const float StirDecay = 0.007f;
         private const float StirMurmur = 0.45f;         // заворочалось: предупреждение
         private const int WakeTicks = 74;
-        private const int BoredTicks = 25 * 60;         // столько ни шума, ни следа — ложится, даже если игрок ещё здесь
+        private const int BoredTicks = 18 * 60;         // столько ни шума, ни следа — ложится, даже если игрок ещё здесь: дольше не высидеть без воздуха
+        private const int BlindRounds = 2;              // или столько кругов впустую
         private const float SleepDread = 0.45f;
         private const float SleepEmber = 0.30f;         // щель глаза, когда ворочается
 
@@ -35,18 +40,23 @@ namespace SoA.Common.Graphics.Atmosphere
         private const int SettleTicks = 90;
         private const float BreathRate = 0.021f, BreathPx = 5f;
 
-        // Лёжка: доля пути от дальнего торца к зеву, высота над дном (px мира), глубина. Хвост ближе к зеву,
-        // тело огибает раковину, голова лежит перед ней — мимо пасти к раковине и плывут
+        // Лёжка: доля пути от дальнего торца к зеву, высота над дном (px мира), глубина. Доли сняты с логова,
+        // где раковина на ShellShare; в другом они растянуты так, чтобы петля осталась вокруг неё. Хвост ближе к зеву,
+        // тело огибает раковину, голова лежит перед ней на остове добычи — мимо пасти к раковине и плывут
         private static readonly Vector3[] BedShape =
         [
             new(0.70f, 84f, 340f), new(0.57f, 58f, 300f), new(0.44f, 118f, 360f), new(0.31f, 74f, 430f),
-            new(0.20f, 150f, 540f), new(0.125f, 196f, 460f), new(0.14f, 120f, 270f), new(0.235f, 66f, 180f),
-            new(0.345f, 60f, 150f),
+            new(0.20f, 150f, 540f), new(0.125f, 196f, 460f), new(0.14f, 110f, 270f), new(0.24f, 66f, 180f),
+            new(0.35f, 62f, 150f),
         ];
         private static readonly Vector3 BedTail = new(0.80f, 52f, 430f);
         private const float BedTailFarthest = 0.98f, BedTailStep = 0.03f;
+        private const float LairNearest = 120f;         // глубина; лежащая голова — на 150
+        private const float ShellShare = 0.21f;
+        private const int PillowKnots = 2, PillowTiles = 9, PillowHalf = 5;    // шея и голова лежат на том, что под ними
+        private const float PillowShare = 0.7f;
 
-        // Рисунок: тело лежит между слоями дальнего леса, и свет мира гасит его вместе с ними
+        // Рисунок: тело лежит поверх дальнего леса, утонувшего в темноте логова (KelpForestRenderer)
         private static readonly Vector3 LairMurk = new(0.16f, 0.42f, 0.50f);
         private const float LairVeil = 0.6f;            // клубы мути реже, чем в открытом море: до него близко
         private const float LairHeadGain = 1.6f;
@@ -60,7 +70,7 @@ namespace SoA.Common.Graphics.Atmosphere
         private static float _settled;
         private static float _stir;                     // 0..1, на единице просыпается
         private static bool _murmured;
-        private static int _outside, _bored;
+        private static int _outside, _bored, _rounds;
         private static float _shut;                     // 1 — глаз закрыт
         private static bool _inForest;                  // в этом кадре его уже нарисовал дальний лес
 
@@ -134,18 +144,47 @@ namespace SoA.Common.Graphics.Atmosphere
                 var knots = new Vector3[BedShape.Length + 1];
                 knots[0] = BedPlace(BedTail with { X = tail });
                 for (int i = 0; i < BedShape.Length; i++)
-                    knots[i + 1] = BedPlace(BedShape[i]);
+                    knots[i + 1] = BedPlace(BedShape[i], pillow: i >= BedShape.Length - PillowKnots);
                 _bed = Resample(knots, TrailStep);
                 if (_bed.Length * TrailStep >= BodyLength || tail >= BedTailFarthest)
                     return;
             }
         }
 
-        private static Vector3 BedPlace(Vector3 shape)
+        private static Vector3 BedPlace(Vector3 shape, bool pillow = false)
         {
-            float x = MathHelper.Lerp(BlackForestSystem.DeepEndX, BlackForestSystem.MouthX, shape.X);
+            float shell = BedShellShare();
+            float share = shape.X < ShellShare ? shape.X / ShellShare * shell
+                : MathHelper.Lerp(shell, 1f, (shape.X - ShellShare) / (1f - ShellShare));
+            float x = MathHelper.Lerp(BlackForestSystem.DeepEndX, BlackForestSystem.MouthX, share);
             BlackForestSystem.LairSpan(x, out _, out float floor);
-            return Place(new Vector2(x, floor - shape.Y), shape.Z);
+            float lift = pillow ? PillowHeight(x, floor) * PillowShare : 0f;
+            return Place(new Vector2(x, floor - shape.Y - lift), shape.Z);
+        }
+
+        private static float BedShellShare()
+        {
+            foreach (VerseShell shell in VerseSystem.Shells)
+            {
+                if (shell.Trial == VerseTrial.Silence)
+                    return Math.Clamp((shell.Center.X - BlackForestSystem.DeepEndX) / (BlackForestSystem.MouthX - BlackForestSystem.DeepEndX), 0.05f, 0.5f);
+            }
+            return ShellShare;
+        }
+
+        // Высота того, что лежит на дне в этом месте: остов добычи или голый песок
+        private static float PillowHeight(float x, float floor)
+        {
+            Point foot = new Vector2(x, floor).ToTileCoordinates();
+            for (int up = PillowTiles; up > 0; up--)
+            {
+                for (int side = -PillowHalf; side <= PillowHalf; side++)
+                {
+                    if (SightVision.BlocksSight(foot.X + side, foot.Y - up))
+                        return up * 16f;
+                }
+            }
+            return 0f;
         }
 
         // Гладкая кривая через точки, шагом ровно step
@@ -202,7 +241,7 @@ namespace SoA.Common.Graphics.Atmosphere
             _jaw = MathHelper.Lerp(_jaw, 0.05f + 0.03f * MathF.Sin(_age * BreathRate) + 0.08f * _stir, 0.05f);
             Pose();
 
-            float loudness = player.dead ? 0f : SilenceTrial.Loudness(player) * HearingAt(player.Center);
+            float loudness = player.dead ? 0f : SilenceTrial.Loudness(player) * SleepHearing * HearingAt(player.Center);
             _stir = loudness > 0f ? _stir + loudness : Math.Max(0f, _stir - StirDecay);
             if (_stir > StirMurmur && !_murmured)
             {
@@ -234,13 +273,17 @@ namespace SoA.Common.Graphics.Atmosphere
             _dir = _heading.X >= 0f ? 1f : -1f;
         }
 
-        // 1 — вплотную к телу, 0 — его уже не слышит
+        // 1 — у самой головы, 0 — так далеко, что уже не слышит
         private static float HearingAt(Vector2 at)
         {
-            float nearest = float.MaxValue;
-            for (int i = 0; i < _bed.Length; i += 16)
-                nearest = Math.Min(nearest, Vector2.Distance(Apparent(_trail[i]), at));
-            return nearest > SleepEarPx ? 0f : MathHelper.Lerp(1f, SleepFarHearing, nearest / SleepEarPx);
+            float head = Vector2.Distance(Apparent(_head), at);
+            float hearing = head > SleepEarPx ? 0f : MathHelper.Lerp(1f, SleepFarHearing, head / SleepEarPx);
+            for (int i = 0; i < _bed.Length && hearing < SkinHearing; i += 8)
+            {
+                if (Vector2.DistanceSquared(Apparent(_trail[i]), at) < SkinPx * SkinPx)
+                    hearing = SkinHearing;
+            }
+            return hearing;
         }
 
         private static float SleepDanger => 0.10f + 0.45f * _stir;
@@ -277,6 +320,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 return;
             _pass = TaughtPass;
             _bored = 0;
+            _rounds = 0;
             _outside = 0;
             _noise = HeardNoise;
             Enter(Stage.Search);
@@ -286,6 +330,11 @@ namespace SoA.Common.Graphics.Atmosphere
         // В порту на этом месте уплыло бы за кадр. Здесь ищет снова, и с каждым кругом — ближе
         private static void StartRound(Player player)
         {
+            if (_rounds++ > BlindRounds)
+            {
+                GoToBed();
+                return;
+            }
             _spotsLeft = PassSpots[_pass];
             _listened = false;
             NextSpot(player);
@@ -297,7 +346,9 @@ namespace SoA.Common.Graphics.Atmosphere
         {
             _shut = MathHelper.Lerp(_shut, _stage == Stage.Sleep ? 1f : 0f, ShutEase);
             _outside = InsideLair(player) ? 0 : _outside + 1;
-            _bored = _noise >= HeardNoise || _exposure > 0f ? 0 : _bored + 1;
+            bool traced = _noise >= HeardNoise || _exposure > TracedExposure;
+            _bored = traced ? 0 : _bored + 1;
+            _rounds = traced ? 0 : _rounds;
             if (_stage != Stage.Search && _stage != Stage.Wake)
                 return;
             if (player.dead || _outside > LairOutTicks || _bored > BoredTicks || Main.CurrentFrameFlags.AnyActiveBossNPC)
@@ -335,6 +386,7 @@ namespace SoA.Common.Graphics.Atmosphere
                 _suspect = player.Center;
                 _pass = LastPass;
                 _bored = 0;
+                _rounds = 0;
                 Enter(Stage.Search);
                 StartRound(player);
                 return;
@@ -349,7 +401,7 @@ namespace SoA.Common.Graphics.Atmosphere
         }
 
         // Своды и дно логова на всём отрезке, с запасом на толщину тела
-        private static void LairBounds(float fromX, float toX, out float top, out float bottom)
+        private static void LairBounds(float fromX, float toX, float floorGap, out float top, out float bottom)
         {
             top = float.MinValue;
             bottom = float.MaxValue;
@@ -358,7 +410,7 @@ namespace SoA.Common.Graphics.Atmosphere
             {
                 BlackForestSystem.LairSpan(ClampToLair(Math.Min(x, right)), out float roof, out float floor);
                 top = Math.Max(top, roof + LairRoofGap);
-                bottom = Math.Min(bottom, floor - LairFloorGap);
+                bottom = Math.Min(bottom, floor - floorGap);
                 if (x >= right)
                     break;
             }
@@ -372,8 +424,8 @@ namespace SoA.Common.Graphics.Atmosphere
 
         #region Рисунок
 
-        // Дальний лес зовёт между своими слоями (KelpForestRenderer.RenderBackdrop): ближние стебли змея
-        // закрывают, а блоки и чужие стены лес сотрёт сам. Цель выбрана, targetOrigin — её угол, px мира
+        // Дальний лес зовёт в конце своего кадра (KelpForestRenderer.RenderBackdrop): блоки и чужие стены
+        // поверх змея он сотрёт сам. Цель выбрана, targetOrigin — её угол, px мира
         internal static void DrawInForest(Vector2 targetOrigin)
         {
             RenderFrame();

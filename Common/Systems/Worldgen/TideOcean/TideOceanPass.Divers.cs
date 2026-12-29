@@ -5,6 +5,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoA.Common.Systems.BlackForest;
+using SoA.Common.Systems.Verses;
 using SoA.Common.Utils;
 using SoA.Content.Items.Consumables.Potions;
 using SoA.Content.Items.Materials.FishingDrops;
@@ -26,9 +27,11 @@ namespace SoA.Common.Systems.TideOcean
         private const int MinCamps = 5, MaxCamps = 8;
         private const int CampColumns = 190;           // столбцов всех ярусов на один лагерь
         private const float CampFade = 330f;           // на таком расстоянии от зева лагеря уже целые
-        private const int CampGap = 16;                // между лагерем и всем остальным
+        private const int CampGap = 16, TightCampGap = 7;    // между лагерем и всем остальным; второе — когда места мало
+        private const int CampTries = 160;
         private const int CampMaxSlope = 7;
-        private const float WreckShare = 0.76f, CarcassShare = 0.37f;    // места в логове, от торца до зева
+        private const float WreckShare = 0.76f;        // место обломков в логове, от торца до зева
+        private const int LairSiteGap = 3;
 
         private const int MinHangingBells = 3, MaxHangingBells = 5;
         private const int BellGap = 70;
@@ -41,7 +44,8 @@ namespace SoA.Common.Systems.TideOcean
         private void PlanDivers()
         {
             AddStructureSite(LairWreck, BottomLevel, LairShareGx(WreckShare));
-            AddStructureSite(LairCarcass, BottomLevel, LairShareGx(CarcassShare));
+            // Остов ложится сразу за раковиной. В коротком логове ему места нет: там хватает обломков
+            TryPlanSite(LairCarcass, BottomLevel, SiteOf(VerseTrial.Silence).Gx + LairSiteGap, LairShareGx(WreckShare), LairSiteGap);
 
             int columns = 0;
             for (int level = FirstLevel; level < _levels; level++)
@@ -52,13 +56,13 @@ namespace SoA.Common.Systems.TideOcean
             TryPlanSite(CampStructures[^1], BottomLevel, _lairMouthGx + 14, _lairMouthGx + 80);
             TryPlanSite(TornBell, BottomLevel, _lairMouthGx + 40, _dellGx - _dellHalf);
             string previous = CampStructures[^1];
-            for (int tries = 0; tries < 60 && wanted > 1; tries++)
+            for (int tries = 0; tries < CampTries * 2 && wanted > 1; tries++)
             {
                 int level = WorldGen.genRand.NextBool() ? BottomLevel : WorldGen.genRand.Next(FirstLevel, _levels);
                 int from = LevelStartGx(level) + 20, to = Math.Min(LevelEndGx(level), _dellGx - _dellHalf);
                 int gx = WorldGen.genRand.Next(from, Math.Max(from + 1, to));
                 string structure = CampStructures[CampWear(gx, level)];
-                if (structure == previous || !TryPlanSite(structure, level, gx, gx + 30))
+                if (structure == previous || !TryPlanSite(structure, level, gx, gx + 30, tries < CampTries ? CampGap : TightCampGap))
                     continue;
                 previous = structure;
                 wanted--;
@@ -75,14 +79,14 @@ namespace SoA.Common.Systems.TideOcean
             return Math.Clamp((int)MathF.Round(wear + WorldGen.genRand.NextFloat(-0.9f, 0.9f)), 0, CampStructures.Length - 1);
         }
 
-        private bool TryPlanSite(string structure, int level, int fromGx, int toGx)
+        private bool TryPlanSite(string structure, int level, int fromGx, int toGx, int gap = CampGap)
         {
             if (!StructureIO.TryGetSize(ModContent.GetInstance<SoA>(), structure, out int width, out _))
                 return false;
             int half = width / 2 + 1;
             for (int gx = fromGx + half; gx < toGx + half && gx + half < LevelEndGx(level); gx += 3)
             {
-                bool taken = NearForestSite(gx, level, half + CampGap) || NearDeckGap(gx, level, half + 6)
+                bool taken = NearForestSite(gx, level, half + gap) || NearDeckGap(gx, level, half + 6)
                     || level == 0 && Math.Abs(gx - _forestEntryGx) < half + EntryClear;
                 if (taken || FloorSwing(gx, half, level) > CampMaxSlope)
                     continue;
