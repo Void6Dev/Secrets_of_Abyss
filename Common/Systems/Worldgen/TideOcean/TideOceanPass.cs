@@ -206,7 +206,7 @@ namespace SoA.Common.Systems.TideOcean
             progress.Value = 0.82f;
 
             _grid.SealRim(InlandEdgeAt, ShellThickness, _gWater);
-            ExportPreview();
+            DevExportPreview();
             progress.Value = 0.90f;
 
             ClearDrownedLand();

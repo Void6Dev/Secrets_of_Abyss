@@ -126,6 +126,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Crab` | Rig Lab (F7), лаборатория и отладка Короля-краба |
 | `DevMenu` | доска задач разработчика (ё), меню, снимки, `SoADevConfig` |
 | `StructureTool` | жезл структур и его интерфейс |
+| `Worldgen` | снимок Ничьего берега в `TideOceanPreview` после каждой генерации мира |
 
 ### Assets — то, что не привязано к классу
 

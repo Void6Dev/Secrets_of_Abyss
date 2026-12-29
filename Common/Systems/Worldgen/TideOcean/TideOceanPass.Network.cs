@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -55,28 +54,9 @@ namespace SoA.Common.Systems.TideOcean
         private readonly List<(int Gx, int Gy, int Width, int Height)> _sealRects = new();
         private int _arenaShaftGx;
 
-        // Отладочный снимок биома целиком. Выключить перед релизом:
-        // на генерацию мира он добавляет файл в папку сохранений
-        private static readonly bool ExportPreviewImage = true;
-
-        private void ExportPreview()
-        {
-            if (!ExportPreviewImage)
-                return;
-
-            try
-            {
-                string path = TideGridPreview.Save(_grid, _sealRects, _gWater,
-                    Path.Combine(Main.SavePath, "TideOceanPreview"),
-                    $"tide_{Main.maxTilesX}x{Main.maxTilesY}_{Main.ActiveWorldFileData?.Seed ?? 0}.png");
-                Log("снимок биома: " + path);
-            }
-            catch (Exception error)
-            {
-                // Снимок — вспомогательный; его падение не должно ломать генерацию мира
-                Log("снимок биома не сохранён: " + error.Message);
-            }
-        }
+        // Снимок биома картинкой. Тело есть только в dev-сборке (Dev/Worldgen), в обычной
+        // компилятор выбрасывает сам вызов — у игроков лишних файлов в папке сохранений нет
+        partial void DevExportPreview();
 
         // Единственные проходы между зонами. Каждый узкий и записан как место
         // будущей печати — обойти зону стороной нельзя
