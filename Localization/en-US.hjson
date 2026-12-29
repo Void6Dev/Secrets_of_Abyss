@@ -1395,6 +1395,11 @@ Mods: {
 			TideSealBarrier_tile.MapEntry: Sealed Passage
 			AetherGate_tile.MapEntry: Aether Gate
 			DepthPearlShrine_tile.MapEntry: Pearl Shrine
+			VerseShell_tile.MapEntry: Singing Shell
+			VerseAltar_tile.MapEntry: Verse Altar
+			BubbleShell_tile.MapEntry: Bubble Shell
+			RootKnot_tile.MapEntry: Root Knot
+			ChimeCoral_tile.MapEntry: Chime Coral
 		}
 
 		Misc: {
@@ -1573,6 +1578,7 @@ Mods: {
 						Grandma: Grandma?
 						Lighthouse: The lighthouse
 						Seal: The door below
+						Song: Who sings below?
 						Beast: Any dangers?
 						Weather: Forecast
 					}
@@ -1603,6 +1609,14 @@ Mods: {
 					Seal: {
 						1: There's a whole ecosystem under that door. When you open it we'll be in trouble, but who cares, you'll do it anyway
 						2: That's just your nature, and I don't mind, explore as much as you like
+					}
+
+					Song: {
+						1: You hear it too? Someone under that door is singing my lullaby. <down>Only further than I remember it
+						2: Shells remember everything that was ever sung over them. There are four down there, each with its own line. Find them by ear
+						3: One is scared of noise, another is held by roots, the third will ask you to repeat its tune, and the fourth let its note slip away. Nasty tempers, all of them
+						4: All four awake? Then play it to them on a flute, at the old altar at the far end of the forest. I have a flute, I'll sell it cheap
+						5: You played it to the end, I heard it from the lighthouse. <down>And I heard something stir down there
 					}
 
 					Beast: {

@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using SoA.Common.Systems;
+using SoA.Common.Systems.Verses;
 using SoA.Content.NPCs.Town;
 using SoA.Content.Projectiles;
 
@@ -16,6 +17,8 @@ namespace SoA.Common.Players
     // Рядом с ней после нескольких нот она достаёт свою флейту и ведёт второй голос — терцией ниже,
     // через ноту. Игрок замолчал — она отвечает строкой колыбельной, каждый раз следующей; заиграл
     // снова — уступает.
+    //
+    // У алтаря Чёрного леса ноты ведёт куплет, собранный у раковин (VerseSong.NextAltarNote).
     //
     // Дуэт ведёт клиент того, кто играет. Каждая нота, и своя, и её, — снаряд FluteNote, поэтому
     // остальные слышат и видят то же самое
@@ -51,7 +54,7 @@ namespace SoA.Common.Players
         {
             int degree = DegreeAtCursor(Player);
             Projectile.NewProjectile(source, Player.MountedCenter + new Vector2(10f * Player.direction, -16f), Vector2.Zero,
-                ModContent.ProjectileType<FluteNote>(), 0, 0f, Player.whoAmI, Scale[degree]);
+                ModContent.ProjectileType<FluteNote>(), 0, 0f, Player.whoAmI, VerseSong.NextAltarNote(Player) ?? Scale[degree]);
 
             _silence = 0;
             _lineNote = -1;

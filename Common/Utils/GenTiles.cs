@@ -26,6 +26,23 @@ namespace SoA.Common.Utils
             tile.LiquidAmount = 0;
         }
 
+        // Клетка многотайла с кадром, проставленным руками: WorldGen.PlaceObject не годится там, где
+        // под предметом нет опоры или он стоит в воде. Жидкость в клетке не трогаем
+        public static void SetFrame(int x, int y, ushort type, int column, int row)
+        {
+            if (!InBounds(x, y))
+                return;
+
+            const int FrameStep = 18;
+            Tile tile = Main.tile[x, y];
+            tile.HasTile = true;
+            tile.TileType = type;
+            tile.Slope = SlopeType.Solid;
+            tile.IsHalfBlock = false;
+            tile.TileFrameX = (short)(column * FrameStep);
+            tile.TileFrameY = (short)(row * FrameStep);
+        }
+
         // Пустой тайл. Стену ставим только если попросили: у хижин она своя,
         // а под водой стена читается как грязное пятно
         public static void Clear(int x, int y, ushort wallType = 0)

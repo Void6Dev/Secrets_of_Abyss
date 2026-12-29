@@ -2,10 +2,10 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoA.Common.Utils;
 using SoA.Content.NPCs.Town;
 
 namespace SoA.Content.Projectiles
@@ -19,8 +19,6 @@ namespace SoA.Content.Projectiles
         private const float KeeperVolume = 0.45f;
         private const float PlayerVolume = 0.55f;
 
-        // Записаны ноты через пять полутонов, остальные — ближайшая из них со сдвигом (Docs/art_sources/KeeperShop/sound.py: Pipe, Reply)
-        private static readonly int[] Recorded = { -4, 1, 6, 11 };
         private static readonly int[] Shapes = { ProjectileID.QuarterNote, ProjectileID.EighthNote, ProjectileID.TiedEighthNote };
         private static readonly Color PlayerColor = new(255, 232, 170);
         private static readonly Color KeeperColor = new(225, 200, 255);
@@ -59,22 +57,8 @@ namespace SoA.Content.Projectiles
             int keeper = (int)Projectile.ai[1] - 1;
             if (keeper >= 0 && keeper < Main.maxNPCs && Main.npc[keeper].active && Main.npc[keeper].ModNPC is LighthouseKeeper her)
                 her.PlayFlute(Projectile.owner);
-            if (Main.dedServ)
-                return;
-
-            int nearest = 0;
-            for (int i = 1; i < Recorded.Length; i++)
-            {
-                if (Math.Abs(Recorded[i] - Semitone) < Math.Abs(Recorded[nearest] - Semitone))
-                    nearest = i;
-            }
-            string voice = FromKeeper ? "FluteReply" : "FlutePipe";
-            SoundEngine.PlaySound(new SoundStyle("SoA/Assets/Sounds/Keeper/" + voice + (nearest + 1))
-            {
-                Volume = FromKeeper ? KeeperVolume : PlayerVolume,
-                Pitch = (Semitone - Recorded[nearest]) / 12f,
-                MaxInstances = 4,
-            }, Projectile.Center);
+            FluteVoice.Play(FromKeeper ? FluteVoice.Reply : FluteVoice.Pipe, Semitone,
+                FromKeeper ? KeeperVolume : PlayerVolume, Projectile.Center);
         }
 
         public override bool PreDraw(ref Color lightColor)

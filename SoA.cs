@@ -5,6 +5,7 @@ using Terraria.ModLoader;
 using SoA.Common.Players;
 using SoA.Common.Systems;
 using SoA.Common.Systems.CloakArena;
+using SoA.Common.Systems.Verses;
 using SoA.Content.Items.Accessories;
 using SoA.Content.NPCs.Bosses;
 using SoA.Content.NPCs.Bosses.KingCrab;
@@ -61,6 +62,8 @@ namespace SoA
         LavaWormCatch,     // клиент -> сервер: лавовый червь схватил этого игрока
         LavaWormEscape,    // клиент -> сервер: игрок вырвался из крючьев лавового червя
         WandererBurn,      // сервер -> клиенты: какие клетки арены Скитальца сгорели или сорваны дырой
+        VerseAwaken,       // клиент -> сервер: игрок прошёл испытание поющей раковины; сервер -> клиенты: она проснулась
+        VerseSung,         // клиент -> сервер: игрок доиграл куплет у алтаря Чёрного леса; сервер -> клиенты: куплет спет
     }
 
     public class SoA : Mod
@@ -186,6 +189,10 @@ namespace SoA
                     break;
                 case SoAPacketType.WandererBurn:
                     CloakArenaBurn.Receive(reader);
+                    break;
+                case SoAPacketType.VerseAwaken:
+                case SoAPacketType.VerseSung:
+                    VerseSystem.HandlePacket(type, reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

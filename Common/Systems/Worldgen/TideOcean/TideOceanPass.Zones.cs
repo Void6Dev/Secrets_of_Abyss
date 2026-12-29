@@ -397,45 +397,51 @@ namespace SoA.Common.Systems.TideOcean
         private int RockTopGyAt(int gx)
             => _rockTopGy != null && gx >= 0 && gx < _rockTopGy.Length ? _rockTopGy[gx] : _seaFloorGy[gx];
 
-        // Надводные скалы: пять архетипов вместо одного, расставленных
-        // с переменным шагом, чтобы силуэт не читался как ряд столбов
-        // Зона II — Чёрный лес: затопленный зал под морским дном. Свод провисает,
-        // пол уходит к краю мира, зал зарастает ламинарией во всю высоту.
-        //
-        // Каменных колонн здесь больше нет намеренно. Вертикаль зала теперь держат
-        // сами водоросли: лес обязан быть проходимым насквозь и шевелиться, а частокол
-        // из породы делал ровно обратное — резал зал на глухие нефы. Руины остаются
-        // рельефом пола и свода (AddCavernRelief), их природа и поглощает
-        private void CarveDeepCavern()
-        {
-            int inlandLimit = InlandEdgeAt(_gForestBottom) - ShellThickness;
-            _cavernMinHeight = int.MaxValue;
-            _cavernMaxHeight = 0;
-
-            for (int gx = ShellThickness; gx < inlandLimit && gx < _grid.Width; gx++)
-            {
-                int roofGy = DeepRoofGyAt(gx);
-                int floorGy = DeepFloorGyAt(gx);
-                for (int gy = roofGy; gy <= floorGy; gy++)
-                    CarveIfAllowed(gx, gy, TideGrid.Water);
-
-                int height = floorGy - roofGy;
-                _cavernMinHeight = Math.Min(_cavernMinHeight, height);
-                _cavernMaxHeight = Math.Max(_cavernMaxHeight, height);
-            }
-
-            AddCavernRelief(inlandLimit);
-            CarveCanyons(inlandLimit);
-        }
-
         // Колодец города. Полуширина держится в этих пределах: 16 тайлов — уже
         // проход, 34 — площадь. Шире делать нельзя, обе стены должны быть видны разом
         private const int CityHalfWidthMin = 16;
         private const int CityHalfWidthMax = 34;
 
-        // Вход в город сверху: сюда же садится шахта из леса
-        private int CityTopGx => Math.Clamp((int)(InlandEdgeAt(_gForestBottom) * 0.45f),
-            ShellThickness + 40, _grid.Width - 40);
+        // Спуск из леса начинается в дальнем от моря конце, поэтому город и траншея висят под ним,
+        // а не у края мира. Город уходит от выхода в сторону моря с этим наклоном: положе —
+        // и колодец в узких местах сплющивается в щель
+        private const float CitySlant = 1.1f;           // столбцов на строку
+        private const float TrenchDriftShare = 0.22f;   // на столько ширины биома траншею сносит вбок за весь спуск
+        private const float TrenchWander = 52f;         // и ещё на столько в обе стороны её водит шумом
+        private const int ChamberMaxReach = 130;        // камеры и Сердце отстоят от траншеи не дальше
+        private const int DescentWallMargin = 64;       // ближе к краям биома устье траншеи не ставим
+
+        private float _trenchStartGx;
+        private int _descentDir;                        // куда сносит траншею и растут камеры: 1 — вглубь суши, -1 — к морю
+
+        // Траншею сносит туда, где под неё есть место: вглубь суши или к морю
+        private void PlanDescent()
+        {
+            int inlandLimit = DescentInlandLimit();
+            float start = _forestExitGx - (_gCityBottom - _gForestBottom) * CitySlant;
+            _trenchStartGx = Math.Clamp(start, ShellThickness + DescentWallMargin,
+                Math.Max(ShellThickness + DescentWallMargin, inlandLimit - DescentWallMargin));
+
+            float needed = _deepWidth * TrenchDriftShare + TrenchWander + ChamberMaxReach;
+            float inlandRoom = inlandLimit - _trenchStartGx;
+            float seawardRoom = _trenchStartGx - ShellThickness;
+            _descentDir = inlandRoom >= needed || inlandRoom >= seawardRoom ? 1 : -1;
+            PlanHeart();
+        }
+
+        // Самый дальний от моря столбец, доступный спуску на всей глубине. Храм Джунглей резьба
+        // обходит, и спуск, проложенный через него, оборвался бы в скале
+        private int DescentInlandLimit()
+        {
+            int limit = int.MaxValue;
+            for (int gy = _gForestBottom; gy <= _gAbyssBottom; gy++)
+                limit = Math.Min(limit, InlandEdgeAt(gy));
+            limit -= ShellThickness;
+
+            if (_hasTemple && _templeOuter.Bottom > _gForestBottom)
+                limit = Math.Min(limit, _templeOuter.X - ShellThickness);
+            return limit;
+        }
 
         // Зона III — Погружённый город: вертикальный туннель в породе, дома врублены
         // в ОБЕ стены. Игрок спускается по колодцу, и город идёт мимо него слева
@@ -472,7 +478,7 @@ namespace SoA.Common.Systems.TideOcean
             int bottom = _gCityBottom - 4;
             float t = TideNoise.Clamp01((gy - top) / (float)Math.Max(1, bottom - top));
 
-            float fromGx = CityTopGx;
+            float fromGx = _forestExitGx;
             float toGx = TrenchAxisAt(_trenchTopGy + 8);
 
             // Виляние гаснет к низу: у самого устья ось обязана совпасть с траншеей
@@ -528,116 +534,8 @@ namespace SoA.Common.Systems.TideOcean
             }
         }
 
-        private int DeepRoofGyAt(int gx)
-        {
-            PinchCavern(gx, out float roof, out _);
-            return (int)roof;
-        }
-
-        private int DeepFloorGyAt(int gx)
-        {
-            PinchCavern(gx, out _, out float floor);
-            return (int)floor;
-        }
-
-        // Свод и пол сводятся к середине зала там, где гребневой шум даёт горло.
-        // Считаются вместе, потому что пережим обязан быть общим: разойдись они
-        // по фазе — вместо горла получится просто наклонный пол
-        private void PinchCavern(int gx, out float roof, out float floor)
-        {
-            roof = RawDeepRoofGy(gx);
-            floor = RawDeepFloorGy(gx);
-
-            float middle = (roof + floor) * 0.5f;
-            float half = Math.Max(MinDeepCavernHeight * 0.5f,
-                (floor - roof) * 0.5f * (1f - CavernPinchDepth * CavernPinchAt(gx)));
-
-            roof = middle - half;
-            floor = middle + half;
-        }
-
-        private float CavernPinchAt(int gx)
-        {
-            float ridge = TideNoise.Ridged(gx * CavernPinchFrequency, ChRoof + 41, 1);
-            return TideNoise.Clamp01((ridge - CavernPinchThreshold) / (1f - CavernPinchThreshold));
-        }
-
-        private float RawDeepRoofGy(int gx)
-        {
-            float baseRoof = gx <= _shoreGx && gx < _seaFloorGy.Length
-                ? _seaFloorGy[gx] + DeepRoofThickness
-                : MonolithTopGy(gx) + 12;
-
-            // Рельеф в обе стороны и мягкий предел снизу. Прежний односторонний Fbm
-            // поверх Math.Max по _gPortBottom держал свод в полосе тридцати тайлов
-            // на все семьсот столбцов — то есть ровным потолком
-            float relief = TideNoise.Signed(gx * 0.011f, ChRoof, 4) * 34f
-                         + TideNoise.Signed(gx * 0.047f, ChRoof + 3, 3) * 15f
-                         + TideNoise.Signed(gx * 0.13f, ChRoof + 7, 2) * 5f;
-
-            return TideNoise.SoftMax(baseRoof + relief, _gPortBottom + 6, 18f);
-        }
-
-        private float RawDeepFloorGy(int gx)
-        {
-            float p = TideNoise.Clamp01(gx / (float)Math.Max(1, _deepWidth));
-            float baseFloor = TideNoise.Lerp(_gForestBottom - 8f, _gForestBottom - 30f, TideNoise.SmoothStep(0f, 0.85f, p));
-            float bumps = TideNoise.Signed(gx * 0.019f, ChFloor + 21, 4) * 24f
-                        + TideNoise.Signed(gx * 0.081f, ChFloor + 33, 3) * 6f;
-            // Предел мягкий: жёсткий кламп раскатывал пол зала в прямую
-            return TideNoise.SoftMin(baseFloor + bumps, _gForestBottom + 4, 14f);
-        }
-
-
-        // Сталактиты и наросты на полу и своде. Держат рельеф зала: без них
-        // между рощами остаётся пустой коридор, и зал читается плоским
-        private void AddCavernRelief(int inlandLimit)
-        {
-            int gx = ShellThickness + 6;
-            while (gx < inlandLimit - 6)
-            {
-                int roofGy = DeepRoofGyAt(gx);
-                int floorGy = DeepFloorGyAt(gx);
-                int height = floorGy - roofGy;
-
-                if (height >= 20)
-                {
-                    bool fromRoof = WorldGen.genRand.NextBool();
-                    int length = WorldGen.genRand.Next(4, Math.Min(18, height / 2));
-                    float baseRadius = WorldGen.genRand.NextFloat(2.2f, 4.5f);
-                    int anchor = fromRoof ? roofGy : floorGy;
-                    int tip = fromRoof ? roofGy + length : floorGy - length;
-
-                    for (int gy = Math.Min(anchor, tip); gy <= Math.Max(anchor, tip); gy++)
-                    {
-                        float taper = Math.Abs(gy - tip) / (float)length;
-                        _grid.Disc(gx, gy, Math.Max(1.6f, baseRadius * taper), TideGrid.Stone, ChColumn + 71,
-                            footprintOnly: true);
-                    }
-                }
-
-                gx += WorldGen.genRand.Next(11, 38);
-            }
-        }
-
-        // Каньоны в полу зала: извилистые, книзу сужаются до щели
-        private void CarveCanyons(int inlandLimit)
-        {
-            int count = WorldGen.genRand.Next(2, 4);
-            for (int i = 0; i < count; i++)
-            {
-                int gx = WorldGen.genRand.Next(ShellThickness + 40, Math.Max(ShellThickness + 60, inlandLimit - 40));
-                int floorGy = DeepFloorGyAt(gx);
-                int depth = WorldGen.genRand.Next(28, 52);
-                int endGy = Math.Min(floorGy + depth, _gForestBottom + 30);
-                float drift = TideNoise.Signed(gx * 0.09f, ChCanyon, 2) * 26f;
-
-                CarveTunnel(gx, floorGy - 6, gx + drift, endGy, 2.2f, 7.5f, TideGrid.Water, ChCanyon + i * 17, 0.75f);
-            }
-        }
-
-        // Зоны IV-V: Разлом и Бездна. Траншея вдоль края мира — после простора
-        // города теснота. Ширина пульсирует гребневым шумом, поэтому щели
+        // Зоны IV-V: Разлом и Бездна. Траншея под городом — после простора
+        // леса теснота. Ширина пульсирует гребневым шумом, поэтому щели
         // чередуются с карманами
         private void CarveAbyss()
         {
@@ -664,9 +562,9 @@ namespace SoA.Common.Systems.TideOcean
         {
             int span = Math.Max(1, _gAbyssBottom - _trenchTopGy);
             float t = TideNoise.Clamp01((gy - _trenchTopGy) / (float)span);
-            float wander = TideNoise.Signed(gy * 0.011f, ChTrench, 4) * 52f;
-            float inlandDrift = TideNoise.SmoothStep(0f, 1f, t) * (_deepWidth * 0.22f);
-            return TrenchStartOffset + wander + inlandDrift;
+            float wander = TideNoise.Signed(gy * 0.011f, ChTrench, 4) * TrenchWander;
+            float drift = TideNoise.SmoothStep(0f, 1f, t) * (_deepWidth * TrenchDriftShare);
+            return _trenchStartGx + wander + drift * _descentDir;
         }
 
         // Пережим траншеи там, где встанет печать: без него перекрывать нечего
@@ -688,7 +586,7 @@ namespace SoA.Common.Systems.TideOcean
                 int gy = WorldGen.genRand.Next(_trenchTopGy + 10, _gAbyssBottom - 10);
                 float axis = TrenchAxisAt(gy);
 
-                int direction = WorldGen.genRand.NextBool(3) ? -1 : 1;   // внутрь суши чаще
+                int direction = WorldGen.genRand.NextBool(3) ? -_descentDir : _descentDir;   // туда, где места больше
                 float length = WorldGen.genRand.Next(30, 85);
                 // Наклон сопоставим с длиной: без этого все разломы выходили
                 // почти горизонтальными и читались как повтор одной формы
@@ -700,37 +598,48 @@ namespace SoA.Common.Systems.TideOcean
             }
         }
 
-        // Нижняя бездна: корневая система камер, отходящих от траншеи вглубь суши
+        // Нижняя бездна: корневая система камер, отходящих от траншеи в свободную сторону
         private void CarveAbyssChambers()
         {
+            const int Tries = 30;
+            // Камеры — в долю высоты зоны: в низкой прежний размер сливал их в один ком
+            int height = _gAbyssBottom - _gRiftBottom;
+            float maxRadius = Math.Min(30f, height * 0.26f);
             int count = WorldGen.genRand.Next(3, 6);
-            for (int i = 0; i < count; i++)
+
+            for (int i = 0; i < Tries && count > 0; i++)
             {
                 int gy = WorldGen.genRand.Next(_gRiftBottom + 12, _gAbyssBottom - 14);
                 float axis = TrenchAxisAt(gy);
                 float offset = WorldGen.genRand.Next(45, 120);
-                float chamberGx = axis + offset;
-                float radius = WorldGen.genRand.NextFloat(16f, 30f);
+                float radius = WorldGen.genRand.NextFloat(maxRadius * 0.55f, maxRadius);
+                // Камера у самой оболочки срезалась бы ею по прямой
+                float reach = radius * 1.4f + ShellThickness;
+                float chamberGx = Math.Clamp(axis + offset * _descentDir, reach, Math.Max(reach, InlandEdgeAt(gy) - reach));
+                // У Сердца — тоже: его скорлупу заливают заново (SealHeartShell)
+                if (Math.Abs(chamberGx - _heartGx) < _heartWidth / 2 + HeartShell + radius * 1.2f
+                    && Math.Abs(gy - _heartGy) < _heartHeight / 2 + HeartShell + radius * 1.2f)
+                    continue;
 
+                count--;
                 CarveBlob(chamberGx, gy, radius, TideGrid.Water, ChTrench + 61 + i, 0.34f);
                 CarveTunnel(axis, gy, chamberGx, gy, 2.2f, 4f, TideGrid.Water, ChTrench + 71 + i, 0.6f);
             }
         }
 
+        private const int HeartShell = 9;
+
         // Сердце Бездны: камера на самом дне, изначально отрезанная от всего.
         // Ход к ней прорезает ConnectZones и вешает туда печать Мунлорда
-        private void CarveHeartChamber()
+        private void PlanHeart()
         {
             _heartWidth = WorldGen.genRand.Next(58, 82);
             _heartHeight = WorldGen.genRand.Next(30, 42);
             _heartGy = _gAbyssBottom - _heartHeight / 2 - 4;
-            _heartGx = (int)(TrenchAxisAt(_heartGy) + WorldGen.genRand.Next(90, 150));
+            _heartGx = (int)(TrenchAxisAt(_heartGy) + WorldGen.genRand.Next(90, 150) * _descentDir);
 
-            int limit = InlandEdgeAt(_heartGy) - ShellThickness - _heartWidth / 2 - 4;
-            if (_heartGx > limit)
-                _heartGx = Math.Max(ShellThickness + _heartWidth / 2 + 4, limit);
-
-            CarveHeartCavity();
+            int margin = ShellThickness + _heartWidth / 2 + 4;
+            _heartGx = Math.Clamp(_heartGx, margin, Math.Max(margin, InlandEdgeAt(_heartGy) - margin));
         }
 
         private void CarveHeartCavity()
@@ -757,9 +666,8 @@ namespace SoA.Common.Systems.TideOcean
             if (_heartWidth == 0)
                 return;
 
-            const int Shell = 9;
-            int spanX = _heartWidth / 2 + Shell;
-            int spanY = _heartHeight / 2 + Shell;
+            int spanX = _heartWidth / 2 + HeartShell;
+            int spanY = _heartHeight / 2 + HeartShell;
 
             for (int dy = -spanY; dy <= spanY; dy++)
             {

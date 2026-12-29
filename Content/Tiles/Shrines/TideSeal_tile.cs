@@ -16,6 +16,7 @@ using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Systems;
 using SoA.Content.Biomes;
 using SoA.Content.Items.Consumables.Keys;
+using SoA.Content.Items.Tools;
 using SoA.Content.NPCs.Bosses.KingCrab;
 using Terraria.Audio;
 
@@ -201,8 +202,14 @@ namespace SoA.Content.Tiles.Shrines
             }
             SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.8f, Volume = 0.6f }, site.LockCenter);
             SoundEngine.PlaySound(SoundID.Tink with { Pitch = -0.6f, Volume = 0.6f }, site.LockCenter);
-            WorldIconPing.ShowBossHead(site.LockCenter - new Vector2(0f, SymbolHeight + 30f), StepBoss(step), glow: SymbolLit);
+            Vector2 aboveLock = site.LockCenter - new Vector2(0f, SymbolHeight + 30f);
+            if (step == VerseStep && Main.hardMode)
+                WorldIconPing.ShowItem(aboveLock, ModContent.ItemType<ReedFlute>(), glow: SymbolLit);
+            else
+                WorldIconPing.ShowBossHead(aboveLock, StepBoss(step), glow: SymbolLit);
         }
+
+        private const int VerseStep = 2;   // эту печать, кроме босса, держит несыгранный куплет (VerseSystem)
 
         // Чей это замок: значок с карты у босса ступени
         private static int StepBoss(int step) => step switch

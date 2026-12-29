@@ -60,11 +60,11 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `NPCs/Town` | жители: `LighthouseKeeper` (системы — `Common/Systems/Keeper*`, `LighthouseKeeperSystem`) |
 | `NPCs/Enemies` | враги; `TideBeast` — оболочка чудовища для списков NPC (само — `Graphics/Atmosphere/DeepBeast`) |
 | `NPCs/Critters` | зверушки; пойманная зверушка-предмет лежит рядом |
-| `Tiles/Nature` | природа биома: грунт, кораллы (основа `CoralTile`), ракушки, пальмы, коряги, находки, водоросли, `Sealstone`, породы зон (`ZoneStones`, `ZoneStoneTile`) |
+| `Tiles/Nature` | природа биома: грунт, кораллы (основа `CoralTile`), ракушки, пальмы, коряги, находки, водоросли, `Sealstone`, породы зон (`ZoneStones`, `ZoneStoneTile`), постройки Чёрного леса (основа `ForestPropTile`): пузырница, корневой узел, коралл-колоколец |
 | `Tiles/Furniture` | мебель и утварь: факел, костёр, ящик, бочки, колокол, телескоп |
 | `Tiles/Furniture/Sets` | мебельные наборы: `FurnitureSet` — список наборов и регистрация, `FurnitureShape` — виды мебели, `FurnitureTile` — общая основа, остальное — поведение (`SeatTile`, `BedTile`, `ContainerTile`, `DoorTile`, `LightTile`, `ClockTile`). Листы — рядом, `Tiles/Furniture/<набор>` |
 | `Tiles/Lighthouse` | маяк: лампа (+ TileEntity), цепь и пилон Ничьего берега (+ TileEntity) |
-| `Tiles/Shrines` | сюжетные тайлы: алтарь краба, святилище жемчужины, печати и их барьер |
+| `Tiles/Shrines` | сюжетные тайлы: алтарь краба, святилище жемчужины, печати и их барьер, поющие раковины и алтарь куплетов |
 | `Tiles/Trophies` | реликвии боссов (общее — `BossRelicTile`) и трофей Короля-краба |
 | `Tiles` (плоско) | `VoidMasonry`, `WandererVelvet` — узорные блоки Скитальца (`Common/Utils/PatternTile`), `TidestoneBrick` |
 | `Walls` | стены биома (основа `TideWall`, узор — `Common/Utils/PatternWall`), `VoidMasonryWall` |
@@ -80,6 +80,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Systems` | системы плоско: `SoASystem` (шейдеры), `DownedBossSystem`, `BloodTideSystem`, `SunkenShipSystem`, `VillageLockSystem`, `SightZoneSystem`, `SwampWater`, `Keeper*`/`LighthouseKeeperSystem`, `AmbientSoundscape`, `BossChecklistSystem` (`.Elite` — Шлакоед, элитный враг) |
 | `Systems/Fishing` | рыбалка: этапы, схватка с рыбой, удочки (позы, изгиб, статы), подарки за бирки, воды и шансы журнала смотрительницы (`FishingWaters`, `CatchOdds`, биомы других модов — `ModdedWaters`; окно — `UI/LogbookUI`) |
 | `Systems/Tide` | Ничий берег: печати, течения, находки на берегу, физика водорослей, возмущения воды, запрет спавна ниже порта (`DeepSeaSpawns`) |
+| `Systems/Verses` | куплеты Чёрного леса: `VerseSystem` (раковины, узлы, алтарь — состояние мира и сеть; шапка), `VerseSong` (песня спящих, алтарь, сцены), испытания `SilenceTrial`, `EchoTrial`, `ChaseTrial`, ноты — `VerseMelody` |
 | `Systems/Loot` | `BagRounds` (честные мешки), `DropPerPlayerRule`, `TavernkeepGrapes` (виноград у Трактирщика) |
 | `Systems/Telescope` | вид в телескоп (затмение, фонарики и метеорит — `TelescopeView.Events`), призыв Скитальца, его запись в Boss Checklist (`WandererEntry`) |
 | `Systems/CloakArena` | арена второй фазы Скитальца (`Assets/Structures/CloakArena.str`) |
@@ -92,7 +93,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Graphics/Particles`, `Animation`, `Kelp`, `Geyser`, `SandFormation` | частицы и удары; ключевые кадры и риги; подводный лес; гейзер; фигуры из песка |
 | `Backgrounds` | `Ocean/` (рисует `OceanBackdrop`), `SunkenPort/` (`SunkenPortBackdrop`), `Swamp/` (рисует `SwampBackdrop`; рисовать в `SwampLayer_*_Color.png`, данные собирает `Docs/art_refs/swamp/build_swamp_layers.sh`). tML регистрирует фоновым слотом всё под `Backgrounds/`. Задники своим кодом обязаны проверять `Main.BackgroundEnabled` |
 | `UI` | `SoAHudDraw`, `BossIntro/` — заставка босса (общая рамка; имя, шрифт, цвет — `BossIntroStyle` у босса), полоска схватки с рыбой, прицел копья, `KeeperDialogue*` — окно разговора со Смотрительницей |
-| `Utils` | `SoACombat`, `SoAEasing`, `SoAPhysics`, `WaterShore`, `ChestRemoval` (только через него убирать сундуки), `ChestFill`, `BodyGores`, `GoreAtlases`, `PatternTile`/`PatternWall`, шум; `Structures/` — формат и размещение построек |
+| `Utils` | `SoACombat`, `SoAEasing`, `SoAPhysics`, `FluteVoice` (голоса флейт), `WaterShore`, `ChestRemoval` (только через него убирать сундуки), `ChestFill`, `BodyGores`, `GoreAtlases`, `PatternTile`/`PatternWall`, шум; `Structures/` — формат и размещение построек |
 | `Weapons` | общие основы оружия: `WeaponPose` (все руки оружия — через него), `ClubItem`/`ClubProjectile`, `HeldProjectiles`, `SweepStyle` |
 | `Commands` | `/soa` — список команд мода (остальные команды — в `Dev/Commands`) |
 | `Config` | `SoAClientConfig` |
@@ -111,6 +112,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | Затонувший корабль и ключи | `Systems/SunkenShipSystem`, `Worldgen/SunkenShipWorldgen`, `Items/Consumables/Keys`, `NPCs/Enemies/KeyThiefCrab`, `Systems/SightZoneSystem` |
 | Камера с мерцанием и эфириевый грот | `Systems/ShimmerVaultSystem` (шапка), `Worldgen/ShimmerVaultPass`, `Worldgen/AetherGrottoPass`, `Tiles/Shrines/AetherGate_tile` (свет и рельеф — `Effects/AetherGate.fx` + `AetherGate_Map.png`), `Items/Consumables/Keys/AetherKey` |
 | Лавовое озеро и червь | `Worldgen/LavaLairPass` (скалы и клинья лавы; шапка), `Systems/LavaLairSystem` (место озера, появление червя), `NPCs/Bosses/LavaWorm/`, `Projectiles/LavaWorm/`; эссенция лавы падает только с него |
+| Чёрный лес и куплеты | `Worldgen/TideOcean/TideOceanPass.Forest` (форма зала, ярусы, площадки; шапка), `Systems/Verses/`, `Tiles/Shrines/VerseShell_tile`, `VerseAltar_tile`, `Tiles/Nature/ForestPropTile`, `Players/Tide/BubbleShellPlayer` (воздух), `Players/FlutePlayer` |
 | Комната проклятого черепа | `Worldgen/SkullRoomPass` (зал в данже), `Systems/SkullRoomSystem` (место, сеть), `Tiles/Shrines/CursedSkull_tile`, `Graphics/Atmosphere/BoneCageView` (решётка с горой костей — намёк на босса; шапка) |
 | Кровавая луна | `Systems/BloodTideSystem`, `Atmosphere/BloodMoonEye`, `NPCs/Bosses/DrownedElder`, `NPCs/Enemies/DrownedVillager`, `DrownedHauler`, `MooringLine` |
 | Смотрительница маяка | `NPCs/Town/LighthouseKeeper`, `Systems/Keeper*`, `LighthouseKeeperSystem`, `UI/KeeperDialogue*`, `Tiles/Lighthouse` |
@@ -122,7 +124,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 
 | Папка | Что внутри |
 |---|---|
-| `Commands` | отладочные команды (`/soacrab`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`, `/soaworm`…) |
+| `Commands` | отладочные команды (`/soacrab`, `/soaverse`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`, `/soaworm`…) |
 | `Crab` | Rig Lab (F7), лаборатория и отладка Короля-краба |
 | `DevMenu` | доска задач разработчика (ё), меню, снимки, `SoADevConfig` |
 | `StructureTool` | жезл структур и его интерфейс |

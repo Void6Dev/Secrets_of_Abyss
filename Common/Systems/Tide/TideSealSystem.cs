@@ -7,6 +7,7 @@ using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoA.Common.Graphics.Atmosphere;
 using SoA.Common.Graphics;
+using SoA.Common.Systems.Verses;
 using Terraria.Audio;
 using SoA.Content.Tiles.Furniture;
 using SoA.Content.Tiles.Lighthouse;
@@ -54,15 +55,19 @@ namespace SoA.Common.Systems
         // Босс ступени убит, но печать ещё не снята — на замке трещина, его можно активировать
         public static bool IsReady(int step) => IsStepCleared(step) && !IsOpened(step);
 
-        // Условие ступени. Порядок жёсткий: краб -> Стена Плоти -> Плантера -> Мунлорд
+        // Условие ступени. Порядок жёсткий: краб -> Стена Плоти -> Плантера -> Мунлорд.
+        // Печать II ждёт ещё и куплета Чёрного леса: без него её проплывали, не увидев леса
         public static bool IsStepCleared(int step) => step switch
         {
             1 => DownedBossSystem.downedKingCrab,
-            2 => Main.hardMode,
+            2 => Main.hardMode && IsVerseDone,
             3 => NPC.downedPlantBoss,
             4 => NPC.downedMoonlord,
             _ => true
         };
+
+        // В мирах, созданных до куплетов, петь нечего
+        public static bool IsVerseDone => !VerseSystem.Placed || VerseSystem.Sung;
 
         // Ступень печати, накрывающей тайл. 0 — тайл не в печати
         public static int StepAt(int tileX, int tileY)

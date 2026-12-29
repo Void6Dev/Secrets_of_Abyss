@@ -20,7 +20,7 @@ namespace SoA.Common.Systems.TideOcean
     // Вертикальная раскладка (доли бюджета глубины D от зеркала воды).
     // Пять зон — это пять глав одной истории, а не пять биомов: см. Docs/BiomeConcept.md
     //   0.00–0.18  I   Затопленный порт   открытая вода, шельф, уступы, котловина
-    //   0.18–0.40  II  Чёрный лес        затопленный зал, заросший ламинарией
+    //   0.18–0.40  II  Чёрный лес        затопленный зал, заросший ламинарией (TideOceanPass.Forest)
     //   0.40–0.60  III Погружённый город  вертикальный провал с ярусами
     //   0.60–0.80  IV  Разлом             узкая траншея с трещинами
     //   0.80–1.00  V   Бездна             пустота, каскад камер
@@ -119,7 +119,6 @@ namespace SoA.Common.Systems.TideOcean
         private const float CavernPinchFrequency = 0.0026f;
         private const float CavernPinchThreshold = 0.82f;  // выше порога гребня начинается горло
         private const float CavernPinchDepth = 0.82f;      // какую долю высоты забирает горло
-        private const int TrenchStartOffset = 74;    // устье траншеи: дальше от края мира, чем оболочка
         private const int TempleInnerMargin = 6;     // тайлы Храма, которые монолит не трогает
         private const int TempleOuterMargin = 34;    // толщина скалы вокруг Храма, куда не заходит резьба
 
@@ -188,12 +187,14 @@ namespace SoA.Common.Systems.TideOcean
             HangCoastalGrowths();
             progress.Value = 0.30f;
 
+            PlanForest();
+            PlanDescent();
             CarveDeepCavern();
             CarveSunkenCity();
             progress.Value = 0.46f;
 
             CarveAbyss();
-            CarveHeartChamber();
+            CarveHeartCavity();
             progress.Value = 0.60f;
 
             ConnectZones();
@@ -203,6 +204,7 @@ namespace SoA.Common.Systems.TideOcean
             _grid.Smooth(2, ShellThickness - 2, 2);
             _grid.Erode(ShellThickness - 2, 2);
             RaiseLighthouseCape();
+            LevelForestSites();
             progress.Value = 0.82f;
 
             _grid.SealRim(InlandEdgeAt, ShellThickness, _gWater);
@@ -227,6 +229,7 @@ namespace SoA.Common.Systems.TideOcean
             PlaceLighthouse();
             DecorateSeabed();
             PlantKelpForests();
+            PlaceForestProps();
             PlantBlackForest();
             RaiseSeals();
             PublishWorldData();

@@ -73,6 +73,14 @@ namespace SoA.Common.Systems.TideOcean
             SeaWaterTopY = _waterTopY;
         }
 
+        private const int ArenaHalfWidth = 34;
+
+        // Середина арены и вход в Чёрный лес под ней.
+        // Арена не заходит на склон рифа: иначе она срезала его в стену до самого гребня
+        private int ArenaCenterGx => _deepestFlatGx > 0
+            ? Math.Clamp(_deepestFlatGx, Math.Max(ShellThickness + 50, ReefFootGx + ArenaHalfWidth), _shoreGx - 50)
+            : (int)(_shoreGx * 0.52f);
+
         // Арена Королевского Краба на террасе зоны 2 и шахта под ней.
         // Именно этот пол потом обрушится после его смерти
         private void ShapeArenaAndShaft()
@@ -82,12 +90,8 @@ namespace SoA.Common.Systems.TideOcean
             // читается рельефом, а не подсказкой
             // Полуширина 46 выравнивала 92 столбца при склоне в 96: арена вместе
             // с террасой галеона стирала склон целиком
-            int half = 34;
-            // Арена не заходит на склон рифа: иначе она срезала его в стену до самого гребня
-            int reefFootGx = ReefFootGx;
-            int gxCenter = _deepestFlatGx > 0
-                ? Math.Clamp(_deepestFlatGx, Math.Max(ShellThickness + 50, reefFootGx + half), _shoreGx - 50)
-                : (int)(_shoreGx * 0.52f);
+            int half = ArenaHalfWidth;
+            int gxCenter = ArenaCenterGx;
             _arenaShaftGx = gxCenter;
             int from = Math.Max(ShellThickness + 4, gxCenter - half);
             int to = Math.Min(_shoreGx - 6, gxCenter + half);
@@ -120,7 +124,7 @@ namespace SoA.Common.Systems.TideOcean
         // она задаёт, ГДЕ игрок войдёт, а значит и где встанет печать
         private void ShapeForestToCityShaft()
         {
-            int gxCenter = CityTopGx;
+            int gxCenter = _forestExitGx;
             int floorGy = DeepFloorGyAt(gxCenter);
 
             CarveTunnel(gxCenter, floorGy - 2, gxCenter, _gForestBottom + 12,
@@ -273,14 +277,14 @@ namespace SoA.Common.Systems.TideOcean
         {
             // Каждая граница зон запечатывается породой, и единственная дырка в ней —
             // прямоугольник печати. Иначе зону можно обойти стороной, и печать
-            // превращается в декорацию
+            // превращается в декорацию. Сердце сюда не входит: его скорлупу кладёт SealHeartShell,
+            // а сплошная перемычка над ним отрезала бы и низ самой траншеи
             int[] boundaries =
             {
                 _gPortBottom,
                 _gForestBottom,
                 _gCityBottom,
-                _gRiftBottom,
-                _heartGy - _heartHeight / 2 - 3
+                _gRiftBottom
             };
 
             foreach (int boundary in boundaries)
@@ -531,24 +535,16 @@ namespace SoA.Common.Systems.TideOcean
 
         // --- Приливная флора ---
         private const int PortMaxHeight = 30;      // порт: мелководье, стебель не торчит из воды
-        private const int ForestMaxHeight = 110;   // чёрный лес: стебель во всю высоту зала
         private const int KelpSurfaceMargin = 6;   // верхушка не торчит из воды
         private const int SeabedSearchMargin = 3;  // ближе этого к своду дно не ищем
 
-        // Смесь видов по зонам. В порту мелко и светло — там правит папоротник,
-        // в Чёрном лесу несущий вид ель; рыжий куст везде идёт мелким акцентом
-        // у дна. Доля вида задана числом вхождений, а не отдельными весами:
-        // так смесь читается с одного взгляда
+        // Смесь видов порта: мелко и светло, правит папоротник, рыжий куст идёт мелким
+        // акцентом у дна. Смеси Чёрного леса — в TideOceanPass.Forest. Доля вида задана числом
+        // вхождений, а не отдельными весами: так смесь читается с одного взгляда
         private static readonly int[] PortSpeciesMix =
         {
             Tidekelp_tile.SpeciesFern, Tidekelp_tile.SpeciesFern, Tidekelp_tile.SpeciesFern,
             Tidekelp_tile.SpeciesBush, Tidekelp_tile.SpeciesSpruce,
-        };
-
-        private static readonly int[] ForestSpeciesMix =
-        {
-            Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesSpruce,
-            Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesFern, Tidekelp_tile.SpeciesBush,
         };
 
         // Роща держит свой вид, но каждый третий примерно стебель берётся из общей
@@ -600,54 +596,6 @@ namespace SoA.Common.Systems.TideOcean
             }
 
             Log($"ламинария порта: {strands} стеблей");
-        }
-
-        // Зона II — Чёрный лес. То же растение, но во всю высоту зала: стебли
-        // тянутся от пола до свода, и лес читается как лес, а не как трава на дне.
-        // Заросли гуще портовых и почти без разрывов: сквозь них надо продираться,
-        // это и есть обещанный лабиринт растительности
-        private void PlantBlackForest()
-        {
-            ushort kelpType = (ushort)ModContent.TileType<Tidekelp_tile>();
-            ushort tidesandType = (ushort)ModContent.TileType<Tidesand_tile>();
-            ushort tidestoneType = (ushort)ModContent.TileType<Tidestone_tile>();
-
-            int limit = InlandEdgeAt(_gForestBottom) - ShellThickness;
-            int gx = ShellThickness + 6;
-            int strands = 0;
-
-            while (gx < limit)
-            {
-                int width = WorldGen.genRand.Next(26, 71);
-                int groveSpecies = ForestSpeciesMix[WorldGen.genRand.Next(ForestSpeciesMix.Length)];
-                // Высота роще задаётся долей от местного просвета, а не в тайлах:
-                // зал пережимается, и постоянная высота дала бы то лес, то щетину
-                float groveFill = WorldGen.genRand.NextFloat(0.55f, 0.95f);
-
-                for (int offset = 0; offset < width && gx + offset < limit; offset++)
-                {
-                    int column = gx + offset;
-                    if (WorldGen.genRand.NextBool(5))   // редкие прогалины
-                        continue;
-
-                    int roofGy = DeepRoofGyAt(column);
-                    int floorGy = DeepFloorGyAt(column);
-                    int span = floorGy - roofGy;
-                    if (span < Tidekelp_tile.MinHeightOf(Tidekelp_tile.SpeciesSpruce) + 6)
-                        continue;
-
-                    int height = (int)(span * groveFill) + WorldGen.genRand.Next(-6, 7);
-                    int species = PickSpecies(ForestSpeciesMix, groveSpecies);
-                    if (PlantFloraStrand(column, height, species, ForestMaxHeight,
-                            _topY + roofGy + 2, _topY + floorGy + 6,
-                            kelpType, tidesandType, tidestoneType))
-                        strands++;
-                }
-
-                gx += width + WorldGen.genRand.Next(8, 40);
-            }
-
-            Log($"чёрный лес: {strands} стеблей");
         }
 
         // ceilingY — выше этой строки стебель не растёт (зеркало воды или свод зала),

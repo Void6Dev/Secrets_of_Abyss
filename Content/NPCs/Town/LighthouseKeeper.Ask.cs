@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Terraria;
 using SoA.Common.Players;
 using SoA.Common.Systems;
+using SoA.Common.Systems.Verses;
 
 namespace SoA.Content.NPCs.Town
 {
@@ -65,6 +66,9 @@ namespace SoA.Content.NPCs.Town
             new("Grandma"),
             new("Lighthouse", open: piece => piece < 2 || Crab),
             new("Seal", () => Crab),
+            // Куплеты Чёрного леса: слышны из-под снятой печати I
+            new("Song", () => VerseSystem.Placed && TideSealSystem.IsOpened(TideGate.Step),
+                piece => piece < 4 || piece == 4 && VerseSystem.AllAwake || VerseSystem.Sung),
             new("Beast", () => Beast.Meetings > 0 || Beast.TookEye,
                 piece => piece < 2 || Beast.TookEye || piece == 2 && DeepBeastPlayer.EyeLoose),
             new(WeatherTopic),
