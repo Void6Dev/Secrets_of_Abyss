@@ -17,7 +17,8 @@ namespace SoADev.Common.Utils
         // Полутоны записей от ля первой октавы
         private static readonly int[] Recorded = { -4, 1, 6, 11 };
 
-        public static void Play(string voice, int semitone, float volume, Vector2 position)
+        // tune — имя мелодии: её ноты сменяют друг друга, звучат не больше двух сразу. Без имени тянутся свободно
+        public static void Play(string voice, int semitone, float volume, Vector2 position, string tune = null)
         {
             if (Main.dedServ)
                 return;
@@ -32,7 +33,8 @@ namespace SoADev.Common.Utils
             {
                 Volume = volume,
                 Pitch = (semitone - Recorded[nearest]) / (float)Octave,
-                MaxInstances = 4,
+                Identifier = tune,
+                MaxInstances = tune == null ? 4 : 2,
             }, position);
         }
     }

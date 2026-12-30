@@ -15,7 +15,7 @@ namespace SoADev.Content.Items.Tools
     // подыгрывает (FlutePlayer). Только музыка, пользы никакой
     public class ReedFlute : ModItem
     {
-        private const int NoteTicks = 18;
+        protected const int NoteTicks = 18;
 
         public override void SetStaticDefaults() => Item.ResearchUnlockCount = 1;
 
@@ -43,7 +43,7 @@ namespace SoADev.Content.Items.Tools
 
         public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
         {
-            player.GetModPlayer<FlutePlayer>().Play(source);
+            player.GetModPlayer<FlutePlayer>().Play(source, type);
             return false;
         }
 
@@ -65,12 +65,13 @@ namespace SoADev.Content.Items.Tools
             return !player.dead && !player.frozen && player.itemAnimation > 0 && player.HeldItem.ModItem is ReedFlute;
         }
 
+        // Тростниковая: с ней же выходит смотрительница
         public static Texture2D HeldTexture => ModContent.Request<Texture2D>("SoADev/Content/Items/Tools/ReedFlute_Held").Value;
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {
             Player player = drawInfo.drawPlayer;
-            Texture2D tex = HeldTexture;
+            Texture2D tex = ModContent.Request<Texture2D>(player.HeldItem.ModItem.Texture + "_Held").Value;
             Vector2 world = drawInfo.Position + player.Size / 2f + Mouth * new Vector2(player.direction, player.gravDir);
             Vector2 screen = SoAVfx.OnPlayerGrid(world - Main.screenPosition, drawInfo.Position);
             Vector2 origin = Lip;

@@ -5,6 +5,7 @@ using Terraria.DataStructures;
 using Terraria.ModLoader;
 using SoADev.Common.Systems;
 using SoADev.Common.Systems.Verses;
+using SoADev.Common.Utils;
 using SoADev.Content.NPCs.Town;
 using SoADev.Content.Projectiles;
 
@@ -19,6 +20,7 @@ namespace SoADev.Common.Players
     // снова — уступает.
     //
     // У алтаря Чёрного леса ноты ведёт куплет, собранный у раковин (VerseSong.NextAltarNote).
+    // Подозрительно выглядящая флейта курсора не слушает и играет свою песню (SuspiciousSong).
     //
     // Дуэт ведёт клиент того, кто играет. Каждая нота, и своя, и её, — снаряд FluteNote, поэтому
     // остальные слышат и видят то же самое
@@ -34,6 +36,7 @@ namespace SoADev.Common.Players
         private const int LineAfterNotes = 5;     // короче — отвечать не на что
         private const int LinePause = 50;         // тишина, после которой она отвечает строкой
         private const int ForgetTicks = 180;
+        private const int SongGrace = 20;         // перерыв, после которого песня начинается сначала
 
         private int _played;
         private int _silence;
@@ -42,6 +45,8 @@ namespace SoADev.Common.Players
         private int _line;
         private int _lineNote = -1;
         private int _lineTimer;
+        private int _songNote;
+        private uint _songUntil;
 
         private static int DegreeAtCursor(Player player)
         {
@@ -49,20 +54,38 @@ namespace SoADev.Common.Players
             return (int)MathF.Round(MathHelper.Clamp(far, 0f, 1f) * (Scale.Length - 1));
         }
 
-        // Одна нота игрока; зовёт флейта, только у владельца
-        public void Play(IEntitySource source)
+        // Одна нота игрока; зовёт флейта, только у владельца. noteType — чем она поёт (FluteNote или наследник)
+        public void Play(IEntitySource source, int noteType)
         {
             int degree = DegreeAtCursor(Player);
+            Sing(source, noteType, VerseSong.NextAltarNote(Player) ?? Scale[degree], Scale[Math.Max(0, degree - ThirdBelow)], ReplyDelay);
+        }
+
+        // Какая нота песни следующая. Бросил играть — сначала
+        public int SongNote => Main.GameUpdateCount > _songUntil ? 0 : _songNote;
+
+        // Очередная нота песни. Смотрительница тянет под неё основной тон, и в тот же миг: под бит опоздание слышно
+        public void PlaySong(IEntitySource source, int noteType)
+        {
+            int index = SongNote;
+            SuspiciousSong.Note note = SuspiciousSong.Notes[index];
+            _songNote = (index + 1) % SuspiciousSong.Notes.Length;
+            _songUntil = Main.GameUpdateCount + (uint)(note.Ticks + SongGrace);
+            Sing(source, noteType, note.Semitone, note.Root, replyDelay: 1, songNote: index + 1);
+        }
+
+        private void Sing(IEntitySource source, int noteType, int semitone, int reply, int replyDelay, int songNote = 0)
+        {
             Projectile.NewProjectile(source, Player.MountedCenter + new Vector2(10f * Player.direction, -16f), Vector2.Zero,
-                ModContent.ProjectileType<FluteNote>(), 0, 0f, Player.whoAmI, VerseSong.NextAltarNote(Player) ?? Scale[degree]);
+                noteType, 0, 0f, Player.whoAmI, semitone, 0f, songNote);
 
             _silence = 0;
             _lineNote = -1;
             _played++;
             if (_played >= JoinAfter && (_played - JoinAfter) % 2 == 0)
             {
-                _replyIn = ReplyDelay;
-                _replyNote = Scale[Math.Max(0, degree - ThirdBelow)];
+                _replyIn = replyDelay;
+                _replyNote = reply;
             }
         }
 

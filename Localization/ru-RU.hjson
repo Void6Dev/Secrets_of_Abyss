@@ -1081,6 +1081,11 @@ Mods: {
 				Tooltip: Музыкальный инструмент
 			}
 
+			SuspiciousLookingFlute: {
+				DisplayName: Подозрительно выглядящая флейта
+				Tooltip: Музыкальный инструмент
+			}
+
 			AlmostGrandmasHat: {
 				DisplayName: Почти бабушкина шляпа
 				Tooltip: Такая же, как у смотрительницы, только часы не ходят
@@ -1177,6 +1182,7 @@ Mods: {
 			ConchSoundWave.DisplayName: Звуковая волна
 			KeeperBellChime.DisplayName: Звон колокольчика
 			FluteNote.DisplayName: Нота флейты
+			SuspiciousNote.DisplayName: Подозрительная нота
 			// AquasawProjectile.DisplayName: Aquasaw Projectile
 			// InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			// InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion

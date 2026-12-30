@@ -25,8 +25,21 @@ namespace SoADev.Content.Projectiles
 
         public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.QuarterNote;
 
-        private int Semitone => (int)Projectile.ai[0];
+        protected int Semitone => (int)Projectile.ai[0];
         private bool FromKeeper => Projectile.ai[1] > 0f;
+        protected virtual string Tune => null;   // FluteVoice.Play
+        protected int Age => Life - Projectile.timeLeft;
+
+        // Появляется и тает плавно, стоит по сетке пикселей 2x2
+        protected float Fade => Math.Min(1f, Age / 10f) * Math.Min(1f, Projectile.timeLeft / 40f);
+        protected Vector2 ScreenSpot
+        {
+            get
+            {
+                Vector2 at = Projectile.Center - Main.screenPosition;
+                return new Vector2(MathF.Round(at.X / 2f), MathF.Round(at.Y / 2f)) * 2f;
+            }
+        }
 
         public override void SetDefaults()
         {
@@ -48,8 +61,7 @@ namespace SoADev.Content.Projectiles
                 Projectile.localAI[0] = 1f;
                 Sound();
             }
-            int age = Life - Projectile.timeLeft;
-            Projectile.position += new Vector2(MathF.Sin(age * 0.05f + Projectile.identity) * 0.35f, -0.55f);
+            Projectile.position += new Vector2(MathF.Sin(Age * 0.05f + Projectile.identity) * 0.35f, -0.55f);
         }
 
         private void Sound()
@@ -58,7 +70,7 @@ namespace SoADev.Content.Projectiles
             if (keeper >= 0 && keeper < Main.maxNPCs && Main.npc[keeper].active && Main.npc[keeper].ModNPC is LighthouseKeeper her)
                 her.PlayFlute(Projectile.owner);
             FluteVoice.Play(FromKeeper ? FluteVoice.Reply : FluteVoice.Pipe, Semitone,
-                FromKeeper ? KeeperVolume : PlayerVolume, Projectile.Center);
+                FromKeeper ? KeeperVolume : PlayerVolume, Projectile.Center, Tune);
         }
 
         public override bool PreDraw(ref Color lightColor)
@@ -66,10 +78,7 @@ namespace SoADev.Content.Projectiles
             int shape = Shapes[Projectile.identity % Shapes.Length];
             Main.instance.LoadProjectile(shape);
             Texture2D tex = TextureAssets.Projectile[shape].Value;
-            float fade = Math.Min(1f, (Life - Projectile.timeLeft) / 10f) * Math.Min(1f, Projectile.timeLeft / 40f);
-            Vector2 at = Projectile.Center - Main.screenPosition;
-            at = new Vector2(MathF.Round(at.X / 2f), MathF.Round(at.Y / 2f)) * 2f;
-            Main.EntitySpriteDraw(tex, at, null, (FromKeeper ? KeeperColor : PlayerColor) * (0.8f * fade), 0f, tex.Size() / 2f, 1f, SpriteEffects.None);
+            Main.EntitySpriteDraw(tex, ScreenSpot, null, (FromKeeper ? KeeperColor : PlayerColor) * (0.8f * Fade), 0f, tex.Size() / 2f, 1f, SpriteEffects.None);
             return false;
         }
     }

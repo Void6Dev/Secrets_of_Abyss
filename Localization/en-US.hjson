@@ -1068,6 +1068,11 @@ Mods: {
 				Tooltip: Playable instrument
 			}
 
+			SuspiciousLookingFlute: {
+				DisplayName: Suspicious Looking Flute
+				Tooltip: Playable instrument
+			}
+
 			AlmostGrandmasHat: {
 				DisplayName: Almost Grandma's Hat
 				Tooltip: Just like the Keeper's, except the clock doesn't run
@@ -1165,6 +1170,7 @@ Mods: {
 			ConchSoundWave.DisplayName: Sound Wave
 			KeeperBellChime.DisplayName: Bell Chime
 			FluteNote.DisplayName: Flute Note
+			SuspiciousNote.DisplayName: Suspicious Note
 			AquasawProjectile.DisplayName: Aquasaw Projectile
 			InfernoShurikenProjectile.DisplayName: Inferno Shuriken Projectile
 			InfernoShurikenBurst.DisplayName: Inferno Shuriken Explosion

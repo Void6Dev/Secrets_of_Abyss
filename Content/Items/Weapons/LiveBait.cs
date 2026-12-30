@@ -9,7 +9,7 @@ namespace SoADev.Content.Items.Weapons
     // «На живца»: удочка рыбака из деревни, которая ловит не рыбу, а врагов. ЛКМ бросает крючок, пойманный враг
     // висит на леске и летает за курсором, отпустил — летит снарядом. Механика и удочка в руках — LiveBaitHook,
     // кого можно поймать и как тварь движется — HookedCaptive, тяжесть улова в руках — LiveBaitPlayer.
-    // Лежит в сундуке дома рыбака (FishingVillagePass)
+    // Лежит в сундуке дома рыбака (FishingVillagePass), изредка попадается в ящике прилива (TideCrate)
     public class LiveBait : ModItem
     {
         public override void SetDefaults()

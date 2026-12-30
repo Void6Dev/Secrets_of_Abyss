@@ -159,10 +159,14 @@ namespace SoADev.Common.Systems.Verses
 
         #region Алтарь
 
+        // Стоит ли игрок у алтаря, который ждёт куплета
+        public static bool AltarListens(Player player)
+            => VerseSystem.AllAwake && !VerseSystem.Sung && player.WithinRange(VerseSystem.AltarCenter, VerseSystem.AltarRangePx);
+
         // Флейта у алтаря, когда проснулись все: ноты ведёт куплет, а не курсор. null — играть как обычно
         public static int? NextAltarNote(Player player)
         {
-            if (!VerseSystem.AllAwake || VerseSystem.Sung || !player.WithinRange(VerseSystem.AltarCenter, VerseSystem.AltarRangePx))
+            if (!AltarListens(player))
                 return null;
 
             ReadOnlySpan<VerseMelody.Note> verse = VerseMelody.Whole;

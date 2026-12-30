@@ -6,6 +6,8 @@ using SoADev.Content.Items.Accessories;
 using SoADev.Content.Items.Materials.Fishes;
 using SoADev.Content.Items.Materials.FishingDrops;
 using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Items.Tools;
+using SoADev.Content.Items.Weapons;
 using SoADev.Content.NPCs.Critters;
 using SoADev.Content.Tiles.Furniture;
 using SoADev.Content.Tiles.Lighthouse;
@@ -17,6 +19,9 @@ namespace SoADev.Content.Items.Placeables
     public class TideCrate : ModItem
     {
         private const int QuiverTipChanceDenominator = 8;
+        private const int WeaponChanceDenominator = 8;   // один из двух, то есть каждый — 1 к 16
+        private const int KunkasBootsChanceDenominator = 20;
+        private const int SecretFluteChanceDenominator = 50;
 
 
         public override void SetStaticDefaults()
@@ -45,9 +50,7 @@ namespace SoADev.Content.Items.Placeables
 
         public override void ModifyItemLoot(ItemLoot itemLoot)
         {
-            // Снасти — главная причина ловить ящики: из них собирается удочка прилива.
-            // Ботинок прилива тут намеренно нет, они награда за сундук капитана
-            // на затонувшем корабле, и ящик не должен её обесценивать
+            // Снасти — главная причина ловить ящики: из них собирается удочка прилива
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<SunkenTackle>(), 1, 2, 6));
 
             // Морская утварь рыбацкой деревни
@@ -59,6 +62,17 @@ namespace SoADev.Content.Items.Placeables
             itemLoot.Add(new OneFromRulesRule(6, seafarerTools));
             // Сторожок для схватки с рыбой — главная находка ящика после снастей
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<QuiverTip>(), QuiverTipChanceDenominator));
+
+            // Рыбацкое оружие начала игры: угорь и удочка на живца
+            IItemDropRule[] weapons = [
+                ItemDropRule.Common(ModContent.ItemType<LiveWire>()),
+                ItemDropRule.Common(ModContent.ItemType<LiveBait>()),
+            ];
+            itemLoot.Add(new OneFromRulesRule(WeaponChanceDenominator, weapons));
+
+            // Сапоги Кунки — награда за сундук капитана на затонувшем корабле, поэтому здесь они редкость
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<KunkasBoots>(), KunkasBootsChanceDenominator));
+            itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<SuspiciousLookingFlute>(), SecretFluteChanceDenominator));
 
             // Деньги, руда и слитки растут вместе с миром, как в ванильных ящиках
             itemLoot.Add(ItemDropRule.ByCondition(new Conditions.IsPreHardmode(), ItemID.GoldCoin, 1, 1, 4));

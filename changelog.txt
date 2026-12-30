@@ -19,6 +19,7 @@
 [*]The Gills Potion no longer works below the first seal of Nobody's Shore, and its tooltip now says so
 [*]Rootstone, Shellstone, Rift Slate and Abyss Stone now require 100%, 180%, 220% and 230% Pickaxe Power, and can no longer be destroyed by explosives
 [*]The Aether Key can no longer be broken down into its materials in Shimmer
+[*]Tide Crates can now contain Live Wire, Live Bait or Kunka's Boots
 [/list]
 
 [h2]Balance[/h2]
