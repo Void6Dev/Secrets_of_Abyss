@@ -1,8 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent.Drawing;
+using Terraria.ModLoader;
 using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Systems.Verses;
@@ -10,11 +12,13 @@ using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Content.Tiles.Shrines
 {
-    // Поющая раковина Чёрного леса (VerseSystem). Лист: слева спящая, приоткрытая, справа проснувшаяся.
-    // Состояние тайл не хранит, кадр выбирает AnimateIndividualTile.
+    // Поющая раковина Чёрного леса (VerseSystem). Их четыре, и все разные: у каждого испытания своя строка листа —
+    // молчунья, раковина в корнях, раковина эха, беглая. Слева спящая, справа проснувшаяся. Ни вида, ни состояния
+    // тайл не хранит, кадр выбирает AnimateIndividualTile. Плети корней, что держат раковину чащи, — отдельный лист
+    // _Roots, по плети на корень: срубил корень в лесу — здесь она спала (RootThreads.Hold)
     //
     // Поверх рисуется то, что говорит без слов: кольцо от каждой спетой ноты, а у раковины-молчуньи — дуга,
-    // которая краснеет от шума и заполняется, пока она привыкает. Проснувшаяся светит и даёт воздух (BubbleShellPlayer)
+    // которая краснеет от шума и заполняется, пока она привыкает. Проснувшаяся светит и даёт воздух (VerseAirPlayer)
     public class VerseShell_tile : ForestPropTile
     {
         public const int Width = 4, Height = 3;
@@ -28,17 +32,34 @@ namespace SoADev.Content.Tiles.Shrines
         private const float SleepHalo = 60f, AwakeHalo = 88f;
         private const float SleepHaloGain = 0.16f, AwakeHaloGain = 0.26f;
 
+        private const int RootsFrameWidth = 92, RootsFrameHeight = 64, RootsSink = 6;    // Sink — столько px под землёй
+        private const float RootsFall = 26f;            // спадая, плеть сползает на столько px
+
+        private static Asset<Texture2D> _roots;
+
         protected override (int Width, int Height) Tiles => (Width, Height);
         protected override Vector3 LightColor => SleepLight;
         protected override Color MapColor => new(120, 235, 225);
+
+        public override void SetStaticDefaults()
+        {
+            base.SetStaticDefaults();
+            if (!Main.dedServ)
+                _roots = ModContent.Request<Texture2D>(Texture + "_Roots");
+        }
+
+        public override void Unload() => _roots = null;
 
         protected override Vector3 LightAt(int i, int j)
             => VerseSystem.ShellAt(i, j) is var shell and >= 0 && VerseSystem.IsAwake(shell) ? AwakeLight : SleepLight;
 
         public override void AnimateIndividualTile(int type, int i, int j, ref int frameXOffset, ref int frameYOffset)
         {
-            if (VerseSystem.ShellAt(i, j) is var shell and >= 0 && VerseSystem.IsAwake(shell))
-                frameXOffset = Width * 18;
+            int shell = VerseSystem.ShellAt(i, j);
+            if (shell < 0)
+                return;
+            frameXOffset = VerseSystem.IsAwake(shell) ? Width * 18 : 0;
+            frameYOffset = (int)VerseSystem.Shells[shell].Trial * Height * 18;
         }
 
         public override void EmitParticles(int i, int j, Tile tile, short tileFrameX, short tileFrameY, Color tileLight, bool visible)
@@ -68,6 +89,9 @@ namespace SoADev.Content.Tiles.Shrines
             float breath = 0.8f + 0.2f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2f + shell);
             Glow(spriteBatch, center, awake ? AwakeHalo : SleepHalo, VerseSong.SongColor * ((awake ? AwakeHaloGain : SleepHaloGain) * breath));
 
+            if (VerseSystem.Shells[shell].Trial == VerseTrial.Knots)
+                DrawRoots(spriteBatch, VerseSystem.Shells[shell].Origin);
+
             float wave = VerseSong.WaveProgress(shell);
             if (wave < 1f)
             {
@@ -78,6 +102,25 @@ namespace SoADev.Content.Tiles.Shrines
 
             if (!awake && VerseSystem.Shells[shell].Trial == VerseTrial.Silence)
                 DrawAttention(spriteBatch, center);
+        }
+
+        // Верхняя строка листа — плети, нижняя — их жилки
+        private static void DrawRoots(SpriteBatch spriteBatch, Point origin)
+        {
+            var foot = new Vector2((origin.X + Width * 0.5f) * 16f, (origin.Y + Height) * 16f);
+            for (int root = 0; root < Math.Min(VerseSystem.Roots.Count, _roots.Width() / RootsFrameWidth); root++)
+            {
+                float hold = MathHelper.SmoothStep(0f, 1f, RootThreads.Hold(root));
+                if (hold <= 0f)
+                    continue;
+                Vector2 at = foot + new Vector2(-RootsFrameWidth / 2f, RootsSink - RootsFrameHeight + (1f - hold) * RootsFall) - Main.screenPosition;
+                at = at.Floor();
+                var frame = new Rectangle(root * RootsFrameWidth, 0, RootsFrameWidth, RootsFrameHeight);
+                float glow = RootThreads.ShellGlow(root) * hold;
+                spriteBatch.Draw(_roots.Value, at, frame, RootThreads.Lit(foot - new Vector2(0f, 16f)) * hold);
+                frame.Y = RootsFrameHeight;
+                spriteBatch.Draw(_roots.Value, at, frame, new Color(glow, glow, glow, 0f));
+            }
         }
 
         // Дуга над молчуньей: краснеет с краёв от шума, заполняется от середины доверием

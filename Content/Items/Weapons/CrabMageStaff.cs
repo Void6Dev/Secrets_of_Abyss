@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -92,7 +93,7 @@ namespace SoADev.Content.Items.Weapons
             if (player.altFunctionUse == 2)
             {
                 SoundEngine.PlaySound(CrabSounds.MageCharge with { Volume = 0.4f }, player.Center);
-                Vector2 ground = new(Main.MouseWorld.X, FindGeyserGround(Main.MouseWorld));
+                Vector2 ground = FindGeyserSpot(player, Main.MouseWorld);
                 Projectile.NewProjectile(source, ground, Vector2.Zero, ModContent.ProjectileType<CrabStaffCharge>(), damage, knockback, player.whoAmI);
                 return false;
             }
@@ -144,9 +145,32 @@ namespace SoADev.Content.Items.Weapons
             Lighting.AddLight(Item.Center, CrabStaffFx.Water.ToVector3() * 0.25f);
         }
 
+        internal static Vector2 FindGeyserSpot(Player player, Vector2 cursor)
+        {
+            // Курсор в толще стены, вверх из неё не выбраться: столб встаёт у края стены со стороны героя
+            float back = cursor.X > player.Center.X ? -16f : 16f;
+            for (float x = cursor.X; Math.Abs(x - player.Center.X) > 16f; x += back)
+            {
+                if (Buried(new Vector2(x, cursor.Y)))
+                    continue;
+                if (x != cursor.X)
+                    cursor.X = MathF.Floor(x / 16f) * 16f + 8f;   // середина тайла: лужа не ездит за курсором внутри стены
+                break;
+            }
+            return new Vector2(cursor.X, FindGeyserGround(cursor));
+        }
+
+        private static bool Buried(Vector2 cursor)
+        {
+            for (int i = 0; i <= MaxClimbTiles; i++)
+                if (!WorldGen.SolidTile((int)(cursor.X / 16f), (int)(cursor.Y / 16f) - i))
+                    return false;
+            return true;
+        }
+
         // Столб бьёт из грунта под курсором. Курсор в толще — поднимаемся к поверхности;
         // земли под курсором нет — столб встаёт из воздуха чуть ниже курсора
-        internal static float FindGeyserGround(Vector2 cursor)
+        private static float FindGeyserGround(Vector2 cursor)
         {
             int tileX = (int)(cursor.X / 16f);
             float startY = cursor.Y;

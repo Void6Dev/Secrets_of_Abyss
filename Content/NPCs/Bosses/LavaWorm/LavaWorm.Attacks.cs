@@ -282,7 +282,7 @@ namespace SoADev.Content.NPCs.Bosses
             if (striking && Alive(Main.player[whoAmI]))
                 worm.StartHold(whoAmI);
             else
-                worm.NPC.netUpdate = true;      // не вышло: вернуть игроку настоящее состояние
+                worm.SyncNow();      // не вышло: вернуть игроку настоящее состояние
         }
 
         private void UpdateStuck()

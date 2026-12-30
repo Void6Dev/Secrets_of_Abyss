@@ -12,6 +12,7 @@ namespace SoADev.Content.Tiles.Nature
         protected override Color GapColor => new(14, 18, 25);
         protected override int StoneDust => DustID.Stone;
         protected override float Resist => 1.8f;
+        protected override int PickPower => 180;
         protected override int StoneItem => ModContent.ItemType<Shellstone>();
     }
 }

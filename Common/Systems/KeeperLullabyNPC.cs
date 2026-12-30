@@ -4,6 +4,8 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Players;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 
 namespace SoADev.Common.Systems
 {
@@ -39,8 +41,13 @@ namespace SoADev.Common.Systems
 
         public static bool IsFishedCatch(int type) => Fished.Contains(type);
 
+        // Части боссов и свита короля крабов флага boss не носят
+        private static bool BossOrPart(NPC npc) =>
+            npc.boss || NPCID.Sets.ShouldBeCountedAsBoss[npc.type] || RespawnSkipPlayer.BossParts.Contains(npc.type)
+            || npc.ModNPC is CrabKnight or CrabMage;
+
         private static bool Affected(NPC npc) =>
-            !npc.friendly && !npc.townNPC && !npc.boss && !npc.immortal && npc.lifeMax > 5
+            !npc.friendly && !npc.townNPC && !BossOrPart(npc) && !npc.immortal && npc.lifeMax > 5
             && !NPCID.Sets.CountsAsCritter[npc.type] && !Fished.Contains(npc.type)
             && (npc.realLife < 0 || npc.realLife == npc.whoAmI);
 

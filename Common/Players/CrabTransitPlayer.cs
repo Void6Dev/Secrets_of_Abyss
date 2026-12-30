@@ -13,7 +13,7 @@ namespace SoADev.Common.Players
     {
         // Клешня у алтаря держит и швыряет (CrabAltarClaw) — тоже без управления и без урона
         private bool Snatched => CrabAltarClaw.Holds(Player);
-        private bool Held => CrabSummonSystem.IsCarried(Player.whoAmI) || Snatched;
+        public bool Held => CrabSummonSystem.IsCarried(Player.whoAmI) || Snatched;
 
         public override void SetControls()
         {

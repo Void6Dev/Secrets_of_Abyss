@@ -6,7 +6,10 @@ using Terraria.DataStructures;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Content.Buffs;
 using SoADev.Content.Items.Accessories;
+using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 using SoADev.Content.Projectiles;
 
 namespace SoADev.Common.Players
@@ -124,16 +127,22 @@ namespace SoADev.Common.Players
             if (_iframes > 0)
                 _iframes--;
 
-            if (Player.dead || !Equipped)
+            if (Player.dead || !Equipped || Restrained)
             {
                 if (Dashing)
+                {
                     EndJet(false);
+                    // Схватили посреди рывка: остаток его скорости дальше не несёт
+                    if (IsLocal && Player.velocity.Length() > DashCarry)
+                        Player.velocity = Vector2.Normalize(Player.velocity) * DashCarry;
+                }
                 _noFall = false;
                 return;
             }
 
             // Здесь гравитация этого тика уже в скорости: стоящий на земле приходит с vy > 0, а не с 0
-            bool grounded = Player.velocity.Y >= 0f && Collision.SolidCollision(Player.BottomLeft, Player.width, 4, true);
+            bool grounded = Player.velocity.Y * Player.gravDir >= 0f && Collision.SolidCollision(
+                Player.gravDir > 0f ? Player.BottomLeft : Player.position - new Vector2(0f, 4f), Player.width, 4, Player.gravDir > 0f);
             bool reset = grounded || Player.wet || Player.pulley || Player.mount.Active || Player.grappling[0] >= 0;
             if (reset && !Dashing)
             {
@@ -142,7 +151,7 @@ namespace SoADev.Common.Players
 
             // Пока после струи летим вверх — точка отсчёта падения поднимается вместе с нами.
             // Пошли вниз — дальше как обычно: высота падения от вершины
-            if (_noFall && Player.velocity.Y <= 0f)
+            if (_noFall && Player.velocity.Y * Player.gravDir <= 0f)
                 Player.fallStart = (int)(Player.position.Y / 16f);
 
             if (want && IsLocal && CanJet())
@@ -153,6 +162,21 @@ namespace SoADev.Common.Players
             else if (_jet == Jet.Dash)
                 DashTick();
         }
+
+        // Мёртвому PreUpdateMovement не зовётся: струя доигрывала бы после возрождения,
+        // а нажатая за время ожидания клавиша срабатывала бы на точке появления
+        public override void UpdateDead()
+        {
+            _jet = Jet.None;
+            _wantJet = _noFall = false;
+            _iframes = _cooldown = 0;
+            _fx = -1;
+        }
+
+        // Героя держат или несут: ни рваться, ни прятаться в неуязвимость струи
+        private bool Restrained => Player.GetModPlayer<CrabTransitPlayer>().Held || Player.GetModPlayer<KingCrabGripPlayer>().Held
+            || Player.GetModPlayer<WandererHoldPlayer>().Pinned || Player.HasBuff<NettedDebuff>()
+            || Player.GetModPlayer<WarmShardPlayer>().Sink > 0f;
 
         private bool CanJet() => !Dashing && _cooldown <= 0
             && !Player.mount.Active && !Player.CCed && !Player.frozen && !Player.webbed && !Player.stoned
@@ -166,15 +190,15 @@ namespace SoADev.Common.Players
             if (AllDirections && !_byUp)
             {
                 dir.X = (Player.controlRight ? 1f : 0f) - (Player.controlLeft ? 1f : 0f);
-                dir.Y = (Player.controlDown ? 1f : 0f) - (Player.controlUp ? 1f : 0f);
-                if (grounded && dir.Y > 0f)
+                dir.Y = ((Player.controlDown ? 1f : 0f) - (Player.controlUp ? 1f : 0f)) * Player.gravDir; // вверх — по экрану
+                if (grounded && dir.Y * Player.gravDir > 0f)
                     dir.Y = 0f; // вниз в землю рваться некуда
                 if (dir == Vector2.Zero)
                     dir.X = Player.direction;
             }
 
             _jet = dir == Vector2.Zero ? Jet.Lift : Jet.Dash;
-            _dir = dir == Vector2.Zero ? -Vector2.UnitY : Vector2.Normalize(dir);
+            _dir = dir == Vector2.Zero ? new Vector2(0f, -Player.gravDir) : Vector2.Normalize(dir);
             _jetTick = 0;
             _travel = 0f;
             _lastPos = Player.position;
@@ -202,7 +226,7 @@ namespace SoADev.Common.Players
                     return;
                 }
                 float speed = MathF.Min(LiftSpeed, MathF.Max(CarrySpeed, remaining * 0.3f));
-                Player.velocity.Y = -speed;
+                Player.velocity.Y = -speed * Player.gravDir;
                 _travel += speed;
                 Player.fallStart = (int)(Player.position.Y / 16f);
             }
@@ -263,25 +287,26 @@ namespace SoADev.Common.Players
             return step;
         }
 
-        private bool HitCeiling() => _jetTick > 2 && Collision.SolidCollision(Player.position - new Vector2(0f, 4f), Player.width, 4);
+        private bool HitCeiling() => _jetTick > 2 && Collision.SolidCollision(
+            Player.gravDir > 0f ? Player.position - new Vector2(0f, 4f) : Player.BottomLeft, Player.width, 4);
 
         private void EndJet(bool carry)
         {
             Jet was = _jet;
             _jet = Jet.None;
-            _cooldown = was == Jet.Lift || _dir.Y < -0.1f ? UpCooldownTicks : CooldownTicks;
+            _cooldown = was == Jet.Lift || _dir.Y * Player.gravDir < -0.1f ? UpCooldownTicks : CooldownTicks;
             if (!IsLocal)
                 return;
 
             if (carry)
             {
                 if (was == Jet.Lift)
-                    Player.velocity.Y = -CarrySpeed;
+                    Player.velocity.Y = -CarrySpeed * Player.gravDir;
                 else
                 {
                     Player.velocity = NoGroundY(_dir * DashCarry);
-                    if (_dir.Y > 0.5f)
-                        Player.velocity.Y = Math.Max(Player.velocity.Y, 8f); // вниз — дальше просто падаем
+                    if (_dir.Y * Player.gravDir > 0.5f) // вниз — дальше просто падаем
+                        Player.velocity.Y = Player.gravDir > 0f ? Math.Max(Player.velocity.Y, 8f) : Math.Min(Player.velocity.Y, -8f);
                 }
             }
             else if (was == Jet.Lift)

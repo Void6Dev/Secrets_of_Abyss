@@ -24,6 +24,7 @@ namespace SoADev.Content.Projectiles
         private const int MaxLife = 90;         // страховка, если конец струи не дошёл по сети
         private const int MaxPoints = 24;
         private const float HeadWidth = 15f;
+        private const float NoseShare = 0.25f;  // после струи нос ленты сходится в точку на этой доле пути
 
         private static readonly Color Water = new(110, 200, 255);
 
@@ -156,10 +157,13 @@ namespace SoADev.Content.Projectiles
                 return false;
             float fade = Dashing ? 1f : MathHelper.Clamp(Projectile.timeLeft / (float)Linger, 0f, 1f);
             SoATrail.Draw(CollectionsMarshal.AsSpan(_path),
-                p => (HeadWidth * (1f - p) + 2f) * (0.4f + 0.6f * fade),
+                p => (HeadWidth * (1f - p) + 2f) * (0.4f + 0.6f * fade) * Nose(p),
                 p => Water * ((1f - p * 0.7f) * fade * 1.2f),
                 TrailStyle.Tide);
             return false;
         }
+
+        // Пока бьёт струя, голову ленты закрывает игрок; потом он улетает, и плоский срез остался бы на виду
+        private float Nose(float progress) => Dashing ? 1f : Math.Min(progress / NoseShare, 1f);
     }
 }

@@ -27,6 +27,7 @@ namespace SoADev.Content.NPCs.Bosses
         private Vector2 _loop, _loopSpeed;
         private int _caught = -1;       // кого держит петля
         private float _caughtAt;
+        private bool _yanked;           // рывок уже ударил: клиент ещё несколько тиков ждёт пакет сервера
 
         private void SendCord(BinaryWriter writer)
         {
@@ -79,6 +80,7 @@ namespace SoADev.Content.NPCs.Bosses
                 Strangle();
                 return;
             }
+            _yanked = false;
             FaceTarget(target);
             StepTo(target.Center + new Vector2(Side * 330f, -WalkHeight));
             if (Timer < CordThrow)
@@ -124,8 +126,9 @@ namespace SoADev.Content.NPCs.Bosses
             if (t < CordHold)
                 return;
             // Узлы не распустил: рывок на себя и бег навстречу
-            if (_caught == Main.myPlayer && MeAlive)
+            if (!_yanked && _caught == Main.myPlayer && MeAlive)
             {
+                _yanked = true;
                 Main.LocalPlayer.immune = false;
                 Strike(CordYank, NPC.Center.X);
                 Main.LocalPlayer.velocity = new Vector2(-NPC.direction * 6f, -7f);
@@ -136,6 +139,8 @@ namespace SoADev.Content.NPCs.Bosses
         // Игрок этой машины в петле: висит, душат. Узлы распускает WandererHoldPlayer
         private void NooseHolds(Player me, WandererHoldPlayer hold)
         {
+            if (_yanked)
+                return;                     // уже дёрнул: петля не гасит бросок, пока едет пакет
             Vector2 way = NoosePoint + hold.Jerk - me.Center;
             me.velocity = way * 0.16f;
             if (me.velocity.Length() > 17f)

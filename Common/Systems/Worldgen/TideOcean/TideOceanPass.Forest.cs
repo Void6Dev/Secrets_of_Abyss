@@ -30,6 +30,8 @@ namespace SoADev.Common.Systems.TideOcean
     //
     // Между раковинами — следы ныряльщиков: лагеря и водолазные колокола (TideOceanPass.Divers).
     //
+    // Кое-где стоят полые деревья (TideOceanPass.HollowTrees), воздух — у считаных пузырниц (TideOceanPass.Air).
+    //
     // Каменных колонн здесь нет намеренно: вертикаль держат сами водоросли, а частокол из породы резал
     // зал на глухие нефы. Стволы лежат наклонно, полые, с дырами — их обходят, по ним забираются наверх
     public partial class TideOceanPass
@@ -93,17 +95,13 @@ namespace SoADev.Common.Systems.TideOcean
         private const int TrunkHoleStep = 25;
 
         private const int PadRamp = 7, PadDepth = 5;
-        private const int BubbleStep = 38;             // без снаряжения воздуха хватает примерно на полсотни тайлов
-        private const int BubbleSearch = 12;
 
-        // Корневые узлы — по сторонам от раковины, до крайних надо добежать; кораллы — ближе, на полке гнезда
-        private static readonly int[] KnotOffsets = [-24, -14, 11, 19, 27];
+        private const int KnotsReach = 30;             // у раковины в корнях столбцы в обе стороны остаются без проёмов и стволов
+        // Кораллы — на полке гнезда
         private static readonly int[] ChimeOffsets = [-13, -7, 7, 13];
-        private const int NestBubbleOffset = -10;      // между двумя кораллами
 
         // Карниз с пузырницей под самым входом: до дна высокого яруса на остатке воздуха не дотянуть
         private const int LedgeDrop = 11, LedgeFrom = -17, LedgeTo = -7, LedgeThickness = 4;
-        private const int LedgeBubbleOffset = -10;
         private const int StemSearch = 26, StemRoot = 8;   // где искать низкий свод для опоры и насколько она уходит в него
 
         private int _forestLimit;                      // последний столбец зала со стороны суши
@@ -117,13 +115,17 @@ namespace SoADev.Common.Systems.TideOcean
 
         private sealed class ForestSite
         {
-            public VerseTrial? Trial;                  // null — алтарь или постройка
+            public VerseTrial? Trial;                  // null — алтарь, корень, дерево или постройка
+            public bool Root;                          // корень, который держит раковину чащи (TideOceanPass.Roots)
+            public bool Tree;                          // место под полое дерево (TideOceanPass.HollowTrees)
             public string Structure;                   // имя .str (TideOceanPass.Divers)
             public int Level;
             public int Gx, Gy = -1;                    // Gy — первая строка грунта
             public int HalfWidth;
             public int Headroom = 9;
             public bool OnNest;
+
+            public bool Altar => Trial == null && Structure == null && !Root && !Tree;
         }
 
         private int BottomLevel => _levels - 1;
@@ -162,6 +164,8 @@ namespace SoADev.Common.Systems.TideOcean
             _forestSites.Add(new ForestSite { Trial = VerseTrial.Chase, Level = BottomLevel, Gx = _dellGx - (int)(_dellHalf * RunawayShare), HalfWidth = 8 });
             _forestSites.Add(new ForestSite { Level = BottomLevel, Gx = _dellGx, HalfWidth = 9, Headroom = 12 });
             PlanDeckGaps(thicketFrom, thicketTo);
+            PlanHollowTrees();
+            PlanRoots();
             PlanDivers();
         }
 
@@ -186,7 +190,7 @@ namespace SoADev.Common.Systems.TideOcean
                 for (int tries = 0; tries < 20; tries++)
                 {
                     int gx = WorldGen.genRand.Next(thicketFrom, thicketTo);
-                    if (NearForestSite(gx, deck, KnotOffsets[^1] + 8) || NearDeckGap(gx, deck, 40))
+                    if (NearForestSite(gx, deck, KnotsReach) || NearDeckGap(gx, deck, 40))
                         continue;
                     _deckGaps.Add((deck, gx, DeckWindowHalf));
                     break;
@@ -568,7 +572,7 @@ namespace SoADev.Common.Systems.TideOcean
         private int LayTrunkToNest()
         {
             int nestGx = SiteOf(VerseTrial.Echo).Gx;
-            int seawardRoom = nestGx - NestHalfWidth - SiteOf(VerseTrial.Knots).Gx - KnotOffsets[^1] - 6;
+            int seawardRoom = nestGx - NestHalfWidth - SiteOf(VerseTrial.Knots).Gx - KnotsReach;
             int inlandRoom = _dellGx - _dellHalf + _dellHalf / 3 - nestGx - NestHalfWidth;
             int side = seawardRoom >= inlandRoom ? -1 : 1;
             int room = Math.Max(seawardRoom, inlandRoom);
@@ -682,9 +686,14 @@ namespace SoADev.Common.Systems.TideOcean
 
             foreach (ForestSite site in _forestSites)
             {
-                if (site.Structure != null)
+                if (site.Structure != null || site.Tree)
                     continue;
-                if (site.Trial == null)
+                if (site.Root)
+                {
+                    knots.Add(PlaceRoot(site));
+                    continue;
+                }
+                if (site.Altar)
                 {
                     altar = PlaceProp((ushort)ModContent.TileType<VerseAltar_tile>(), site.Gx, site.Gy,
                         VerseAltar_tile.Width, VerseAltar_tile.Height);
@@ -694,16 +703,7 @@ namespace SoADev.Common.Systems.TideOcean
                 shells.Add(new VerseShell(site.Trial.Value, PlaceProp((ushort)ModContent.TileType<VerseShell_tile>(),
                     site.Gx, site.Gy, VerseShell_tile.Width, VerseShell_tile.Height)));
 
-                if (site.Trial == VerseTrial.Knots)
-                {
-                    foreach (int offset in KnotOffsets)
-                    {
-                        int gx = site.Gx + offset * WorldGen.genRand.Next(90, 111) / 100;
-                        knots.Add(PlaceProp((ushort)ModContent.TileType<RootKnot_tile>(), gx, GroundGyAt(gx, site.Level),
-                            RootKnot_tile.Size, RootKnot_tile.Size));
-                    }
-                }
-                else if (site.Trial == VerseTrial.Echo)
+                if (site.Trial == VerseTrial.Echo)
                 {
                     for (int i = 0; i < ChimeOffsets.Length; i++)
                         chimes.Add(PlaceProp((ushort)ModContent.TileType<ChimeCoral_tile>(), site.Gx + ChimeOffsets[i], site.Gy,
@@ -713,6 +713,7 @@ namespace SoADev.Common.Systems.TideOcean
 
             // На мировой порядок (слева направо) кораллы не завязаны: ноту хранит стиль тайла
             VerseSystem.Register(shells, knots, chimes, altar);
+            PlantHollowTrees();
             PlaceDivers();
             PublishLair();
             int bubbles = PlaceBubbleShells();
@@ -720,7 +721,7 @@ namespace SoADev.Common.Systems.TideOcean
             Log($"чёрный лес: ярусов {_levels}, вход {_grid.ToWorldX(_forestEntryGx)}, выход {_grid.ToWorldX(_forestExitGx)}, зал до {_grid.ToWorldX(_forestLimit)}, "
                 + $"проплешина {_grid.ToWorldX(_dellGx)}±{_dellHalf}, алтарь {altar}, раковин {shells.Count}: "
                 + string.Join("; ", shells.ConvertAll(shell => $"{shell.Trial} {shell.Origin}"))
-                + $"; пузырьковых ракушек {bubbles}");
+                + $"; корней {knots.Count}: {string.Join("; ", knots)}; пузырниц {bubbles}");
         }
 
         // Многотайл на грунт floorGy, серединой на столбец. Кадры руками, как у замка печати: опоры он не требует,
@@ -749,78 +750,6 @@ namespace SoADev.Common.Systems.TideOcean
             return new Point(left, top);
         }
 
-        // Воздух по всему лесу: ровным шагом по дну и у каждой раковины. Без него зал длиной
-        // в полтысячи тайлов под давлением не пройти
-        private int PlaceBubbleShells()
-        {
-            int placed = 0;
-            foreach (ForestSite site in _forestSites)
-            {
-                if (site.Structure != null)
-                    continue;
-                bool done = site.Trial == VerseTrial.Echo
-                    ? TryPlaceBubble(site.Gx + NestBubbleOffset, site.Gy, 0)
-                    : TryPlaceBubbleNear(site.Gx + site.HalfWidth - 1, site.Level);
-                placed += done ? 1 : 0;
-            }
-
-            if (HasEntryLedge)
-            {
-                int ledgeGx = _forestEntryGx + LedgeBubbleOffset;
-                int ledgeGy = DeepRoofGyAt(_forestEntryGx) + LedgeDrop - 3;
-                while (ledgeGy < LevelFloorGyAt(ledgeGx, 0) && !TideGrid.IsSolid(_grid.Get(ledgeGx, ledgeGy)))
-                    ledgeGy++;
-                placed += TryPlaceBubble(ledgeGx, ledgeGy, 1) ? 1 : 0;
-            }
-
-            for (int level = FirstLevel; level < _levels; level++)
-            {
-                for (int gx = ShellThickness + 16; gx < LevelEndGx(level) - 12; gx += (InLairColumns(gx, level) ? LairBubbleStep : BubbleStep) + WorldGen.genRand.Next(-4, 5))
-                    placed += TryPlaceBubbleNear(gx, level) ? 1 : 0;
-            }
-            return placed;
-        }
-
-        private bool TryPlaceBubbleNear(int gx, int level)
-        {
-            for (int step = 0; step <= BubbleSearch * 2; step++)
-            {
-                int column = gx + (step % 2 == 0 ? step / 2 : -(step + 1) / 2);
-                if (level < BottomLevel && NearDeckGap(column, level, 2))
-                    continue;
-                if (TryPlaceBubble(column, GroundGyAt(column, level), 1))
-                    return true;
-            }
-            return false;
-        }
-
-        private bool TryPlaceBubble(int gx, int floorGy, int stepLimit)
-        {
-            const int Size = BubbleShell_tile.Size;
-            if (gx <= ShellThickness + 2 || gx >= _forestLimit - 2)
-                return false;
-
-            int left = _grid.ToWorldX(gx) - Size / 2;
-            int top = _grid.ToWorldY(floorGy) - Size;
-            for (int x = left; x < left + Size; x++)
-            {
-                int supported = 0;
-                for (int dy = 0; dy <= stepLimit; dy++)
-                    supported += WorldGen.SolidTile(x, top + Size + dy) ? 1 : 0;
-                if (supported == 0)
-                    return false;
-                for (int y = top - 2; y < top + Size; y++)
-                {
-                    Tile tile = Main.tile[x, y];
-                    if (tile.HasTile || tile.LiquidAmount < 200)
-                        return false;
-                }
-            }
-
-            PlaceProp((ushort)ModContent.TileType<BubbleShell_tile>(), gx, floorGy, Size, Size);
-            return true;
-        }
-
         // То же растение, что в порту, но у каждой части леса своя густота. Чаща — почти без разрывов:
         // сквозь неё надо продираться, это и есть обещанный лабиринт растительности
         private void PlantBlackForest()
@@ -843,7 +772,7 @@ namespace SoADev.Common.Systems.TideOcean
 
                     for (int column = gx; column < Math.Min(gx + width, endGx); column++)
                     {
-                        if (WorldGen.genRand.NextBool(style.BareOneIn) || NearForestSite(column, level, 1)
+                        if (WorldGen.genRand.NextBool(style.BareOneIn) || NearForestSite(column, level, 1) || NearTree(column, level)
                             || level < BottomLevel && NearDeckGap(column, level, 1))
                             continue;
 

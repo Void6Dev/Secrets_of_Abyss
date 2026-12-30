@@ -55,7 +55,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             new() { Tint = new Vector3(0.27f, 0.74f, 0.78f), TintStrength = 0.20f, Vignette = 0.14f, Warp = 1.2f,
                 SnowDensity = 45f, PlanktonDensity = 4f, EyeDensity = 0f, VentRate = 0.020f },
             // II. Чёрный лес: сине-фиолетовая толща, биолюминесценция
-            new() { Tint = new Vector3(0.28f, 0.34f, 0.72f), TintStrength = 0.36f, Vignette = 0.28f, Warp = 1.0f,
+            new() { Tint = new Vector3(0.28f, 0.34f, 0.72f), TintStrength = 0.36f, Vignette = 0.40f, Warp = 1.0f,
                 SnowDensity = 80f, PlanktonDensity = 70f, EyeDensity = 0f, VentRate = 0.015f },
             // III. Погружённый город: холодная серая синева, планктон редеет
             new() { Tint = new Vector3(0.34f, 0.40f, 0.62f), TintStrength = 0.40f, Vignette = 0.34f, Warp = 0.8f,

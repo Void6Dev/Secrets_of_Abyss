@@ -48,6 +48,10 @@ namespace SoADev.Common.Systems.Telescope
             _gone = false;
         }
 
+        // Вошедший позже не видел, как он сошёл
+        public override void NetSend(BinaryWriter writer) => writer.Write(_gone);
+        public override void NetReceive(BinaryReader reader) => _gone = reader.ReadBoolean();
+
         // Для dev-команды: ясная ночь хардмода без пяти секунд полночь или одно из событий неба
         internal static void ForceSky(string what)
         {

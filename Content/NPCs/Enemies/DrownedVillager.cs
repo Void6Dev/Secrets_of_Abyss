@@ -89,6 +89,7 @@ namespace SoADev.Content.NPCs.Enemies
 
         // 0 — ходит; 1..WindupTicks — замах; дальше ThrowPoseTicks — поза броска
         private int _throwTimer;
+        private bool _heaved;         // звук замаха уже был: у каждого клиента свой, первый тик броска до него не доходит
         private int _cooldown = -1;   // -1 — ещё не задан (первый тик на сервере)
 
         // Рассвет: столбец воды, к которому идёт (-1 — ещё не искал, -2 — воды рядом нет)
@@ -212,6 +213,7 @@ namespace SoADev.Content.NPCs.Enemies
                 UpdateThrow();
                 return false;
             }
+            _heaved = false;
 
             if (!leaving)
             {
@@ -380,8 +382,9 @@ namespace SoADev.Content.NPCs.Enemies
                 return;
             }
 
-            if (_throwTimer == 1 && Main.netMode != NetmodeID.Server)
+            if (!_heaved && _throwTimer < WindupTicks && Main.netMode != NetmodeID.Server)
             {
+                _heaved = true;
                 SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.55f, Pitch = -0.4f }, NPC.Center);
                 SoundEngine.PlaySound(HeaveSound with { Pitch = VoicePitch }, NPC.Top);
             }

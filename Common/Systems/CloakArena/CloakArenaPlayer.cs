@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Systems.PocketRoom;
@@ -16,12 +17,14 @@ namespace SoADev.Common.Systems.CloakArena
         private const int LostDelay = 50;           // босса нет, а игрок ещё внутри: столько ждём
         private const int OutCover = 34, OutHold = 12, OutReveal = 40;
         private const int HeldImmunity = 40;
+        private const int DarkTicks = 5;            // за столько карта света собирается заново
         private const int RopeRefuse = 2;           // тиков игра не даёт взяться за верёвку: один она вычтет до проверки
 
         public Vector2 ReturnTo;                    // где накрыло: сюда же и вернёт
 
         private int _held;                          // тики: висит в пустоте, управление отнято
         private int _soft;                          // тики: упадёт без урона
+        private int _dark;                          // тики: карта света после переноса ещё пуста
         private int _lost;
         private Vector2 _lastInside;
 
@@ -95,6 +98,7 @@ namespace SoADev.Common.Systems.CloakArena
             PocketSpace.WorldShift += new Vector2(MathF.Round(shift.X / 2f), MathF.Round(shift.Y / 2f)) * 2f;
             NPC.ResetNetOffsets();
             Lighting.Clear();
+            _dark = DarkTicks;
             Main.screenPosition += shift;
             Main.screenLastPosition = Main.screenPosition;
             Main.instantBGTransitionCounter = 10;
@@ -139,8 +143,17 @@ namespace SoADev.Common.Systems.CloakArena
             Player.fallStart = Player.fallStart2 = (int)(Player.position.Y / 16f);
         }
 
+        // Иначе перенесённый стоит в пустоте чёрным силуэтом, пока карта света не собралась
+        public override void DrawEffects(PlayerDrawSet drawInfo, ref float r, ref float g, ref float b, ref float a, ref bool fullBright)
+        {
+            if (_dark > 0)
+                fullBright = true;
+        }
+
         public override void PreUpdate()
         {
+            if (_dark > 0)
+                _dark--;
             // Верёвки и цепи арены — только вид: в бою «вверх» и «вниз» жмут постоянно, и на них виснешь случайно
             if (InsideRect)
             {

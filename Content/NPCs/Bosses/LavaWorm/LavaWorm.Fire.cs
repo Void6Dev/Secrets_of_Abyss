@@ -20,7 +20,7 @@ namespace SoADev.Content.NPCs.Bosses
         private const float MaxGust = 1.5f;
         private static readonly Color Soot = new(52, 40, 46);
 
-        private float _burn, _pulse, _seed;
+        private float _burn, _cool, _pulse, _seed;
         private Vector2 _wind = -Vector2.UnitY;
         private Vector2 _wasHead;
 
@@ -48,6 +48,10 @@ namespace SoADev.Content.NPCs.Bosses
                 _seed = 1f + NPC.whoAmI * 0.37f;
             float wanted = WantedBurn();
             _burn += (wanted - _burn) * (wanted > _burn ? 0.11f : 0.06f);
+
+            // Застрял — остыл. Треснул или убит раньше — жар возвращается так же плавно, а не за кадр
+            float cool = State == EState.Stuck && Param == 0f ? Rise(4f, 26f) * (1f - Rise(StuckFor - 14f, StuckFor)) : 0f;
+            _cool = Math.Max(cool, _cool - 1f / 14f);
 
             _pulse += 0.07f + 0.09f * _burn;
 

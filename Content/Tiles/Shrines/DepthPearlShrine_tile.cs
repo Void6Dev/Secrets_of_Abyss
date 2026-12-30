@@ -14,6 +14,7 @@ using Terraria.ObjectData;
 using SoADev.Common.Graphics;
 using SoADev.Common.Players;
 using SoADev.Common.Systems;
+using SoADev.Common.Utils;
 using SoADev.Content.Biomes;
 using SoADev.Content.Items.Consumables;
 
@@ -30,7 +31,6 @@ namespace SoADev.Content.Tiles.Shrines
     {
         private const int Width = 3;
         private const int Height = 2;
-        private const int FrameStep = 18;
 
         // Где искать пол под святилище: глубже входа в зону, но не у самого её дна
         private const int MinDepthBelowSeal = 25;
@@ -168,14 +168,10 @@ namespace SoADev.Content.Tiles.Shrines
             ushort type = (ushort)ModContent.TileType<DepthPearlShrine_tile>();
             for (int dx = 0; dx < Width; dx++)
             {
+                // Не ResetToType: он стирает воду и стену за чашей. Кадр руками, как у замка печати:
+                // святилище может стоять в воде без опоры
                 for (int dy = 0; dy < Height; dy++)
-                {
-                    Tile tile = Main.tile[origin.X + dx, origin.Y + dy];
-                    tile.ResetToType(type);
-                    // Кадр руками, как у замка печати: святилище может стоять в воде без опоры
-                    tile.TileFrameX = (short)(dx * FrameStep);
-                    tile.TileFrameY = (short)(dy * FrameStep);
-                }
+                    GenTiles.SetFrame(origin.X + dx, origin.Y + dy, type, dx, dy);
             }
 
             if (Main.netMode == NetmodeID.Server)

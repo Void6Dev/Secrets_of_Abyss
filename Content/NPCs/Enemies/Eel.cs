@@ -19,7 +19,7 @@ namespace SoADev.Content.NPCs.Enemies
     // Угорь: кружит вокруг жертвы змейкой, заряжается и бьёт рывком, после разряда
     // на мгновение беззащитен. Хитбокс только на голове — тело рисуется мешем по следу головы.
     // Эффекты движения, заряда и разряда — Eel.Fx.cs
-    internal partial class Eel : ModNPC, IStunReactive
+    internal partial class Eel : ModNPC, IStunReactive, IOwnHellfire
     {
         private enum EelState
         {
@@ -232,6 +232,21 @@ namespace SoADev.Content.NPCs.Enemies
             {
                 // Цели нет — медленно уплывает и деспавнится
                 NPC.EncourageDespawn(120);
+                // Начатый рывок и разрядку доигрывает, замах бросает: иначе застыл бы в них с искрами
+                switch (State)
+                {
+                    case EelState.Dash:
+                        UpdateDash();
+                        return;
+                    case EelState.Recover:
+                        UpdateRecover();
+                        return;
+                    case EelState.Windup:
+                        State = EelState.Swim;
+                        Timer = CooldownTicks;
+                        NPC.netUpdate = true;
+                        break;
+                }
                 Vector2 drift = new(NPC.direction * SwimSpeed * 0.6f, -1.5f);
                 NPC.velocity = (NPC.velocity * (SwimInertia - 1f) + drift) / SwimInertia;
                 return;

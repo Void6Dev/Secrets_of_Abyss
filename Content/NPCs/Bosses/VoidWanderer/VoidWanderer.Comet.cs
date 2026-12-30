@@ -150,15 +150,20 @@ namespace SoADev.Content.NPCs.Bosses
 
         // --- Рисунок и звук ---
 
+        private Vector2 _cometStood;        // где стоял до первого росчерка
+
         private void CometSounds()
         {
+            if (Timer < CometFirst)
+                _cometStood = NPC.Center;
             if (Timer == 4f)
                 SoundEngine.PlaySound(SoundID.Item25 with { Pitch = 0.2f, Volume = 0.7f }, NPC.Center);
             else if (Timer == CometFirst - 10)
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.5f, Volume = 0.9f }, NPC.Center);
-            else if (Timer == CometFirst)
+            else if (Heard(CometFirst))
             {
                 SoundEngine.PlaySound(SoundID.Item8 with { Pitch = 0.3f, Volume = 1f }, NPC.Center);
+                Burst(_frame, _facing, CornerAt(_cometStood, _facing), 4, 5f);
             }
             else if (Timer == CometLand + 1)
                 SoundEngine.PlaySound(SoundID.DD2_MonkStaffGroundImpact with { Pitch = 0.2f, Volume = 0.8f }, NPC.Center);
@@ -176,12 +181,6 @@ namespace SoADev.Content.NPCs.Bosses
                 ScreenShake.Punch(middle, Vector2.Normalize(_cometTo[k] - _cometFrom[k]), 9f, 10f, 14, 2200f, "SoADev:WandererComet");
                 CameraFocusFx.ZoomPunch(0.025f);
             }
-        }
-
-        private void CometDust()
-        {
-            if (Timer == CometFirst)
-                Burst(_frame, _facing, CornerAt(NPC.oldPosition + NPC.Size / 2f, _facing), 4, 5f);
         }
 
         private void DrawComet(SpriteBatch sb)

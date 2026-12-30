@@ -104,7 +104,7 @@ namespace SoADev.Content.Items.Accessories
                 return;
             SpriteBatch sb = Main.spriteBatch;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             foreach (Soul s in Souls)
                 DrawSoul(sb, s);
             sb.End();

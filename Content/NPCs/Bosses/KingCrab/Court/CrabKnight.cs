@@ -757,7 +757,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
 
             // В воздухе управления нет: прыжок читается заранее и по нему уходят вбок
-            if (NPC.velocity.Y >= 0f && OnGround || Timer <= 0f)
+            // oldVelocity — скорость до столкновения: удар о потолок — не посадка
+            if (NPC.velocity.Y >= 0f && NPC.oldVelocity.Y >= 0f && OnGround || Timer <= 0f)
                 Land();
         }
 
@@ -1195,7 +1196,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private void ChargeWindupFx()
         {
             int age = (int)(_windupTotal - Timer);
-            if (age == 1)
+            if (age == 2) // длину замаха запоминает отрисовка, уже после тика входа: единицы здесь не бывает
                 SoundEngine.PlaySound(CrabSounds.KnightDrag, NPC.Bottom);
             if (Timer % 2f != 0f)
                 return;

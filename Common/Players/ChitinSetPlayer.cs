@@ -154,6 +154,8 @@ namespace SoADev.Common.Players
             if (_absorbed)
             {
                 _absorbed = false;
+                if (Player.whoAmI != Main.myPlayer)
+                    return;     // PvP считает удар у всех; о разломе скажет пакет хозяина
                 Break();
                 ThrowShards();
                 if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -188,7 +190,9 @@ namespace SoADev.Common.Players
             if (Main.netMode == NetmodeID.Server)
                 playerIndex = sender;
 
-            var player = Main.player[playerIndex].GetModPlayer<ChitinSetPlayer>();
+            // Клиент ещё входит: игрок может быть не подготовлен
+            if (!Main.player[playerIndex].TryGetModPlayer(out ChitinSetPlayer player))
+                return;
             player.Break();
             if (Main.netMode == NetmodeID.Server)
                 player.SendBreak(-1, playerIndex);

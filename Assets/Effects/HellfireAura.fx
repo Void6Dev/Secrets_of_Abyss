@@ -19,7 +19,7 @@ float uTime;        // Main.GlobalTimeWrappedHourly
 float2 uSizePx;     // размер квада в мировых px
 float2 uPivot;      // точка отрисовки спрайта в px от левого верхнего угла квада
 float2 uRot;        // cos и sin минус поворота спрайта
-float uScale;       // npc.scale
+float2 uScale;      // масштаб кадра по осям
 float uFlip;        // -1 — спрайт отражён по X, 1 — нет
 float2 uOrigin;     // origin отрисовки в пикселях кадра
 float4 uFrame;      // кадр в листе: x, y, w, h в пикселях

@@ -22,6 +22,8 @@ namespace SoADev.Content.Projectiles
         public override string Texture => "SoADev/Content/Projectiles/KingCrab/KingCrabShockwave";
 
         private const int Lifetime = 90;
+        private const int FadeTicks = 18; // = последние 0.2 жизни в GroundRupture.fx
+        private const float AppearTicks = Lifetime * 0.08f; // проявление — там же, первые 0.08
         private const float MaxStepUp = 36f; // волна по грунту взбирается на уступ до двух блоков
 
         // Квад разлома: шлейф оседающих шипов тянется за фронтом
@@ -84,7 +86,17 @@ namespace SoADev.Content.Projectiles
             // Упёрлась в невысокий уступ — взбирается; в настоящую стену — гаснет;
             // коснулась пола — продолжает катиться
             if (Projectile.velocity.X != oldVelocity.X)
-                return !SoAPhysics.TryStepUp(Projectile, oldVelocity, MaxStepUp);
+            {
+                if (Projectile.hostile && SoAPhysics.TryStepUp(Projectile, oldVelocity, MaxStepUp))
+                    return false;
+                Projectile.hostile = false; // упёрлась: шипы догорают на месте и больше не ранят
+                // Едва проявилась — гаснет с той же яркости, а не вспыхивает сперва целиком
+                float shown = Math.Min(1f, (Lifetime - Projectile.timeLeft) / AppearTicks);
+                Projectile.timeLeft = Math.Min(Projectile.timeLeft, (int)(FadeTicks * shown));
+                if (Projectile.velocity.X * oldVelocity.X <= 0f)
+                    Projectile.velocity.X = Math.Sign(oldVelocity.X) * 0.02f; // при нуле ваниль ставит direction = 1, и шлейф перевернулся бы
+                return false;
+            }
             Projectile.velocity.Y = 0f;
             return false;
         }

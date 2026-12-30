@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
+using SoADev.Common.Players;
 
 namespace SoADev.Common.Systems.Fishing
 {
@@ -151,6 +152,13 @@ namespace SoADev.Common.Systems.Fishing
 
         private void AdvanceMoves(Projectile bobber, Player player)
         {
+            var fisher = player.GetModPlayer<FishingFightPlayer>();
+            if (fisher.HandLost)
+            {
+                fisher.HandLost = false;
+                _jerk.Reset();
+            }
+
             // Рыба просит другого рывка — путь руки считается заново: мах, начатый чуть раньше
             // рыбы, засчитается, а хвост прошлого — нет
             Vector2 asked = WantedJerk;

@@ -8,6 +8,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Systems;
+using SoADev.Content.Buffs;
 using SoADev.Content.NPCs.Bosses;
 using SoADev.Content.NPCs.Bosses.KingCrab;
 
@@ -112,7 +113,9 @@ namespace SoADev.Common.Players
         private bool CanBrace => Player.GetModPlayer<ChitinSetPlayer>().Worn && !Player.CCed && !Player.tongued
             && !Player.shimmering && !Player.mount.Active && !Player.pulley && Player.grapCount == 0
             && !Player.GetModPlayer<ShellfishCrownPlayer>().Dashing
-            && !Player.GetModPlayer<KingCrabGripPlayer>().Held && !Player.GetModPlayer<WandererHoldPlayer>().Carried;
+            && !Player.GetModPlayer<KingCrabGripPlayer>().Held && !Player.GetModPlayer<WandererHoldPlayer>().Carried
+            && !Player.GetModPlayer<CrabTransitPlayer>().Held && !Player.HasBuff<NettedDebuff>()
+            && Player.GetModPlayer<WarmShardPlayer>().Sink <= 0f;
 
         // Гравитация этого тика уже в скорости, поэтому стоящий на полу приходит не с нулём
         private bool Grounded => Player.velocity.Y * Player.gravDir >= 0f && Collision.SolidCollision(
@@ -192,7 +195,9 @@ namespace SoADev.Common.Players
             if (index >= Main.maxPlayers)
                 return;
 
-            var legs = Main.player[index].GetModPlayer<ChitinLegsPlayer>();
+            // Клиент ещё входит: игрок может быть не подготовлен
+            if (!Main.player[index].TryGetModPlayer(out ChitinLegsPlayer legs))
+                return;
             legs._push = push;
             legs.Enter(stance);
             if (Main.netMode == NetmodeID.Server)
@@ -213,8 +218,10 @@ namespace SoADev.Common.Players
             if (Out <= 0f)
                 return;
 
+            // Быстро — только сам толчок: дальше ноги убираются обычным ходом, а не за один тик
+            float follow = _stance == Stance.Kicking && _ticks < PushTicks ? 0.7f : FootFollow;
             for (int i = 0; i < LegCount; i++)
-                _feet[i] = Vector2.Lerp(_feet[i], FootTarget(i), _stance == Stance.Kicking ? 0.7f : FootFollow);
+                _feet[i] = Vector2.Lerp(_feet[i], FootTarget(i), follow);
 
             if (_stance == Stance.Braced && _ticks == FullTicks)
             {

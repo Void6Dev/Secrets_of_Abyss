@@ -58,13 +58,13 @@ float N(float2 p) { return tex2Dlod(uNoise, float4(p, 0.0, 0.0)).r; }
 // Звёзды слоя: q — арт-пиксели; на рывке каждая тянется вверх хвостом
 float3 Stars(float2 q, float cell, float chance, float seed, float tail)
 {
-    float2 grid = float2(cell, cell * (1.0 + uRush * 3.0));
+    float2 grid = float2(cell, cell * (1.0 + 3.0 * step(0.5, uRush)));     // клетка меняется один раз, на погасших звёздах: плавная пересыпала бы их каждый кадр
     float2 c = floor(q / grid);
     float h = Hash(c + seed);
     float2 pos = c * grid + 1.0 + floor(float2(Hash(c + seed + 3.1), Hash(c + seed + 7.7)) * (grid - 2.0));
     float2 d = q - pos;
     float tw = 0.55 + 0.45 * sin(uTime * (1.0 + h * 3.0) + h * 40.0);
-    float on = step(h, chance);
+    float on = step(h, chance) * saturate(abs(uRush - 0.5) * 4.0);
     float core = step(abs(d.x), 0.5) * step(abs(d.y), 0.5);
     float arm = step(abs(d.x) + abs(d.y), 1.5) * step(h, chance * 0.15) * (1.0 - core) * 0.6;
     float streak = step(abs(d.x), 0.5) * step(d.y, 0.0) * saturate(1.0 + d.y / max(tail, 0.01)) * step(0.5, tail) * 0.8;
@@ -269,7 +269,7 @@ float4 PillarPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
         col = lerp(ember, amber, saturate(1.0 - up * 3.0)) * glow * 0.46;
         float lane = floor(px.x / 4.0);
         float h = Hash(float2(lane, uPillar.z));
-        float way = frac(h * 7.0 + uTime * (0.35 + 0.5 * h + 0.9 * warn));
+        float way = frac(h * 7.0 + uTime * (0.35 + 0.5 * h) + 0.3 * warn * warn);     // разгон отдельно: uTime * warn скакал бы каждый кадр
         float at = up - way * 1.05;
         float tail = (0.02 + 0.05 * warn) * (0.6 + h);
         float mote = step(h, 0.25 + 0.55 * warn) * step(abs(frac(px.x / 4.0) * 4.0 - floor(h * 23.0) % 4.0), 0.5) * step(at, 0.0) * saturate(1.0 + at / tail) * step(c, 0.96) * (1.0 - way);

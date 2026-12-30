@@ -14,8 +14,10 @@ using Strand = SoADev.Common.Systems.TideKelpPhysics.Strand;
 namespace SoADev.Common.Graphics.Kelp
 {
     // Дальний лес вместо стен II зоны (Чёрный лес). Вся вода зала заложена стенами биома;
-    // там, где они стоят, вместо камня видна толща воды и в ней два слоя силуэтов водорослей
-    // на параллаксе (атлас-дымка KelpAtlas_Haze) — зал читается огромным лесом, а не стеной.
+    // там, где они стоят, вместо камня видна толща воды, а в ней слой за слоем: подводный хребет у горизонта,
+    // две рощи силуэтов на грядах дна (атлас-дымка KelpAtlas_Haze), между ними муть, у самой камеры тёмные
+    // стволы — всё на своём параллаксе (KelpForestRenderer.Scenery). Позади коротких настилов стоит тёмная скала
+    // (KelpForestRenderer.Slabs и .Rock), а в логове змея вместо леса своя (KelpForestRenderer.Lair).
     // Ведёт себя как стена: освещается светом мира (но не темнее своего тления), лежит под блоками,
     // в клетках с блоками и без стен его нет, на границе зоны плавно переходит в обычную стену.
     // Стены игрока и построек не трогает — только стены биома
@@ -23,49 +25,41 @@ namespace SoADev.Common.Graphics.Kelp
     {
         private readonly struct BackdropLayer
         {
-            public readonly float Parallax;    // доля хода камеры по горизонтали: 0 — у горизонта
-            public readonly float ParallaxY;   // то же по вертикали, слабее: верхушки уезжают медленно
-            public readonly float Spacing;     // px между стеблями слоя
-            public readonly float Density;     // доля занятых мест
-            public readonly float Brightness;
-            public readonly float Glow;        // яркость далёких плодов
-            public readonly int Seed;
-
-            public BackdropLayer(float parallax, float parallaxY, float spacing, float density, float brightness,
-                float glow, int seed)
-            {
-                Parallax = parallax;
-                ParallaxY = parallaxY;
-                Spacing = spacing;
-                Density = density;
-                Brightness = brightness;
-                Glow = glow;
-                Seed = seed;
-            }
+            public float Parallax { get; init; }       // доля хода камеры по горизонтали: 0 — у горизонта
+            public float ParallaxY { get; init; }      // то же по вертикали, слабее: гряды уезжают медленно
+            public float Spacing { get; init; }        // px между стеблями слоя
+            public float Density { get; init; }        // доля занятых мест в роще
+            public float Clearing { get; init; }       // доля полян: на них сквозь слой видны дальние
+            public float Brightness { get; init; }
+            public float Glow { get; init; }           // яркость далёких плодов
+            public int Seed { get; init; }
+            public Rectangle Ridge { get; init; }      // гряда дна на листе ForestScenery
+            public float RidgeAt { get; init; }        // её гребень, доля высоты экрана
+            public float RidgeShade { get; init; }
         }
 
-        // Дальний слой первым: ближний ложится поверх. Яркость выше, чем у прямого рисунка:
-        // слой ещё умножается на свет мира, как стена
+        // Дальний слой первым: ближний ложится поверх. Рощи — почти чёрные силуэты: светлее них только вода у горизонта
+        // и плоды. Слой ещё умножается на свет мира, как стена
         private static readonly BackdropLayer[] BackdropLayers =
         {
-            new(0.30f, 0.12f, 30f, 1.0f, 1.0f, 0.24f, 101),
-            new(0.55f, 0.25f, 40f, 0.45f, 1.30f, 0.32f, 202),
+            new() { Parallax = 0.30f, ParallaxY = 0.08f, Spacing = 30f, Density = 0.95f, Clearing = 0.56f, Brightness = 0.30f, Glow = 0.14f, Seed = 101,
+                Ridge = new Rectangle(0, 128, 256, 72), RidgeAt = 0.76f, RidgeShade = 0.28f },
+            new() { Parallax = 0.55f, ParallaxY = 0.16f, Spacing = 40f, Density = 0.72f, Clearing = 0.60f, Brightness = 0.34f, Glow = 0.18f, Seed = 202,
+                Ridge = new Rectangle(0, 200, 256, 96), RidgeAt = 0.90f, RidgeShade = 0.28f },
         };
+        private const float GroveStep = 7f;                // мест слоя на одну рощу или поляну
+        private const float WakeLean = 0.10f;              // рад: на сколько клонит рощу вода за великаном
+        private const float RootBelowRidge = 60f;          // комель прячется за грядой и в её ложбинах
 
         private const int BackdropZone = 2;                // Чёрный лес
-        private const int BackdropSegments = 100;          // стебли длиннее экрана: комель всегда ниже кадра
+        private const int BackdropMaxSegments = 100;
         private const float BackdropTintShare = 0.45f;     // насколько силуэты уходят в оттенок зоны
-        private const float BackdropWaterShade = 0.14f;    // толща воды между силуэтами, до света
         // Свет не ниже этого: в Чёрном лесу мир почти не освещён, и честная стена была бы
         // чёрной — лес за ней тлеет сам, как и живой лес (SelfLight)
-        private const float BackdropLightFloor = 0.28f;
+        private const float BackdropLightFloor = 0.46f;
         private const float BackdropEdgeFade = 0.12f;      // доля зоны по глубине на переход в стены
 
         private const float LairFadeTiles = 24f;           // от зева логова наружу
-        // В логове лозы нет, она примята: силуэты там тонут в темноте, а поверх неё лежит змей
-        private const float LairGloom = 0.86f;
-        private const float LairDeepTiles = 18f;           // от зева внутрь темнота сгущается
-        private static readonly Vector3 LairWater = new(0.010f, 0.022f, 0.030f);
 
         private static RenderTarget2D _backTarget;
         private static bool _hasBackdrop;
@@ -76,7 +70,6 @@ namespace SoADev.Common.Graphics.Kelp
 
         // Клетки экрана: доля дальнего леса (0 — обычная стена или блок) и свет по углам
         private static float[] _cellCover = Array.Empty<float>();
-        private static float[] _cellLair = Array.Empty<float>();       // насколько клетка в глубине логова змея
         private static Vector3[] _cornerLight = Array.Empty<Vector3>();
         private static Vector3[] _tileLight = Array.Empty<Vector3>();
         private static VertexPositionColorTexture[] _cells = Array.Empty<VertexPositionColorTexture>();
@@ -91,7 +84,7 @@ namespace SoADev.Common.Graphics.Kelp
             public VertexPositionColorTexture[] Vertices = new VertexPositionColorTexture[1 << 12];
             public int Quads;
         }
-        private static readonly CellMesh _waterCells = new(), _lightCells = new(), _eraseCells = new(), _lairCells = new();
+        private static readonly CellMesh _lightCells = new(), _eraseCells = new();
         private static Rectangle _cellArea;
         private static uint _cellTick;
         private static bool _cellAny;
@@ -119,20 +112,22 @@ namespace SoADev.Common.Graphics.Kelp
 
         private enum CellPass
         {
-            Water,
             Light,
             Erase,
-            Lair,
         }
 
         // Дешёвая проверка до обхода клеток: камера в биоме у II зоны. «Фон: выкл.» в настройках
         // видео убирает дальний лес — на его месте обычные стены
         private static float BackdropAmount()
         {
-            if (!Main.BackgroundEnabled || !TideAtmosphere.IsActive || !NobodysShoreWorldData.HasBounds)
+            // Со смертью игрока TideAtmosphere гаснет, а камера остаётся в лесу: до возрождения он на месте
+            bool dead = Main.LocalPlayer.dead;
+            if (!Main.BackgroundEnabled || (!TideAtmosphere.IsActive && !dead) || !NobodysShoreWorldData.HasBounds)
                 return 0f;
             float depth = TideAtmosphere.DepthLevel;
-            return depth > BackdropZone - 1.6f && depth < BackdropZone + 0.6f ? TideAtmosphere.Presence : 0f;
+            if (depth <= BackdropZone - 1.6f || depth >= BackdropZone + 0.6f)
+                return 0f;
+            return dead ? 1f : TideAtmosphere.Presence;
         }
 
         // Цель уже выбрана и очищена. false — на экране нет ни одной клетки дальнего леса
@@ -141,19 +136,39 @@ namespace SoADev.Common.Graphics.Kelp
             Texture2D white = TextureAssets.MagicPixel.Value;
             Vector3 tone = BackdropTone();
             Vector2 shift = -_origin / Pixel;
-            RefreshCells(tone, white);
+            RefreshCells(white);
             if (!_cellAny)
                 return false;
 
-            // 1. Толща воды на месте стен
-            DrawPass(device, white, _waterCells.Vertices, _waterCells.Quads, BlendState.AlphaBlend, shift);
+            // 1. Хребет у горизонта. Рисуем на весь кадр: лишнее сотрёт последний проход
+            BeginScenery(_deep.Value);
+            AddDeepRange();
+            FlushScenery(device);
+            DrawGiantsBehind(device);
+            BeginScenery();
+            AddFog(0.45f, 1f, 0.20f, 0.25f, BackdropLayers[0].ParallaxY);
+            FlushScenery(device);
 
-            // 2. Силуэты двух слоёв: меши в пространстве слоя, слой сдвигается матрицей
+            // 2. Рощи: меши в пространстве слоя, слой сдвигается матрицей. За каждой — своя гряда и муть
             for (int index = 0; index < BackdropLayers.Length; index++)
             {
-                CollectBackdropLayer(index, tone, out Vector2 layerShift);
-                _layerShift[index] = shift + layerShift / Pixel;
+                BackdropLayer layer = BackdropLayers[index];
+                _layerShift[index] = LayerShift(layer.Parallax, layer.ParallaxY);
+                CollectBackdropLayer(index, tone);
                 DrawMeshes(device, _layerMeshes[index], _atlasHaze.Value, BlendState.AlphaBlend, _layerShift[index], false);
+
+                BeginScenery();
+                if (index > 0)
+                    AddLianas(layer, tone);
+                AddRidge(layer, tone);
+                if (index == 0)
+                    AddFog(0.60f, 1.10f, 0.18f, 0.45f, layer.ParallaxY);
+                FlushScenery(device);
+                if (index == 0)
+                {
+                    DrawGiantsBetween(device);
+                    DeepBeast.DrawInForest(_origin, behindKelp: true);
+                }
             }
 
             // 3. Свет мира — как на стене
@@ -163,16 +178,24 @@ namespace SoADev.Common.Graphics.Kelp
             for (int index = 0; index < BackdropLayers.Length; index++)
                 DrawMeshes(device, _layerMeshes[index], _atlasGlow.Value, EmissiveBlend, _layerShift[index], true);
 
-            // 5. Логово: темнота поверх лозы и змей в ней. Светит он сам, свет мира ему не нужен
-            DrawPass(device, white, _lairCells.Vertices, _lairCells.Quads, BlendState.AlphaBlend, shift);
-            DeepBeast.DrawInForest(_origin);
+            // 5. То, что стоит ближе плодов: тёмные стволы у камеры и ноги среди них. Свет берут по вершинам
+            BeginScenery();
+            AddNearTrunks(tone);
+            FlushScenery(device);
+            DrawLegs(device, tone);
 
-            // 6. Где дальнего леса нет — стираем: там видна настоящая стена или блок
+            // 6. Скала: в логове — вместо леса, под настилами и валом у зева — перед ним. Змей ближе неё и светит сам
+            RefreshRock();
+            DrawLairRock(device);
+            DrawRock(device);
+            DeepBeast.DrawInForest(_origin, behindKelp: false);
+
+            // 7. Где дальнего леса нет — стираем: там видна настоящая стена или блок
             DrawPass(device, white, _eraseCells.Vertices, _eraseCells.Quads, EraseBlend, shift);
             return true;
         }
 
-        private static void RefreshCells(Vector3 tone, Texture2D white)
+        private static void RefreshCells(Texture2D white)
         {
             int left = (int)MathF.Floor(_origin.X / (16f * CellSnap)) * CellSnap;
             int top = (int)MathF.Floor(_origin.Y / (16f * CellSnap)) * CellSnap;
@@ -186,16 +209,14 @@ namespace SoADev.Common.Graphics.Kelp
             _cellAny = MeasureCells(area.X, area.Y, area.Width, area.Height);
             if (!_cellAny)
                 return;
-            BuildCells(_waterCells, area, CellPass.Water, tone * BackdropWaterShade, white);
-            BuildCells(_lightCells, area, CellPass.Light, Vector3.One, white);
-            BuildCells(_eraseCells, area, CellPass.Erase, Vector3.Zero, white);
-            BuildCells(_lairCells, area, CellPass.Lair, LairWater, white);
+            BuildCells(_lightCells, area, CellPass.Light, white);
+            BuildCells(_eraseCells, area, CellPass.Erase, white);
         }
 
-        private static void BuildCells(CellMesh into, Rectangle area, CellPass pass, Vector3 color, Texture2D white)
+        private static void BuildCells(CellMesh into, Rectangle area, CellPass pass, Texture2D white)
         {
             _cells = into.Vertices;
-            BuildCells(area.X, area.Y, area.Width, area.Height, pass, color, white);
+            BuildCells(area.X, area.Y, area.Width, area.Height, pass, white);
             into.Vertices = _cells;
             into.Quads = _cellQuads;
         }
@@ -208,10 +229,7 @@ namespace SoADev.Common.Graphics.Kelp
         private static bool MeasureCells(int left, int top, int columns, int rows)
         {
             if (_cellCover.Length < columns * rows)
-            {
                 _cellCover = new float[columns * rows];
-                _cellLair = new float[columns * rows];
-            }
             if (_cornerLight.Length < (columns + 1) * (rows + 1))
                 _cornerLight = new Vector3[(columns + 1) * (rows + 1)];
 
@@ -226,21 +244,20 @@ namespace SoADev.Common.Graphics.Kelp
                 {
                     float cover = CellCover(left + x, top + y, stoneWall, sandWall, shellWall);
                     _cellCover[y * columns + x] = cover;
-                    _cellLair[y * columns + x] = cover > 0f ? BlackForestSystem.LairDepth(left + x, top + y, LairDeepTiles) : 0f;
                     any |= cover > 0f;
                 }
             }
             if (!any)
                 return false;
 
-            // Свет тайлов — по разу на тайл (с рамкой в тайл), углы — среднее четырёх соседей
+            // Свет тайлов — по разу на тайл (с рамкой в тайл справа и снизу), углы — среднее четырёх соседей
             int stride = columns + 1;
             if (_tileLight.Length < stride * (rows + 1))
                 _tileLight = new Vector3[stride * (rows + 1)];
             for (int x = 0; x <= columns; x++)
             {
                 for (int y = 0; y <= rows; y++)
-                    _tileLight[y * stride + x] = Lighting.GetColor(left + x - 1, top + y - 1).ToVector3();
+                    _tileLight[y * stride + x] = Lighting.GetColor(left + x, top + y).ToVector3();
             }
 
             var floor = new Vector3(BackdropLightFloor);
@@ -278,14 +295,13 @@ namespace SoADev.Common.Graphics.Kelp
             return MathHelper.SmoothStep(0f, 1f, Math.Min(fraction / BackdropEdgeFade, 1f)) * below;
         }
 
-        private static void BuildCells(int left, int top, int columns, int rows, CellPass pass, Vector3 color,
-            Texture2D white)
+        private static void BuildCells(int left, int top, int columns, int rows, CellPass pass, Texture2D white)
         {
             _cellQuads = 0;
             var uv = new Vector2(0.5f / white.Width, 0.5f / white.Height);
-            if (pass != CellPass.Light)
+            if (pass == CellPass.Erase)
             {
-                BuildCellRuns(left, top, columns, rows, pass, new Color(color), uv);
+                BuildEraseRuns(left, top, columns, rows, uv);
                 return;
             }
 
@@ -310,35 +326,23 @@ namespace SoADev.Common.Graphics.Kelp
             }
         }
 
-        // Заливка и стирание ровные — подряд идущие клетки с одной долей склеиваются в полосу:
+        // Стирание ровное — подряд идущие клетки с одной долей склеиваются в полосу:
         // квадов в десятки раз меньше, чем клеток
-        private static void BuildCellRuns(int left, int top, int columns, int rows, CellPass pass, Color fill,
-            Vector2 uv)
+        private static void BuildEraseRuns(int left, int top, int columns, int rows, Vector2 uv)
         {
-            float[] share = pass == CellPass.Lair ? _cellLair : _cellCover;
             for (int y = 0; y < rows; y++)
             {
                 int x = 0;
                 while (x < columns)
                 {
-                    float cover = share[y * columns + x];
-                    bool wanted = pass == CellPass.Erase ? cover < 1f : cover > 0f;
-                    if (!wanted)
-                    {
-                        x++;
-                        continue;
-                    }
-
+                    float cover = _cellCover[y * columns + x];
                     int start = x;
-                    while (x < columns && share[y * columns + x] == cover)
+                    while (x < columns && _cellCover[y * columns + x] == cover)
                         x++;
+                    if (cover >= 1f)
+                        continue;
 
-                    Color c = pass switch
-                    {
-                        CellPass.Water => fill,
-                        CellPass.Lair => fill * (cover * LairGloom),
-                        _ => new Color(0, 0, 0, (int)((1f - cover) * 255f)),
-                    };
+                    var c = new Color(0, 0, 0, (int)((1f - cover) * 255f));
                     var world = new Vector2((left + start) * 16f, (top + y) * 16f);
                     float width = (x - start) * 16f;
                     AddCell(ToTarget(world), ToTarget(world + new Vector2(width, 0f)),
@@ -369,25 +373,23 @@ namespace SoADev.Common.Graphics.Kelp
             return Vector3.Lerp(Vector3.One, strongest > 0f ? tint / strongest : Vector3.One, BackdropTintShare);
         }
 
-        // Слой стоит дальше камеры: его пространство отстаёт от мира на долю хода камеры.
-        // layerShift — мировой сдвиг слоя в этом кадре (меши строятся без него и кэшируются)
-        private static void CollectBackdropLayer(int index, Vector3 tone, out Vector2 layerShift)
+        // Слой стоит дальше камеры: его пространство отстаёт от мира на долю хода камеры (LayerShift).
+        // По высоте оно отсчитано от верха экрана, когда камера в середине леса. Меши строятся в нём и кэшируются
+        private static void CollectBackdropLayer(int index, Vector3 tone)
         {
             BackdropLayer layer = BackdropLayers[index];
             List<StrandMesh> meshes = _layerMeshes[index];
             meshes.Clear();
 
-            layerShift = new Vector2(Main.screenPosition.X * (1f - layer.Parallax),
-                Main.screenPosition.Y * (1f - layer.ParallaxY));
             Rectangle view = ViewRect();
-            view.Offset((int)-layerShift.X, (int)-layerShift.Y);
-            float surfaceY = NobodysShoreWorldData.WaterTopY * 16f;
+            Vector2 toLayer = _origin + _layerShift[index] * Pixel;
+            view.Offset((int)-toLayer.X, (int)-toLayer.Y);
 
             int first = (int)MathF.Floor(view.Left / layer.Spacing);
             int last = (int)MathF.Ceiling(view.Right / layer.Spacing);
             for (int slot = first; slot <= last; slot++)
             {
-                if (KelpLayout.Hash01(slot, layer.Seed) > layer.Density)
+                if (KelpLayout.Hash01(slot, layer.Seed) > layer.Density || OnClearing(layer, slot))
                     continue;
 
                 long key = long.MinValue | ((long)index << 40) | (uint)slot;
@@ -399,12 +401,14 @@ namespace SoADev.Common.Graphics.Kelp
                     _flat = true;
                     _flatColor = tone * layer.Brightness;
                     _flatAlpha = 1f;
-                    _glowScale = layer.Glow;
+                    // Плоды дальней рощи светят и сквозь тушу: за ней их гасит её тень
+                    float shownX = _origin.X + _layerShift[index].X * Pixel + slot * layer.Spacing;
+                    _glowScale = index == 0 ? layer.Glow * (1f - ForestGiants.ShadeAt(shownX)) : layer.Glow;
                     BeginMesh(mesh);
                     _bloomSink = _backBloomsDiscard;
                     try
                     {
-                        KelpLayout layout = BuildBackdropStrand(layer, index, slot, surfaceY, view);
+                        KelpLayout layout = BuildBackdropStrand(layer, index, slot, view);
                         EndMesh(mesh, layout ?? mesh.Layout ?? EmptyLayout);
                     }
                     finally
@@ -421,37 +425,45 @@ namespace SoADev.Common.Graphics.Kelp
             }
         }
 
+        // Рощи и поляны: плавный шум по местам слоя
+        private static bool OnClearing(in BackdropLayer layer, int slot)
+        {
+            float at = slot / GroveStep;
+            int cell = (int)MathF.Floor(at);
+            return MathHelper.SmoothStep(KelpLayout.Hash01(cell, layer.Seed + 5), KelpLayout.Hash01(cell + 1, layer.Seed + 5), at - cell) < layer.Clearing;
+        }
+
         // Пустой облик для мест слоя, где стебля в кадре нет: меш пустой, но помечен построенным
         private static readonly KelpLayout EmptyLayout = new() { Leaves = Array.Empty<KelpLeaf>(), Fruits = Array.Empty<KelpFruit>() };
 
         // Стебель слоя в пространстве слоя. null — в кадре его нет
-        private static KelpLayout BuildBackdropStrand(in BackdropLayer layer, int layerIndex, int slot,
-            float surfaceY, Rectangle view)
+        private static KelpLayout BuildBackdropStrand(in BackdropLayer layer, int layerIndex, int slot, Rectangle view)
         {
             float x = slot * layer.Spacing + (KelpLayout.Hash01(slot, layer.Seed + 1) - 0.5f) * layer.Spacing * 0.6f;
 
-            // Верхушка: своё место на экране; по вертикали слой отстаёт от камеры (сдвиг слоя),
-            // так что в его пространстве верхушка стоит на месте
-            float topOnScreen = MathHelper.Lerp(0.05f, 0.6f, KelpLayout.Hash01(slot, layer.Seed + 2)) * Main.screenHeight;
-            float top = topOnScreen + layer.ParallaxY * surfaceY;
-            if (top > view.Bottom)
+            // Комель за гребнем гряды, верхушка на своей высоте: часть стеблей уходит за верх кадра
+            float root = layer.RidgeAt * Main.screenHeight + RootBelowRidge;
+            float top = MathHelper.Lerp(-0.35f, 0.62f, KelpLayout.Hash01(slot, layer.Seed + 2)) * Main.screenHeight;
+            int segments = Math.Min((int)((root - top) / SegmentLength), BackdropMaxSegments);
+            if (top > view.Bottom || root < view.Top)
                 return null;
 
             long key = long.MinValue | ((long)layerIndex << 40) | (uint)slot;
-            if (!_backdropStrands.TryGetValue(key, out Strand strand))
+            if (!_backdropStrands.TryGetValue(key, out Strand strand) || strand.Height != segments)
             {
                 strand = new Strand { X = slot, BaseY = layerIndex };
-                strand.ResetToRest(BackdropSegments);
+                strand.ResetToRest(segments);
                 _backdropStrands[key] = strand;
+                _layouts.Remove(key);
             }
 
-            // Цепь от комля (далеко под кадром) к верхушке; качание медленное и общее для слоя
-            float length = BackdropSegments * SegmentLength;
+            // Цепь от комля к верхушке; качание медленное и общее для слоя
             float phase = KelpLayout.Hash01(slot, layer.Seed + 3) * MathF.Tau;
-            float lean = 0.012f * MathF.Sin(_time * 0.2f + phase);
+            float shownX = _origin.X + _layerShift[layerIndex].X * Pixel + x;
+            float lean = 0.012f * MathF.Sin(_time * 0.2f + phase) + WakeLean * ForestGiants.WakeAt(shownX);
             Vector2[] points = strand.Points;
-            points[0] = new Vector2(x, top + length);
-            for (int k = 0; k < BackdropSegments; k++)
+            points[0] = new Vector2(x, root);
+            for (int k = 0; k < segments; k++)
             {
                 float angle = lean + 0.025f * MathF.Sin(_time * 0.45f + phase + k * 0.11f);
                 strand.Angle[k] = angle;
@@ -461,7 +473,7 @@ namespace SoADev.Common.Graphics.Kelp
             int species = KelpLayout.Hash01(slot, layer.Seed + 4) < 0.8f ? 0 : 1;
             if (!_layouts.TryGetValue(key, out KelpLayout layout))
             {
-                layout = KelpLayout.Build(slot * 7919 + layer.Seed, layer.Seed, BackdropSegments, species,
+                layout = KelpLayout.Build(slot * 7919 + layer.Seed, layer.Seed, segments, species,
                     KelpLayout.PlanBack);
                 _layouts[key] = layout;
             }

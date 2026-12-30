@@ -24,6 +24,7 @@ namespace SoADev.Content.Items.Placeables
         private static readonly uint[] _lastEmitTick = new uint[Main.maxPlayers + 1];
         public override void SetStaticDefaults()
         {
+            Item.ResearchUnlockCount = 100;
             ItemID.Sets.Torches[Type] = true;      // участвует в торч-свапе и удаче факелов
             ItemID.Sets.WaterTorches[Type] = true; // умный курсор ставит его под водой
 

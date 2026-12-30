@@ -63,6 +63,7 @@ namespace SoADev
         LavaWormEscape,    // клиент -> сервер: игрок вырвался из крючьев лавового червя
         WandererBurn,      // сервер -> клиенты: какие клетки арены Скитальца сгорели или сорваны дырой
         VerseAwaken,       // клиент -> сервер: игрок прошёл испытание поющей раковины; сервер -> клиенты: она проснулась
+        VerseRootCut,      // сервер -> клиенты: срублен один из корней, что держат раковину чащи
         VerseSung,         // клиент -> сервер: игрок доиграл куплет у алтаря Чёрного леса; сервер -> клиенты: куплет спет
     }
 
@@ -191,6 +192,7 @@ namespace SoADev
                     CloakArenaBurn.Receive(reader);
                     break;
                 case SoAPacketType.VerseAwaken:
+                case SoAPacketType.VerseRootCut:
                 case SoAPacketType.VerseSung:
                     VerseSystem.HandlePacket(type, reader, whoAmI);
                     break;

@@ -228,7 +228,14 @@ namespace SoADev.Content.NPCs.Bosses
             Timer = 0f;
             Param = param;
             if (Server)
-                NPC.netUpdate = true;
+                SyncNow();
+        }
+
+        // Под обстрелом ваниль придерживает пакеты до полусекунды (netSpam) — смена состояния ждать не может
+        private void SyncNow()
+        {
+            NPC.netUpdate = true;
+            NPC.netSpam = 0;
         }
 
         public override void AI()
@@ -288,7 +295,8 @@ namespace SoADev.Content.NPCs.Bosses
                 return;
             _noticed = State;
             _firedUpTo = -1f;
-            _poseFrom = _pose;
+            // Пакет мог прийти раньше, чем бросок дошёл до земли
+            _poseFrom = State == EState.Stuck ? LungePose(LungeTicks) : _pose;
             if (State == EState.Feel)
                 _poseFrom = _pose = HiddenPose;
             if (State == EState.Hold)

@@ -374,7 +374,7 @@ namespace SoADev.Common.Systems
 
         public override void PostDrawTiles()
         {
-            if (_grow <= 0f || _singer < 0)
+            if (_grow <= 0f)
                 return;
 
             SpriteBatch sb = Main.spriteBatch;
@@ -388,7 +388,7 @@ namespace SoADev.Common.Systems
                 DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
 
             // волны от неё до края
-            Vector2 singer = Main.npc[_singer].Center;
+            Vector2 singer = _singer >= 0 ? Main.npc[_singer].Center : Center;   // её убили — круг ещё тает
             foreach (int age in _waves)
             {
                 float t = age / (float)WaveTicks;

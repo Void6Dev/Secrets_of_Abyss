@@ -207,7 +207,6 @@ float4 BurstPS(float2 uv : TEXCOORD0) : COLOR0
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 p = (cell + 0.5) * PixelPx - uPivot;
-    float dither = Bayer4(cell);
 
     float r = length(p) / radius;
     float au = atan2(p.y, p.x) / (2.0 * Pi);
@@ -226,7 +225,6 @@ float4 BurstPS(float2 uv : TEXCOORD0) : COLOR0
     float temp = SafePow(fill, 0.55) * hollow * step(r, edge);
     temp *= 1.0 - 0.80 * SafePow(t, 1.25);
     temp += (nC - 0.5) * 0.25 * step(0.0001, temp);
-    temp = lerp(0.0, temp + (dither - 0.5) * 0.06, step(0.0001, temp));
 
     // Звёздный всплеск в первые кадры
     float starLen = (0.30 + SafePow(nA, 2.4)) * saturate(t / 0.12) * (1.0 - saturate((t - 0.08) / 0.3)) * (1.0 + 0.35 * intensity);
@@ -252,22 +250,20 @@ float4 BurstPS(float2 uv : TEXCOORD0) : COLOR0
 
     float3 color = float3(0.0, 0.0, 0.0);
     float alpha = 0.0;
-    float molten = step(0.03, temp);
 
-    // Мягкий жар вокруг, ступенями
-    float heatFall = r / (0.65 + 0.8 * grow);
-    float heat = exp(-heatFall * heatFall) * SafePow(1.0 - t, 1.6);
-    float heatQ = floor(heat * 5.0 + dither * 0.999) / 5.0;
-    color += Ramp(saturate(heatQ * 0.6)) * SafePow(heatQ, 1.1) * 0.7 * step(0.001, heatQ) * (1.0 - molten);
+    // На излёте огонь рвётся на клочья, а не бледнеет
+    float clump = Noise(p.x / 380.0 + uSeed * 1.3, p.y / 380.0 + 0.4);
+    float tear = saturate((t - 0.5) / 0.5);
+    float molten = step(0.03, temp) * step(tear * tear, clump);
 
-    // Копоть на излёте
+    // Копоть на излёте, теми же клочьями
     float soot = saturate((t - 0.45) / 0.55) * (1.0 - saturate((t - 0.82) / 0.18)) * saturate(1.0 - abs(r - grow * 0.82) / 0.28);
-    float sootOn = step(dither * 0.9 + 0.08, soot * (0.6 + 0.8 * nC)) * (1.0 - molten);
+    float sootOn = step(0.5, soot * (0.2 + 1.6 * clump)) * (1.0 - molten);
     color = lerp(color, CDark * 0.75, sootOn);
-    alpha = lerp(alpha, 0.8, sootOn);
+    alpha = lerp(alpha, 1.0, sootOn);
 
     color = lerp(color, Ramp(saturate(temp)), molten);
-    alpha = lerp(alpha, saturate(0.35 + temp * 1.6), molten);
+    alpha = lerp(alpha, 1.0, molten);
 
     return float4(color, alpha) * uOpacity;
 }

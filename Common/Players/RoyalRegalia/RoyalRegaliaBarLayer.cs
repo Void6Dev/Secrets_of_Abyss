@@ -9,6 +9,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Utils;
 using SoADev.Content.Items.Weapons;
 using SoADev.Content.Projectiles;
 
@@ -39,6 +40,7 @@ namespace SoADev.Common.Players
         private const float ShowFollow = 0.18f;         // как быстро вода догоняет шкалу
         private const float GainFlashDecay = 0.86f;
         private const float HideBelow = 0.01f;
+        private const float OpenTicks = 7f;             // клешни разъезжаются от середины и так же сходятся
 
         // Цвета жёлоба в рамке: по ним ищем, куда лить воду
         private static readonly Color ChannelA = new(14, 24, 40);
@@ -63,6 +65,7 @@ namespace SoADev.Common.Players
         private static readonly float[] _shown = new float[Main.maxPlayers + 1];
         private static readonly float[] _gainFlash = new float[Main.maxPlayers + 1];
         private static readonly float[] _gainFrom = new float[Main.maxPlayers + 1];
+        private static readonly float[] _open = new float[Main.maxPlayers + 1];
         private static readonly uint[] _lastTick = new uint[Main.maxPlayers + 1];
 
         private static Texture2D FrameTexture =>
@@ -84,10 +87,13 @@ namespace SoADev.Common.Players
         public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         {
             Player player = drawInfo.drawPlayer;
-            if (player.dead || player.HeldItem.type != ModContent.ItemType<RoyalRegalia>())
-                return false;
-            return player.GetModPlayer<RoyalRegaliaPlayer>().SlamDamage > 0 || _shown[player.whoAmI] > HideBelow;
+            // В меню счётчик тиков стоит: недозакрытая шкала повисла бы на куклах в списке персонажей
+            return !Main.gameMenu && !player.dead && (Wanted(player) || _open[player.whoAmI] > 0f);
         }
+
+        private static bool Wanted(Player player)
+            => player.HeldItem.type == ModContent.ItemType<RoyalRegalia>()
+                && (player.GetModPlayer<RoyalRegaliaPlayer>().SlamDamage > 0 || _shown[player.whoAmI] > HideBelow);
 
         public static Vector2 Anchor(Player player)
             => new(player.Center.X, player.Bottom.Y + BarOffsetY + player.gfxOffY);
@@ -100,7 +106,10 @@ namespace SoADev.Common.Players
             Player player = drawInfo.drawPlayer;
             var spearPlayer = player.GetModPlayer<RoyalRegaliaPlayer>();
             bool ready = spearPlayer.SlamReady;
-            float shown = Follow(player.whoAmI, spearPlayer.SlamProgress);
+            float shown = Follow(player.whoAmI, spearPlayer.SlamProgress, Wanted(player));
+            float open = SoAEasing.QuadOut(_open[player.whoAmI]);
+            if (open <= 0f)
+                return;
 
             Texture2D frameTex = FrameTexture;
             EnsureMask(frameTex);
@@ -109,20 +118,48 @@ namespace SoADev.Common.Players
             Vector2 topLeft = Anchor(player) - frameTex.Size() * (DrawScale * 0.5f) - Main.screenPosition;
             topLeft = new Vector2(MathF.Floor(topLeft.X), MathF.Floor(topLeft.Y));
 
-            drawInfo.DrawDataCache.Add(new DrawData(frameTex, topLeft, null, Color.White, 0f, Vector2.Zero, DrawScale, SpriteEffects.None));
-
             PaintWater(player.whoAmI, shown, ready);
-            drawInfo.DrawDataCache.Add(new DrawData(_water, topLeft + new Vector2(_channel.X, _channel.Y) * art, null,
-                Color.White, 0f, Vector2.Zero, art, SpriteEffects.None));
+            if (open >= 1f)
+            {
+                DrawPart(ref drawInfo, frameTex, topLeft, 0, frameTex.Width / Cell, 0f);
+            }
+            else
+            {
+                int artW = frameTex.Width / Cell;
+                int half = artW / 2;
+                int part = Math.Max(1, (int)MathF.Round(half * open));
+                DrawPart(ref drawInfo, frameTex, topLeft, 0, part, (half - part) * art);
+                DrawPart(ref drawInfo, frameTex, topLeft, artW - part, part, (part - half) * art);
+            }
 
-            DrawPearl(ref drawInfo, topLeft + _pearl * art, shown, ready);
+            if (open >= 1f)
+                DrawPearl(ref drawInfo, topLeft + _pearl * art, shown, ready);
+        }
+
+        // Полоса рамки вместе с водой в ней: from и width — в арт-пикселях рамки, shift — сдвиг в мире
+        private static void DrawPart(ref PlayerDrawSet drawInfo, Texture2D frameTex, Vector2 topLeft, int from, int width, float shift)
+        {
+            float art = Cell * DrawScale;
+            topLeft.X += shift;
+            drawInfo.DrawDataCache.Add(new DrawData(frameTex, topLeft + new Vector2(from * art, 0f),
+                new Rectangle(from * Cell, 0, width * Cell, frameTex.Height), Color.White, 0f, Vector2.Zero, DrawScale, SpriteEffects.None));
+
+            Rectangle water = Rectangle.Intersect(_channel, new Rectangle(from, _channel.Y, width, _channel.Height));
+            if (water.Width <= 0)
+                return;
+            drawInfo.DrawDataCache.Add(new DrawData(_water, topLeft + new Vector2(water.X, water.Y) * art,
+                new Rectangle(water.X - _channel.X, 0, water.Width, water.Height), Color.White, 0f, Vector2.Zero, art, SpriteEffects.None));
         }
 
         // Раз в тик подтягиваем показанную шкалу к настоящей и ловим прибавку
-        private static float Follow(int who, float progress)
+        private static float Follow(int who, float progress, bool wanted)
         {
             if (_lastTick[who] != Main.GameUpdateCount)
             {
+                // Долго не рисовали (смерть, выход из мира) — раскрываемся заново
+                if (Main.GameUpdateCount - _lastTick[who] > OpenTicks)
+                    _open[who] = 0f;
+                _open[who] = MathHelper.Clamp(_open[who] + (wanted ? 1f : -1f) / OpenTicks, 0f, 1f);
                 _lastTick[who] = Main.GameUpdateCount;
                 float before = _shown[who];
                 if (progress > before + 0.004f && _gainFlash[who] < 0.3f)

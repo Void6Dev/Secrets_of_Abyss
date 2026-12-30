@@ -113,7 +113,7 @@ namespace SoADev.Content.Items.Accessories
             if (Player.HasBuff<EmptyPocketsDebuff>())
             {
                 // Карманы пусты: вместо строки — сломанная монета над головой
-                WorldIconPing.ShowTexture(Player.Top - new Vector2(0f, 22f), ModContent.GetInstance<EmptyPocketsDebuff>().Texture);
+                WorldIconPing.ShowTexture(Player.Center - new Vector2(0f, (Player.height / 2f + 22f) * Player.gravDir), ModContent.GetInstance<EmptyPocketsDebuff>().Texture);
                 SoundEngine.PlaySound(SoundID.MenuClose with { Pitch = -0.3f });
                 return;
             }
@@ -680,12 +680,15 @@ namespace SoADev.Content.Items.Accessories
             if (Main.netMode == NetmodeID.Server)
                 index = whoAmI;
             bool placeable = bet is >= 0 and < GloveRoulette.Sectors && result is >= 0 and < GloveRoulette.Sectors;
-            GloveHand hand = index < Main.maxPlayers ? Main.player[index].GetModPlayer<GamblingGlovePlayer>().Hand : new GloveHand();
+            // Клиент ещё входит: игрок не подготовлен, но пакет дочитываем
+            GamblingGlovePlayer glove = null;
+            if (index < Main.maxPlayers)
+                Main.player[index].TryGetModPlayer(out glove);
+            GloveHand hand = glove?.Hand ?? new GloveHand();
             hand.Read(reader);
-            if (index >= Main.maxPlayers || action == GlovePacket.Place && !placeable)
+            if (glove == null || action == GlovePacket.Place && !placeable)
                 return;
 
-            GamblingGlovePlayer glove = Main.player[index].GetModPlayer<GamblingGlovePlayer>();
             switch (action)
             {
                 case GlovePacket.Open:

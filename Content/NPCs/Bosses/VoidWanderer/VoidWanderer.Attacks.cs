@@ -183,8 +183,11 @@ namespace SoADev.Content.NPCs.Bosses
         private void PlaceAttack()
         {
             Player target = Target;
-            _anchor = target.Center;
-            _seed = Main.rand.Next(1, 10000);
+            if (State != EState.Leave)      // рисунок прошлой атаки ещё тает на своём месте
+            {
+                _anchor = target.Center;
+                _seed = Main.rand.Next(1, 10000);
+            }
             _meal.Clear();
             _fed = 0f;
             _caught = -1;

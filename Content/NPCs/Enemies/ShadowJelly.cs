@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -27,7 +28,7 @@ namespace SoADev.Content.NPCs.Enemies
     // Стайкой заметив игрока, медузы гаснут и проступают кольцом вокруг него: кружат, сеть
     // тока смыкается клеткой и сужается, а в конце все разом разряжаются. Выход — пока дуги
     // разгораются, сквозь дугу с уроном или разорвав клетку (убить/оглушить медузу)
-    internal class ShadowJelly : ModNPC, IStunReactive
+    internal class ShadowJelly : ModNPC, IStunReactive, IDrawsOwnBody
     {
         private enum JellyState
         {
@@ -149,6 +150,13 @@ namespace SoADev.Content.NPCs.Enemies
         private ref float InOrbit => ref NPC.localAI[0];
         private ref float GatherWait => ref NPC.localAI[1];
 
+        // Угол кольца идёт по часам сервера: GameUpdateCount у каждой машины свой
+        private uint _clockShift;
+
+        public override void SendExtraAI(BinaryWriter writer) => writer.Write(Main.GameUpdateCount);
+
+        public override void ReceiveExtraAI(BinaryReader reader) => _clockShift = reader.ReadUInt32() - Main.GameUpdateCount;
+
         private float ChargeProgress => State == JellyState.Charge ? 1f - Timer / ChargeTicks : 0f;
 
         public override void SetStaticDefaults()
@@ -214,7 +222,8 @@ namespace SoADev.Content.NPCs.Enemies
         public override void AI()
         {
             NPC.defense = State == JellyState.Spent ? 0 : NPC.defDefense;
-            NPC.damage = State == JellyState.Spent ? 0 : ContactDamage;
+            // От defDamage, а не константой: в нём уже масштаб Expert/Master
+            NPC.damage = State == JellyState.Spent ? 0 : NPC.defDamage;
             // В кольце цель зафиксирована — по ней считаются места на круге
             if (State != JellyState.Encircle)
                 NPC.TargetClosest(faceTarget: false);
@@ -472,7 +481,7 @@ namespace SoADev.Content.NPCs.Enemies
         {
             float shrink = MathHelper.Clamp((Timer + ticksAhead - GatherTick) / ShrinkTicks, 0f, 1f);
             float radius = MathHelper.Lerp(RingStartRadius, RingMinRadius, shrink);
-            float spin = (Main.GameUpdateCount + ticksAhead) * OrbitSpeed * (leader % 2 == 0 ? 1f : -1f);
+            float spin = (Main.GameUpdateCount + _clockShift + ticksAhead) * OrbitSpeed * (leader % 2 == 0 ? 1f : -1f);
             float angle = spin + MathHelper.TwoPi * slot / Math.Max(count, 3);
             return target.Center + target.velocity * ticksAhead + angle.ToRotationVector2() * radius;
         }
@@ -833,8 +842,8 @@ namespace SoADev.Content.NPCs.Enemies
             // Медуза светится сама: в чёрной воде её видно силуэтом своего цвета
             Color self = Color.Lerp(Color.Black, GlowColor, MathHelper.Clamp(0.55f * glow, 0f, 1f));
             Color body = new(Math.Max(drawColor.R, self.R), Math.Max(drawColor.G, self.G), Math.Max(drawColor.B, self.B));
-            spriteBatch.Draw(texture, at, NPC.frame, NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(body)), NPC.rotation,
-                origin, scale, SpriteEffects.None, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, texture, at, NPC.frame, NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(body)), NPC.rotation,
+                origin, scale, SpriteEffects.None);
 
             // Органы, кромка и кончики щупалец светятся сами и разгораются вместе с зарядом
             _glowMask ??= ModContent.Request<Texture2D>(Texture + "_Glow");

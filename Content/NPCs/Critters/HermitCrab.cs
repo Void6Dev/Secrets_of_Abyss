@@ -11,6 +11,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Systems.Tide;
 using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
 using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Content.NPCs.Critters
@@ -19,7 +20,7 @@ namespace SoADev.Content.NPCs.Critters
     // осторожно выглядывает. Раковин три — круглая «луна», «волчок» с острой верхушкой и колючая,
     // а изредка вместо раковины бутылка.
     // Лист 152x160, кадр 38x32: колонки — дома (луна, волчок, колючая, бутылка), строки — стоит, шаг, шаг, выглядывает, спрятан
-    public class HermitCrab : ModNPC
+    public class HermitCrab : ModNPC, IDrawsOwnBody
     {
         private enum Mood { Rest, Walk, Hide }
 
@@ -222,9 +223,9 @@ namespace SoADev.Content.NPCs.Critters
             // Пока выкапывается, низ кадра срезан песком — шагом в 2 px
             Rectangle source = NPC.frame;
             source.Height -= (int)(FrameHeight * Rise / RiseTicks / 2f) * 2;
-            spriteBatch.Draw(TextureAssets.Npc[Type].Value, feet - screenPos, source, NPC.GetAlpha(drawColor), NPC.rotation,
-                new Vector2(FrameWidth / 2f, source.Height), NPC.scale,
-                NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, TextureAssets.Npc[Type].Value, feet - screenPos, source, NPC.GetAlpha(drawColor), NPC.rotation,
+                new Vector2(FrameWidth / 2f, source.Height), new Vector2(NPC.scale),
+                NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
             return false;
         }
 

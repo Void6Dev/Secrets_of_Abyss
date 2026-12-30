@@ -122,5 +122,8 @@ namespace SoADev.Common.Players
                 SoAParticles.SpawnBloodDrop(at + Main.rand.NextVector2Circular(3f, 3f), Main.rand.NextVector2Circular(0.4f, 0.4f), BloodDark, 2f, 16, 0.06f);
             }
         }
+
+        // Убит снарядом — PostUpdate уже не позовут: капли долетали бы через полмира после возрождения
+        public override void UpdateDead() => _drops.Clear();
     }
 }

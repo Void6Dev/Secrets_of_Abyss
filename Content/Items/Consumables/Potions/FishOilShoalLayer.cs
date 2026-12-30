@@ -63,6 +63,8 @@ namespace SoADev.Content.Items.Consumables.Potions
                 Rectangle source = tex.Frame(1, FrameCount, 0, frame);
                 // Перед героем круг идёт влево, за ним — вправо
                 SpriteEffects effects = Front ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+                if (player.gravDir < 0f)
+                    effects |= SpriteEffects.FlipVertically; // вверх ногами вместе с героем
                 float near = Front ? 1f : 0.7f;
 
                 SoAVfx.AddPlayerDraw(ref drawInfo, soft, center + offset, SoAVfx.Additive(Oil) * (0.7f * shoal * near), 0f,

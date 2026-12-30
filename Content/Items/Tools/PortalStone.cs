@@ -123,7 +123,7 @@ namespace SoADev.Content.Items.Tools
                 return;
             lastRefuse = Main.GameUpdateCount;
             SoundEngine.PlaySound(SoundID.Grab with { Pitch = -0.5f, Volume = 0.7f }, player.Center);
-            WorldIconPing.ShowItem(player.Top - new Vector2(0f, 22f), ModContent.ItemType<PortalStone>(), glow: PortalRim);
+            WorldIconPing.ShowItem(player.Center - new Vector2(0f, (player.height / 2f + 22f) * player.gravDir), ModContent.ItemType<PortalStone>(), glow: PortalRim);
         }
 
         // Перезарядка видна на самой иконке, словами — только на карте

@@ -18,6 +18,7 @@ namespace SoADev.Content.NPCs.Critters
         {
             Main.npcFrameCount[Type] = FrameCount;
             NPCID.Sets.CountsAsCritter[Type] = true;
+            Main.npcCatchable[Type] = true;   // без этого сервер не выпустит его из предмета
         }
 
         public override void SetDefaults()

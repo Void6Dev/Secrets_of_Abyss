@@ -52,7 +52,7 @@ namespace SoADev.Common.Systems
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Sinking a forgotten ship";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.Ship");
 
             if (!StructureIO.TryGetSize(_mod, StructureName, out int w, out int h))
                 return;
@@ -270,6 +270,9 @@ namespace SoADev.Common.Systems
                 for (int y = area.Top; y < area.Bottom; y++)
                 {
                     Tile tile = Main.tile[x, y];
+                    // Комод тоже хранилище, но добычи в нём нет
+                    if (tile.HasTile && TileID.Sets.BasicDresser[tile.TileType] && tile.TileFrameX % 54 == 0 && tile.TileFrameY % 36 == 0)
+                        Chest.CreateChest(x, y);
                     if (!tile.HasTile || tile.TileType != TileID.Containers)
                         continue;
                     // Только левый-верхний угол сундука

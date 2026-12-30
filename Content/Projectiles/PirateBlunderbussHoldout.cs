@@ -47,6 +47,8 @@ namespace SoADev.Content.Projectiles
         public bool AirKickSpent;
 
         private Player Owner => Main.player[Projectile.owner];
+        // Какой стороной повёрнут спрайт: вверх ногами ложе остаётся в руке, а не над ней
+        private int Side => _dir * (int)Owner.gravDir;
 
         public override void SetDefaults()
         {
@@ -64,7 +66,7 @@ namespace SoADev.Content.Projectiles
         public override bool ShouldUpdatePosition() => false;
 
         // Жерло, если ствол смотрит по aim: выстрел уходит раньше, чем поза догонит курсор
-        public Vector2 MuzzleToward(Vector2 aim) => HeldProjectiles.PointOnSprite(_grip, aim, GripPixel, MuzzlePixel, _dir);
+        public Vector2 MuzzleToward(Vector2 aim) => HeldProjectiles.PointOnSprite(_grip, aim, GripPixel, MuzzlePixel, Side);
 
         public override void AI()
         {
@@ -90,7 +92,8 @@ namespace SoADev.Content.Projectiles
             if (MathF.Abs(aim.X) > 0.05f)
                 owner.ChangeDir(aim.X > 0f ? 1 : -1);
 
-            float facing = WeaponPose.Facing(aim, owner.direction);
+            // Углы — в системе героя; гравитация учитывается на входе и на выходе
+            float facing = WeaponPose.Facing(new Vector2(aim.X, aim.Y * owner.gravDir), owner.direction);
             if (!_started || _dir != owner.direction)
             {
                 _aimFacing = facing;
@@ -106,7 +109,7 @@ namespace SoADev.Content.Projectiles
 
             float kick = _sinceShot >= 0 ? MathF.Exp(-_sinceShot / KickDecayTicks) : 0f;
             float barrel = _aimFacing - KickTilt * kick * (1f - 0.6f * MathF.Abs(MathF.Sin(_aimFacing)));
-            Vector2 axis = new(MathF.Cos(barrel) * _dir, MathF.Sin(barrel));
+            Vector2 axis = new(MathF.Cos(barrel) * _dir, MathF.Sin(barrel) * owner.gravDir);
             PoseArms(owner, barrel, axis);
             _grip -= axis * (KickPush * kick);
             _rotation = axis.ToRotation();
@@ -124,18 +127,17 @@ namespace SoADev.Content.Projectiles
         {
             float arm = WeaponPose.ArmToward(barrel * 0.85f + 0.12f);
             ArmPose pose = ArmPose.FrontOnly(arm, GripStretch);
-            Vector2 hand = owner.GetFrontHandPosition(WeaponPose.StretchOf(GripStretch), WeaponPose.World(owner, arm));
-            Vector2 support = HeldProjectiles.PointOnSprite(hand, axis, GripPixel, BarrelPixel, _dir);
-            Vector2 backShoulder = owner.MountedCenter + new Vector2(6f * _dir, -2f);
-            pose.Back = WeaponPose.ArmToward(WeaponPose.Facing(support - backShoulder, _dir));
+            Vector2 support = HeldProjectiles.PointOnSprite(WeaponPose.FrontHand(owner, pose), axis, GripPixel, BarrelPixel, Side);
+            Vector2 toSupport = support - (owner.MountedCenter + new Vector2(6f * _dir, -2f * owner.gravDir));
+            pose.Back = WeaponPose.ArmToward(WeaponPose.Facing(new Vector2(toSupport.X, toSupport.Y * owner.gravDir), _dir));
             pose.BackOn = true;
             ArmPose shown = WeaponPose.Apply(owner, pose);
-            _grip = owner.GetFrontHandPosition(WeaponPose.StretchOf(shown.FrontStretch), WeaponPose.World(owner, shown.Front));
+            _grip = WeaponPose.FrontHand(owner, shown);
         }
 
         private void TickEffects(Vector2 axis, bool fired)
         {
-            Vector2 muzzle = HeldProjectiles.PointOnSprite(_grip, axis, GripPixel, MuzzlePixel, _dir);
+            Vector2 muzzle = HeldProjectiles.PointOnSprite(_grip, axis, GripPixel, MuzzlePixel, Side);
             if (fired)
                 MuzzleBlast(muzzle, axis);
             else if (_sinceShot >= 2 && _sinceShot < SmokeTicks && Main.rand.NextBool(3))
@@ -164,11 +166,12 @@ namespace SoADev.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
+            Vector2 gfx = new(0f, Owner.gfxOffY);   // сдвиг героя на ступеньках
             Texture2D tex = TextureAssets.Projectile[Type].Value;
-            bool left = _dir == -1;
-            Vector2 origin = new(GripPixel.X, left ? tex.Height - GripPixel.Y : GripPixel.Y);
-            Main.EntitySpriteDraw(tex, (_grip - Main.screenPosition).Floor(), null, Lighting.GetColor(_grip.ToTileCoordinates()),
-                _rotation, origin, 1f, left ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
+            bool flipped = Side == -1;
+            Vector2 origin = new(GripPixel.X, flipped ? tex.Height - GripPixel.Y : GripPixel.Y);
+            Main.EntitySpriteDraw(tex, (_grip + gfx - Main.screenPosition).Floor(), null, Lighting.GetColor(_grip.ToTileCoordinates()),
+                _rotation, origin, 1f, flipped ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
             return false;
         }
     }

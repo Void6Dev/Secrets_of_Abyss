@@ -68,6 +68,7 @@ namespace SoADev.Content.Projectiles
 
         // Возраст считаем сами: жизнь вала задаётся снаружи (ai[1]), и от timeLeft его не вывести
         private float Age => Projectile.localAI[0];
+        private bool Stopped => Projectile.localAI[1] != 0f;
 
         public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/KingCrabWave";
 
@@ -146,7 +147,7 @@ namespace SoADev.Content.Projectiles
             return GroundWaveHurts;
         }
 
-        private bool GroundWaveHurts => Age >= RiseTicks / 2 && Projectile.timeLeft > SinkTicks / 2;
+        private bool GroundWaveHurts => !Stopped && Age >= RiseTicks / 2 && Projectile.timeLeft > SinkTicks / 2;
 
         public override bool? CanHitNPC(NPC target)
             => IsTamed && GroundWaveHurts && target.ModNPC is King_crab ? null : false;
@@ -248,7 +249,15 @@ namespace SoADev.Content.Projectiles
             // Упёрся в невысокий уступ — взбирается; в настоящую стену — гаснет;
             // коснулся пола — продолжает катиться
             if (Projectile.velocity.X != oldVelocity.X)
-                return !SoAPhysics.TryStepUp(Projectile, oldVelocity, MaxStepUp);
+            {
+                if (!Stopped && SoAPhysics.TryStepUp(Projectile, oldVelocity, MaxStepUp))
+                    return false;
+                Projectile.localAI[1] = 1f; // упёрся: оседает на месте и больше не ранит
+                Calm();
+                if (Projectile.velocity.X * oldVelocity.X <= 0f)
+                    Projectile.velocity.X = Math.Sign(oldVelocity.X) * 0.02f; // при нуле спрайт развернулся бы вправо
+                return false;
+            }
             Projectile.velocity.Y = 0f;
             return false;
         }

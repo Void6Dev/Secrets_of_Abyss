@@ -254,7 +254,7 @@ namespace SoADev.Content.Projectiles
             armRotation = WeaponPose.World(player, shown.Front);
 
             // Отскок: острие отпрыгивает от цели и снова доходит
-            Projectile.Center = player.GetFrontHandPosition(stretch, armRotation)
+            Projectile.Center = WeaponPose.OnDrawnArm(player, player.GetFrontHandPosition(stretch, armRotation))
                 + strikeDir * extension * reach * (1f - RecoilReach * recoil);
 
             // Копьё чуть вытягивается на выпаде — вместе с ним растёт и досягаемость
@@ -623,7 +623,7 @@ namespace SoADev.Content.Projectiles
         {
             Texture2D tex = TextureAssets.Projectile[Type].Value;
             Vector2 origin = new(tex.Width / 2f, tex.Height - GripOffset);
-            Vector2 drawPos = Projectile.Center - Main.screenPosition;
+            Vector2 drawPos = Projectile.Center + new Vector2(0f, Main.player[Projectile.owner].gfxOffY) - Main.screenPosition;
             Texture2D mask = SilhouetteCache.Get(tex);
 
             Main.EntitySpriteDraw(tex, drawPos, null,

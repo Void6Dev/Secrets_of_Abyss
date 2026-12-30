@@ -611,7 +611,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                     float under = tileY - surface;
                     float fog = Fade(under, FogFadeTiles);
                     float grade = Fade(under, GradeFadeTiles);
-                    if (under < 0f && WorldGen.InWorld(tileX, tileY) && Main.tile[tileX, tileY].WallType != 0)
+                    if (under < 0f && WorldGen.InWorld(tileX, tileY) && Main.tile[tileX, tileY].WallType != WallID.None)
                         fog *= IndoorFactor;
                     _fog[i] = fog;
                     _grade[i] = grade;

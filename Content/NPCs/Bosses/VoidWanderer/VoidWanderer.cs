@@ -249,6 +249,7 @@ namespace SoADev.Content.NPCs.Bosses
                     Attack(target);
                     break;
             }
+            _farLeft = State == EState.Sun ? Far : State == EState.Leave ? MathF.Max(0f, _farLeft - 1f / 30f) : 0f;
             if (InCloak)
                 NPC.velocity = StayIn(NPC.Center, NPC.velocity);
             Resize();
@@ -259,6 +260,19 @@ namespace SoADev.Content.NPCs.Bosses
         private Player FindTarget()
         {
             NPC.TargetClosest(faceTarget: false);
+            if (InCloak && !CloakArenaSystem.InRect(Main.player[NPC.target].Center))
+            {
+                // Ближе всех оказался тот, кто снаружи: берём ближайшего из тех, кто внутри
+                float near = float.MaxValue;
+                foreach (Player player in Main.ActivePlayers)
+                {
+                    float far = NPC.Distance(player.Center);
+                    if (player.dead || player.ghost || far >= near || !CloakArenaSystem.InRect(player.Center))
+                        continue;
+                    near = far;
+                    NPC.target = player.whoAmI;
+                }
+            }
             Player target = Main.player[NPC.target];
             bool here = target.active && !target.dead
                 && (InCloak ? CloakArenaSystem.InRect(target.Center) : NPC.Distance(target.Center) < LoseRange);

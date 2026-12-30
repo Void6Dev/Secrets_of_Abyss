@@ -92,8 +92,14 @@ namespace SoADev.Common.Players
         public static void AimAtMouse(Player owner, Projectile spear)
         {
             Vector2 aim = (Main.MouseWorld - owner.MountedCenter).SafeNormalize(Vector2.UnitX);
-            if (Vector2.Dot(aim, spear.velocity.SafeNormalize(Vector2.UnitX)) < 0.999f)
+            float angle = aim.ToRotation();
+            // Сравниваем с отправленным, а не с прошлым тиком: медленный поворот тоже должен дойти.
+            // localAI[0] — отправленный угол
+            if (System.Math.Abs(MathHelper.WrapAngle(angle - spear.localAI[0])) > 0.045f)
+            {
+                spear.localAI[0] = angle;
                 spear.netUpdate = true;
+            }
             spear.velocity = aim;
         }
 
@@ -112,7 +118,7 @@ namespace SoADev.Common.Players
 
             // Рука держит древко: смотрит вдоль прицела и подбирается, когда копьё оттянуто назад
             float stretch = MathHelper.Clamp((reach - HandReachMin) / (HandReachFull - HandReachMin), 0.25f, 1f);
-            WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(aim, owner.direction)), stretch));
+            WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(new Vector2(aim.X, aim.Y * owner.gravDir), owner.direction)), stretch));
         }
 
         // ---------- БРОСОК ----------
@@ -135,7 +141,7 @@ namespace SoADev.Common.Players
 
             float arm = MathHelper.Lerp(ThrowArmRaised, ThrowArmCocked, SoAEasing.CubicOut(power));
             ArmPose shown = WeaponPose.Apply(owner, ArmPose.FrontOnly(ThrowArm(owner, aim, arm)), enterTicks: ThrowArmEnterTicks);
-            Vector2 hand = owner.GetFrontHandPosition(WeaponPose.StretchOf(shown.FrontStretch), WeaponPose.World(owner, shown.Front));
+            Vector2 hand = WeaponPose.FrontHand(owner, shown);
             return hand + aim * shake;
         }
 
@@ -149,11 +155,11 @@ namespace SoADev.Common.Players
 
         // Рука героя держит древко и смотрит вдоль движения: рывок и пике
         public static void ReachAlong(Player owner, Vector2 direction)
-            => WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(direction, owner.direction))), enterTicks: 2);
+            => WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(WeaponPose.Facing(new Vector2(direction.X, direction.Y * owner.gravDir), owner.direction))), enterTicks: 2);
 
         // Прицел вверх заводит руку дальше за спину — наклон учитываем лишь частью
         private static float ThrowArm(Player owner, Vector2 aim, float fromAim)
-            => WeaponPose.ArmToward(WeaponPose.Facing(aim, owner.direction) * 0.5f + fromAim);
+            => WeaponPose.ArmToward(WeaponPose.Facing(new Vector2(aim.X, aim.Y * owner.gravDir), owner.direction) * 0.5f + fromAim);
 
         // Вынос копья от центра героя, при котором рука подобрана (None) и вытянута (Full)
         private const float HandReachMin = 4f;

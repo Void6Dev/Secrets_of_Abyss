@@ -61,7 +61,8 @@ namespace SoADev.Content.Projectiles.Harpooner
                 _ => 1.05f
             };
             float weight = taut ? 0.05f : State == StateFly ? 0.1f : 0.3f;
-            _rope.Update(hand, Tail, slack, weight, taut);
+            // После ИИ гарпун ещё сдвинется на скорость: верёвка кончается там, где его нарисуют
+            _rope.Update(hand, Tail + Projectile.velocity, slack, weight, taut);
 
             if (State != _shownState)
             {

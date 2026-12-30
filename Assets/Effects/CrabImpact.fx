@@ -1,13 +1,13 @@
 // Ударный набор Короля-краба (SoAImpactFx): крупные пиксельные формы поверх частиц.
 //   • BurstPass  — кадр удара: звезда с рваными лучами, белая сердцевина, за 2–3 тика раскрывается
-//                  в кольцо осколков и рассыпается дизерингом;
+//                  в кольцо осколков и рвётся на куски;
 //   • DustPass   — вал пыли по грунту: два катящихся клуба расходятся от точки удара, висят и оседают;
 //   • ArcPass    — ударное кольцо: тонкая чёткая дуга, к концу рвётся на штрихи;
 //   • PillarPass — столб грунта или воды: веер струй вверх, оседает занавесом;
 //   • SmearPass  — штрихи скорости за рывком.
 //   • HornPass   — звуковой серп рога: дуга бежит от раструба по оси, толстая на оси и
 //                  тонкая к краям конуса, за ней тонкое эхо; к концу рвётся на штрихи.
-// Всё на сетке 2 px и тоном в 3 ступени, как спрайты вокруг; края — порогом Байера, без мыла.
+// Всё на сетке 2 px и тоном в 3 ступени, как спрайты вокруг; края рвутся комьями (Clump), без сетки и мыла.
 // Свет даёт только сердцевина удара и кольцо (альфа ниже цвета — складываются с кадром),
 // пыль и грунт непрозрачны и освещены миром (цвет приходит уже умноженным на свет).
 // Рисовать в Immediate + AlphaBlend (premultiplied), сэмплер точечный.
@@ -36,15 +36,20 @@ float Hash11(float p)
     return frac(p);
 }
 
-float Bayer2(float2 a)
+float ClumpHash(float2 v)
 {
-    a = floor(a);
-    return frac(a.x / 2.0 + a.y * a.y * 0.75);
+    return frac(sin(dot(v, float2(12.9898, 78.233))) * 43758.5453);
 }
 
-float Bayer4(float2 a)
+// Комья в пару пикселей, 0..1: порог по ним рвёт форму кусками, а не сеткой
+float Clump(float2 p)
 {
-    return Bayer2(0.5 * a) * 0.25 + Bayer2(a);
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n = lerp(lerp(ClumpHash(i), ClumpHash(i + float2(1.0, 0.0)), f.x),
+        lerp(ClumpHash(i + float2(0.0, 1.0)), ClumpHash(i + 1.0), f.x), f.y);
+    return saturate((n - 0.15) / 0.7);
 }
 
 // Общая геометрия: клетка, точка в px от центра формы (y вверх), радиус формы
@@ -82,9 +87,9 @@ float4 BurstPS(float2 uv : TEXCOORD0) : COLOR0
     float inner = radius * grow * hollow * (0.55 + 0.5 * rnd * spike);
     float solid = step(r, outer) * step(inner, r);
 
-    // К концу рассыпается зерном
+    // К концу рвётся на куски
     float erode = smoothstep(0.66, 1.0, t);
-    solid *= step(erode, Bayer4(cell) * 0.9 + 0.1);
+    solid *= step(erode, Clump(cell / 3.0 + uSeed) * 0.9 + 0.1);
 
     // Три тона: белая сердцевина → основной → кромка
     float rel = saturate((r - inner) / max(outer - inner, 1.0));
@@ -140,9 +145,9 @@ float4 DustPS(float2 uv : TEXCOORD0) : COLOR0
     float cut = (height + lift) * smoothstep(0.4, 0.95, t) * 0.86;
     body *= step(cut, up) * step(t, 0.96);
 
-    // Рассыпание: сзади и с возрастом зерно редеет
+    // Распад: сзади и с возрастом вал рвётся на комья, они едут вместе с клубами
     float erode = smoothstep(0.35, 1.0, t) * (0.55 + 0.45 * (1.0 - u)) + (1.0 - u) * 0.25 * t;
-    body *= step(erode, Bayer4(cell) * 0.85 + 0.15 * Hash11(cell.x * 0.37 + cell.y * 1.31 + uSeed));
+    body *= step(erode, Clump(float2((front - ax) / 9.0 + side * 17.0, (up - lift) / 6.0) + uSeed) * 0.85 + 0.15);
 
     // Тон ступенями: светлая кромка сверху, тело, тень у земли и под горбами
     float depth = (height + lift - up);
@@ -220,7 +225,8 @@ float4 PillarPS(float2 uv : TEXCOORD0) : COLOR0
     // Разрывы бегут вверх только в верхней половине: низ столба сплошной
     float dash = Hash11(jetId * 3.3 + floor(up / 14.0 - uTime * (6.0 + 6.0 * jr)) + uSeed);
     jet *= step((0.1 + 0.5 * fall) * smoothstep(0.3, 0.8, along), dash + axis * 0.2);
-    jet *= step(fall * 0.9, Bayer4(cell) + 0.08);
+    // Вода рвётся на капли, вытянутые по струе
+    jet *= step(fall * 0.9, Clump(float2(p.x / 5.0, up / 11.0) + uSeed) + 0.08);
 
     // Тон: светлая кромка струи со стороны света, тело, тёмная сердцевина у земли
     float lit = step(frac(jx / jetW + 0.5), 0.28);
@@ -249,10 +255,10 @@ float4 SmearPS(float2 uv : TEXCOORD0) : COLOR0
     float streak = step(pos, 0.55) * step(along, len);
     float edge = 1.0 - abs(uv.y * 2.0 - 1.0);      // к верху и низу полосы штрихи редеют
     streak *= step(0.25, edge + rr * 0.3);
-    // Голова растворяется зерном с рваным началом по строкам: без плоского среза у туши
+    // Голова рвётся кусками с рваным началом по строкам: без плоского среза у туши
     float headIn = saturate((along - 0.06 * Hash11(row * 3.7 + uSeed)) / 0.16);
     float fade = (1.0 - along / len) * headIn * (1.0 - smoothstep(0.7, 1.0, uProgress)) * smoothstep(0.0, 0.1, uProgress);
-    float alpha = present * streak * step(0.3, fade + Bayer4(cell) * 0.5) * uOpacity;
+    float alpha = present * streak * step(0.3, fade + Clump(cell / float2(4.0, 1.0) + uSeed) * 0.5) * uOpacity;
     float3 color = lerp(uSecondaryColor, uColor, step(pos, 0.2));
     return float4(color * alpha, alpha * 0.65);
 }
@@ -282,8 +288,8 @@ float4 HornPS(float2 uv : TEXCOORD0) : COLOR0
     float echoR = frontR - thick - 6.0 - 10.0 * grow;
     float echo = step(abs(r - echoR), 1.0) * step(side, 0.7) * step(t, 0.65) * step(8.0, echoR);
 
-    // Края конуса растворяются зерном, к концу дуга рвётся на штрихи
-    float keep = step(smoothstep(0.6, 1.0, side), Bayer4(cell) * 0.95 + 0.04);
+    // Края конуса рвутся, к концу дуга рвётся на штрихи
+    float keep = step(smoothstep(0.6, 1.0, side), Clump(cell / 3.0 + uSeed) * 0.95 + 0.04);
     float seg = Hash11(floor((atan2(d.y, d.x) / TwoPi + 0.5) * 64.0 + uSeed) + uSeed * 5.0);
     float gaps = step(smoothstep(0.45, 1.0, t) * 1.05, seg + 0.05);
     float fade = 1.0 - smoothstep(0.72, 1.0, t);

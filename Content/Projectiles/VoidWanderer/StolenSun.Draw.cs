@@ -90,6 +90,10 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                     mood.Reach = 900f + 1400f * nova;
                     mood.Pull = -260f * back * Ramp(t, NovaAt, NovaAt + 5);
                 }
+                mood.Light *= Alight;
+                mood.Shade *= Alight;
+                mood.Pull *= Alight;
+                mood.Swirl *= Alight;
                 return mood;
             }
         }
@@ -101,7 +105,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         {
             if (!_placed)
                 return;
-            float t = Age, size = Size, dark = Ramp(Covered, 0.5f, 1f), crack = Ramp(t, CrackAt, BurstAt), nova = Nova;
+            float t = Age, size = Size * Alight, dark = Ramp(Covered, 0.5f, 1f), crack = Ramp(t, CrackAt, BurstAt), nova = Nova;
             Vector2 at = VoidWanderer.Snap(Projectile.Center);
             sb.End();
 
@@ -188,7 +192,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                 p => p["uMoon"]?.SetValue(new Vector4(toSun / MoonRadius, crack, dark)));
 
             // «Кольцо с бриллиантом»: последний луч там, где край солнца закрылся последним
-            float gem = MathF.Sin(MathHelper.Pi * Ramp(Age, TotalAt - 20, TotalAt + 18));
+            float gem = Alight * MathF.Sin(MathHelper.Pi * Ramp(Age, TotalAt - 20, TotalAt + 18));
             if (gem > 0f)
             {
                 Vector2 edge = Projectile.Center + new Vector2(-_moonSide, 0.28f).SafeNormalize(Vector2.UnitX) * MoonRadius;
@@ -202,7 +206,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             // Бусины: откуда бьют лучи
             if (!BeamsShown)
                 return;
-            float ripe = Ramp(Age, BeamsAt, BeamsFire), power = BeamPower, fade = 1f - Ramp(Age, BeamsEnd, BeamsEnd + 8);
+            float ripe = Ramp(Age, BeamsAt, BeamsFire), power = BeamPower, fade = Alight * (1f - Ramp(Age, BeamsEnd, BeamsEnd + 8));
             for (int i = 0; i < Beams; i++)
             {
                 Vector2 bead = VoidWanderer.Snap(Projectile.Center + BeamAngle(i).ToRotationVector2() * (MoonRadius - 2f));
@@ -217,14 +221,14 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
 
         private void DrawHole(SpriteBatch sb, Vector2 at, float t)
         {
-            float flash = MathF.Sin(MathHelper.Pi * Ramp(t, HoleAt - 8, HoleAt + 10));
+            float flash = Alight * MathF.Sin(MathHelper.Pi * Ramp(t, HoleAt - 8, HoleAt + 10));
             if (flash > 0f)
                 Halo(sb, at, 700f * flash, new Color(255, 190, 150) * (0.8f * flash));
             StarShader.DrawRound(sb, "HolePass", BlendState.AlphaBlend, at, HoleRadius * HoleSize, 4.6f, t / 60f, 1f);
             if (t < NovaAt - 13)
                 return;
             OpenPixels(sb, BlendState.AlphaBlend);
-            VoidWanderer.DrawStar(sb, at, 4, true, 1f, Ramp(t, NovaAt - 8, NovaAt), Ramp(t, NovaAt - 11, NovaAt - 6));
+            VoidWanderer.DrawStar(sb, at, 4, true, 1f, Ramp(t, NovaAt - 8, NovaAt), Alight * Ramp(t, NovaAt - 11, NovaAt - 6));
             sb.End();
         }
 

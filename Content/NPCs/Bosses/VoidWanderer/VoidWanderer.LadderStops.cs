@@ -180,8 +180,8 @@ namespace SoADev.Content.NPCs.Bosses
         private bool KeyLit(int key, int strike, int n)
             => (key + strike * (HashOf(_seed, n * 3 + 500) > 0.5f ? 1 : 3) + (int)(HashOf(_seed, n * 3 + 501) * 4f)) / 2 % 2 == 0;
 
-        // 0 — спит, 0..1 — разгорается, 1..2 — горит
-        private float KeyHeat(int key, int n, float since)
+        // 0 — спит, 0..1 — разгорается, 1..2 — горит. seen — для глаз: столб опадает плавно, а ранить перестаёт сразу
+        private float KeyHeat(int key, int n, float since, bool seen = false)
         {
             float t = since - ChimeFirst;
             int gap = ChimeGap(n), warn = gap - ChimeBurn - ChimeRest, strike = (int)MathF.Floor(t / gap);
@@ -194,7 +194,7 @@ namespace SoADev.Content.NPCs.Bosses
             if (t < ChimeBurn)
                 return 1f + MathF.Min(1f, 0.55f + t * 0.16f);
             t -= ChimeBurn;
-            return t < 10f ? 1f + 0.29f * (1f - t / 10f) : 0f;      // догорает: уже не ранит
+            return t < 10f ? 1f + (seen ? 1f - (t + 1f) / 11f : 0.29f * (1f - t / 10f)) : 0f;      // догорает: уже не ранит
         }
 
         // --- Лучи врат ---

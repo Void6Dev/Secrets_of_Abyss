@@ -108,6 +108,17 @@ namespace SoADev.Common.Systems.TideOcean
             if (!StructureIO.Place(mod, LighthouseStructure, leftX, topY, mirror))
                 return;
 
+            // Постройка хранит только тайлы: без записи в Main.chest бочки не открываются
+            for (int x = leftX; x < leftX + width; x++)
+            {
+                for (int y = topY; y < topY + height; y++)
+                {
+                    Tile tile = Main.tile[x, y];
+                    if (tile.HasTile && TileID.Sets.BasicChest[tile.TileType] && tile.TileFrameX % 36 == 0 && tile.TileFrameY % 36 == 0)
+                        Chest.CreateChest(x, y);
+                }
+            }
+
             for (int x = baseLeft; x <= baseRight; x++)
                 RaiseFoundation(x, bottomY);
 

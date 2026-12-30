@@ -75,6 +75,7 @@ namespace SoADev.Content.Projectiles
         private int _shards = ShardedSpearShard.Count;
         private float _dockFlash;
         private Vector2 _aim;
+        private float _sentAim;         // угол, который знают остальные: снаряд рождается с нулём
         private float _armRotation;     // абсолютный поворот передней руки
         private float _lowerFromArm;
         private SlotId _startupSlot;
@@ -317,10 +318,14 @@ namespace SoADev.Content.Projectiles
                 _aim = target;
             // При стрельбе луч доворачивается тяжелее
             Vector2 next = Vector2.Lerp(_aim, target, Charged ? 0.08f : _charge > 0 ? 0.15f : 0.35f).SafeNormalize(target);
-            if (Vector2.Dot(next, _aim) < 0.9998f)
-                Projectile.netUpdate = true;
             _aim = next;
             Projectile.ai[0] = _aim.ToRotation();
+            // Сравниваем с отправленным, а не с прошлым тиком: иначе плавный поворот не доходит
+            if (Math.Abs(MathHelper.WrapAngle(Projectile.ai[0] - _sentAim)) > 0.02f)
+            {
+                _sentAim = Projectile.ai[0];
+                Projectile.netUpdate = true;
+            }
         }
 
         // Рука поднимает копьё из покоя к прицелу; дальше держит его с натугой и вибрацией.
@@ -448,7 +453,8 @@ namespace SoADev.Content.Projectiles
             float rotation = DrawAim.ToRotation() + MathHelper.PiOver4 * player.direction;
             float fade = 1f - (Lowering ? LowerProgress : 0f);
             float scale = SoAEasing.BackOut(RaiseProgress) * MathHelper.Lerp(0.7f, 1f, fade);
-            Vector2 drawPos = Hand + DrawAim * SpearShift - Main.screenPosition;
+            Vector2 gfx = new(0f, player.gfxOffY);
+            Vector2 drawPos = Hand + DrawAim * SpearShift + gfx - Main.screenPosition;
 
             Main.EntitySpriteDraw(tex, drawPos, src, lightColor * fade, rotation, origin, scale, fx, 0);
             if (veinLevel > 0)
@@ -463,7 +469,7 @@ namespace SoADev.Content.Projectiles
                 Main.EntitySpriteDraw(SilhouetteCache.Get(tex), drawPos, src, SoAVfx.Additive(Color.White) * flash, rotation, origin, scale, fx, 0);
 
             if (_charge > 0 && !Lowering)
-                DrawGather(SpearTip(player));
+                DrawGather(SpearTip(player) + gfx);
             return false;
         }
 

@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.Enums;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
@@ -58,6 +59,8 @@ namespace SoADev.Content.Projectiles
         private float _waterBlend;
         private bool _hitsWall;
         private int _streamSound;
+        private float _sentExit;    // угол, который знают остальные
+        private float _stepLift;    // сдвиг героя по ступеньке; гаснущая струя держит последний
 
         public override string Texture => "SoADev/Content/Projectiles/ShardedSpear/ShardedSpearShard";
 
@@ -92,6 +95,8 @@ namespace SoADev.Content.Projectiles
 
         public override bool ShouldUpdatePosition() => false;
 
+        public override void OnSpawn(IEntitySource source) => _sentExit = ExitAngle;
+
         public override void AI()
         {
             ShrinkDrops();
@@ -123,6 +128,7 @@ namespace SoADev.Content.Projectiles
                 Projectile.damage = player.GetWeaponDamage(player.HeldItem); // бонусы меняются на ходу
             _grow = Math.Min(1f, _grow + 0.12f);
             Trace(player);
+            _stepLift = player.gfxOffY;
             Projectile.Center = _segments[0].From;
             _reach = Math.Min(_reach + GrowPerTick, _length);
 
@@ -188,13 +194,15 @@ namespace SoADev.Content.Projectiles
 
         private void UpdateExit(Player player, Vector2 from, bool refracted)
         {
-            float before = ExitAngle;
             // Без осколков луч продолжает копьё, с последнего осколка — тянется к курсору
             ExitAngle = !refracted ? ShardedSpearHoldout.AimOf(player)
                 : _grow < 0.2f ? (Main.MouseWorld - from).ToRotation()
                 : ExitAngle.AngleLerp((Main.MouseWorld - from).ToRotation(), 0.12f);
-            if (Math.Abs(MathHelper.WrapAngle(ExitAngle - before)) > 0.02f)
+            if (Math.Abs(MathHelper.WrapAngle(ExitAngle - _sentExit)) > 0.02f)
+            {
+                _sentExit = ExitAngle;
                 Projectile.netUpdate = true;
+            }
         }
 
         // Отрезок, который может упереться в стену (ванильный лазер-скан, как у Last Prism)
@@ -345,6 +353,9 @@ namespace SoADev.Content.Projectiles
             bool wholeReach = _reach >= _length - 1f;
             _lit.Clear();
             _lit.AddRange(LitSegments());
+            // Струя выходит из нарисованного копья: на ступеньке герой ещё доезжает до места
+            if (_lit.Count > 0)
+                _lit[0] = _lit[0] with { From = _lit[0].From + new Vector2(0f, _stepLift) };
 
             SoAVfx.BeginPixelImmediate(Main.spriteBatch);
             GraphicsDevice device = Main.graphics.GraphicsDevice;

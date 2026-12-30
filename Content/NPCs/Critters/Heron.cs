@@ -10,6 +10,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Common.Systems.JungleLake;
+using SoADev.Content.Buffs;
 
 namespace SoADev.Content.NPCs.Critters
 {
@@ -17,7 +18,7 @@ namespace SoADev.Content.NPCs.Critters
     // Заметила игрока — вытягивает шею; подошёл ближе — улетает. К ночи улетает сама.
     // Лист 68x576, кадр 68x64: стоит, насторожилась, удар, глотает, шаг, шаг, три кадра крыльев.
     // Кадр 0 нарисован пользователем, остальные выведены из него (~/.cache/soa-art/life/heron3.py)
-    public class Heron : ModNPC
+    public class Heron : ModNPC, IDrawsOwnBody
     {
         private enum Mood { Stand, Walk, Strike, Fly }
 
@@ -321,9 +322,9 @@ namespace SoADev.Content.NPCs.Critters
         {
             bool flip = NPC.spriteDirection == 1;
             Vector2 feet = new(NPC.Center.X, NPC.Bottom.Y + NPC.gfxOffY);
-            spriteBatch.Draw(TextureAssets.Npc[Type].Value, feet - screenPos, NPC.frame, NPC.GetAlpha(drawColor), NPC.rotation,
-                new Vector2(flip ? NPC.frame.Width - FeetX : FeetX, FeetY), NPC.scale,
-                flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, TextureAssets.Npc[Type].Value, feet - screenPos, NPC.frame, NPC.GetAlpha(drawColor), NPC.rotation,
+                new Vector2(flip ? NPC.frame.Width - FeetX : FeetX, FeetY), new Vector2(NPC.scale),
+                flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
             return false;
         }
 

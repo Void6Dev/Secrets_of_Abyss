@@ -56,7 +56,12 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                 Projectile.velocity *= Gain;
             // за стенкой мешка её никто не поймает
             if (CloakArenaSystem.InRect(Projectile.Center) && !CloakArenaSystem.Inside(Projectile.Center))
+            {
+                for (int i = 0; i < 5 && !Main.dedServ; i++)
+                    VoidWanderer.Spark(Projectile.Center, Main.rand.NextVector2Circular(2.5f, 2.5f), 0.9f);
                 Projectile.Kill();
+                return;
+            }
 
             switch (Flavor)
             {

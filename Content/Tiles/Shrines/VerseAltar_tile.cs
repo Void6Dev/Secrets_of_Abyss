@@ -36,11 +36,16 @@ namespace SoADev.Content.Tiles.Shrines
 
         protected override Vector3 LightAt(int i, int j) => VerseSystem.Sung ? SungLight : IdleLight;
 
-        // ПКМ: чего не хватает. Не все проснулись — глухой стук, иначе всплывает флейта
+        // ПКМ: чего не хватает. Не все проснулись — глухой стук, иначе всплывает флейта. Куплет спет — сцена ещё раз
         public override bool RightClick(int i, int j)
         {
-            if (!VerseSystem.Placed || VerseSystem.Sung)
+            if (!VerseSystem.Placed)
                 return false;
+            if (VerseSystem.Sung)
+            {
+                AltarScare.Start();
+                return true;
+            }
             Vector2 center = VerseSystem.AltarCenter;
             if (VerseSystem.AllAwake)
                 WorldIconPing.ShowItem(center - new Vector2(0f, FluteHeight), ModContent.ItemType<ReedFlute>(), glow: VerseSong.SongColor);

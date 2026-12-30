@@ -114,9 +114,11 @@ namespace SoADev.Content.NPCs.Town
             if (lamp == null)
                 return;
 
-            LighthouseKeeperSystem.LampDuty = wanted.Value ? 1 : 0;
             if (lamp.Lit == wanted.Value)
+            {
+                LighthouseKeeperSystem.LampDuty = wanted.Value ? 1 : 0;
                 return;
+            }
 
             _tendLit = wanted.Value;
             _fromAfar = !FindPath(lamp);
@@ -141,8 +143,11 @@ namespace SoADev.Content.NPCs.Town
             if (TalkedTo(out Player talker))
             {
                 // С ней заговорили — стоит и слушает, потом идёт дальше
-                if (server)
-                    NPC.velocity = Vector2.Zero;
+                // Стоят обе стороны: клиент иначе летит дальше с последней скоростью из пакета
+                if (server && NPC.velocity != Vector2.Zero)
+                    NPC.netUpdate = true;
+                NPC.velocity = Vector2.Zero;
+                _lastStep = Vector2.Zero;   // пойдёт дальше — Walk пришлёт скорость заново
                 NPC.direction = talker.Center.X > NPC.Center.X ? 1 : -1;
                 return true;
             }
@@ -223,6 +228,7 @@ namespace SoADev.Content.NPCs.Town
                 if (server)
                 {
                     lamp.Lit = _tendLit;
+                    LighthouseKeeperSystem.LampDuty = _tendLit ? 1 : 0;   // не раньше: выход из мира посреди похода терял бы смену
                     if (Main.netMode == NetmodeID.Server)
                         NetMessage.SendData(MessageID.TileEntitySharing, -1, -1, null, lamp.ID, lamp.Position.X, lamp.Position.Y);
                 }

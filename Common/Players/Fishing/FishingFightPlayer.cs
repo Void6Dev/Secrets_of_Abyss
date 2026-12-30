@@ -40,6 +40,11 @@ namespace SoADev.Common.Players
         // Поплавок выдаёт добавку к улову: вся схватка — один вылов
         public bool ReceivingExtras;
 
+        // Игра стояла на паузе: путь мыши за это время — не рывок
+        public bool HandLost;
+
+        public override void UpdateAutopause() => HandLost = true;
+
         // Какие бирки рыбак уже выдал: биты по AnglerTags.Thresholds
         public int ClaimedTags;
 

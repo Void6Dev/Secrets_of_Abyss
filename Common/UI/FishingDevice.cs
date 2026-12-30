@@ -173,6 +173,7 @@ namespace SoADev.Common.UI
         private byte _seenEvents;
         private int _asked = -1;
         private int _predatorGone;
+        private float _predatorClosing;
         private int _starCount;
         private int _catch;
 
@@ -212,6 +213,8 @@ namespace SoADev.Common.UI
                     return;
             }
 
+            // И после поимки: иначе хищник замер бы, пока закрывается диафрагма
+            _predatorGone = Math.Max(0, _predatorGone - 1);
             _crankAngle += _crankSpeed;
             _crankSpeed *= 0.86f;
             _shake *= 0.86f;
@@ -247,6 +250,7 @@ namespace SoADev.Common.UI
             _asked = -1;
             _starCount = 0;
             _predatorGone = 0;
+            _predatorClosing = 0f;
             _sparks.Clear();
             Array.Clear(_lampFlash);
             Array.Clear(_lampPop);
@@ -432,8 +436,15 @@ namespace SoADev.Common.UI
             var target = new Vector2(side * lead + (tired ? 0f : 4f * MathF.Sin(_ticks * 0.045f)), MathF.Min(y, 44f));
             _fish.Swim(target, side != 0 ? side : _side, _fight.Dashing ? 0.04f : 0.022f, 0.85f, dive ? 0.4f : 0f,
                 _fight.Dashing ? 0.5f : tired ? 0.05f : 0.17f);
-            if (_predatorGone > 0)
-                _predatorGone--;
+            // Рыбу дотянули раньше хищника: он уплывает с того же места, а не пропадает
+            if (_fight.PredatorNear)
+                _predatorClosing = _fight.PredatorApproach;
+            else if (_predatorClosing > 0f)
+            {
+                if (_predatorGone == 0 && _fight.LastEvent != FightEvent.Swallowed)
+                    _predatorGone = Math.Max(0, (int)((118f * _predatorClosing * _predatorClosing - 10f) / 4f));
+                _predatorClosing = 0f;
+            }
 
             if (_ticks % (_fight.Dashing ? 6 : 22) == 0)
                 Bubbles(1, _fish.Position, 10f);
@@ -582,7 +593,7 @@ namespace SoADev.Common.UI
                 PixelMask.Even(_center.Y - Main.screenPosition.Y + slide + _shake * 0.5f * MathF.Cos(_ticks * 3.1f)));
             Color tint = Color.White * shown;
 
-            if (_phase == Phase.Result)
+            if (_phase is Phase.Result or Phase.Leaving)
                 DrawRays(sb, at, tint);
             if (_phase == Phase.Fight && Main.LocalPlayer.sonarPotion)
                 DrawTag(sb, at, tint);
@@ -666,7 +677,7 @@ namespace SoADev.Common.UI
                 Sprite(sb, chest, new Vector2(PixelMask.Even(at.X + chestAt.X - chest.Width / 2f), PixelMask.Even(at.Y + chestAt.Y - chest.Height / 2f)), null, seen);
             }
 
-            if (_fight.Airborne && !gone)
+            if ((_fight.Airborne || _phase == Phase.Result) && !gone)
                 DrawRope(sb, at, new Vector2(0f, WaterTop - 12f), 0f, light);
             else
             {
@@ -888,7 +899,7 @@ namespace SoADev.Common.UI
         {
             Texture2D rays = FishingArt.Get(ref _rays, "ResultRays");
             int size = rays.Width / 4;
-            if (_starCount < 2 || _phaseTicks < StarFirstTick)
+            if (_starCount < 2 || _phase == Phase.Result && _phaseTicks < StarFirstTick)
                 return;
             Sprite(sb, rays, at - new Vector2(size / 2f), new Rectangle(_ticks / 5 % 4 * size, _starCount == 3 ? 0 : size, size, size), tint);
         }

@@ -7,6 +7,8 @@ namespace SoADev.Content.Items.Placeables
 {
     public class TidestoneBrick : ModItem
     {
+        public override void SetStaticDefaults() => Item.ResearchUnlockCount = 100;
+
         public override void SetDefaults()
         {
             Item.width = 16;

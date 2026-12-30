@@ -48,6 +48,7 @@ namespace SoADev.Content.Items.Consumables.Keys
                 .AddIngredient(ModContent.ItemType<DarkLumen>(), LumensPerKey)
                 .AddIngredient(ItemID.Amethyst, AmethystsPerKey)
                 .AddTile(TileID.Anvils)
+                .DisableDecraft() // ключ в мерцании не распадается
                 .Register();
         }
 

@@ -59,6 +59,10 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         private float _moonSide;
         private bool _placed;
 
+        private const int GoneTicks = 40;
+        private float _gone;        // бой кончился раньше звезды: гаснет, 0..1
+        internal float Alight => 1f - SoAEasing.SmoothStep(_gone);
+
         private float Age => LifeTicks - Projectile.timeLeft;
 
         public override string Texture => "SoADev/Content/Projectiles/VoidWanderer/StolenSun";
@@ -199,7 +203,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
 
         private const float BeatTicks = 26f;
 
-        internal float Radius => BodyRadius * Size;
+        internal float Radius => BodyRadius * Size * Alight;
 
         private float Giant => Ramp(Age, BurstAt, BurstAt + 40);
 
@@ -207,7 +211,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         internal float Led => Ramp(Age, 4f, 30f) * (1f - Ramp(Age, BurstAt - 2, BurstAt + 6));
         internal float MoonLed => Ramp(Age, MoonFrom, MoonFrom + 14) * (1f - Ramp(Age, BurstAt - 2, BurstAt + 6));
 
-        internal float MoonRadius => BodyRadius * 1.035f;
+        internal float MoonRadius => BodyRadius * 1.035f * Alight;
         internal Vector2 MoonAt => Projectile.Center + new Vector2(_moonSide * 1500f, -420f) * (1f - SoAEasing.SmoothStep(Ramp(Age, MoonFrom - 10, TotalAt)));
         private bool MoonThere => Age >= MoonFrom - 10 && Age < BurstAt;
         private float Covered => Age < MoonFrom || Age >= BurstAt ? 0f : 1f - MathHelper.Clamp(Vector2.Distance(MoonAt, Projectile.Center) / (BodyRadius * 2f), 0f, 1f);
@@ -216,19 +220,19 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         private float Power => Age >= TotalAt ? 0f : Ramp(Age, RiseTicks * 0.5f, RiseTicks) * (1f - Ramp(Covered, 0.45f, 0.94f));
 
         // 1 — за миг до удара; Nova — сам удар и его угасание
-        private float Nova => Age < NovaAt ? 0f : 1f - Ramp(Age, NovaAt + 3, NovaAt + NovaTicks + 22);
+        private float Nova => Age < NovaAt ? 0f : Alight * (1f - Ramp(Age, NovaAt + 3, NovaAt + NovaTicks + 22));
 
         // Докуда докатилась волна взрыва, px
         private float NovaFront => Age < NovaAt ? 0f : NovaReach * SoAEasing.CubicOut(Ramp(Age, NovaAt - 1, NovaAt + NovaTicks - 2));
 
         // Тепло на блоках арены
-        internal float Warmth => MathHelper.Clamp(MathF.Max(0.75f * Power, MathF.Max(0.35f * Giant * (1f - Grip), Nova)), 0f, 1f);
+        internal float Warmth => Alight * MathHelper.Clamp(MathF.Max(0.75f * Power, MathF.Max(0.35f * Giant * (1f - Grip), Nova)), 0f, 1f);
 
         // Насколько сильна дыра: и пока солнце падает в неё
         internal float Grip => Age < FallAt || Age >= NovaAt ? 0f : Ramp(Age, FallAt, HoleAt + 10);
 
         // Размер дыры: раскрылась, а перед ударом съёживается в точку
-        private float HoleSize => SoAEasing.CubicOut(Ramp(Age, HoleAt - 7, HoleAt + 12)) * (1f - SoAEasing.SmoothStep(Ramp(Age, NovaAt - 18, NovaAt - 6)));
+        private float HoleSize => Alight * SoAEasing.CubicOut(Ramp(Age, HoleAt - 7, HoleAt + 12)) * (1f - SoAEasing.SmoothStep(Ramp(Age, NovaAt - 18, NovaAt - 6)));
 
         // Лучи затмения: сперва нить, потом удар
         private float BeamPower => Ramp(Age, BeamsFire - 3, BeamsFire + 3) * (1f - Ramp(Age, BeamsEnd - 6, BeamsEnd + 8));
@@ -244,6 +248,19 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
 
         public override void AI()
         {
+            // Некого жечь, скиталец уходит: звезда замирает и гаснет вместе с ним
+            if (_placed && _gone < 1f && CloakArenaSystem.Standing && VoidWanderer.Of(Projectile.ai[1]) is { State: VoidWanderer.EState.Leave })
+            {
+                _gone = MathF.Min(1f, _gone + 1f / GoneTicks);
+                Projectile.timeLeft++;          // её время стоит
+                if (!Main.dedServ)
+                {
+                    Shine();
+                    CloakArenaBurn.Smoulder();
+                    FlyTorn();
+                }
+                return;
+            }
             if (!CloakArenaSystem.Standing || VoidWanderer.Of(Projectile.ai[1]) is not { State: VoidWanderer.EState.Sun })
             {
                 Projectile.Kill();
@@ -288,14 +305,14 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         private void Shine()
         {
             Vector3 color = Giant > 0f ? new Vector3(1.4f, 0.45f, 0.2f) : new Vector3(1.5f, 1.05f, 0.5f);
-            float power = MathF.Max(Nova * 1.4f, MathF.Max(Power, Giant * (1f - Ramp(Age, FallAt, HoleAt)) * 0.8f));
+            float power = Alight * MathF.Max(Nova * 1.4f, MathF.Max(Power, Giant * (1f - Ramp(Age, FallAt, HoleAt)) * 0.8f));
             if (power > 0f)
             {
                 for (int i = 0; i < 8; i++)
                     Lighting.AddLight(Projectile.Center + (i * MathHelper.PiOver4).ToRotationVector2() * Radius * 0.7f, color * power);
             }
             else if (MoonThere)
-                Lighting.AddLight(Projectile.Center, 0.5f, 0.45f, 0.8f);
+                Lighting.AddLight(Projectile.Center, 0.5f * Alight, 0.45f * Alight, 0.8f * Alight);
         }
 
         private void Sounds(float t)

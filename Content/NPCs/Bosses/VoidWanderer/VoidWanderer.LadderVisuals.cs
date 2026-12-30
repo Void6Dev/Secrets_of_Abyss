@@ -63,7 +63,7 @@ namespace SoADev.Content.NPCs.Bosses
                 RippleB = BlowRipple(1),
             });
             for (int i = 0; i < Keys; i++)
-                AscensionSky.Heat[i] = kind == LadderStop.Chime ? KeyHeat(i, n, since) : MathF.Max(0f, AscensionSky.Heat[i] - 0.1f);
+                AscensionSky.Heat[i] = kind == LadderStop.Chime ? KeyHeat(i, n, since, seen: true) : MathF.Max(0f, AscensionSky.Heat[i] - 0.1f);
             if (_farewell > 0)
                 WandererMusic.KeepFarewell(_farewell);
 
@@ -96,7 +96,7 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Насколько сильно несёт вверх, 0..1
-        private float Gale => Timer < LaunchFrom + LaunchTicks ? Ramp(_riseSpeed, 3f, 12f) : 0f;
+        private float Gale => Running < LaunchFrom + LaunchTicks ? Ramp(_riseSpeed, 3f, 12f) * Kept : 0f;
 
         // Полосы ветра летят вниз: depth 0 — за кругом, 1 — перед всеми
         private void DrawWind(SpriteBatch sb, int depth)
@@ -109,7 +109,7 @@ namespace SoADev.Content.NPCs.Bosses
             for (int i = 0; i < count; i++)
             {
                 int id = i + depth * 100;
-                float x = Hash(id * 3) * Main.screenWidth, y = (Hash(id * 5 + 1) * high + Timer * speed * (0.7f + 0.6f * Hash(id))) % high - long_ * 1.6f;
+                float x = Hash(id * 3) * Main.screenWidth, y = (Hash(id * 5 + 1) * high + Running * speed * (0.7f + 0.6f * Hash(id))) % high - long_ * 1.6f;
                 int tall = (int)(long_ * (0.6f + 0.8f * Hash(id + 7)) * gale) / 2 * 2, wide = depth == 0 || i % 3 > 0 ? 2 : 4;
                 Vector2 at = Snap(Main.screenPosition + new Vector2(x, y));
                 for (int k = 0; k < 4; k++)
@@ -231,7 +231,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void DrawLadder(SpriteBatch sb)
         {
-            float call = Ramp(Timer, LadderCall, LadderCall + 10) * (1f - Ramp(Timer, LadderStart - 40, LadderStart - 14));
+            float call = Ramp(Running, LadderCall, LadderCall + 10) * (1f - Ramp(Running, LadderStart - 40, LadderStart - 14)) * Kept;
             if (call > 0f)
             {
                 // луч от посоха к вратам; по нему вниз бежит свет
@@ -239,9 +239,9 @@ namespace SoADev.Content.NPCs.Bosses
                 DrawLink(sb, tip, gate, call, RayTip * (0.6f * call), 2);
                 DrawLink(sb, tip, gate, call, Color.White * call, 0);
                 for (int i = 0; i < 5; i++)
-                    DrawStar(sb, Snap(Vector2.Lerp(gate, tip, (Timer * 0.024f + i / 5f) % 1f)), 2, true, 1f, 0.2f, call);
+                    DrawStar(sb, Snap(Vector2.Lerp(gate, tip, (Running * 0.024f + i / 5f) % 1f)), 2, true, 1f, 0.2f, call);
             }
-            Climbed(out LadderStop kind, out float since, out int n);
+            Shown(out LadderStop kind, out float since, out int n);
             if (kind == LadderStop.Beasts)
             {
                 DrawSleepers(sb, n, since);
@@ -252,11 +252,8 @@ namespace SoADev.Content.NPCs.Bosses
                 DrawKin(sb);
             float step = StairStep;
             DrawStairs(sb, step, far: true);
-            SoAVfx.EndPixelBatch(sb);
-            sb.End();
-            AscensionSky.DrawDisc(sb);
-            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
-            SoAVfx.BeginPixelDeferred(sb);
+            if (State == EState.Ladder)         // ушёл — круг дотаивает сам
+                Shaded(sb, () => AscensionSky.DrawDisc(sb));
             DrawScars(sb);
             DrawStairs(sb, step, far: false);
             if (kind == LadderStop.Rays)
@@ -271,11 +268,11 @@ namespace SoADev.Content.NPCs.Bosses
         private void DrawStairs(SpriteBatch sb, float step, bool far)
         {
             int at = (int)MathF.Floor(step);
-            float drop = Ramp(Timer, LadderUnroll, LadderStart - 30), gone = Ramp(_farewell, FarewellRush + 40, FarewellGate - 30);
+            float drop = Ramp(Running, LadderUnroll, LadderStart - 30), gone = State == EState.Leave ? Ramp(Timer, 0f, 36f) : Ramp(_farewell, FarewellRush + 40, FarewellGate - 30);
             if (gone >= 1f)
                 return;
-            Climbed(out LadderStop kind, out float since, out int n);
-            float grown = kind == LadderStop.Crumble ? Ramp(since, StopTicks(kind, n) - CrumbleGrow, StopTicks(kind, n)) : 0f;
+            Shown(out LadderStop kind, out float since, out int n);
+            float grown = kind == LadderStop.Crumble ? MathF.Max(Ramp(since, StopTicks(kind, n) - CrumbleGrow, StopTicks(kind, n)), 1f - Kept) : 0f;
             Vector2 last = Vector2.Zero;
             for (int k = at + StepsAhead; k >= at - StepsBehind; k--)
             {
@@ -310,7 +307,7 @@ namespace SoADev.Content.NPCs.Bosses
                     }
                     else
                     {
-                        hot = Ramp(ticks, 0f, 12f);
+                        hot = Ramp(ticks, 0f, 12f) * Kept;
                         spot.X += (int)ticks / 2 % 2 * 4f - 2f;
                     }
                 }

@@ -476,12 +476,19 @@ namespace SoADev.Common.Systems.TideOcean
                 if (x < 12 || x >= Main.maxTilesX - 12)
                     break;
 
+                // Только природная порода: иначе в стену моря попадали улей, живое дерево и платформы хижин
                 Tile tile = Main.tile[x, y];
-                if (tile.HasTile && Main.tileSolid[tile.TileType])
+                if (tile.HasTile && IsNeighbourRock(tile.TileType))
                     return GenTiles.StableRock(tile.TileType);
             }
             return null;
         }
+
+        private static bool IsNeighbourRock(ushort type)
+            => GenTiles.IsNaturalRock(type)
+               || TileID.Sets.Conversion.Stone[type] || TileID.Sets.Conversion.Grass[type] || TileID.Sets.Conversion.Ice[type]
+               || TileID.Sets.Conversion.Sand[type] || TileID.Sets.Conversion.HardenedSand[type] || TileID.Sets.Conversion.Sandstone[type]
+               || type is TileID.JungleGrass or TileID.MushroomGrass or TileID.Marble or TileID.Granite;
 
         // Декор дна. Ракушки работают навигацией: их заметно больше на маршрутах
         // спуска и в тёмных зонах, где ориентироваться больше не по чему

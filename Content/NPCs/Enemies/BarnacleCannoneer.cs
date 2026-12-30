@@ -32,7 +32,7 @@ namespace SoADev.Content.NPCs.Enemies
     // его оглушает, и закрывается он криво: створка не сходится (урон проходит наполовину),
     // следующая перезарядка дольше. Поддеть видит только клиент того, кто бил, — пакет BarnaclePry.
     // Спрайт — заглушка Docs/art_refs/barnacle/make_barnacle.py, нарисован отверстием вверх
-    internal class BarnacleCannoneer : ModNPC, IStunReactive
+    internal class BarnacleCannoneer : ModNPC, IStunReactive, IDrawsOwnBody
     {
         internal enum BState
         {
@@ -116,6 +116,7 @@ namespace SoADev.Content.NPCs.Enemies
         private bool _member;        // только сервер: появился в чужой колонии, свою не заводит
         private bool _attachTried;   // только сервер
         private int _lostTicks;
+        private BState _shownState;  // состояние прошлого тика на этой машине
 
         public override void SetStaticDefaults()
         {
@@ -375,6 +376,8 @@ namespace SoADev.Content.NPCs.Enemies
                 && Collision.CanHitLine(Mouth - new Vector2(2f), 4, 4, target.position, target.width, target.height);
 
             Timer++;
+            bool entered = State != _shownState;
+            _shownState = State;
             NPC.damage = State is BState.Peek or BState.Windup or BState.Fire or BState.Reload ? NPC.defDamage : 0;
 
             if (State == BState.Loose || Side == Surface.None)
@@ -385,6 +388,7 @@ namespace SoADev.Content.NPCs.Enemies
 
             NPC.noGravity = true;
             NPC.noTileCollide = true;
+            NPC.wet = Collision.WetCollision(NPC.position, NPC.width, NPC.height);   // без столкновений ваниль её не считает
             NPC.velocity = Vector2.Zero;
             if (Server && Timer % 20 == 0 && !WorldGen.SolidTile(_anchor.X, _anchor.Y))
             {
@@ -421,7 +425,8 @@ namespace SoADev.Content.NPCs.Enemies
                     }
                     break;
                 case BState.Pried:
-                    if (Timer == 1 && Main.netMode != NetmodeID.Server)
+                    // «Поддеть» приходит от сервера уже со вторым тиком: одного Timer == 1 клиенту мало
+                    if ((entered || Timer == 1) && Main.netMode != NetmodeID.Server)
                         PryEffects();
                     if (Server && Timer >= Param)
                         SetState(BState.Closed);
@@ -683,7 +688,7 @@ namespace SoADev.Content.NPCs.Enemies
             if (State == BState.Pried)
                 rotation += (float)Math.Sin(Timer * 0.9f) * 0.06f * Math.Max(0f, 1f - Timer / Math.Max(1f, Param));
 
-            spriteBatch.Draw(texture, (at - screenPos).Floor(), NPC.frame, color, rotation, origin, scale, flip, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, texture, (at - screenPos).Floor(), NPC.frame, color, rotation, origin, scale, flip);
             return false;
         }
     }

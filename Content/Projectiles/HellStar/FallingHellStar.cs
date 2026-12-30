@@ -112,7 +112,7 @@ namespace SoADev.Content.Projectiles.HellStar
         // Как Main.DrawProj рисует упавшую звезду: три шлейфа кружат вокруг неё, два коротких бегут по середине
         public override bool PreDraw(ref Color lightColor)
         {
-            Texture2D streak = TextureAssets.Extra[91].Value;
+            Texture2D streak = TextureAssets.Extra[ExtrasID.FallingStar].Value;
             Vector2 streakOrigin = new(streak.Width / 2f, 10f);
             float time = (float)Main.timeForVisualEffects / 60f;
             float along = Projectile.velocity.ToRotation() + MathHelper.PiOver2;

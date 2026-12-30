@@ -36,7 +36,7 @@ namespace SoADev.Common.Players
         private static readonly Vector2 ThreatBox = new(160f * 16f, 115f * 16f);
 
         // Части боссов и мини-боссы без флага boss, которые ваниль тоже считает угрозой
-        private static readonly HashSet<int> BossParts = new()
+        internal static readonly HashSet<int> BossParts = new()
         {
             NPCID.EaterofWorldsHead, NPCID.EaterofWorldsBody, NPCID.EaterofWorldsTail,
             NPCID.SkeletronHand, NPCID.WallofFleshEye, NPCID.TheDestroyerBody, NPCID.TheDestroyerTail,

@@ -93,7 +93,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             bool sinking = (State == CrabState.Burrow && SubState == BurrowSubSink)
                 || (State == CrabState.CourtDuel && SubState == CourtSubSink)
                 || SandSubmerged // подземный залп: над песком только то, что выглянуло
-                || (InVictory && !VictoryStanding);
+                || _victorySinking;
 
             if (sinking && _burrowSurfaceY > 0f)
             {

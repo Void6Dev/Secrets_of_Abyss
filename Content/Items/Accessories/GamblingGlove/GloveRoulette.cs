@@ -404,7 +404,7 @@ namespace SoADev.Content.Items.Accessories
                 return;
             SoundEngine.PlaySound(GloveSounds.Roll, _owner.Center, sound =>
             {
-                if (Main.gameMenu || Stage != GloveStage.Spinning || _clock >= ChipTicks + RollTicks)
+                if (Main.gameMenu || !_owner.active || Stage != GloveStage.Spinning || _clock >= ChipTicks + RollTicks)
                     return false;
                 float speed = MathHelper.Clamp(Math.Abs(BallSpeed) / 0.4f, 0f, 1f);
                 float on = MathHelper.Clamp((_clock - ChipTicks) / 8f, 0f, 1f);

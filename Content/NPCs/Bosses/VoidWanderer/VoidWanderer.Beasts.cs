@@ -38,6 +38,7 @@ namespace SoADev.Content.NPCs.Bosses
         private readonly float[] _aim = new float[8];       // от середины круга: 0, 1 — кит; 2..5 — клешни; 6 — тело краба
         private Vector2 _serpent;                           // голова змея, от середины круга
         private float _serpentTurn;
+        private float _whaleLean;                           // куда клонится кит, -1..1: сторона меняется поворотом, а не скачком
         private readonly List<Vector2> _serpentPath = new();
 
         private void SendBeasts(BinaryWriter writer)
@@ -110,6 +111,10 @@ namespace SoADev.Content.NPCs.Bosses
                 _aim[0] = _aim[1] = t < 2f ? goal : Chase(_aim[0], goal, 0.25f, 18f);
             else if (t is > WhaleBreach and < WhaleAim)
                 _aim[1] = Chase(_aim[1], goal, 0.10f, 12f);
+            // Метка замерла — уже видно, в какую сторону он упадёт: поворачивается ещё под кругом
+            float side = (t <= WhaleBreach ? goal : _aim[1]) - _aim[0];
+            _whaleLean = t < WhaleLock ? BeastWay(i, n)
+                : MathHelper.Clamp(_whaleLean + MathF.Sign(MathF.Abs(side) > 30f ? side : _whaleLean) * 0.12f, -1f, 1f);
             if (Due(n, since, i * 2, BeastStart(i, n) + WhaleBreach))
                 Hit(_aim[0], Late(n) ? 9 : 7, crest: false, 230f, splash: true);
             if (Due(n, since, i * 2 + 1, BeastStart(i, n) + WhaleFall))
@@ -124,13 +129,11 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Куда смотрит носом: вверх, через бок, вниз
-        private float WhaleTurn(float t, int way)
+        private float WhaleTurn(float t)
         {
             float u = (t - WhaleUp) / (WhaleDown - WhaleUp), rise = -(WhaleDeep + WhaleHigh) * 4f * (1f - 2f * u) / (WhaleDown - WhaleUp);
-            return MathF.Atan2(rise, way * 11f);
+            return MathF.Atan2(rise, _whaleLean * 11f);
         }
-
-        private int WhaleWay(int i, int n) => _aim[1] - _aim[0] is var d && MathF.Abs(d) > 30f ? MathF.Sign(d) : BeastWay(i, n);
 
         private static float SlamAt(int k) => CrabFirst + k * CrabGap;
 
@@ -187,7 +190,7 @@ namespace SoADev.Content.NPCs.Bosses
             return (at, turn, open);
         }
 
-        private static float BiteClock(float t) => t < BiteFirst || t > BiteFirst + BiteGap * 3 ? -1f : (t - BiteFirst) % BiteGap;
+        private static float BiteClock(float t) => t < BiteFirst || t >= BiteFirst + BiteGap * 3 ? -1f : (t - BiteFirst) % BiteGap;
 
         private void SerpentMove(Player target, int way, int n, float t)
         {
@@ -256,7 +259,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case Beast.Whale:
                     if (t is < WhaleUp + 6 or > WhaleDown - 4)
                         return false;
-                    Vector2 whale = SceneAt + WhaleAt(t), along = WhaleTurn(t, WhaleWay(i, n)).ToRotationVector2() * WhaleHalf;
+                    Vector2 whale = SceneAt + WhaleAt(t), along = WhaleTurn(t).ToRotationVector2() * WhaleHalf;
                     from = whale.X - SceneAt.X;
                     return Collision.CheckAABBvLineCollision(body.TopLeft(), body.Size(), whale - along, whale + along, WhaleFat * 2f, ref point);
                 case Beast.Crab:

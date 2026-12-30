@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -8,6 +9,7 @@ using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Content.Buffs;
 using SoADev.Content.NPCs.Bosses;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 using SoADev.Content.Projectiles.Harpooner;
 
 namespace SoADev.Content.NPCs.Enemies
@@ -27,7 +29,7 @@ namespace SoADev.Content.NPCs.Enemies
     // в той точке верёвки, куда ближе всего свой снаряд, а если снарядов рядом нет — сам игрок.
     // Так верёвка рубится в любом месте, а не в одной точке посередине.
     // Рисует её HarpoonRope; ветхость видна по лохматым волокнам, полосы здоровья нет
-    public class MooringLine : ModNPC
+    public class MooringLine : ModNPC, IOwnHellfire
     {
         public const int KindPlayer = 0;
         public const int KindElder = 1;
@@ -132,6 +134,10 @@ namespace SoADev.Content.NPCs.Enemies
         // Прочность в Expert и Master растёт слабее, чем у живых: рубить всегда 2–4 удара
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
             => NPC.lifeMax = (int)(NPC.lifeMax * 0.65f);
+
+        // Прочность швартова множит сервер, а полное здоровье ваниль шлёт одним флагом: клиент поставил бы свой максимум
+        public override void SendExtraAI(BinaryWriter writer) => CrabPlayerScaling.Write(NPC, writer);
+        public override void ReceiveExtraAI(BinaryReader reader) => CrabPlayerScaling.Read(NPC, reader);
 
         public override bool CheckActive() => false;
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;

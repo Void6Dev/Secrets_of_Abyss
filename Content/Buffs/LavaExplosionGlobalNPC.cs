@@ -65,7 +65,9 @@ namespace SoADev.Content.Buffs
                 _scarCount = 0;
             }
             _markOwner = owner;
-            cumulativeDamage += damage;
+            // Невосприимчивый метку не носит: копить нечего, иначе урон всего боя рванул бы разом при смерти
+            if (!npc.buffImmune[ModContent.BuffType<LavaExplosionDebuff>()])
+                cumulativeDamage += damage;
 
             bool firstScar = _scarCount == 0;
             if (weak)
@@ -160,9 +162,10 @@ namespace SoADev.Content.Buffs
         // Накопленный урон над головой врага
         public override void PostDraw(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            DrawHitFlash(npc, spriteBatch, screenPos);
+            if (npc.ModNPC is not (IOwnHellfire or IDrawsOwnBody) && !npc.boss && npc.realLife < 0 && npc.frame.Width > 0 && !BuffedBody.IsHidden(npc))
+                DrawHitFlash(spriteBatch, BodyPose.Vanilla(npc));
 
-            if (cumulativeDamage <= 0)
+            if (cumulativeDamage <= 0 || BuffedBody.IsHidden(npc))
                 return;
 
             int buffIndex = npc.FindBuffIndex(ModContent.BuffType<LavaExplosionDebuff>());
@@ -180,7 +183,8 @@ namespace SoADev.Content.Buffs
             SoAVfx.BeginAdditive(spriteBatch);
             SoAVfx.DrawTintedGlow(spriteBatch, npc.Center, new Vector2(heatSize),
                 HeatColor * ((0.25f + 0.4f * Intensity) * heatPulse));
-            SoAVfx.EndAdditive(spriteBatch);
+            // Число — со сглаживанием: при точечном сэмплере буквы на пульсе рвутся
+            SoAVfx.BeginAlphaImmediate(spriteBatch);
             string text = cumulativeDamage.ToString();
             var font = FontAssets.MouseText.Value;
             Vector2 textSize = font.MeasureString(text);
@@ -210,26 +214,20 @@ namespace SoADev.Content.Buffs
                 Color popped = Color.Lerp(textColor, Color.White, _textPop);
                 Utils.DrawBorderString(spriteBatch, text, pos, popped, 1f + 0.35f * _textPop);
             }
+            SoAVfx.EndAdditive(spriteBatch);
         }
 
         // Вспышка силуэтом в момент удара: оранжевая, у тяжёлого — белая. Только у врагов с
-        // обычным листом кадров: у рисованных по частям (боссы, черви) он не совпал бы с телом
-        private void DrawHitFlash(NPC npc, SpriteBatch spriteBatch, Vector2 screenPos)
+        // листом кадров: у рисованных по частям (боссы, черви) он не совпал бы с телом
+        internal void DrawHitFlash(SpriteBatch spriteBatch, in BodyPose body)
         {
-            if (_flash <= 0 || npc.frame.Width <= 0 || npc.boss || npc.realLife >= 0)
-                return;
-            Texture2D source = TextureAssets.Npc[npc.type].Value;
-            if (source == null)
+            if (_flash <= 0 || body.Sheet == null)
                 return;
 
-            Texture2D silhouette = SilhouetteCache.Get(source);
             float strength = _flash / (float)FlashTicks;
             Color color = SoAVfx.Additive(_flashHeavy ? Color.White : new Color(255, 170, 90)) * (strength * (_flashHeavy ? 0.9f : 0.55f));
-            Vector2 half = npc.frame.Size() / 2f;
-            Vector2 position = new(npc.Center.X - screenPos.X,
-                npc.position.Y - screenPos.Y + npc.height - npc.frame.Height * npc.scale + 4f + half.Y * npc.scale + npc.gfxOffY);
-            spriteBatch.Draw(silhouette, position, npc.frame, color, npc.rotation, half, npc.scale,
-                npc.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+            spriteBatch.Draw(SilhouetteCache.Get(body.Sheet), body.At - Main.screenPosition, body.Frame, color, body.Rotation, body.Origin,
+                body.Scale, body.Flip, 0f);
         }
 
         // Ожоги от когтей на теле: свежие горят белым, старые тлеют, перед взрывом все вспыхивают

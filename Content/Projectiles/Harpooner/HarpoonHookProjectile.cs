@@ -146,7 +146,9 @@ namespace SoADev.Content.Projectiles.Harpooner
             if (Reeling)
             {
                 // Тащит врага сервер (и одиночка); клиенты делают то же, чтобы враг не дёргался до синхронизации
-                npc.GetGlobalNPC<HarpoonedNPC>().Reel(player.MountedCenter, ReelSpeed);
+                // Доехал — тормозит у всех: владелец отпустит его, но пакет об этом ещё в пути
+                bool close = player.Hitbox.Intersects(Inflate(npc.Hitbox, ReelArrival));
+                npc.GetGlobalNPC<HarpoonedNPC>().Reel(player.MountedCenter, close ? 0f : ReelSpeed);
                 return false;
             }
             // То же, что делает ванильный AI крюка, вцепившегося в блок: без этого тяги нет
@@ -205,6 +207,7 @@ namespace SoADev.Content.Projectiles.Harpooner
             {
                 // Подтащил — враг шлёпается у ног, а не пролетает насквозь
                 npc.velocity *= 0.2f;
+                npc.GetGlobalNPC<HarpoonedNPC>().Reel(player.MountedCenter, 0f); // иначе удержание ещё тик разгоняло бы его обратно
                 npc.netUpdate = true;
                 return;
             }
@@ -262,7 +265,8 @@ namespace SoADev.Content.Projectiles.Harpooner
             float slack = taut ? 0.985f : look == Look.Fly ? 1.02f : 1.15f;
             float weight = taut ? 0.05f : look == Look.Fly ? 0.1f : 0.3f;
             _rope ??= new HarpoonRope();
-            _rope.Update(Owner.MountedCenter, Tail, slack, weight, taut);
+            // После PostAI гарпун ещё сдвинется на скорость: верёвка ждёт хвост там, где его нарисуют
+            _rope.Update(Owner.MountedCenter, Tail + Projectile.velocity, slack, weight, taut);
 
             if (taut && Main.rand.NextBool(7))
                 _rope.Drip();

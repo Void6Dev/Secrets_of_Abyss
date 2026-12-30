@@ -13,6 +13,7 @@ using Terraria.ModLoader;
 using SoADev.Common.Graphics;
 using SoADev.Common.Systems;
 using SoADev.Content.Biomes;
+using SoADev.Content.Buffs;
 using SoADev.Content.Items.Consumables.Keys;
 using SoADev.Content.NPCs.Bosses.KingCrab;
 
@@ -27,7 +28,7 @@ namespace SoADev.Content.NPCs.Enemies
     // Убит — роняет ключ. Позже источник ключа может стать мини-боссом (боцман), тогда этот
     // файл и спавнер просто убираются: ключ и замок живут отдельно (SunkenShipSystem).
     // Спрайт — лист приливного краба (TideCrab), ключ дорисовывается поверх клешни
-    internal class KeyThiefCrab : ModNPC
+    internal class KeyThiefCrab : ModNPC, IDrawsOwnBody, IHidesBody
     {
         private enum ThiefState
         {
@@ -74,6 +75,7 @@ namespace SoADev.Content.NPCs.Enemies
         private const int TunnelMinTicks = 50;
         private const int TunnelMaxTicks = 90;
         private const float EmergeVelocity = -6.5f;
+        private const int RiseTicks = 5;               // на вылете тело ещё выходит из грунта
         private const int TiredTicks = 80;             // после выхода из-под земли
         private const int CowerTicks = 60;             // зажат без грунта для норы
 
@@ -94,6 +96,7 @@ namespace SoADev.Content.NPCs.Enemies
         // Дом (место появления) и застревание — только сервер
         private Vector2 _home;
         private int _stuck;
+        private float _groundY;      // поверхность, из-под которой вылезает
 
         public override string Texture => "SoADev/Content/NPCs/Enemies/TideCrab";
 
@@ -136,8 +139,11 @@ namespace SoADev.Content.NPCs.Enemies
         public override void OnSpawn(IEntitySource source)
         {
             _home = NPC.Center;
+            _groundY = NPC.Bottom.Y;
             SetState(ThiefState.Emerge, 1f);   // только что появился: после выхода не устаёт
             NPC.velocity = new Vector2(0f, EmergeVelocity);
+            // Без стороны ключ висел бы посреди тела, а не в клешне, до первого шага
+            NPC.direction = NPC.spriteDirection = Main.rand.NextBool() ? 1 : -1;
         }
 
         private bool Server => Main.netMode != NetmodeID.MultiplayerClient;
@@ -147,6 +153,7 @@ namespace SoADev.Content.NPCs.Enemies
         private bool Underground => State == ThiefState.Tunnel || State == ThiefState.Sink && Timer > SinkTicks / 2;
 
         private ThiefState _heardState;
+        private bool _entered;       // первый тик состояния на этой машине: удар ставит его до ИИ, и Timer == 1 клиент не видит
         // Ключ в клешне позвякивает на бегу — вора слышно, даже когда он за краем экрана
         private static readonly SoundStyle KeyJingle = SoundID.CoinPickup with { Pitch = -0.4f, Volume = 0.18f, PitchVariance = 0.15f, MaxInstances = 2 };
 
@@ -161,7 +168,10 @@ namespace SoADev.Content.NPCs.Enemies
         public override void AI()
         {
             if (_home == Vector2.Zero)
+            {
                 _home = NPC.Center;   // клиент или загрузка без OnSpawn
+                FindSurface(NPC.Center.X, NPC.Bottom.Y, out _groundY, out _);
+            }
             NPC.TargetClosest(faceTarget: false);
             Player target = Main.player[NPC.target];
             bool targetValid = target.active && !target.dead;
@@ -178,6 +188,7 @@ namespace SoADev.Content.NPCs.Enemies
             NPC.noTileCollide = hidden;
             NPC.dontTakeDamage = hidden;
             Timer++;
+            _entered = _heardState != State;
             if (_heardState != State)
             {
                 // Загнан и сел — ключ звякнул громче, как и блестит
@@ -258,7 +269,7 @@ namespace SoADev.Content.NPCs.Enemies
                 return;
             }
 
-            if (Timer == 1 && Main.netMode != NetmodeID.Server)
+            if (_entered && Main.netMode != NetmodeID.Server)
             {
                 SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.5f, Pitch = 0.8f }, NPC.Center);
                 SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.3f, Pitch = 0.9f }, NPC.Center);
@@ -313,9 +324,10 @@ namespace SoADev.Content.NPCs.Enemies
         private void UpdateSink()
         {
             NPC.velocity = Vector2.Zero;
+            _groundY = NPC.Bottom.Y;
             if (Main.netMode != NetmodeID.Server)
             {
-                if (Timer == 1)
+                if (_entered)
                     SoundEngine.PlaySound(SoundID.Dig, NPC.Center);
                 SpawnGroundDust(NPC.Bottom, 2, 2f);
             }
@@ -331,12 +343,18 @@ namespace SoADev.Content.NPCs.Enemies
         {
             int dir = Param >= 0f ? 1 : -1;
             NPC.direction = dir;
-            NPC.velocity = new Vector2(dir * TunnelSpeed, 0f);
+            // Стена выше двух тайлов: дальше не идёт, иначе вылезет внутри блоков
+            int wallX = (int)((NPC.Center.X + dir * (NPC.width / 2f + TunnelSpeed)) / 16f);
+            int floorY = (int)(NPC.Bottom.Y / 16f);
+            bool walled = true;
+            for (int up = 1; up <= 3 && walled; up++)
+                walled = WorldGen.SolidOrSlopedTile(Framing.GetTileSafely(wallX, floorY - up));
+            NPC.velocity = new Vector2(walled ? 0f : dir * TunnelSpeed, 0f);
 
             float nextX = NPC.Center.X + NPC.velocity.X;
             bool soft = FindSurface(nextX, NPC.Bottom.Y, out float surfaceY, out bool isSoft) && isSoft;
             if (soft)
-                NPC.Bottom = new Vector2(NPC.Bottom.X, surfaceY);
+                NPC.Bottom = new Vector2(NPC.Bottom.X, _groundY = surfaceY);
 
             if (Main.netMode != NetmodeID.Server && Timer % 2 == 0)
                 SpawnGroundDust(NPC.Bottom, 1, 1.5f);
@@ -344,7 +362,7 @@ namespace SoADev.Content.NPCs.Enemies
                 NPC.netUpdate = true;
 
             // Кончился мягкий грунт — вылезает там, где есть
-            if (Server && (!soft && Timer > 8 || Timer >= TunnelMaxTicks || Timer >= TunnelMinTicks && Main.rand.NextBool(20)))
+            if (Server && ((!soft || walled) && Timer > 8 || Timer >= TunnelMaxTicks || Timer >= TunnelMinTicks && Main.rand.NextBool(20)))
             {
                 NPC.velocity = new Vector2(0f, EmergeVelocity);
                 SetState(ThiefState.Emerge, 0f);
@@ -353,7 +371,7 @@ namespace SoADev.Content.NPCs.Enemies
 
         private void UpdateEmerge()
         {
-            if (Main.netMode != NetmodeID.Server && Timer == 1)
+            if (Main.netMode != NetmodeID.Server && _entered)
             {
                 SoundEngine.PlaySound(SoundID.Dig with { Pitch = -0.2f }, NPC.Center);
                 SpawnGroundDust(NPC.Bottom, 16, 4.5f);
@@ -488,6 +506,9 @@ namespace SoADev.Content.NPCs.Enemies
             NPC.frame.Y = frame * frameHeight;
         }
 
+        // Под землёй видно только след
+        public bool BodyHidden => State == ThiefState.Tunnel;
+
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
             Texture2D texture = TextureAssets.Npc[Type].Value;
@@ -505,18 +526,20 @@ namespace SoADev.Content.NPCs.Enemies
                 return false;
             }
 
-            if (State == ThiefState.Tunnel)
-                return false;   // под землёй видно только след
+            if (BodyHidden)
+                return false;
 
             Color color = NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(drawColor));
             Vector2 keyAt = KeyWorld() - screenPos;
 
-            if (State == ThiefState.Sink)
+            bool rising = State == ThiefState.Emerge && Timer < RiseTicks && _groundY > 0f;
+            if (State == ThiefState.Sink || rising)
             {
-                // Оседает в грунт вместе с ключом: всё ниже поверхности обрезано
-                float sink = Math.Min(1f, Timer / SinkTicks) * NPC.frame.Height;
-                SoAVfx.BeginClippedAbove(spriteBatch, NPC.Bottom.Y + 2f);
-                spriteBatch.Draw(texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin, NPC.scale, flip, 0f);
+                // Оседает в грунт вместе с ключом или вылетает из него: всё ниже поверхности обрезано
+                float sink = (rising ? 1f - (Timer + 1f) / (RiseTicks + 1f) : Math.Min(1f, Timer / SinkTicks)) * NPC.frame.Height;
+                SoAVfx.BeginClippedAbove(spriteBatch, (rising ? _groundY : NPC.Bottom.Y) + 2f);
+                BuffedBody.Draw(spriteBatch, NPC, texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin,
+                    new Vector2(NPC.scale), flip);
                 TideCrab.DrawGlow(spriteBatch, NPC, at + new Vector2(0f, sink), 0f, origin, new Vector2(NPC.scale), flip);
                 DrawKey(spriteBatch, keyAt + new Vector2(0f, sink), color, flip);
                 SoAVfx.EndClipped(spriteBatch);
@@ -525,9 +548,13 @@ namespace SoADev.Content.NPCs.Enemies
 
             // Сжался — дрожит
             if (State == ThiefState.Cower)
-                at += new Vector2((float)Math.Sin(Timer * 1.3f), 0f);
+            {
+                Vector2 shake = new((float)Math.Sin(Timer * 1.3f), 0f);
+                at += shake;
+                keyAt += shake;
+            }
 
-            spriteBatch.Draw(texture, at, NPC.frame, color, 0f, origin, NPC.scale, flip, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, texture, at, NPC.frame, color, 0f, origin, new Vector2(NPC.scale), flip);
             TideCrab.DrawGlow(spriteBatch, NPC, at, 0f, origin, new Vector2(NPC.scale), flip, NPC.Opacity);
             DrawKey(spriteBatch, keyAt, color, flip);
             return false;
@@ -541,15 +568,14 @@ namespace SoADev.Content.NPCs.Enemies
             // Ключ сам слабо светится: свет мира в тёмной воде его бы погасил
             Color keyColor = Color.Lerp(light, Color.White, 0.35f);
             keyColor.A = 255;
-            Vector2 snapped = new((int)(bowOnScreen.X / 2f) * 2f, (int)(bowOnScreen.Y / 2f) * 2f);
-            spriteBatch.Draw(key, snapped, null, keyColor, 0f, origin, 1f, flip, 0f);
+            spriteBatch.Draw(key, bowOnScreen, null, keyColor, 0f, origin, 1f, flip, 0f);
 
             int phase = (int)(Main.GameUpdateCount + NPC.whoAmI * 37) % GlintPeriod;
             if (phase < GlintTicks)
             {
                 float g = (float)Math.Sin(MathHelper.Pi * phase / GlintTicks);
                 // Бородка — правый верх спрайта ключа (арт 13,3)
-                Vector2 bit = snapped + new Vector2((26f - KeyBow.X) * (flip == SpriteEffects.FlipHorizontally ? -1 : 1), 6f - KeyBow.Y);
+                Vector2 bit = bowOnScreen + new Vector2((26f - KeyBow.X) * (flip == SpriteEffects.FlipHorizontally ? -1 : 1), 6f - KeyBow.Y);
                 Color glint = SoAVfx.Additive(Color.White * (0.9f * g));
                 Vector2 worldBit = bit + Main.screenPosition;
                 SoAVfx.DrawTintedQuad(spriteBatch, worldBit, new Vector2(24f * g, 3f), 0f, glint);

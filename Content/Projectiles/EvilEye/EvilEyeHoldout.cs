@@ -67,6 +67,7 @@ namespace SoADev.Content.Projectiles
         private readonly Vector2[] _nerve = new Vector2[NerveNodes], _nervePast = new Vector2[NerveNodes];
         private bool _started;
         private float _light, _focus, _gaze, _armFacing, _armVelocity, _lids, _heart;
+        private float _sentAim;                         // угол, который знают остальные
         private int _age, _blinkIn = BlinkMax, _blink, _manaIn;
         private Vector2 _eye;
 
@@ -150,8 +151,13 @@ namespace SoADev.Content.Projectiles
         private void Command(Player owner)
         {
             Vector2 aim = (Main.MouseWorld - owner.MountedCenter).SafeNormalize(Vector2.UnitX * owner.direction);
-            if (Shining && Vector2.Dot(aim, Projectile.velocity.SafeNormalize(Vector2.Zero)) < 0.9995f && _age % 3 == 0)
+            // Сравниваем с отправленным, а не с прошлым тиком: медленный поворот тоже должен дойти
+            float angle = aim.ToRotation();
+            if (Shining && _age % 3 == 0 && Math.Abs(MathHelper.WrapAngle(angle - _sentAim)) > 0.03f)
+            {
+                _sentAim = angle;
                 Projectile.netUpdate = true;
+            }
             Projectile.velocity = aim;
 
             bool wants = owner.channel && !owner.noItems && !owner.CCed;

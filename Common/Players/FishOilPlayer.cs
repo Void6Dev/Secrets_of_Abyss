@@ -111,7 +111,15 @@ namespace SoADev.Common.Players
             }
         }
 
-        public override void UpdateDead() => Stop();
+        public override void UpdateDead()
+        {
+            Stop();
+            // PostUpdate мёртвому не зовётся: рыбки застыли бы до возрождения
+            if (Shoal <= 0f)
+                return;
+            Shoal = Math.Max(0f, Shoal - ShoalOutStep);
+            ShoalAge++;
+        }
 
         private void Stop()
         {

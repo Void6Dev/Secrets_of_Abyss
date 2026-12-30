@@ -203,9 +203,13 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             ScreenShake.Punch(_strikeTo, Vector2.UnitY, 7f * _strikeSize, 8f, 24, 2400f, "SoA_KingCrabStrike");
             SoAParticles.SpawnGlint(_strikeTo, new Color(200, 230, 255), 34f * _strikeSize, 14);
             SoAParticles.AddLight(_strikeTo, new Color(170, 210, 255), 3f * _strikeSize, 10);
+            // Пыль сквозь блоки летит и светится в толще: от грунта искры идут только вверх
+            bool grounded = Collision.SolidCollision(_strikeTo + new Vector2(-4f, 2f), 8, 16);
             for (int i = 0; i < (int)(26 * _strikeSize); i++)
             {
                 Vector2 velocity = Main.rand.NextVector2Unit() * Main.rand.NextFloat(3f, 11f) * _strikeSize;
+                if (grounded)
+                    velocity.Y = -Math.Abs(velocity.Y);
                 Dust d = Dust.NewDustPerfect(_strikeTo, DustID.Electric, velocity);
                 d.noGravity = true;
                 d.scale = Main.rand.NextFloat(0.8f, 1.5f);
@@ -466,7 +470,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             _boltLife = BoltLife;
             _boltSeed = Main.rand.Next();
             Flash = Main.rand.NextFloat(0.7f, 1f) * SoAClientConfig.FlashScale;
-            _flashX = x + Main.screenPosition.X;
+            _flashX = x;
         }
 
         // Удар в мир: свет вдоль ствола — по яркости канала на этот тик
@@ -503,7 +507,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             Color core = BoltCore * (0.5f * power);
             core.A = 0;
             sb.Begin(SpriteSortMode.Deferred, SoAVfx.GlowBlend, SamplerState.LinearClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             float k = _strikeSize;
             SoAVfx.DrawTintedQuad(sb, _strikeFrom + axis * 0.5f, new Vector2(axis.Length(), 90f * k), axis.ToRotation(), halo);
@@ -610,7 +614,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             SpriteBatch sb = Main.spriteBatch;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
 
             Texture2D pixel = TextureAssets.MagicPixel.Value;

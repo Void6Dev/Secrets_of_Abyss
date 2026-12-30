@@ -39,6 +39,7 @@ namespace SoADev.Content.Projectiles
         private const int MinColumnTicks = 30;
         private const int MaxColumnTicks = 80;
         private const int EruptWarnTicks = 4;         // лужа уже кипела весь заряд
+        private const int BreakTicks = 14;            // заряд сорван: лужа сливается, круг рассыпается
         private const float ResyncDistance = 8f;
         private const float SigilAppearTicks = 14f;
         private const float SigilRadiusMult = 1.9f;     // радиус круга на грунте от полуширины столба
@@ -54,11 +55,13 @@ namespace SoADev.Content.Projectiles
         private bool _announcedStarved;
         private float _spin;
         private int _age;
+        private int _breakAge;
         private SlotId _loop;
 
         // Круг рун на грунте: общий с CrabStaffGeyser (там он вспыхивает на ударе)
         internal static float GroundSigilRadius(float power) => CrabStaffGeyser.ColumnHalfWidth(power) * SigilRadiusMult;
         internal float Spin => _spin;
+        internal bool Breaking => _breakAge > 0;
 
         public override void SetDefaults()
         {
@@ -79,9 +82,18 @@ namespace SoADev.Content.Projectiles
         public override void AI()
         {
             Player owner = Main.player[Projectile.owner];
-            if (!owner.active || owner.dead || owner.noItems || owner.CCed || owner.HeldItem.ModItem is not CrabMageStaff)
+            if (!owner.active)
             {
                 Projectile.Kill();
+                return;
+            }
+            // Заряд сорван (оглушение, смерть, посох убрали): столба не будет, лужа опадает
+            if (Breaking || owner.dead || owner.noItems || owner.CCed || owner.HeldItem.ModItem is not CrabMageStaff)
+            {
+                if (_breakAge++ == 0)
+                    StopLoop();
+                if (_breakAge > BreakTicks)
+                    Projectile.Kill();
                 return;
             }
 
@@ -92,7 +104,7 @@ namespace SoADev.Content.Projectiles
             if (Projectile.owner == Main.myPlayer)
             {
                 // Лужа ходит за курсором по грунту
-                Vector2 ground = new(Main.MouseWorld.X, CrabMageStaff.FindGeyserGround(Main.MouseWorld));
+                Vector2 ground = CrabMageStaff.FindGeyserSpot(owner, Main.MouseWorld);
                 if (Vector2.Distance(ground, Projectile.Center) > ResyncDistance)
                     Projectile.netUpdate = true;
                 Projectile.Center = ground;
@@ -138,7 +150,9 @@ namespace SoADev.Content.Projectiles
             sound.Volume = Starved ? 0.4f : 0.6f + 0.4f * Power;   // множитель к громкости стиля
         }
 
-        public override void OnKill(int timeLeft)
+        public override void OnKill(int timeLeft) => StopLoop();
+
+        private void StopLoop()
         {
             if (SoundEngine.TryGetActiveSound(_loop, out ActiveSound sound))
                 sound.Stop();
@@ -220,18 +234,19 @@ namespace SoADev.Content.Projectiles
             float radius = GroundSigilRadius(power);
             float appear = Math.Min(1f, _age / SigilAppearTicks);
             float lit = Starved ? power * 0.7f : power;
+            float fall = Math.Min(1f, _breakAge / (float)BreakTicks);
             SpriteBatch sb = Main.spriteBatch;
 
             SoAVfx.BeginPixelImmediate(sb);
-            CrabStaffFx.DrawSigil(ground, MathHelper.PiOver2, radius, GroundSigilSquash, _spin, lit, appear, 0f, half: 1, star: true, opacity: 1f);
+            CrabStaffFx.DrawSigil(ground, MathHelper.PiOver2, radius, GroundSigilSquash, _spin, lit, appear, fall, half: 1, star: true, opacity: 1f);
             SoAVfx.EndPixelBatch(sb);
 
             SoAVfx.BeginAlphaImmediate(sb);
-            CrabStaffFx.DrawPool(ground, CrabStaffGeyser.ColumnHalfWidth(power), power, 0f);
+            CrabStaffFx.DrawPool(ground, CrabStaffGeyser.ColumnHalfWidth(power), power, fall);
             SoAVfx.EndAdditive(sb);
 
             SoAVfx.BeginPixelImmediate(sb);
-            CrabStaffFx.DrawSigil(ground, MathHelper.PiOver2, radius, GroundSigilSquash, _spin, lit, appear, 0f, half: 2, star: true, opacity: 1f);
+            CrabStaffFx.DrawSigil(ground, MathHelper.PiOver2, radius, GroundSigilSquash, _spin, lit, appear, fall, half: 2, star: true, opacity: 1f);
             SoAVfx.EndPixelBatch(sb);
             return false;
         }

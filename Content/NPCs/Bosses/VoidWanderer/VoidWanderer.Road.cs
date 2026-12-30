@@ -93,10 +93,10 @@ namespace SoADev.Content.NPCs.Bosses
             for (int i = 0; i < FigureSize; i++)
                 _twang[i] *= 0.9f;
 
+            if (Timer <= FigureLock)        // погибший не заперт: иначе, ожив, попал бы в чужую клетку
+                _caged = MeAlive && Vector2.Distance(Main.LocalPlayer.Center, _anchor) < FigureNear * 0.8f;
             if (MeAlive)
             {
-                if (Timer <= FigureLock)
-                    _caged = Vector2.Distance(Main.LocalPlayer.Center, _anchor) < FigureNear * 0.8f;
                 if (Timer < FigureOpen)
                     StrikeChords(Main.LocalPlayer);
                 else if (Timer >= FigureStrike && Timer < FigureStrike + FigureHold && FigureTouches(Main.LocalPlayer))
@@ -216,7 +216,7 @@ namespace SoADev.Content.NPCs.Bosses
             float thrown = Timer - FigureFirst;
             if (thrown >= 0f && thrown < FigurePair * 3 && thrown % FigurePair == 0f)
                 SoundEngine.PlaySound(SoundID.Item25 with { Pitch = -0.4f + thrown / FigurePair * 0.2f, Volume = 0.8f, MaxInstances = 6 }, NPC.Center);
-            else if (Timer == FigureLock)
+            else if (Heard(FigureLock))
             {
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.1f, Volume = 0.9f }, _anchor);
                 Shake(_anchor, 3f);
@@ -243,6 +243,8 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void DrawFigure(SpriteBatch sb)
         {
+            if (Timer >= FigureGone)
+                return;         // догорела: иначе ещё тик рисуется как заряжающаяся
             float charge = Ramp(Timer, FigureOpen, FigureStrike);
             float strike = Timer >= FigureStrike ? 1f - Ramp(Timer, FigureStrike + FigureHold - 2, FigureGone) : 0f;
             if (FigureWhole && charge > 0f)

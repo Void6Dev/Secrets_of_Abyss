@@ -263,10 +263,23 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Созвездие уходит в свет звезда за звездой и собирается по ту сторону
-        private void DrawHomecoming(SpriteBatch sb, Vector2 corner)
+        private void DrawHomecoming(SpriteBatch sb, Vector2 corner, Color light)
         {
             if (_farewell >= FarewellSew)
                 return;
+            // Линии втягиваются, прежде чем звёзды снимутся с мест. Тона и кромка — как в DrawConstellation
+            float links = 1f - Ramp(_farewell, FarewellGo, FarewellGo + 10), day = (light.R + light.G + light.B) / 765f * 0.55f;
+            for (int link = 0; link < Links.Length * 2 && links > 0f; link++)
+            {
+                bool edge = link < Links.Length;
+                if (edge && day < 0.12f || !LinkIn(_frame, link % Links.Length, out Star a, out Star b))
+                    continue;
+                bool staff = a == Star.StaffFoot || b == Star.StaffTop;
+                Color line = edge ? NightEdge * (day * (staff ? 1f : 0.4f)) : LineColor * (staff ? 0.85f : 0.34f);
+                if (!edge && !staff)
+                    line.A = 0;
+                DrawLink(sb, Snap(PointIn(corner, _facing, StarAt(_frame, (int)a))), Snap(PointIn(corner, _facing, StarAt(_frame, (int)b))), links, line, edge ? 2 : 0);
+            }
             for (int i = 0; i < StarCount; i++)
             {
                 float gone = Ease(Ramp(_farewell, FarewellGo + 6 + 22f * Hash(i), FarewellIn - 24 + 22f * Hash(i)));

@@ -257,8 +257,13 @@ namespace SoADev.Content.Tiles.Nature
         public override void RandomUpdate(int i, int j)
         {
             Tile tile = Main.tile[i, j];
-            if (tile.LiquidAmount < 100 || !HasSupport(i, j))
-                WorldGen.KillTile(i, j);
+            if (tile.LiquidAmount >= 100 && HasSupport(i, j))
+                return;
+
+            WorldGen.KillTile(i, j);
+            // Случайный тик идёт на сервере, а KillTile сам никому не сообщает
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.TileManipulation, -1, -1, null, 0, i, j);
         }
 
         private bool HasSupport(int i, int j)

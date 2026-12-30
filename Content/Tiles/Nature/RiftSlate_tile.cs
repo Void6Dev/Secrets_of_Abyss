@@ -24,6 +24,7 @@ namespace SoADev.Content.Tiles.Nature
         protected override Color GapColor => new(9, 7, 12);
         protected override int StoneDust => DustID.Obsidian;
         protected override float Resist => 2.2f;
+        protected override int PickPower => 220;
         protected override int StoneItem => ModContent.ItemType<RiftSlate>();
 
         public override void SetStaticDefaults()

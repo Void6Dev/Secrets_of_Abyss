@@ -47,6 +47,12 @@ namespace SoADev.Content.Items.Placeables
         protected override int Block => ModContent.ItemType<Shellstone>();
     }
 
+    public class KelpwoodWall : TideWallItem
+    {
+        protected override int Wall => ModContent.WallType<KelpwoodPlaced_wall>();
+        protected override int Block => ModContent.ItemType<Kelpwood>();
+    }
+
     // Из кладки складывается приливный кирпич, и его можно разобрать обратно
     public class AncientMasonryWall : TideWallItem
     {

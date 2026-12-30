@@ -254,7 +254,9 @@ namespace SoADev.Common.Players
                 index = sender;
             if (index >= Main.maxPlayers || phase > Phase.Surfaced)
                 return;
-            var shard = Main.player[index].GetModPlayer<WarmShardPlayer>();
+            // Клиент ещё входит: игрок может быть не подготовлен
+            if (!Main.player[index].TryGetModPlayer(out WarmShardPlayer shard))
+                return;
             if (Main.netMode == NetmodeID.Server)
                 shard.SendPhase(phase, sender);
             shard.Enter(phase);
@@ -313,7 +315,8 @@ namespace SoADev.Common.Players
                     Main.rand.NextFloat(3f, 7f), Foam, Main.rand.Next(50, 90));
             DripFx(1f);
 
-            if (_phase == Phase.Sinking)
+            // Вверх ногами лужи нет (WarmShardLayer) — нет и брызг
+            if (_phase == Phase.Sinking && Player.gravDir > 0f)
             {
                 Vector2 pool = Player.Bottom;
                 if (_timer % 2 == 0)
@@ -347,7 +350,9 @@ namespace SoADev.Common.Players
             Vector2 at = Player.Center;
             SoundEngine.PlaySound(SoundID.Splash with { Pitch = 0.15f, Volume = 1.3f }, at);
             SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.35f, Volume = 0.7f }, at);
-            SoAImpactFx.Crown(Player.Bottom, 250f, 150f, 0f, 38, clear: true);
+            // Корона умеет только вверх от грунта: вверх ногами она встала бы за опорой, с её обратной стороны
+            if (Player.gravDir > 0f)
+                SoAImpactFx.Crown(Player.Bottom, 250f, 150f, 0f, 38, clear: true);
             for (int i = 0; i < 60; i++)
             {
                 Vector2 v = new(Main.rand.NextFloat(-6.5f, 6.5f), -Main.rand.NextFloat(2f, 11f));

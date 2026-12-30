@@ -220,6 +220,7 @@ namespace SoADev.Content.Projectiles
                 for (int i = 0; i < 4; i++)
                     Dust.NewDustPerfect(Projectile.Center, DustID.Smoke, new Vector2(Main.rand.NextFloatDirection(), -1f), 100, default, 1.2f);
             }
+            Projectile.ai[2] = 0f;   // погасла, а не врезалась: OnKill не взрывает
             Projectile.Kill();
         }
 

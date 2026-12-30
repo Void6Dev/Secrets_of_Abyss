@@ -337,7 +337,7 @@ namespace SoADev.Common.Graphics
         // Как ванильная Main.DrawPrettyStarSparkle: два луча крестом цветом и белая серединка поменьше
         private static void DrawStar(SpriteBatch sb, Vector2 screen, Color color, float size)
         {
-            Texture2D tex = TextureAssets.Extra[98].Value;
+            Texture2D tex = TextureAssets.Extra[ExtrasID.SharpTears].Value;
             Vector2 origin = tex.Size() / 2f;
             var across = new Vector2(StarFatness, StarArmLong) * size;
             var up = new Vector2(StarFatness, StarArmShort) * size;

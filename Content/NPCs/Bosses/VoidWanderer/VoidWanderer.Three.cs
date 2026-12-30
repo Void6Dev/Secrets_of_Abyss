@@ -32,6 +32,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Нулевая — он сам, остальные — двойники
         private readonly Figure[] _figures = new Figure[ThreeCount];
+        private int _threeSeed;         // для какой атаки расставлены фигуры
 
         private static bool LungeRuns(float t) => t > LungeWindup && t <= LungeWindup + LungeRun + 3;
 
@@ -40,8 +41,8 @@ namespace SoADev.Content.NPCs.Bosses
         // Тики рывка фигуры: минус — ещё ждёт. После первой волны часы переходят на вторую
         private float LungeClock(int i)
         {
-            float first = Timer - ThreeFirst - _figures[i].Turn * ThreeGap;
-            return first <= LungeEnd ? first : Timer - ThreeSecond;
+            float first = Moment - ThreeFirst - _figures[i].Turn * ThreeGap;
+            return first <= LungeEnd ? first : Moment - ThreeSecond;
         }
 
         private int ThreeAct => Timer > ScatterTicks ? _figures[0].Frame : -1;
@@ -59,8 +60,10 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void Three(Player target)
         {
-            if (Timer == 1f)
+            // Не только «Timer == 1»: пакет сервера приходит клиенту уже с большим счётом. _seed у каждой атаки свой
+            if (Timer == 1f || _threeSeed != _seed)
             {
+                _threeSeed = _seed;
                 for (int i = 0; i < ThreeCount; i++)
                 {
                     ref Figure f = ref _figures[i];
@@ -70,7 +73,8 @@ namespace SoADev.Content.NPCs.Bosses
                     f.Direction = SideOf(-f.Offset.X);
                     f.Turn = (i + _seed) % ThreeCount;
                 }
-                NPC.Center = _figures[0].Center;
+                if (Timer == 1f)
+                    NPC.Center = _figures[0].Center;    // иначе место уже пришло от сервера
                 NPC.netOffset = Vector2.Zero;
             }
             _figures[0].Center = NPC.Center;
@@ -162,15 +166,15 @@ namespace SoADev.Content.NPCs.Bosses
                 ref Figure f = ref _figures[i];
                 DrawLaunch(sb, _runs[i], 0.8f);
                 if (LungeRuns(t))
-                    DrawBow(sb, f.Center, f.Dash, 0.8f * Ramp(f.Velocity.Length(), LungeSlow * 0.8f, LungeFast), Timer + i * 7);
-                if (Timer < ScatterTicks || t < LungeLock - 4 || t > LungeWindup + LungeRun)
+                    DrawBow(sb, f.Center, f.Dash, 0.8f * Melt(0f, 10f) * Ramp(f.Velocity.Length(), LungeSlow * 0.8f, LungeFast), Running + i * 7);
+                if (Moment < ScatterTicks || t < LungeLock - 4 || t > LungeWindup + LungeRun)
                     continue;
                 float left = LungeLeft(MathF.Max(0f, t - LungeWindup));
                 while (InCloak && left > 80f && Vector2.Distance(Within(f.Center + f.Dash * left), f.Center + f.Dash * left) > 50f)
                     left -= 30f;            // дальше стенка мешка
                 path[0] = f.Center;
                 path[1] = f.Center + f.Dash * left;
-                DrawSeam(sb, path, Ease(Ramp(t, LungeLock - 4, LungeLock + 5)), Ramp(t, LungeLock, LungeWindup), Pulse(Ramp(t, LungeLock - 2, LungeLock + 8)), t, i > 0, 0.9f);
+                DrawSeam(sb, path, Ease(Ramp(t, LungeLock - 4, LungeLock + 5)), Ramp(t, LungeLock, LungeWindup), Pulse(Ramp(t, LungeLock - 2, LungeLock + 8)), t, i > 0, 0.9f * Melt(0f, 10f));
             }
         }
 
@@ -189,9 +193,9 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 Figure f = _figures[i];
                 // После второй волны рассыпается
-                float over = Ramp(Timer, ThreeEnd - 20, ThreeEnd - 4);
-                float body = Timer < ScatterTicks ? Ramp(Timer, 48f, 63f) : 1f - over;
-                if (Timer < 6f || over >= 1f)
+                float over = 1f - (1f - Ramp(Moment, ThreeEnd - 20, ThreeEnd - 4)) * Melt(0f, 30f);
+                float body = Moment < ScatterTicks ? Ramp(Timer, 48f, 63f) : 1f - over;
+                if (Moment < (State == EState.Leave ? ScatterTicks : 6f) || over >= 1f)
                     continue;
                 Vector2 corner = CornerAt(f.Center, f.Direction);
                 // Холоднее настоящего целиком: синева поверх, тёплых звёзд нет
@@ -205,8 +209,8 @@ namespace SoADev.Content.NPCs.Bosses
             SoAVfx.BeginPixelDeferred(sb);
             DrawStreaks(sb, index);
             Span<Vector2> at = stackalloc Vector2[StarCount];
-            bool flightDone = Timer >= ScatterTicks - 8;
-            float links = Timer < ScatterTicks ? Ramp(Timer, 46f, 58f) : 1f - over;
+            bool flightDone = Moment >= ScatterTicks - 8;
+            float links = Moment < ScatterTicks ? Ramp(Timer, 46f, 58f) : 1f - over;
             for (int i = 0; i < StarCount; i++)
             {
                 Vector2 home = PointIn(corner, f.Direction, StarAt(f.Frame, i));

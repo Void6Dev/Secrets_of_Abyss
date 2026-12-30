@@ -18,7 +18,7 @@ namespace SoADev.Common.Systems.Verses
     public enum VerseTrial : byte
     {
         Silence,   // подкрасться, не спугнув (SilenceTrial)
-        Knots,     // срубить все корневые узлы, пока не отросли, — считает сервер, здесь
+        Knots,     // срубить корни, что держат её из разных концов леса, — считает сервер, здесь
         Echo,      // повторить напев на кораллах-колокольцах (EchoTrial)
         Chase,     // не отстать от уплывшей ноты (ChaseTrial)
     }
@@ -35,8 +35,8 @@ namespace SoADev.Common.Systems.Verses
     // не откроется (TideSealSystem.IsStepCleared). Место стража печати — на этом же вызове: пока его
     // в моде нет, куплет открывает печать сам.
     //
-    // Здесь то, что общее на весь мир: где что стоит, кто проснулся, спет ли куплет. Решает сервер.
-    // Испытания, кроме узлов, идут у того, кто их проходит, и сервер узнаёт только об успехе
+    // Здесь то, что общее на весь мир: где что стоит, какие корни срублены, кто проснулся, спет ли куплет. Решает
+    // сервер. Испытания, кроме корней, идут у того, кто их проходит, и сервер узнаёт только об успехе
     public class VerseSystem : ModSystem
     {
         private const float AwakenRangePx = 60f * 16f;   // дальше от раковины сервер успеху не поверит
@@ -44,20 +44,22 @@ namespace SoADev.Common.Systems.Verses
         private const float AltarRangeSlackPx = 4f * 16f;
 
         private const int KnotCheckTicks = 10;
-        private const int KnotRegrowTicks = 25 * 60;
         private const int RequestCooldown = 60;
         private const int CratesBeforeHardmode = 2;
 
         private static readonly List<VerseShell> _shells = new();
         private static readonly List<Point> _knots = new();
         private static readonly List<Point> _chimes = new();
-        private static int[] _knotRegrow = [];
         private static int _awakened;                    // бит — номер раковины
+        private static int _cutRoots;                    // бит — номер корня. Не сохраняется: видно по тайлам
+        private static bool _rootsSurveyed;
         private static int _tick;
         private static uint _lastRequest;
 
         public static IReadOnlyList<VerseShell> Shells => _shells;
         public static IReadOnlyList<Point> Chimes => _chimes;
+        // Корни, что держат раковину чащи: верхний левый тайл
+        public static IReadOnlyList<Point> Roots => _knots;
         public static Vector2 AltarCenter => CenterOf(_altar, VerseAltar_tile.Width, VerseAltar_tile.Height);
         private static Point _altar;
 
@@ -67,6 +69,10 @@ namespace SoADev.Common.Systems.Verses
         public static bool AllAwake => Placed && _awakened == (1 << _shells.Count) - 1;
 
         public static bool IsAwake(int shell) => (_awakened & (1 << shell)) != 0;
+
+        public static bool IsRootCut(int root) => (_cutRoots & (1 << root)) != 0;
+
+        public static Vector2 RootCenter(int root) => CenterOf(_knots[root], RootKnot_tile.Size, RootKnot_tile.Size);
 
         public static Vector2 CenterOf(Point origin, int width, int height)
             => new((origin.X + width * 0.5f) * 16f, (origin.Y + height * 0.5f) * 16f);
@@ -84,7 +90,6 @@ namespace SoADev.Common.Systems.Verses
             _shells.AddRange(shells);
             _knots.AddRange(knots);
             _chimes.AddRange(chimes);
-            _knotRegrow = new int[_knots.Count];
             _altar = altar;
         }
 
@@ -93,9 +98,10 @@ namespace SoADev.Common.Systems.Verses
             _shells.Clear();
             _knots.Clear();
             _chimes.Clear();
-            _knotRegrow = [];
             _altar = Point.Zero;
             _awakened = 0;
+            _cutRoots = 0;
+            _rootsSurveyed = false;
             Sung = false;
             _lastRequest = 0;
         }
@@ -150,41 +156,48 @@ namespace SoADev.Common.Systems.Verses
                 writer.Write((byte)shell.Trial);
                 writer.WritePoint(shell.Origin);
             }
+            writer.WritePoints(_knots);
             writer.WritePoints(_chimes);
             writer.WritePoint(_altar);
+            writer.Write((byte)_cutRoots);
             writer.Write((byte)_awakened);
             writer.Write(Sung);
         }
 
-        // Узлы клиенту не нужны: он видит их тайлами, а считает сервер
         public override void NetReceive(BinaryReader reader)
         {
             _shells.Clear();
+            _knots.Clear();
             _chimes.Clear();
             int count = reader.ReadByte();
             if (count == 0)
                 return;
             for (int i = 0; i < count; i++)
                 _shells.Add(new VerseShell((VerseTrial)reader.ReadByte(), reader.ReadPoint()));
+            reader.ReadPoints(_knots);
             reader.ReadPoints(_chimes);
             _altar = reader.ReadPoint();
+            _cutRoots = reader.ReadByte();
             _awakened = reader.ReadByte();
             Sung = reader.ReadBoolean();
         }
 
         public static void HandlePacket(SoAPacketType type, BinaryReader reader, int whoAmI)
         {
-            int shell = reader.ReadByte();
+            int shell = reader.ReadByte();       // у VerseRootCut — номер корня
             bool server = Main.netMode == NetmodeID.Server;
             switch (type)
             {
                 case SoAPacketType.VerseAwaken when server:
-                    // Узлы сервер считает сам, на слово тут верить нечему
+                    // Корни сервер считает сам, на слово тут верить нечему
                     if (shell < _shells.Count && _shells[shell].Trial != VerseTrial.Knots && IsNear(whoAmI, _shells[shell].Center, AwakenRangePx))
                         Awaken(shell);
                     break;
                 case SoAPacketType.VerseAwaken:
                     VerseSong.AwakenScene(shell);
+                    break;
+                case SoAPacketType.VerseRootCut when !server:
+                    VerseSong.RootCutScene(shell);
                     break;
                 case SoAPacketType.VerseSung when server:
                     if (IsNear(whoAmI, AltarCenter, AltarRangePx + AltarRangeSlackPx))
@@ -260,7 +273,7 @@ namespace SoADev.Common.Systems.Verses
                 int crate = Main.hardMode ? ModContent.ItemType<AbyssCrate>() : ModContent.ItemType<TideCrate>();
                 Item.NewItem(new EntitySource_WorldEvent("VerseShell"), center, Vector2.Zero, crate, Main.hardMode ? 1 : CratesBeforeHardmode);
             }
-            Publish(SoAPacketType.VerseAwaken, shell);
+            Publish(SoAPacketType.VerseAwaken, shell, VerseSong.AwakenScene);
         }
 
         internal static void Sing()
@@ -268,32 +281,33 @@ namespace SoADev.Common.Systems.Verses
             if (!AllAwake || Sung)
                 return;
             Sung = true;
-            Publish(SoAPacketType.VerseSung);
+            Publish(SoAPacketType.VerseSung, 0, _ => VerseSong.SungScene());
         }
 
-        private static void Publish(SoAPacketType scene, int shell = 0)
+        // Состояние — всем, сцену каждый играет у себя
+        private static void Publish(SoAPacketType packet, int number, Action<int> scene)
         {
             if (Main.netMode == NetmodeID.Server)
             {
                 NetMessage.SendData(MessageID.WorldData);
-                SendPacket(scene, shell);
+                SendPacket(packet, number);
             }
-            else if (scene == SoAPacketType.VerseAwaken)
-                VerseSong.AwakenScene(shell);
             else
-                VerseSong.SungScene();
+                scene(number);
         }
 
-        // Для /soaverse: раковины снова спят, куплет не спет
+        // Для /soaverse: раковины снова спят, корни отросли, куплет не спет
         internal static void ResetForTesting()
         {
             _awakened = 0;
+            _cutRoots = 0;
             Sung = false;
+            _knots.ForEach(GrowRoot);
         }
 
         #endregion
 
-        #region Корневые узлы
+        #region Корни
 
         public override void PostUpdateWorld()
         {
@@ -304,23 +318,21 @@ namespace SoADev.Common.Systems.Verses
             if (shell < 0 || _knots.Count == 0 || IsAwake(shell))
                 return;
 
-            bool allCut = true;
+            int cut = 0;
+            for (int i = 0; i < _knots.Count; i++)
+                cut |= IsRoot(_knots[i]) ? 0 : 1 << i;
+            // Мир только загрузился: что срублено раньше, без сцены
+            int fresh = _rootsSurveyed ? cut & ~_cutRoots : 0;
+            _rootsSurveyed = true;
+            _cutRoots = cut;
             for (int i = 0; i < _knots.Count; i++)
             {
-                if (IsKnot(_knots[i]))
-                {
-                    _knotRegrow[i] = 0;
-                    allCut = false;
-                }
-                else if (_knotRegrow[i] == 0)
-                    _knotRegrow[i] = KnotRegrowTicks;
-                else if ((_knotRegrow[i] -= KnotCheckTicks) <= 0)
-                    GrowKnot(_knots[i]);
+                if ((fresh & (1 << i)) != 0)
+                    Publish(SoAPacketType.VerseRootCut, i, VerseSong.RootCutScene);
             }
-
-            if (!allCut)
+            if (cut != (1 << _knots.Count) - 1)
                 return;
-            // Без свидетелей не считается: узлы могли исчезнуть и сами
+            // Держать её больше нечему, но проснётся она при ком-то
             foreach (Player player in Main.ActivePlayers)
             {
                 if (!IsNear(player.whoAmI, _shells[shell].Center, AwakenRangePx))
@@ -330,14 +342,14 @@ namespace SoADev.Common.Systems.Verses
             }
         }
 
-        private static bool IsKnot(Point origin)
+        private static bool IsRoot(Point origin)
         {
             Tile tile = Main.tile[origin.X, origin.Y];
             return tile.HasTile && tile.TileType == ModContent.TileType<RootKnot_tile>();
         }
 
-        // Узел отрастает и сквозь то, чем его место застроили
-        private static void GrowKnot(Point origin)
+        // Отрастает и сквозь то, чем его место застроили
+        private static void GrowRoot(Point origin)
         {
             ushort type = (ushort)ModContent.TileType<RootKnot_tile>();
             for (int dx = 0; dx < RootKnot_tile.Size; dx++)

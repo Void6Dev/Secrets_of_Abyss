@@ -132,7 +132,7 @@ float Facet(float2 p, float angle, float len, float wide)
 float4 FlarePS(float2 uv : TEXCOORD0) : COLOR0
 {
     float2 p = Snap((uv - 0.5) * uWidth);
-    float size = uWidth * 0.5 * uThickness;
+    float size = uWidth * 0.5 * uThickness * max(sqrt(uFade), 0.05); // гаснет — стягивается в точку
     float beat = floor(uTime * 15.0);
     float base = atan2(uDir.y, uDir.x);
 
@@ -141,7 +141,7 @@ float4 FlarePS(float2 uv : TEXCOORD0) : COLOR0
     float c = Facet(p, base - 0.80 - 0.2 * Hash(uSeed * 7.0), size * (0.55 + 0.25 * Hash(beat + uSeed * 9.0)), size * 0.07);
     float ball = 1.0 - length(p) / (size * 0.28);
 
-    float heat = max(max(a, ball * 1.1), max(b, c) * 0.85) * (0.35 + 0.65 * uFade);
+    float heat = max(max(a, ball * 1.1), max(b, c) * 0.85) * uFade;
     float green = saturate(uBend * 1.5 + 0.15) * step(0.01, uBend) * step(0.0, dot(p, float2(uDir.y, -uDir.x)));
     float4 col = Ramp(heat * 1.5, green);
 

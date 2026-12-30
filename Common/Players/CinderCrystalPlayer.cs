@@ -60,7 +60,9 @@ namespace SoADev.Common.Players
             if (Main.netMode == NetmodeID.Server)
                 playerIndex = sender;
 
-            var player = Main.player[playerIndex].GetModPlayer<CinderCrystalPlayer>();
+            // Клиент ещё входит: игрок не подготовлен, состояние придёт повторно
+            if (!Main.player[playerIndex].TryGetModPlayer(out CinderCrystalPlayer player))
+                return;
             player.Crystals = Math.Clamp(crystals, 0, MaxCrystals);
             if (Main.netMode == NetmodeID.Server)
                 player.SendCrystals(-1, playerIndex);

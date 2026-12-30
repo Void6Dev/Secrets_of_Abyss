@@ -6,6 +6,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
+using Terraria.GameContent.Drawing;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
@@ -78,7 +79,7 @@ namespace SoADev.Content.Tiles.Furniture
                 return;
 
             Tile tile = Main.tile[i, j];
-            if (tile.TileFrameX >= UnlitFrameStart)
+            if (tile.TileFrameX >= UnlitFrameStart || !TileDrawing.IsVisible(tile))
                 return;
 
             // Верх пламени: у всех трёх вариантов огонь по центру клетки
@@ -98,6 +99,10 @@ namespace SoADev.Content.Tiles.Furniture
 
         public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
         {
+            // Погашенный проводом не светит
+            if (Main.tile[i, j].TileFrameX >= UnlitFrameStart)
+                return;
+
             // Лёгкое несинхронное мерцание между факелами
             float flicker = 0.9f + 0.1f * (float)Math.Sin(Main.GameUpdateCount * 0.08f + i * 1.3f + j * 0.7f);
             r = LightColor.X * flicker;
@@ -108,7 +113,7 @@ namespace SoADev.Content.Tiles.Furniture
         public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
         {
             Tile tile = Main.tile[i, j];
-            if (tile.TileFrameX >= UnlitFrameStart)
+            if (tile.TileFrameX >= UnlitFrameStart || !TileDrawing.IsVisible(tile))
                 return;
 
             // Семь полупрозрачных копий пламени со случайным дрожанием — как у ванильных

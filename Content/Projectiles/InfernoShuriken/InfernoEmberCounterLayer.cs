@@ -39,7 +39,10 @@ namespace SoADev.Content.Projectiles
         {
             int max = InfernoShurikenPlayer.MaxEmbers;
             float width = max * Pip + (max - 1) * Gap;
-            Vector2 origin = player.Top + new Vector2(-width / 2f, player.gfxOffY - Lift - Pip);
+            // Вверх ногами макушка снизу
+            Vector2 origin = player.gravDir == -1f
+                ? player.Bottom + new Vector2(-width / 2f, player.gfxOffY + Lift)
+                : player.Top + new Vector2(-width / 2f, player.gfxOffY - Lift - Pip);
             origin = new Vector2(MathF.Floor(origin.X / 2f) * 2f, MathF.Floor(origin.Y / 2f) * 2f);
             return origin + new Vector2(i * (Pip + Gap), 0f);
         }

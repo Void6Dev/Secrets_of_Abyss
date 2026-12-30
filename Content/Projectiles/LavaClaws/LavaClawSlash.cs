@@ -220,7 +220,7 @@ namespace SoADev.Content.Projectiles
             owner.heldProj = Projectile.whoAmI;
             owner.ChangeDir(Math.Cos(Aim) >= 0.0 ? 1 : -1);
             // Бьющая рука — вдоль удара, свободная — в стойке у груди. Из прошлой позы перетекает WeaponPose
-            float strike = HeldProjectiles.Mirror(angle - MathHelper.PiOver2, owner.direction);
+            float strike = HeldProjectiles.Mirror(angle * owner.gravDir - MathHelper.PiOver2, owner.direction);
             WeaponPose.Apply(owner, frontStrikes
                 ? ArmPose.Both(strike, GuardArm, 1f, GuardStretch)
                 : ArmPose.Both(GuardArm, strike, GuardStretch, 1f));
@@ -505,15 +505,16 @@ namespace SoADev.Content.Projectiles
         // Запястье — на настоящей кисти руки, поэтому коготь не отрывается от неё на любом угле
         private void DrawClawAt(Player owner, Texture2D tex, float angle, float lunge, float scale, float smear, Color color)
         {
-            float armRotation = angle - MathHelper.PiOver2;
-            Vector2 hand = Side > 0f
+            float armRotation = angle * owner.gravDir - MathHelper.PiOver2;
+            Vector2 hand = WeaponPose.OnDrawnArm(owner, Side > 0f
                 ? owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation)
-                : owner.GetBackHandPosition(Player.CompositeArmStretchAmount.Full, armRotation);
+                : owner.GetBackHandPosition(Player.CompositeArmStretchAmount.Full, armRotation));
             Vector2 wrist = hand + new Vector2(0f, owner.gfxOffY) + angle.ToRotationVector2() * lunge;
 
-            LavaClawFx.ClawPlacement(tex, angle, owner.direction, out float rotation, out Vector2 origin, out SpriteEffects effects);
+            int side = owner.direction * (int)owner.gravDir;
+            LavaClawFx.ClawPlacement(tex, angle, side, out float rotation, out Vector2 origin, out SpriteEffects effects);
             Vector2 motion = (angle - Side * MathHelper.PiOver2).ToRotationVector2();
-            Vector2 scale2 = LavaClawFx.SmearScale(scale, rotation, owner.direction, motion, smear);
+            Vector2 scale2 = LavaClawFx.SmearScale(scale, rotation, side, motion, smear);
 
             Main.EntitySpriteDraw(tex, wrist - Main.screenPosition, null, color, rotation, origin, scale2, effects, 0);
         }

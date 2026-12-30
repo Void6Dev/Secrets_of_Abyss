@@ -63,10 +63,16 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void BlowsTick()
         {
+            // Пакет сервера отвёл счёт чуть назад: удар не пропадает, а начинается с этого тика
+            for (int i = 0; i < _blows.Count; i++)
+            {
+                Blow blow = _blows[i];
+                if (Timer < blow.Born && blow.Born - Timer < 20f)
+                    _blows[i] = blow with { Born = Timer };
+            }
             _blows.RemoveAll(b => Timer - b.Born > BlowLife || Timer < b.Born);
-            if (_farewell > 0)
-                _blows.Clear();
-            if (_blows.Count == 0 || !MeAlive || !OnLadder(Main.LocalPlayer))
+            // Прощается: удары уже не ранят, но догорают сами
+            if (_farewell > 0 || _blows.Count == 0 || !MeAlive || !OnLadder(Main.LocalPlayer))
                 return;
             Player me = Main.LocalPlayer;
             Rectangle body = me.Hitbox;
@@ -123,12 +129,13 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (_blows.Count == 0)
                 return;
+            float left = Melt(10f, 60f);        // ушёл: трещины гаснут раньше круга
             AscentBlaze.Fire(sb, () =>
             {
                 foreach (Blow blow in _blows)
                 {
                     if (blow.Reach >= 110f)
-                        AscentBlaze.Scar(sb, SceneAt + new Vector2(blow.X, 0f), SceneAt, (Timer - blow.Born) / BlowLife, blow.Reach * 1.1f, blow.Id * 0.31f % 1f);
+                        AscentBlaze.Scar(sb, SceneAt + new Vector2(blow.X, 0f), SceneAt, 1f - (1f - (Running - blow.Born) / BlowLife) * left, blow.Reach * 1.1f, blow.Id * 0.31f % 1f);
                 }
             });
         }
@@ -138,11 +145,12 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (_blows.Count == 0)
                 return;
+            float left = Melt(30f, 70f);        // ушёл: осколкам падать уже не на что
             AscentBlaze.Fire(sb, () =>
             {
                 foreach (Blow blow in _blows)
                 {
-                    float age = Timer - blow.Born, seed = blow.Id * 0.31f % 1f;
+                    float age = Running - blow.Born, seed = blow.Id * 0.31f % 1f;
                     Vector2 at = SceneAt + new Vector2(blow.X, 0f);
                     if (blow.Splash)
                         AscentBlaze.Burst(sb, at, (age - 3f) / (BurstLife + 12f), blow.Reach * 1.35f, seed + 0.4f, cool: 1f);
@@ -158,18 +166,18 @@ namespace SoADev.Content.NPCs.Bosses
                         Vector2 star = Shard(blow, i, age, out Vector2 speed);
                         float fast = speed.Length();
                         if (star.Y < 120f && fast > 0.1f)
-                            AscentBlaze.Tail(sb, SceneAt + star, speed / fast, MathF.Min(34f + fast * 5f, age * fast + 8f), 11f, ShardFade(star), i * 0.17f + seed);
+                            AscentBlaze.Tail(sb, SceneAt + star, speed / fast, MathF.Min(34f + fast * 5f, age * fast + 8f), 11f, ShardFade(star) * left, i * 0.17f + seed);
                     }
                 }
             });
             foreach (Blow blow in _blows)
             {
-                float age = Timer - blow.Born;
+                float age = Running - blow.Born;
                 for (int i = 0; i < blow.Shards; i++)
                 {
                     Vector2 star = Shard(blow, i, age);
                     if (star.Y < 120f)
-                        DrawStar(sb, Snap(SceneAt + star), 4, true, 0.5f + 0.5f * MathF.Sin(age * 0.5f + i * 2f), 0.15f, ShardFade(star));
+                        DrawStar(sb, Snap(SceneAt + star), 4, true, 0.5f + 0.5f * MathF.Sin(age * 0.5f + i * 2f), 0.15f, ShardFade(star) * left);
                 }
             }
         }

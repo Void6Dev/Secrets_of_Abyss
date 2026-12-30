@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.IO;
+using Terraria.ModLoader;
 using Terraria.Utilities;
 using Terraria.WorldBuilding;
 
@@ -102,7 +103,7 @@ namespace SoADev.Common.Systems
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Filling a lake of lava";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.LavaLake");
             int left = FindSite();
             int surface = NaturalLevel(left, MaxWidth);
             var chasms = new List<Chasm>();
@@ -137,6 +138,8 @@ namespace SoADev.Common.Systems
             long least = long.MaxValue;
             for (int x = from; x < to; x += SiteStep)
             {
+                if (UnderCrag(x))
+                    continue;
                 long cost = (long)(crowd[x + MaxWidth + WallWobble] - crowd[x - WallWobble]) * CrowdCost + Math.Abs(x - wanted);
                 if (cost >= least)
                     continue;
@@ -144,6 +147,15 @@ namespace SoADev.Common.Systems
                 best = x;
             }
             return best;
+        }
+
+        // Серные утёсы Calamity встают после нас и стирают пятую часть Преисподней со стороны данжа
+        private static bool UnderCrag(int left)
+        {
+            if (!ModLoader.HasMod("CalamityMod"))
+                return false;
+            int taken = Main.maxTilesX / 5 + 25 + SkirtWidth;
+            return GenVars.dungeonSide < 0 ? left < taken : left + MaxWidth > Main.maxTilesX - taken;
         }
 
         // Озеро стоит вровень с тем, что вокруг: ни ямы, ни холма

@@ -164,9 +164,12 @@ namespace SoADev.Common.Systems.Fishing
         private byte _shownJerks;
         private Vector2 _anchor;
         private float _swimOffset;
+        private float _reeled;
         private int _overheatTicks;
         private int _ticks;
         private int _strainTicks;
+        private Vector2 _shownAt;
+        private Vector2 _netAt;
 
         public override void Load()
         {
@@ -234,6 +237,7 @@ namespace SoADev.Common.Systems.Fishing
             _anchor = bobber.Center;
             PullAnchor = bobber.Center;
             _swimOffset = 0f;
+            _reeled = 0f;
             _overheatTicks = 0;
             _ticks = 0;
             Result = FightResult.None;
@@ -292,11 +296,25 @@ namespace SoADev.Common.Systems.Fishing
                     MoveBobber(projectile, player);
             }
             else
+            {
                 AdvanceClocks();
+                if (!Main.dedServ)
+                    FollowNet(projectile);
+            }
 
             if (Fighting)
                 ShowStrain(projectile, player);
             return false;
+        }
+
+        // У чужих поплавок стоит между пакетами: ведём его к присланной точке плавно
+        private void FollowNet(Projectile bobber)
+        {
+            if (bobber.position != _shownAt)
+                _netAt = bobber.position;
+            bool far = _shownAt == Vector2.Zero || Vector2.Distance(_shownAt, _netAt) > 300f;
+            _shownAt = far ? _netAt : Vector2.Lerp(_shownAt, _netAt, 0.3f);
+            bobber.position = _shownAt;
         }
 
         // Поклёвка в ванилле: поплавок свободен (ai[0] = 0), а ai[1] отсчитывает окно
@@ -436,8 +454,10 @@ namespace SoADev.Common.Systems.Fishing
             target += CalmWobble * MathF.Sin(_ticks * 0.05f);
             _swimOffset += (target - _swimOffset) * SwimResponse;
 
+            // Плавно, как и бег вбок: прозевал рывок — Progress падает разом, а поплавок не телепортируется
             float reeled = MathHelper.Clamp((Progress - StartProgress) / (1f - StartProgress), 0f, 1f);
-            float x = _anchor.X + (player.Center.X - _anchor.X) * reeled * ReelInShift + _swimOffset;
+            _reeled += (reeled - _reeled) * SwimResponse;
+            float x = _anchor.X + (player.Center.X - _anchor.X) * _reeled * ReelInShift + _swimOffset;
 
             float centerX = HasWater(x, PullAnchor.Y) ? x : bobber.Center.X;
             float waterLine = WaterLineAt(new Vector2(centerX, PullAnchor.Y));

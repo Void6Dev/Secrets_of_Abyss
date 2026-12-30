@@ -377,8 +377,9 @@ namespace SoADev.Common.Graphics
         public static void EndAdditive(SpriteBatch sb)
         {
             sb.End();
-            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, ClipAwareRasterizer, null,
-                WorldTransform);
+            // Сэмплер — как у ванильного батча сущностей: с линейным мылились и сам спрайт, и все, кто рисуется после него
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, ClipAwareRasterizer, null, WorldTransform);
         }
 
         // Внутри BeginClippedAbove батч перезапускают сами эффекты (шлейфы, ауры). Без этого
@@ -398,7 +399,7 @@ namespace SoADev.Common.Graphics
         }
 
         // То же самое, но с точечной фильтрацией и в паре с EndPixelBatch — для
-        // пиксель-артных эффектов. Обычная пара Begin/EndAdditive оставляет сэмплер
+        // пиксель-артных эффектов. Внутри обычной пары Begin/EndAdditive сэмплер
         // по умолчанию (линейный), от которого мелкие детали мылятся.
         public static void BeginPixelImmediate(SpriteBatch sb)
         {
@@ -556,7 +557,10 @@ namespace SoADev.Common.Graphics
             Viewport view = device.Viewport;
             float screenY = Vector2.Transform(new Vector2(0f, worldY) - Main.screenPosition, WorldTransform).Y;
             int bottom = (int)MathHelper.Clamp(screenY, 0f, view.Height);
-            device.ScissorRectangle = new Rectangle(0, 0, view.Width, bottom);
+            // Гравитация перевёрнута — «выше линии» на экране внизу
+            device.ScissorRectangle = Main.GameViewMatrix.Effects.HasFlag(SpriteEffects.FlipVertically)
+                ? new Rectangle(0, bottom, view.Width, view.Height - bottom)
+                : new Rectangle(0, 0, view.Width, bottom);
             _clipActive = true;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, ScissorRasterizer, null, WorldTransform);

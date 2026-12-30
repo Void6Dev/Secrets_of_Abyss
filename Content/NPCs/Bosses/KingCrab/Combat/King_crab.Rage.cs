@@ -728,7 +728,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 return;
             Player me = Main.LocalPlayer;
             float t = MathHelper.Clamp(_territoryWarnTimer / (float)RageWarnTicks, 0f, 1f);
-            float pulse = 0.5f + 0.5f * (float)Math.Sin(Main.GameUpdateCount * (0.15f + 0.35f * t));
+            // Фаза — от своего счётчика: общий, умноженный на растущее t, мигал бы как попало
+            float pulse = 0.5f + 0.5f * (float)Math.Sin(_territoryWarnTimer * (0.15f + 0.175f * t));
             Color fill = Color.Lerp(RageWarnColor, RageWarnHot, pulse * (0.35f + 0.65f * t));
             float appear = MathHelper.Clamp(_territoryWarnTimer / 12f, 0f, 1f);
 

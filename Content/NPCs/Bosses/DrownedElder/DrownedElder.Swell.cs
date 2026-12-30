@@ -10,6 +10,7 @@ using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Graphics.Screen;
 using SoADev.Common.Systems;
+using SoADev.Content.Buffs;
 using SoADev.Content.NPCs.Bosses.KingCrab;
 using SoADev.Content.NPCs.Enemies;
 using SoADev.Content.Projectiles.DrownedElderFight;
@@ -108,6 +109,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void UpdateSwell()
         {
+            NPC.alpha = Math.Max(0, NPC.alpha - 15);   // убит, уходя: снова виден целиком
             if (DyingInAir)
             {
                 Timer = 0f;
@@ -275,7 +277,7 @@ namespace SoADev.Content.NPCs.Bosses
             }
 
             Vector2 feet = ArtPoint(new Vector2(BodyX, FootY)) - screenPos + shake;
-            sb.Draw(tex, feet, frame, light, 0f, origin, NPC.scale, flip, 0f);
+            BuffedBody.Draw(sb, NPC, tex, feet, frame, light, 0f, origin, new Vector2(NPC.scale), flip);
             sb.Draw(_swellGlow.Value, feet, frame, Color.White, 0f, origin, NPC.scale, flip, 0f);
             // Перед самым взрывом просветы раскаляются добела
             float heat = Math.Max(_flash * 0.5f, MathHelper.Clamp((Timer - InhaleTick) / (SwellTicks - InhaleTick), 0f, 1f));

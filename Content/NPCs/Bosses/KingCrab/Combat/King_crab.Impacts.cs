@@ -74,7 +74,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         internal static Color DustShade(Vector2 at) => Color.Lerp(GroundColor(at), new Color(200, 204, 255), 0.2f);
 
         // Отклик тела и камеры на удар: тряска затухает сама, стоп-кадр держит позу
-        private void Feel(Tier tier, Vector2 punchDirection)
+        private void Feel(Tier tier, Vector2 punchDirection, bool reaction = false)
         {
             if (Main.dedServ)
                 return;
@@ -82,7 +82,12 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (feel.Shake > 0f)
                 ScreenPunch(feel.Shake, feel.ShakeTicks, punchDirection);
             if (feel.Stop > 0)
-                HitStop(feel.Stop);
+            {
+                if (reaction)
+                    ReactionHitStop(feel.Stop);
+                else
+                    HitStop(feel.Stop);
+            }
             _shellWobble.Velocity += feel.Shell;
         }
 
@@ -275,7 +280,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // ---------- ХИТИН ----------
 
         // Панцирь о панцирь: звон. Сухие искры и осколки, почти без пыли
-        private void ChitinImpact(Vector2 at, Tier tier)
+        // anchor — точка на клешне: туша ещё едет, и вспышка едет вместе с ней
+        private void ChitinImpact(Vector2 at, Tier tier, Func<Vector2> anchor = null)
         {
             if (Main.dedServ)
                 return;
@@ -286,9 +292,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (tier >= Tier.Light)
             {
                 float star = 56f + 34f * (int)tier;
-                SoAImpactFx.Burst(at, star, ChitinCore, ChitinRim, 7 + (int)tier);
+                SoAImpactFx.Burst(at, star, ChitinCore, ChitinRim, 7 + (int)tier, anchor: anchor);
                 if (tier >= Tier.Medium)
-                    SoAImpactFx.Shock(at, star * 1.9f, ChitinCore, ChitinRim, 12 + (int)tier * 2, delay: 1);
+                    SoAImpactFx.Shock(at, star * 1.9f, ChitinCore, ChitinRim, 12 + (int)tier * 2, delay: 1, anchor: anchor);
             }
             SoAParticles.SpawnGlint(at, new Color(255, 245, 225), 70f + 30f * (int)tier, 10);
             SpawnSparks(at, feel.Budget / 2, 6f + 2.2f * (int)tier);

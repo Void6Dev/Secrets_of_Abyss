@@ -29,7 +29,13 @@ namespace SoADev.Content.NPCs.Bosses
         private const float FarParallax = 0.35f;        // насколько он отстаёт от камеры: дальний план
 
         // Насколько он вдали: 0 — здесь, 1 — за постройками арены
-        internal float Far => State != EState.Sun ? 0f : Ease(Ramp(Timer, 8f, SunAway)) * (1f - Ease(Ramp(Timer, SunBack, SunBack + 30f)));
+        internal float Far => State switch
+        {
+            EState.Sun => Ease(Ramp(Timer, 8f, SunAway)) * (1f - Ease(Ramp(Timer, SunBack, SunBack + 30f))),
+            EState.Leave => _farLeft,
+            _ => 0f,
+        };
+        private float _farLeft;         // уходит прямо с дальнего плана: возвращается плавно
 
         // Сколько тиков назад он дёрнул; больше SunTug — не дёргал
         private float SinceTug => Timer < SunPull + 14 || Timer >= SunHeave ? SunTug + 1f : (Timer - SunPull - 14) % SunTug;
@@ -205,9 +211,9 @@ namespace SoADev.Content.NPCs.Bosses
             if (sun != null)
             {
                 // ближней рукой держит солнце, дальней — луну; пока луны нет, солнце в обеих
-                DrawRein(sb, OnFar(Star.HandNear), sun.Projectile.Center, sun.Radius, 0.5f, sun.Led);
-                DrawRein(sb, OnFar(Star.HandFar), sun.Projectile.Center, sun.Radius, -0.5f, sun.Led * (1f - sun.MoonLed));
-                DrawRein(sb, OnFar(Star.HandFar), sun.MoonAt, sun.MoonRadius, -0.5f, sun.MoonLed);
+                DrawRein(sb, OnFar(Star.HandNear), sun.Projectile.Center, sun.Radius, 0.5f, sun.Led * sun.Alight);
+                DrawRein(sb, OnFar(Star.HandFar), sun.Projectile.Center, sun.Radius, -0.5f, sun.Led * (1f - sun.MoonLed) * sun.Alight);
+                DrawRein(sb, OnFar(Star.HandFar), sun.MoonAt, sun.MoonRadius, -0.5f, sun.MoonLed * sun.Alight);
             }
             if (Timer > SunNova + 12 && Timer < SunBack + 30)
                 DrawEmber(sb, sun, OnFar(Star.HandNear));
@@ -216,7 +222,8 @@ namespace SoADev.Content.NPCs.Bosses
             sb.End();
             Matrix place = Matrix.CreateTranslation(new Vector3(-Anchor * 2f, 0f)) * Matrix.CreateScale(_facing * scale, scale, 1f)
                 * Matrix.CreateTranslation(new Vector3(at - Main.screenPosition, 0f)) * Main.Transform;
-            var pose = new SkyPose { Frame = _frame, Alpha = 1f, Lines = 1f, Flesh = 1f, Lit = -99f, Bare = true, Flare = AttackFlare };
+            float lines = State == EState.Leave ? 1f - Ramp(Timer, 20f, 50f) : 1f;      // как в DrawConstellation: вернётся на передний план без скачка
+            var pose = new SkyPose { Frame = _frame, Alpha = 1f, Lines = lines, Flesh = Flesh, Lit = -99f, Bare = true, Flare = AttackFlare };
             DrawInSky(sb, Vector2.Zero, pose, place);
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
         }

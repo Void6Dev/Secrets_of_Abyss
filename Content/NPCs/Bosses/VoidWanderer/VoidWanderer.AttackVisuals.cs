@@ -102,20 +102,25 @@ namespace SoADev.Content.NPCs.Bosses
 
         private static float Pulse(float t) => t is > 0f and < 1f ? MathF.Sin(t * MathHelper.Pi) : 0f;
 
+        private bool _burst;            // лопнувший мешок уже показан
+
         private void UpdateAttackVisuals()
         {
+            if (State != EState.Dazed)
+                _burst = false;
             switch (State)
             {
                 case EState.Sack when Eating: SuckDust(); break;
-                case EState.Comet: CometDust(); break;
                 case EState.Cord: CordDust(); break;
                 case EState.Flip: LiftDust(); break;
                 case EState.Sun: SunDust(); break;
                 case EState.Cannons: CannonsDust(); break;
                 case EState.Pole: PoleFx(); break;
                 case EState.Ladder: LadderFx(); break;
-                case EState.Dazed when Timer == 1f:
-                    BurstSack();        // счёт с нуля — только у лопнувшего мешка
+                // Счёт с нуля — только у лопнувшего мешка. С запасом: пакет сервера может прийти уже не с нулём
+                case EState.Dazed when Timer is >= 1f and < 9f && !_burst:
+                    _burst = true;
+                    BurstSack();
                     break;
             }
         }
@@ -175,7 +180,7 @@ namespace SoADev.Content.NPCs.Bosses
         // Под ним
         private void DrawAttackUnder(SpriteBatch sb)
         {
-            switch (State)
+            switch (Drawn)
             {
                 case EState.Dash: DrawDash(sb); break;
                 case EState.Sack: DrawDraught(sb); break;
@@ -192,7 +197,7 @@ namespace SoADev.Content.NPCs.Bosses
         // Над ним
         private void DrawAttackOver(SpriteBatch sb)
         {
-            switch (State)
+            switch (Drawn)
             {
                 case EState.Sack when _meal.Count > 0: DrawSwallowed(sb); break;
                 case EState.Patches: DrawStab(sb); break;

@@ -73,11 +73,15 @@ namespace SoADev.Common.Systems.BlackForest
         public static float LairNearness(int tileX, float fade)
             => HasLair ? Math.Clamp(1f - Math.Max(LairLeft - tileX, tileX - LairRight) / fade, 0f, 1f) : 0f;
 
-        // 0 — вне логова и в самом зеве, 1 — в fade тайлах от зева и глубже
-        public static float LairDepth(int tileX, int tileY, float fade)
+        // На сколько px точка внутри логова: от зева, свода, дна или дальнего конца — что ближе. Меньше нуля — снаружи.
+        // Ниши в полу и своде срез не помнит — их добирает slack; у зева он сходит на нет, там сверху уже лес
+        public static float LairInset(Vector2 at, float slack)
         {
-            var at = new Vector2(tileX * 16f + 8f, tileY * 16f + 8f);
-            return InLair(at) ? Math.Clamp(Math.Abs(at.X - MouthX) / (fade * 16f), 0f, 1f) : 0f;
+            if (!HasLair)
+                return float.MinValue;
+            LairSpan(at.X, out float roof, out float floor);
+            float mouth = (MouthX - at.X) * MouthSide, end = (at.X - DeepEndX) * MouthSide + slack;
+            return Math.Min(Math.Min(mouth, end), Math.Min(at.Y - roof, floor - at.Y) + Math.Clamp(mouth, 0f, slack));
         }
 
         public static bool InBell(Vector2 at)

@@ -5,6 +5,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
+using SoADev.Common.Weapons;
 using SoADev.Content.Projectiles;
 
 namespace SoADev.Content.Items.Weapons
@@ -34,14 +35,17 @@ namespace SoADev.Content.Items.Weapons
             if (!arm.enabled)
                 return;
 
-            Vector2 hand = FrontHand
-                ? player.GetFrontHandPosition(arm.stretch, arm.rotation)
-                : player.GetBackHandPosition(arm.stretch, arm.rotation);
+            // Вверх ногами рука нарисована зеркально по вертикали, а её угол уже перевёрнут
+            float armRotation = arm.rotation * player.gravDir;
+            int side = player.direction * (int)player.gravDir;
+            Vector2 hand = WeaponPose.OnDrawnArm(player, FrontHand
+                ? player.GetFrontHandPosition(arm.stretch, armRotation)
+                : player.GetBackHandPosition(arm.stretch, armRotation));
             hand += drawInfo.Position - player.position;
             if (!FrontHand)
                 hand.Y += drawInfo.torsoOffset;   // слой Skin вне TorsoGroup: сдвиг корпуса сам не прибавится
 
-            float angle = arm.rotation + MathHelper.PiOver2 - player.direction * WristTilt;
+            float angle = (armRotation + MathHelper.PiOver2 - player.direction * WristTilt) * player.gravDir;
             Vector2 position = hand - Main.screenPosition;
             float flare = claws.HandFlare(FrontHand);
 
@@ -54,14 +58,14 @@ namespace SoADev.Content.Items.Weapons
             {
                 frame = LavaClawSprites.Current;
                 hot = LavaClawSprites.HotMask;
-                LavaClawFx.ClawPlacement(frame, angle, player.direction, out rotation, out origin, out effects);
+                LavaClawFx.ClawPlacement(frame, angle, side, out rotation, out origin, out effects);
                 scale = new Vector2(ClawScale * (1f + flare));
             }
             else
             {
                 frame = LavaClawSprites.HeldCurrent;
                 hot = LavaClawSprites.HeldHotMask;
-                LavaClawFx.HeldClawPlacement(frame, angle, player.direction, out rotation, out origin, out effects);
+                LavaClawFx.HeldClawPlacement(frame, angle, side, out rotation, out origin, out effects);
                 scale = Vector2.One;
                 position = SoAVfx.OnPlayerGrid(position, drawInfo.Position);
             }

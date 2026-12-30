@@ -44,6 +44,9 @@ namespace SoADev.Content.NPCs.Bosses
         // Движением распоряжается босс: петля, невесомость или звёздный круг. Знает только владелец персонажа
         internal bool Carried => InNoose || _boss != null && (_boss.Weightless(Player) || _boss.Rides(Player));
 
+        // То же без звёздного круга: по нему бегают сами, рывки там можно
+        internal bool Pinned => InNoose || _boss != null && _boss.Weightless(Player);
+
         private VoidWanderer _boss;
         private int _aloft;                     // был на звёздном круге и ещё не приземлился
 

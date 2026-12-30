@@ -138,6 +138,9 @@ namespace SoADev.Common.Weapons
         protected ClubState State { get => (ClubState)Projectile.ai[1]; private set => Projectile.ai[1] = (float)value; }
         protected int Direction => Projectile.ai[2] < 0 ? -1 : 1;
         protected Player Owner => Main.player[Projectile.owner];
+        // Вверх ногами рука рисуется зеркально по вертикали. Для оружия это то же, что отразить его
+        // по горизонтали и развернуть на π: дуга идёт в другую сторону
+        protected int SwingSide => Owner.gravDir == -1f ? -Direction : Direction;
 
         private int _windupTimer;
         private int _swingTimer;
@@ -202,7 +205,9 @@ namespace SoADev.Common.Weapons
             Vector2 grip = Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, arm);
             // Рукоять продолжает руку; отражённый спрайт смотрит зеркально, поэтому и поворот зеркалится целиком
             float rotation = MirrorForDirection(rightArm + MathHelper.PiOver2 - SpriteAxisAngle);
-            return new ClubPose(grip, rotation, DrawScale * _animScale, Direction);
+            if (Owner.gravDir == -1f)
+                rotation = MathHelper.Pi - rotation;
+            return new ClubPose(WeaponPose.OnDrawnArm(Owner, grip), rotation, DrawScale * _animScale, SwingSide);
         }
 
         // Пиксель спрайта → мировая точка при данной позе
@@ -227,7 +232,7 @@ namespace SoADev.Common.Weapons
         private float MirrorForDirection(float rightFacing) => HeldProjectiles.Mirror(rightFacing, Direction);
 
         private Vector2 OriginFor(Texture2D tex)
-            => Direction == -1 ? new Vector2(tex.Width - GripPixel.X, GripPixel.Y) : GripPixel;
+            => SwingSide == -1 ? new Vector2(tex.Width - GripPixel.X, GripPixel.Y) : GripPixel;
 
         #endregion
 
@@ -434,20 +439,22 @@ namespace SoADev.Common.Weapons
                     ScreenShake.Punch(face, Vector2.UnitY,
                         2f + 4f * Charge, 6f, (int)(12 + 10 * Charge), 1000f, FullName);
 
-                Collision.HitTiles(face - new Vector2(12f), new Vector2(0f, -3f), 24, 24);
+                Collision.HitTiles(face - new Vector2(12f), new Vector2(0f, -3f * owner.gravDir), 24, 24);
 
                 // Пыль стелется по земле в обе стороны; чем сильнее заряд — тем больше и дальше
                 int clouds = 3 + (int)(6 * Charge);
                 for (int i = 0; i < clouds; i++)
                 {
                     var velocity = new Vector2(Main.rand.NextFloat(-1f, 1f) * (1.5f + 3f * Charge),
-                        -Main.rand.NextFloat(0.3f, 1.2f));
+                        -Main.rand.NextFloat(0.3f, 1.2f) * owner.gravDir);
                     SoAParticles.SpawnSmoke(face + new Vector2(Main.rand.NextFloat(-12f, 12f), 0f), velocity,
                         SmashDustColor, 10f, 30f + 24f * Charge, 0.45f, 45 + (int)(15 * Charge));
                 }
             }
 
-            OnSmash(owner, face);
+            // Вверх ногами удар приходится в потолок: столбы и волны встают из грунта вверх и ушли бы в блок
+            if (owner.gravDir == 1f)
+                OnSmash(owner, face);
         }
 
         // Дуга удара: плечо, вокруг которого она идёт, дальняя точка оружия
@@ -636,8 +643,8 @@ namespace SoADev.Common.Weapons
             EffectParameterCollection parameters = shader.Shader.Parameters;
             parameters["uSizePx"]?.SetValue(new Vector2(size));
             parameters["uSeed"]?.SetValue(Projectile.identity * 3.7f % 50f);
-            parameters["uDir"]?.SetValue((float)Direction);
-            parameters["uA"]?.SetValue(new Vector4((float)Math.Atan2(arm.X * Direction, -arm.Y), Math.Min(span, MaxSweep), fade, tooth));
+            parameters["uDir"]?.SetValue((float)SwingSide);
+            parameters["uA"]?.SetValue(new Vector4((float)Math.Atan2(arm.X * SwingSide, -arm.Y), Math.Min(span, MaxSweep), fade, tooth));
             parameters["uB"]?.SetValue(new Vector4(radius, MathHelper.Lerp(style.Width * 0.4f, style.Width, Charge), style.ToothPitch, 0f));
             parameters["uFoam"]?.SetValue(style.Foam.ToVector3());
             parameters["uLight"]?.SetValue(style.Light.ToVector3());

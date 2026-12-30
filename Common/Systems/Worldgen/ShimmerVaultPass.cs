@@ -56,7 +56,7 @@ namespace SoADev.Common.Systems
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Hiding the shimmer";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.Shimmer");
 
             if (!NobodysShoreWorldData.HasBounds || TideOceanPass.SeaShoreX <= 0)
             {

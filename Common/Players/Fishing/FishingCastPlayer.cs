@@ -158,7 +158,7 @@ namespace SoADev.Common.Players
         }
 
         private bool CanKeepCharging()
-            => FishingRodStats.IsRod(Player.HeldItem) && !Player.CCed && !Player.noItems && !Player.dead && !Player.pulley;
+            => FishingRodStats.IsRod(Player.HeldItem) && !Player.CCed && !Player.noItems && !Player.dead && !Player.pulley && !Main.mapFullscreen;
 
         private bool CanStartCharging()
             => SoAClientConfig.Instance.ChargedCasts && CanKeepCharging() && !Player.mouseInterface
@@ -323,8 +323,9 @@ namespace SoADev.Common.Players
                 SendWindUp(whoAmI, windUp, direction, ticks, whoAmI);
                 return;
             }
-            if (index < Main.maxPlayers && index != Main.myPlayer)
-                Main.player[index].GetModPlayer<FishingCastPlayer>().ShowWindUp(windUp, direction, ticks);
+            // Клиент ещё входит: игрок может быть не подготовлен
+            if (index < Main.maxPlayers && index != Main.myPlayer && Main.player[index].TryGetModPlayer(out FishingCastPlayer caster))
+                caster.ShowWindUp(windUp, direction, ticks);
         }
 
         private void ShowWindUp(WindUp windUp, int direction, int ticks)

@@ -9,6 +9,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
+using SoADev.Common.Systems.CloakArena;
 using SoADev.Common.Utils;
 using SoADev.Content.Items.Tools;
 using SoADev.Content.Tiles;
@@ -103,6 +104,8 @@ namespace SoADev.Common.Systems.PocketRoom
 
         private static bool Locked(int x, int y)
         {
+            if (CloakArenaLocks.Locked(x, y))       // арена исчезнет вместе с боем, и комната с ней
+                return true;
             if (VillageLockSystem.LockedAt(x, y) != null
                 || SunkenShipSystem.LockAt(x, y, false) != SunkenShipSystem.Lock.None
                 || SunkenShipSystem.LockAt(x, y, true) != SunkenShipSystem.Lock.None)

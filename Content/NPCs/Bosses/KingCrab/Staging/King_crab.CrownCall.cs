@@ -5,7 +5,6 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
-using SoADev.Common.Config;
 using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Content.Projectiles;
@@ -165,7 +164,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             Vector2 heart = NPC.Center - new Vector2(0f, 20f);
 
             if (LocalPlayerInFight())
-                FinaleScreenFx.Impact(3, 0.6f * SoAClientConfig.FlashScale);
+                FinaleScreenFx.Impact(3, 0.6f);
             Feel(Tier.Climax, Vector2.UnitY);
             ShockBody(new Vector2(0f, 5f), 4.5f);
 

@@ -34,6 +34,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private const float MinDepth = 0.08f, MaxDepth = 1f;
         private const int ClearWaterTiles = 4;
         private const int RescanTicks = 30, SwayTicks = 13;
+        private const int EdgeTiles = 16;               // запас за краем кадра: столько не проплыть между осмотрами
         private const float FearRadius = 120f, FearSpeed = 0.5f;
         private const float HideRate = 0.14f, EmergeRate = 0.012f;
         private const int MaxEels = 160;
@@ -102,7 +103,9 @@ namespace SoADev.Common.Graphics.Atmosphere
         {
             if (Main.dedServ)
                 return;
-            if (!TideFishSchools.Enabled || !TideAtmosphere.IsActive || !NobodysShoreWorldData.HasBounds)
+            // Погибший ещё смотрит на дно порта: угри остаются до возрождения
+            bool away = !TideAtmosphere.IsActive && !Main.LocalPlayer.dead;
+            if (!TideFishSchools.Enabled || away || !NobodysShoreWorldData.HasBounds)
             {
                 _eels.Clear();
                 return;
@@ -149,8 +152,8 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void Rescan()
         {
             Rectangle view = TideFishSchools.VisibleWorldRect();
-            int left = Math.Max(view.Left / 16 - 3, 12), right = Math.Min(view.Right / 16 + 3, Main.maxTilesX - 12);
-            int top = Math.Max(view.Top / 16 - 1, 12), bottom = Math.Min(view.Bottom / 16 + 4, Main.maxTilesY - 12);
+            int left = Math.Max(view.Left / 16 - EdgeTiles, 12), right = Math.Min(view.Right / 16 + EdgeTiles, Main.maxTilesX - 12);
+            int top = Math.Max(view.Top / 16 - EdgeTiles, 12), bottom = Math.Min(view.Bottom / 16 + EdgeTiles, Main.maxTilesY - 12);
             uint now = Main.GameUpdateCount;
 
             for (int x = left; x <= right; x++)
@@ -190,7 +193,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
             SpriteBatch sb = Main.spriteBatch;
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             foreach ((Point16 key, Eel eel) in _eels)
             {
                 uint hash = Hash(key.X, key.Y);

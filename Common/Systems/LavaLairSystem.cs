@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -11,11 +12,14 @@ namespace SoADev.Common.Systems
 {
     // Большое лавовое озеро с островами (LavaLairPass) и появление лавового червя. У этого озера он
     // встречается часто, в прочих больших озёрах Преисподней — редко; всегда один.
-    // Всё решает сервер, клиентам место озера не нужно
+    // Всё решает сервер; клиентам место озера нужно ради задника (LavaLairBackdrop)
     public class LavaLairSystem : ModSystem
     {
         // Озеро с берегами, в блоках. Пусто — мир создан раньше, чем озеро появилось
         public static Rectangle Lair { get; internal set; }
+
+        // Середина зеркала лавы, px мира
+        internal static Vector2 LakeMiddle => new(Lair.Center.X * 16f, LavaLairPass.Basin(Lair).Top * 16f);
 
         private const int CheckTicks = 60;
         private const int LairOdds = 130;               // раз в секунду: в среднем за две минуты
@@ -95,5 +99,16 @@ namespace SoADev.Common.Systems
             if (lair.Count == 4)
                 Lair = new Rectangle(lair[0], lair[1], lair[2], lair[3]);
         }
+
+        public override void NetSend(BinaryWriter writer)
+        {
+            writer.Write(Lair.X);
+            writer.Write(Lair.Y);
+            writer.Write(Lair.Width);
+            writer.Write(Lair.Height);
+        }
+
+        public override void NetReceive(BinaryReader reader)
+            => Lair = new Rectangle(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
     }
 }

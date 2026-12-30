@@ -60,6 +60,15 @@ namespace SoADev.Content.NPCs.Bosses
         private int _scatterFrame, _scatterFacing;      // поза, из которой рассыпался
         private EState _shown;                          // состояние прошлого тика
 
+        // Уходит: из какой атаки, на каком её тике и насколько был телом. Крупное из неё тает, а не гаснет за кадр
+        private EState _leftFrom;
+        private float _leftAt, _fleshWas = 1f;
+
+        private EState Drawn => State == EState.Leave && _leftFrom is EState.Three or EState.Cannons or EState.Pole or EState.Ladder ? _leftFrom : State;
+        private float Moment => State == EState.Leave ? _leftAt : Timer;            // счёт атаки: стоит, раз он уходит
+        private float Running => State == EState.Leave ? _leftAt + Timer : Timer;   // он же, но идёт дальше
+        private float Melt(float from, float to) => State == EState.Leave ? 1f - Ramp(Timer, from, to) : 1f;
+
         private void LoadSheets()
         {
             if (Main.dedServ)
@@ -79,7 +88,7 @@ namespace SoADev.Content.NPCs.Bosses
         private float Flesh => State switch
         {
             EState.Arrive => Ramp(Timer, 70f, 112f),
-            EState.Leave => 1f - Ramp(Timer, 0f, 44f),
+            EState.Leave => _fleshWas * (1f - Ramp(Timer, 0f, 44f)),
             EState.Ladder => 1f - Ramp(_farewell, FarewellGo, FarewellGo + 30),
             EState.Pole => PoleFlesh,
             EState.Three => Dissolving ? 1f - Ramp(Timer, 0f, 12f) : Ramp(Timer, 48f, 63f),
@@ -305,6 +314,12 @@ namespace SoADev.Content.NPCs.Bosses
                 _scatterFacing = _facing;
             }
             _shown = State;
+            if (State != EState.Leave)
+            {
+                _leftFrom = State;
+                _leftAt = Timer;
+                _fleshWas = Flesh;
+            }
             if (State == EState.Three && Timer <= 1f)
                 _facing = NPC.direction;        // собирается уже лицом к игроку
             Animate();
@@ -392,8 +407,19 @@ namespace SoADev.Content.NPCs.Bosses
 
         // ---------- ЗВУК ----------
 
+        private float _heard;               // до какого тика звуки уже сыграны
+        private EState _heardState;
+
+        // Тик at пройден только что, даже если пакет сервера его перескочил
+        private bool Heard(float at) => Timer >= at && _heard < at;
+
         private void Sounds()
         {
+            if (_heardState != State || Timer < _heard - 6f)
+            {
+                _heardState = State;
+                _heard = Timer - 1f;
+            }
             switch (State)
             {
                 case EState.Arrive:
@@ -429,6 +455,7 @@ namespace SoADev.Content.NPCs.Bosses
                     AttackSounds();
                     break;
             }
+            _heard = MathF.Max(_heard, Timer);
         }
 
         // ---------- РИСУНОК ----------
@@ -448,7 +475,7 @@ namespace SoADev.Content.NPCs.Bosses
             SoAVfx.BeginPixelDeferred(spriteBatch);
             DrawAttackUnder(spriteBatch);
             SoAVfx.EndPixelBatch(spriteBatch);
-            if (State == EState.Three)
+            if (Drawn == EState.Three)
                 DrawDoubles(spriteBatch, drawColor);
             if (Unseen)
             {
@@ -551,7 +578,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (Homecoming)
             {
-                DrawHomecoming(sb, corner);
+                DrawHomecoming(sb, corner, light);
                 return;
             }
             Span<Vector2> at = stackalloc Vector2[StarCount];

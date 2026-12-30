@@ -102,6 +102,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (_crownTex?.Value == null)
                 return;
 
+            if (_crownScattered && !InVictory)
+                RegatherCrown(); // кто-то ожил, пока король уходил: бой идёт дальше, корона снова здесь
+
             if (InCrownWar)
             {
                 UpdateWarCrown(); // корону ведёт сервер (King_crab.CrownWar.cs)
@@ -131,7 +134,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             // Смерть — корону сбивает НАСОВСЕМ, по часам сцены. Уход под землю — временно, потом вернётся
             // После борьбы за корону она уже не на короле и к нему не вернётся
             bool dying = State == CrabState.Dying && (DeathElapsed >= DeathCrownOffTick || _war);
-            if (State != CrabState.Dying)
+            if (State != CrabState.Dying && !_crownScattered)
             {
                 _crownGone = false;
                 _crownHeat = 0f;
@@ -155,7 +158,11 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
                 case CrownMode.Landed:
                     // Король вынырнул и жив — корона возвращается сама
-                    if (!dying && !underground)
+                    if (_crownScattered)
+                        break;
+                    if (LeavingWithoutCrown)
+                        ScatterWithVictory();
+                    else if (!dying && !underground)
                         BeginCrownReturn();
                     else if (dying)
                         UpdateCrownAtFeet();
@@ -178,6 +185,28 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             if (State == CrabState.Dying && _crownMode != CrownMode.Seated)
                 UpdateCrownLeaving();
+        }
+
+        // Король победил и уходит под землю, а корона осталась лежать: сам он за ней уже не вернётся.
+        // Раньше она пропадала рывком вместе с ним — теперь рассыпается теми же искрами, что и в сцене смерти.
+        // InVictory каждый клиент считает сам, по сети не шлём
+        private const int VictoryCrownGoTick = 50;
+        private bool _crownScattered;
+
+        private bool LeavingWithoutCrown => InVictory && _victoryTicks >= VictoryCrownGoTick
+            && (BurrowBuried || NPC.Center.Y - BurrowHideMargin > _crownPos.Y);
+
+        private void ScatterWithVictory()
+        {
+            _crownScattered = true;
+            ScatterCrown();
+            _crownMotes.Clear(); // лететь не к кому: искры просто гаснут
+        }
+
+        private void RegatherCrown()
+        {
+            _crownScattered = _crownGone = false;
+            SpawnFlash(_crownPos - new Vector2(0f, 16f), 120f, CrownGoldColor, 4);
         }
 
         // Появление: корона медленно встаёт из песка над точкой выхода и загорается
@@ -314,19 +343,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 if (go < CrownGoRiseTicks)
                     return;
 
-                // Рассыпалась: искры — ванильная золотая пыль, дальше их ведём сами
-                _crownGone = true;
-                Vector2 center = _crownPos - new Vector2(0f, 16f);
-                SpawnFlash(center, 120f, CrownGoldColor, 4);
-                ImpactLight(center, CrownGoldColor, 1.2f, 12);
-                for (int i = 0; i < CrownGoMotes; i++)
-                {
-                    Dust d = Dust.NewDustPerfect(center + Main.rand.NextVector2Circular(18f, 14f), DustID.GoldCoin,
-                        Main.rand.NextVector2Circular(3.5f, 3.5f) - new Vector2(0f, 1.5f));
-                    d.noGravity = true;
-                    d.scale = Main.rand.NextFloat(1.1f, 1.6f);
-                    _crownMotes.Add(d);
-                }
+                ScatterCrown();
                 return;
             }
 
@@ -365,6 +382,23 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 }
                 else if (Main.rand.NextBool(3))
                     SoundEngine.PlaySound(SoundID.CoinPickup with { Pitch = 0.3f, Volume = 0.35f, MaxInstances = 2 }, player.Center);
+            }
+        }
+
+        // Рассыпалась: искры — ванильная золотая пыль, в сцене смерти дальше их ведём сами
+        private void ScatterCrown()
+        {
+            _crownGone = true;
+            Vector2 center = _crownPos - new Vector2(0f, 16f);
+            SpawnFlash(center, 120f, CrownGoldColor, 4);
+            ImpactLight(center, CrownGoldColor, 1.2f, 12);
+            for (int i = 0; i < CrownGoMotes; i++)
+            {
+                Dust d = Dust.NewDustPerfect(center + Main.rand.NextVector2Circular(18f, 14f), DustID.GoldCoin,
+                    Main.rand.NextVector2Circular(3.5f, 3.5f) - new Vector2(0f, 1.5f));
+                d.noGravity = true;
+                d.scale = Main.rand.NextFloat(1.1f, 1.6f);
+                _crownMotes.Add(d);
             }
         }
 

@@ -188,7 +188,8 @@ namespace SoADev.Content.Projectiles
 
             foreach (NPC npc in Main.ActiveNPCs)
             {
-                if (_litUntil[npc.whoAmI] < Main.GameUpdateCount || !Edible(npc))
+                // Счётчик тиков в новом мире идёт с нуля, поэтому сравниваем разностью: старые отметки в неё не попадают
+                if (_litUntil[npc.whoAmI] - Main.GameUpdateCount > 2 || !Edible(npc))
                     continue;
 
                 float distance = Projectile.Distance(npc.Center);

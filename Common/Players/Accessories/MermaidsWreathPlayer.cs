@@ -52,7 +52,7 @@ namespace SoADev.Common.Players
             {
                 _checkTimer = 0;
                 bool deep = IsInDeepWater();
-                if (deep && !InDeepWater && !Main.dedServ)
+                if (deep && !InDeepWater && ShowVisual && !Main.dedServ)
                     PlayActivationEffect();
                 InDeepWater = deep;
             }
@@ -71,6 +71,13 @@ namespace SoADev.Common.Players
                 haloFrameCounter = 0;
                 haloFrame = (haloFrame + 1) % MermaidsWreathDrawLayer.FrameCount;
             }
+        }
+
+        // PostUpdate мёртвому не зовётся: нимб горел бы до возрождения
+        public override void UpdateDead()
+        {
+            InDeepWater = false;
+            Glow = MathHelper.Max(0f, Glow - FadeSpeed);
         }
 
         // Ванильный отсчёт дыхания растёт на 1 за тик; откатываем его в двух тиках из трёх,
@@ -122,18 +129,20 @@ namespace SoADev.Common.Players
             return tile.LiquidAmount > 128 && tile.LiquidType == LiquidID.Water;
         }
 
-        public Vector2 HaloWorldPosition => Player.Top + new Vector2(0f, -8f + Player.gfxOffY);
+        public Vector2 HaloWorldPosition => (Player.gravDir < 0f ? Player.Bottom : Player.Top) + new Vector2(0f, -8f * Player.gravDir + Player.gfxOffY);
 
         private void AmbientEffects()
         {
             float pulse = LowBreath ? 0.8f + 0.2f * (float)System.Math.Sin(Main.GameUpdateCount * 0.3f) : 1f;
             Lighting.AddLight(Player.Center, HaloGold.ToVector3() * (0.65f * Glow * pulse));
+            if (!ShowVisual)
+                return; // свет — польза предмета, остальное — вид
 
             Vector2 halo = HaloWorldPosition;
             if (Main.rand.NextBool(12))
             {
                 SoAParticles.SpawnGlow(halo + new Vector2(Main.rand.NextFloat(-10f, 10f), 0f),
-                    new Vector2(Main.rand.NextFloatDirection() * 0.2f, -Main.rand.NextFloat(0.3f, 0.8f)),
+                    new Vector2(Main.rand.NextFloatDirection() * 0.2f, -Main.rand.NextFloat(0.3f, 0.8f) * Player.gravDir),
                     HaloGold * (0.6f * Glow), 6f, 2f, Main.rand.Next(40, 70));
             }
             if (Main.rand.NextBool(LowBreath ? 5 : 14))

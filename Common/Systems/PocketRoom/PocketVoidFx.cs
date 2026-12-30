@@ -46,7 +46,7 @@ namespace SoADev.Common.Systems.PocketRoom
                 return;
             _lastElsewhere = Main.GameUpdateCount;
             SoundEngine.PlaySound(SoundID.Grab with { Pitch = -0.5f, Volume = 0.7f }, player.Center);
-            WorldIconPing.ShowItem(player.Top - new Vector2(0f, 22f), ModContent.ItemType<PocketVoid>(), glow: new Color(120, 90, 180));
+            WorldIconPing.ShowItem(player.Center - new Vector2(0f, (player.height / 2f + 22f) * player.gravDir), ModContent.ItemType<PocketVoid>(), glow: new Color(120, 90, 180));
         }
 
         public override void ClearWorld() => _time = 0;

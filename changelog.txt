@@ -1,0 +1,75 @@
+[h1]Version 0.3.2[/h1]
+
+[h2]New Content[/h2]
+[list]
+[*]The Black Forest, the second zone of Nobody's Shore, has been rebuilt and now consists of several distinct areas that must be crossed to reach the second seal
+[*]Everything new in the Black Forest, and every change to the terrain, only appears in newly created worlds
+[*]Four Singing Shells now sleep in the Black Forest, each with its own line of a verse and its own idea of how it should be woken
+[*]Added the Verse Altar, where the whole verse can be played on the Reed Flute once all four shells are awake
+[*]In new worlds, the second seal now requires the verse in addition to the Wall of Flesh being defeated
+[*]The serpent now has a lair, and leaves it from time to time to hunt through the rest of the forest
+[*]Added Bubble Shells, diving bells and the remains of divers' camps
+[*]Added hollow trees, Kelpwood and Kelpwood Wall
+[*]The guardian of the second seal is still a work in progress and is not receiving visitors at this time
+[/list]
+
+[h2]Features & Changes[/h2]
+[list]
+[*]Wings now work in the depths of Nobody's Shore; previously the pressure disabled them
+[*]The Gills Potion no longer works below the first seal of Nobody's Shore, and its tooltip now says so
+[*]Rootstone, Shellstone, Rift Slate and Abyss Stone now require 100%, 180%, 220% and 230% Pickaxe Power, and can no longer be destroyed by explosives
+[*]The Aether Key can no longer be broken down into its materials in Shimmer
+[/list]
+
+[h2]Balance[/h2]
+[list]
+[*]Increased the prices of potions sold by the Keeper: Fishing Potion from 10 to 50 Silver, Sonar Potion from 10 to 75 Silver, Crate Potion from 10 Silver to 1 Gold 50 Silver, Deep Breath Potion from 1 to 3 Gold
+[*]The contact damage of Tide Crabs and Shadow Jellies now doubles in Expert Mode and triples in Master Mode; it was previously the same in every mode
+[/list]
+
+[h2]Graphics & Art[/h2]
+[list]
+[*]The Black Forest is now much darker and has a new background
+[*]The Slag Eater's lava lake now has its own background
+[*]Seagulls now fly in the background of Nobody's Shore on clear days
+[*]Impact dust, splashes and debris now break apart into clumps instead of fading through a dot pattern
+[*]Tide Crabs and Thieving Crabs now climb out of the sand instead of appearing above it all at once
+[*]Many boss, enemy and weapon effects now fade out properly instead of vanishing in a single frame
+[/list]
+
+[h2]Bug Fixes[/h2]
+[list]
+[*]Fixed an issue where the King Crab, Shadow Jellies and enemies near glowing effects would look blurry
+[*]Fixed an issue where the King Crab would turn black while burrowing, and its glow would show through the sand
+[*]Fixed an issue where the King Crab would fly off into the sky if it killed the player while launching itself upwards
+[*]Fixed an issue where Hellfire would be drawn beside or facing away from many enemies, and would keep burning above hidden ones
+[*]Fixed an issue where the Crab Magus, Tide Crab and Thieving Crab could resurface inside solid blocks
+[*]Fixed an issue where the Pocket Void would lose the room and everything in it if it was folded while the item was held on the cursor
+[*]Fixed an issue where dying during the Lava Claw's dash would fling the player across the world after respawning
+[*]Fixed an issue where the Aquasaw's damage bonus against soaked enemies only worked on enemies standing in water
+[*]Fixed an issue where fighting a fish well almost never awarded the extra catch and crate
+[*]Fixed an issue where the Hallow and evil biome strips could be cut short if you were holding furniture while the world was entering Hardmode
+[*]Fixed an issue where the Lighthouse Lamp would stay dark all night if the world was exited while the Keeper was on her way up to light it
+[*]Fixed an issue where some small worlds would generate without any Shimmer
+[*]Fixed an issue where "not the bees" worlds could fail to generate, and never contained Nobody's Shore
+[*]Fixed an issue where many effects would be invisible, and several weapons would be drawn upside down, when gravity was reversed
+[*]Fixed an issue where the Screen Shake and Flash Intensity settings did not affect some effects
+[*]Fixed several issues where effects depended on the frame rate or continued while the game was paused
+[/list]
+
+[h2]Multiplayer[/h2]
+[list]
+[*]Fixed an issue where the King Crab would fall through the ground if a player respawned while it was leaving after a victory
+[*]Fixed an issue where attacks of the Drowned Elder and the Slag Eater would show up late while they were under heavy fire
+[*]Fixed an issue where the Shadow Current between Shadow Jellies would vanish as soon as it appeared and deal no damage
+[*]Fixed an issue where a fire tornado fed by the Scythe of Fire Storm would burn out early for everyone but its owner
+[*]Fixed an issue where the Keeper would fly off through walls if you talked to her on her way to the lamp
+[*]Fixed many other issues where sounds, aim and effects of other players were late or missing
+[/list]
+
+[h2]Mod Compatibility[/h2]
+[list]
+[*]Fixed an issue with Calamity Mod where its structures could generate over the Slag Eater's lava lake and the Cursed Skull's room
+[/list]
+
+...and over a hundred smaller fixes.

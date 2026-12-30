@@ -12,6 +12,7 @@ using Terraria.ModLoader;
 using SoADev.Common.Players;
 using SoADev.Common.Systems.JungleLake;
 using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 using SoADev.Content.Items.Materials.MonsterDrops;
 
 namespace SoADev.Content.NPCs.Enemies
@@ -27,7 +28,7 @@ namespace SoADev.Content.NPCs.Enemies
     // В эксперте и мастере пьёт вдвое быстрее. Убитая сытая роняет сердечко.
     // Решает сервер, смены фаз уходят через ai[]; глотки идут по таймеру на всех сторонах.
     // Лист 36x96: кадры 0–3 — плавание/ползание, 4 — пасть с зубами, 5 — раскрыта. Арт смотрит влево
-    internal class MireLeech : ModNPC
+    internal class MireLeech : ModNPC, IHidesBody
     {
         private enum Phase { Wait, Chase, Crawl, Crouch, Leap, Latch, Fall, Leave, Hide, Ambush }
 
@@ -131,6 +132,7 @@ namespace SoADev.Content.NPCs.Enemies
         private static int Gulp => Main.expertMode ? GulpTicks / 2 : GulpTicks;
 
         private bool Hidden => State is Phase.Hide or Phase.Ambush;
+        public bool BodyHidden => Hidden;
 
         // На склонах и полублоках ваниль оставляет скорости по Y крохи — одной проверки на 0 мало
         private bool OnGround => NPC.velocity.Y == 0f || (NPC.collideY && NPC.oldVelocity.Y >= 0f);
@@ -248,7 +250,7 @@ namespace SoADev.Content.NPCs.Enemies
 
             ApplySize();
             NPC.noTileCollide = State == Phase.Latch
-                || (State == Phase.Fall && Collision.SolidCollision(NPC.position, NPC.width, NPC.height));
+                || (State == Phase.Fall && InBlocks());
 
             switch (State)
             {
@@ -274,6 +276,25 @@ namespace SoADev.Content.NPCs.Enemies
             NPC.gfxOffY *= StepVisualDecay;
             if (State is Phase.Crawl or Phase.Leave && !NPC.wet)
                 NPC.gfxOffY += SoAPhysics.TryStepUp(NPC, MaxStepUp * GrowScale);
+        }
+
+        // Collision.SolidCollision считает склон целым блоком: упавшую на склон вечно выбрасывало бы вверх
+        private bool InBlocks()
+        {
+            if (!Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
+                return false;
+
+            for (int x = (int)(NPC.Left.X / 16f); x * 16f < NPC.Right.X; x++)
+            {
+                for (int y = (int)(NPC.Top.Y / 16f); y * 16f < NPC.Bottom.Y; y++)
+                {
+                    Tile tile = Framing.GetTileSafely(x, y);
+                    float top = y * 16f + (tile.IsHalfBlock ? 8f : 0f);
+                    if (tile.Slope == SlopeType.Solid && WorldGen.SolidOrSlopedTile(tile) && NPC.Bottom.Y > top)
+                        return true;
+                }
+            }
+            return false;
         }
 
         // Вынесло из воды — падает и ползёт; упала в воду — плывёт
@@ -620,6 +641,10 @@ namespace SoADev.Content.NPCs.Enemies
             if (fling)
                 NPC.velocity += new Vector2(_side * 4.5f, -3.5f);
             NPC.direction = _side;
+            // Сытая висит чуть ниже ног игрока — поднять на его уровень, иначе она уже в земле
+            float sunk = NPC.Bottom.Y - target.Bottom.Y;
+            if (sunk > 0f && sunk < NPC.height)
+                NPC.position.Y -= sunk;
         }
 
         // Напилась — отваливается сама и уходит прочь от игрока
@@ -632,7 +657,15 @@ namespace SoADev.Content.NPCs.Enemies
 
         private void Fall(bool authority)
         {
-            if (Timer > 2f && OnGround && NPC.velocity.Y >= 0f && !NPC.noTileCollide)
+            // Висела в стене — сперва выбирается назад к игроку (не вышло — вверх): тяжесть утянула бы сквозь землю
+            if (NPC.noTileCollide)
+            {
+                NPC.velocity = Timer < 40f ? new Vector2(-_side * 3f, 0f) : new Vector2(0f, -2f);
+                NPC.rotation += NPC.direction * 0.15f;
+                return;
+            }
+
+            if (Timer > 2f && OnGround && NPC.velocity.Y >= 0f)
             {
                 if (authority)
                     Enter(Phase.Crawl);
@@ -819,6 +852,7 @@ namespace SoADev.Content.NPCs.Enemies
                     NPC.Bottom = bottom;
             }
             NPC.scale = scale * (1f + GulpSwell * _pulse);
+            DrawOffsetY = -4f / NPC.scale;      // ваниль умножает его на масштаб, а свои 4px — нет
         }
 
         private void GulpEffects()

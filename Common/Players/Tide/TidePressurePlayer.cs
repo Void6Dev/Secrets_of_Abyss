@@ -39,7 +39,6 @@ namespace SoADev.Common.Players
 
         private const float DefenseLossPerPressure = 4f;
         private const float MoveSpeedLossPerPressure = 0.08f;
-        private const float WingsOffPressure = 1f;      // глубже, чем позволяют жемчужины, — без крыльев
 
         // Ступень удушья вне воды растёт раз в секунду и в воде спадает с той же
         // скоростью: нырок туда-обратно счёт не обнуляет. Жемчужины её не гасят.
@@ -80,6 +79,10 @@ namespace SoADev.Common.Players
 
         public override void PostUpdateEquips()
         {
+            // Зелье жабр помогает только в порту: ниже первой печати с ним дышали бы без конца, и давление ничего бы не значило
+            if (NobodysShoreWorldData.BelowPort(Player.Center))
+                Player.gills = false;
+
             float depthPressure = EffectivePressure(RawPressure());
             if (depthPressure <= 0f)
             {
@@ -96,8 +99,6 @@ namespace SoADev.Common.Players
             Player.AddBuff(ModContent.BuffType<CrushingPressureDebuff>(), 2);
             Player.statDefense -= (int)Math.Round(DefenseLossPerPressure * Pressure);
             Player.moveSpeed -= MoveSpeedLossPerPressure * Pressure;
-            if (Pressure >= WingsOffPressure)
-                Player.wingTimeMax = 0;
         }
 
         // Воздух — забота владельца персонажа: на чужом клиенте отсчёт задвоился бы
@@ -247,7 +248,9 @@ namespace SoADev.Common.Players
             if (Main.netMode == NetmodeID.Server)
                 playerIndex = sender;
 
-            var pressure = Main.player[playerIndex].GetModPlayer<TidePressurePlayer>();
+            // Клиент ещё входит: игрок не подготовлен, состояние придёт повторно
+            if (!Main.player[playerIndex].TryGetModPlayer(out TidePressurePlayer pressure))
+                return;
             pressure.Pearls = Math.Clamp(pearls, 0, MaxPearls);
             if (Main.netMode == NetmodeID.Server)
                 pressure.SendPearls(-1, playerIndex);

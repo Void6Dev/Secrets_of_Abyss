@@ -109,7 +109,7 @@ namespace SoADev.Common.Systems.TideOcean
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Coral bends into an arch";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.CoralArch");
 
             if (TideOceanPass.SeaEdgeX <= 0 || TideOceanPass.SeaShoreX <= 0)
             {

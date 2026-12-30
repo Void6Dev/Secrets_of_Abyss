@@ -20,7 +20,11 @@ namespace SoADev.Common.Utils
                 else if (player.whoAmI == Main.myPlayer)
                     Recipe.FindRecipes();   // вещи сундука больше не годятся для крафта
             }
+            Chest chest = Main.chest[index];
             Main.chest[index] = null;
+            // Клиент помнит сундук сам: без этого на его месте не поставить новый
+            if (Main.netMode == NetmodeID.Server && chest != null)
+                NetMessage.SendData(MessageID.ChestUpdates, -1, -1, null, 1, chest.x, chest.y, 0f, index);
         }
     }
 }

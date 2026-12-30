@@ -23,10 +23,12 @@ namespace SoADev.Common.Systems.TideOcean
         private byte[] _pathRoom;                      // PathOpen, PathRock или PathShut
         private const byte PathOpen = 0, PathRock = 1, PathShut = 2;
 
+        private Point ForestEntry => new(_forestEntryGx, DeepRoofGyAt(_forestEntryGx) + PathHalf + 3);
+
         private void EnsureForestPaths()
         {
             var opened = new List<string>();
-            Point entry = new(_forestEntryGx, DeepRoofGyAt(_forestEntryGx) + PathHalf + 3);
+            Point entry = ForestEntry;
             Point mouth = new(_lairMouthGx + 7, DeepFloorGyAt(_lairMouthGx + 7) - 9);
 
             // Логово обходим: чужой ход в его стене открыл бы его мимо зева и щели
@@ -34,7 +36,7 @@ namespace SoADev.Common.Systems.TideOcean
             foreach (ForestSite site in _forestSites)
             {
                 if (site.Structure == null && site.Trial != VerseTrial.Silence)
-                    targets.Add((site.Trial?.ToString() ?? "алтарь", new Point(site.Gx, site.Gy - PathHalf - 2)));
+                    targets.Add((site.Trial?.ToString() ?? (site.Root ? "корень" : site.Tree ? "дерево" : "алтарь"), new Point(site.Gx, site.Gy - PathHalf - 2)));
             }
             targets.Add(("печать II", new Point(_forestExitGx, DeepFloorGyAt(_forestExitGx) - PathHalf - 3)));
             OpenPaths(entry, targets, PathHalf, PathRadius, gx => gx < _lairMouthGx ? LairTopGyAt(gx) : int.MaxValue, opened);
@@ -179,11 +181,11 @@ namespace SoADev.Common.Systems.TideOcean
             }
         }
 
-        private bool ReachedNear(bool[] reached, Point at)
+        private bool ReachedNear(bool[] reached, Point at, int reach = PathReach)
         {
-            for (int gx = at.X - PathReach; gx <= at.X + PathReach; gx++)
+            for (int gx = at.X - reach; gx <= at.X + reach; gx++)
             {
-                for (int gy = at.Y - PathReach; gy <= at.Y + PathReach; gy++)
+                for (int gy = at.Y - reach; gy <= at.Y + reach; gy++)
                 {
                     if (_grid.InBounds(gx, gy) && reached[gy * _grid.Width + gx])
                         return true;

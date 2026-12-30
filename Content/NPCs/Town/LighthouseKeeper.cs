@@ -283,6 +283,11 @@ namespace SoADev.Content.NPCs.Town
             });
         }
 
+        // Зелья, в серебре: везут их издалека, а ниже первой печати без глубокого вдоха не обойтись
+        private const int FishingPotionSilver = 50, SonarPotionSilver = 75, CratePotionSilver = 150, DeepBreathSilver = 300;
+
+        private static Item Priced(int type, int silver) => new(type) { shopCustomPrice = Item.buyPrice(silver: silver) };
+
         public override void AddShops()
         {
             var shop = new NPCShop(Type)
@@ -295,18 +300,15 @@ namespace SoADev.Content.NPCs.Town
                 .Add(ModContent.ItemType<KeepersLogbook>());
 
             for (int step = 0; step < BaitSteps.Length; step++)
-            {
-                var bait = new Item(BaitSteps[step].Bait) { shopCustomPrice = Item.buyPrice(silver: BaitSteps[step].Silver) };
-                shop.Add(bait, BaitStep(step));
-            }
+                shop.Add(Priced(BaitSteps[step].Bait, BaitSteps[step].Silver), BaitStep(step));
 
             shop
-                .Add(ItemID.FishingPotion)
-                .Add(ItemID.SonarPotion, AfterKingCrab)
-                .Add(ItemID.CratePotion, Condition.Hardmode)
+                .Add(Priced(ItemID.FishingPotion, FishingPotionSilver))
+                .Add(Priced(ItemID.SonarPotion, SonarPotionSilver), AfterKingCrab)
+                .Add(Priced(ItemID.CratePotion, CratePotionSilver), Condition.Hardmode)
                 // здешнюю воду пить нельзя, поэтому пресная у неё своя
                 .Add(ItemID.BottledWater)
-                .Add(new Item(ModContent.ItemType<DeepBreathPotion>()) { shopCustomPrice = Item.buyPrice(gold: 1) }, SealOpened)
+                .Add(Priced(ModContent.ItemType<DeepBreathPotion>(), DeepBreathSilver), SealOpened)
                 // для себя: ночью она смотрит на звёзды, играет на флейте и носит бабушкину шляпу
                 .Add(ModContent.ItemType<Telescope>(), Condition.TimeNight)
                 .Add(ModContent.ItemType<ReedFlute>())

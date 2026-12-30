@@ -17,7 +17,8 @@ namespace SoADev.Content.Projectiles
             Projectile.CloneDefaults(ProjectileID.BobberWooden);
         }
 
-        public override void AI()
+        // Не AI: в схватке ход поплавка забирает FishingFight, и AI не зовётся
+        public override void PostAI()
         {
             if (!Main.dedServ)
                 Lighting.AddLight(Projectile.Center, 0.2f, 0.5f, 0.6f);

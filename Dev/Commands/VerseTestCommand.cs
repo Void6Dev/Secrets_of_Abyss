@@ -6,13 +6,13 @@ using SoADev.Common.Systems.Verses;
 
 namespace SoADev.Common.Commands
 {
-    // /soaverse — куплеты Чёрного леса: список; go N — перенестись (N = 0 — алтарь); wake N — разбудить;
+    // /soaverse — куплеты Чёрного леса: список; go N — перенестись (N = 0 — алтарь); root N — к корню; wake N — разбудить;
     // sing — спеть; reset — всё заново. Только одиночная игра
     public class VerseTestCommand : ModCommand
     {
         public override CommandType Type => CommandType.Chat;
         public override string Command => "soaverse";
-        public override string Usage => "/soaverse [go <0-4> | wake <1-4> | sing | reset]";
+        public override string Usage => "/soaverse [go <0-4> | root <1-5> | wake <1-4> | sing | reset]";
         public override string Description => "Black Forest verses: list, teleport, wake, sing, reset (single player)";
 
         public override void Action(CommandCaller caller, string input, string[] args)
@@ -39,6 +39,9 @@ namespace SoADev.Common.Commands
                 case "go" when number >= 0 && number <= VerseSystem.Shells.Count:
                     Vector2 target = number == 0 ? VerseSystem.AltarCenter : VerseSystem.Shells[number - 1].Center;
                     caller.Player.Teleport(target - new Vector2(0f, 90f), TeleportationStyleID.RodOfDiscord);
+                    break;
+                case "root" when number >= 1 && number <= VerseSystem.Roots.Count:
+                    caller.Player.Teleport(VerseSystem.RootCenter(number - 1) - new Vector2(0f, 90f), TeleportationStyleID.RodOfDiscord);
                     break;
                 case "wake" when number >= 1 && number <= VerseSystem.Shells.Count:
                     VerseSystem.Awaken(number - 1);

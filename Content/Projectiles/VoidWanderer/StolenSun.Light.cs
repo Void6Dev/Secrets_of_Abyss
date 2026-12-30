@@ -126,7 +126,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                 return false;
             SpriteBatch sb = Main.spriteBatch;
             float t = Age, nova = Nova;
-            DrawTorn(sb, Projectile.Center);
+            DrawTorn(sb, Projectile.Center, Alight);
             if (nova > 0f)
                 DrawLight(sb, nova * (1f + 2.2f * SoAClientConfig.FlashScale * nova), 1f, new Color(255, 240, 214));
             else if (t >= HoleAt)
@@ -145,6 +145,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
 
         private void DrawLight(SpriteBatch sb, float gain, float white, Color tint, bool beams = false)
         {
+            gain *= Alight;
             TraceAll(Projectile.Center);
             for (int i = 0; i < _beamData.Length; i++)
             {
@@ -165,7 +166,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             device.SamplerStates[1] = SamplerState.PointWrap;
             EffectParameterCollection p = StarShader.Parameters;
             bool hole = Age >= HoleAt && white <= 0f;
-            p["uRadius"]?.SetValue(beams ? MoonRadius : hole ? MathF.Max(HoleRadius * 1.3f * HoleSize, 1f) : MathF.Max(Radius, 1f));
+            p["uRadius"]?.SetValue(beams ? MathF.Max(MoonRadius, 1f) : hole ? MathF.Max(HoleRadius * 1.3f * HoleSize, 1f) : MathF.Max(Radius, 1f));
             p["uInner"]?.SetValue(hole ? 0f : white > 0f ? 1f : 0.22f);
             p["uGain"]?.SetValue(gain);
             p["uWhite"]?.SetValue(white);

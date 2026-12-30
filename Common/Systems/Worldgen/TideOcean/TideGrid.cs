@@ -326,9 +326,8 @@ namespace SoADev.Common.Systems.TideOcean
 
         private static void ClearTile(Tile tile)
         {
-            tile.HasTile = false;
-            tile.Slope = SlopeType.Solid;
-            tile.IsHalfBlock = false;
+            // Вместе с блоком уходят провода и краска: иначе обрывки ванильных ловушек висели в воде
+            tile.ClearEverything();
         }
     }
 }

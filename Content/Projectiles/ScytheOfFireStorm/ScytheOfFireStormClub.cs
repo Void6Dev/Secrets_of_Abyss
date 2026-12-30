@@ -252,14 +252,6 @@ namespace SoADev.Content.Projectiles
             // Только что рождённый вихрь тем же взмахом не подпитываем
             if (index < Main.maxProjectiles)
                 _fedThisSwing.Add(Main.projectile[index].identity);
-
-            SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.9f, Pitch = -0.2f }, tip);
-            for (int i = 0; i < 10 + 4 * _releaseStage; i++)
-            {
-                Dust d = Dust.NewDustPerfect(tip, DustID.InfernoFork, aim.RotatedByRandom(0.5f) * Main.rand.NextFloat(2f, 7f));
-                d.noGravity = true;
-                d.scale = 1f + 0.3f * _releaseStage;
-            }
         }
 
         // Лимит без блокировки косы: новый вихрь гасит самый старый
@@ -318,11 +310,11 @@ namespace SoADev.Content.Projectiles
             arc = new ScytheArc
             {
                 Center = shoulder + gfxOffset,
-                Angle = MathF.Atan2(arm.X * Direction, -arm.Y),
+                Angle = MathF.Atan2(arm.X * SwingSide, -arm.Y),
                 Span = Math.Min(span, MaxSweep),
                 Radius = arm.Length(),
                 Charge = Charge,
-                Direction = Direction,
+                Direction = SwingSide,
                 Seed = FireSeed,
                 Floor = FireFloor,
             };

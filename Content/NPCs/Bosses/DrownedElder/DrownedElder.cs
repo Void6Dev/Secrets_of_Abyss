@@ -33,7 +33,7 @@ namespace SoADev.Content.NPCs.Bosses
     // Атаки — в .Attacks.cs, рисунок и звук — в .Visuals.cs.
     // Пространство имён без папки: иначе оно совпало бы с именем класса
     [AutoloadBossHead]
-    public partial class DrownedElder : ModNPC, INetThrower, ILineHolder, IStunReactive
+    public partial class DrownedElder : ModNPC, INetThrower, ILineHolder, IStunReactive, IDrawsOwnBody, IHidesBody
     {
         internal enum EState
         {
@@ -79,12 +79,16 @@ namespace SoADev.Content.NPCs.Bosses
         private int _lost;
         private int _unreached;        // сколько тиков игрок недосягаем
         private EState _lastAttack;
+        private bool _flying;          // в прошлом тике летел по дуге, которая кончается на земле
+        private const float KeepTimerWithin = 20f;
+        private Vector3 _own = new(-1f, 0f, 0f);   // свои состояние, таймер и Param на конец тика
 
         private static bool Server => Main.netMode != NetmodeID.MultiplayerClient;
         private bool Grounded => NPC.velocity.Y == 0f || NPC.collideY && NPC.oldVelocity.Y > 0f;
         private bool PhaseTwo => _phaseTwo;
         // Встаёт из воды и ревёт с именем на экране: игроки замерли (BossIntroHold)
         private bool InIntro => State == EState.Rise || State == EState.Roar && Param > 0f;
+        public bool BodyHidden => Submerged;
         private bool Submerged => State == EState.Rise && Timer <= RiseBoilTicks
             || State == EState.Dive && Timer > DiveHopTicks && Timer <= DiveHopTicks + DiveTicks
             || State == EState.Leave && Param > 0f && Timer > DiveHopTicks;
@@ -213,7 +217,14 @@ namespace SoADev.Content.NPCs.Bosses
             Timer = 0f;
             Param = param;
             if (Server)
-                NPC.netUpdate = true;
+                SyncNow();
+        }
+
+        // Под обстрелом ваниль придерживает пакеты до полусекунды (netSpam) — смена состояния ждать не может
+        private void SyncNow()
+        {
+            NPC.netUpdate = true;
+            NPC.netSpam = 0;
         }
 
         public override void AI()
@@ -245,6 +256,10 @@ namespace SoADev.Content.NPCs.Bosses
                     StartLeave();
             }
 
+            // Пакет увёл из прыжка раньше, чем клиент его доиграл: удар о землю всё равно нужен
+            if (!Server && _flying && State is EState.Stalk or EState.Roar)
+                ImpactEffects(NPC.Bottom);
+
             switch (State)
             {
                 case EState.Rise: UpdateRise(); break;
@@ -264,6 +279,8 @@ namespace SoADev.Content.NPCs.Bosses
 
             if (Main.netMode != NetmodeID.Server)
                 UpdatePose();
+            _flying = LandingHopTick > 0f;
+            _own = new Vector3(NPC.ai[0], Timer, Param);
         }
 
         // ---------- идёт на игрока и выбирает атаку ----------
@@ -391,12 +408,24 @@ namespace SoADev.Content.NPCs.Bosses
 
         public override void ReceiveExtraAI(BinaryReader reader)
         {
+            int hopTicks = _hop.Ticks;
             _calls = reader.ReadByte();
             _phaseTwo = reader.ReadBoolean();
             _prey = reader.ReadInt16();
             _hop = ArcHop.Read(reader);
             _entry = reader.ReadVector2();
             _exit = reader.ReadVector2();
+            KeepOwnTimer(hopTicks);
+        }
+
+        // То же состояние и та же дуга — таймер не дёргаем, иначе его события повторятся или выпадут
+        private void KeepOwnTimer(int hopTicks)
+        {
+            if (_own.X != NPC.ai[0] || _own.Z != Param || hopTicks != _hop.Ticks || Math.Abs(_own.Y - Timer) >= KeepTimerWithin)
+                return;
+            Timer = _own.Y;
+            if (NPC.noTileCollide)
+                NPC.netOffset = Vector2.Zero;   // место всё равно посчитает дуга
         }
     }
 }

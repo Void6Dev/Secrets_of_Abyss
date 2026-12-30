@@ -86,7 +86,7 @@ Mods: {
 
 			SunkenTackle: {
 				DisplayName: Sunken Tackle
-				Tooltip: Rusted hooks and netting, still good for rod
+				Tooltip: Rusted hooks and netting, still good for a rod
 			}
 
 			AbyssGrouper: {
@@ -340,6 +340,11 @@ Mods: {
 				Tooltip: Black boulders in the grip of old roots
 			}
 
+			Kelpwood: {
+				DisplayName: Kelpwood
+				Tooltip: Twisted stems, turned to timber in the dark
+			}
+
 			AbyssStone: {
 				DisplayName: Abyss Stone
 				Tooltip: The floor of the world, worn smooth
@@ -560,6 +565,11 @@ Mods: {
 				Tooltip: ""
 			}
 
+			KelpwoodWall: {
+				DisplayName: Kelpwood Wall
+				Tooltip: ""
+			}
+
 			ShellstoneWall: {
 				DisplayName: Shellstone Wall
 				Tooltip: ""
@@ -674,7 +684,7 @@ Mods: {
 				Tooltip:
 					'''
 					Grants the flight of the wings it was made from
-					Allows the holder to triple jump
+					Allows the holder to quadruple jump
 					Increases jump height
 					'''
 			}
@@ -802,7 +812,7 @@ Mods: {
 
 			KingCrabRelicAlt: {
 				DisplayName: King Crab Relic (Alt)
-				Tooltip: My friends liked it so i kept it as a easter egg
+				Tooltip: My friends liked it so I kept it as an easter egg
 			}
 
 			DrownedElderRelic: {
@@ -866,7 +876,7 @@ Mods: {
 				DisplayName: Royal Regalia
 				Tooltip:
 					'''
-					Hits soak enemies: they take 25% more damage
+					Hits soak enemies and deal 25% more damage to soaked ones
 					Hold to wind up a flurry of thrusts
 					Right click to throw, walk up to it or hold right click to get it back
 					With a full tide meter, right click dives onto the cursor
@@ -879,7 +889,7 @@ Mods: {
 					'''
 					Casts three homing bubbles
 					Hold right click to charge a water column under the cursor
-					Hits soak enemies: they take 25% more damage
+					Hits soak enemies and deal 25% more damage to soaked ones
 					'''
 			}
 
@@ -1009,8 +1019,8 @@ Mods: {
 				DisplayName: Blood Bell
 				Tooltip:
 					'''
-					Summons The Blood moon
-					"The blood on it looks immaculate" 
+					Summons the Blood Moon
+					"The blood on it looks immaculate"
 					'''
 			}
 
@@ -1078,7 +1088,7 @@ Mods: {
 				DisplayName: Deadweight
 				Tooltip:
 					'''
-					Chargable
+					Chargeable
 					A full charge sends blood waves
 					Right-click to place the Deadweight on the ground: a wave that reaches it spreads both ways
 					Right-click again to recover it
@@ -1214,9 +1224,9 @@ Mods: {
 			LavaDrip.DisplayName: Lava Drip
 			ElderWave.DisplayName: Red Wave
 			ElderSmash.DisplayName: Mooring Post
-			DeadweightClub.DisplayName: Mooring Post
-			DeadweightWave.DisplayName: Mooring Post Wave
-			DeadweightPlanted.DisplayName: Planted Mooring Post
+			DeadweightClub.DisplayName: Deadweight
+			DeadweightWave.DisplayName: Deadweight Wave
+			DeadweightPlanted.DisplayName: Planted Deadweight
 			MotherTongueHoldout.DisplayName: Mother Tongue
 			FallingHellStar.DisplayName: Hell Star
 			MotherTongueMaw.DisplayName: Maw
@@ -1369,6 +1379,7 @@ Mods: {
 			Tidestone_tile.MapEntry: Tidestone
 			Sealstone_tile.MapEntry: Sealstone
 			Rootstone_tile.MapEntry: Rootstone
+			Kelpwood_tile.MapEntry: Kelpwood
 			AbyssStone_tile.MapEntry: Abyss Stone
 			Shellstone_tile.MapEntry: Shellstone
 			RiftSlate_tile.MapEntry: Rift Slate
@@ -1398,12 +1409,14 @@ Mods: {
 			VerseShell_tile.MapEntry: Singing Shell
 			VerseAltar_tile.MapEntry: Verse Altar
 			BubbleShell_tile.MapEntry: Bubble Shell
-			RootKnot_tile.MapEntry: Root Knot
+			RootKnot_tile.MapEntry: Song Root
 			ChimeCoral_tile.MapEntry: Chime Coral
 		}
 
 		Misc: {
 			IdeaItem: Idea item
+			GillsDepth: Does not work below the first seal of Nobody's Shore
+			WorkInProgress: Work in progress
 			CaptainsKeyDrop: Carried by the Thieving Crab while the captain's cabin is locked
 			StrangeMatterDrop: In the Dungeon after Golem is defeated
 			AetherKeyDrop: While the Aether Gate is locked
@@ -1423,6 +1436,19 @@ Mods: {
 			PressureDeath: "{0} was crushed by the weight of the deep"
 			DeepBeastDeath: Something saw {0}
 			RespawnSkip: "{0} to skip"
+		}
+
+		WorldGen: {
+			Shore: Shadow tides claim the coast
+			Ship: Sinking a forgotten ship
+			Shimmer: Hiding the shimmer
+			CoralArch: Coral bends into an arch
+			SeaBed: Layering the sea bed
+			JungleLake: A still lake settles in the jungle
+			Village: Stilts rise from the shallows
+			Aetherium: Growing aetherium
+			LavaLake: Filling a lake of lava
+			Skull: Leaving a skull in the dungeon
 		}
 
 		NPCs: {

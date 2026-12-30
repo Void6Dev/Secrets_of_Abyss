@@ -220,7 +220,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             Vector2 origin = streak.Size() / 2f;
 
             sb.Begin(SpriteSortMode.Deferred, SoAVfx.GlowBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
 
             foreach (Ripple ripple in _ripples)

@@ -82,6 +82,7 @@ namespace SoADev.Content.Projectiles
         private float _backArm;
         private float _spin;
         private int _flash;
+        private Vector2 _tremble;    // дрожь сюрикена при перегреве, px
 
         private HeldState State { get => (HeldState)Projectile.ai[0]; set => Projectile.ai[0] = (float)value; }
         private int Direction => Projectile.ai[1] < 0 ? -1 : 1;
@@ -124,7 +125,7 @@ namespace SoADev.Content.Projectiles
         #endregion
 
         private Vector2 HandPosition
-            => Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, HeldProjectiles.Mirror(_arm, Direction));
+            => WeaponPose.OnDrawnArm(Owner, Owner.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, HeldProjectiles.Mirror(_arm, Direction)));
 
         public override void AI()
         {
@@ -140,6 +141,10 @@ namespace SoADev.Content.Projectiles
             HeldProjectiles.Hold(Projectile, owner, Direction);
             if (_flash > 0)
                 _flash--;
+            float overheat = OverheatT(_chargeTime);
+            _tremble = overheat > 0f
+                ? new Vector2(Main.rand.Next(-1, 2), Main.rand.Next(-1, 2)) * 2f * (overheat > 0.5f ? 2f : 1f)
+                : Vector2.Zero;
 
             if (State == HeldState.Charging)
                 Charging(owner);
@@ -265,7 +270,12 @@ namespace SoADev.Content.Projectiles
                 if (Main.GameUpdateCount % 2 == 0)
                     Torch(hand + Main.rand.NextVector2Circular(6f, 6f), new Vector2(0f, -1f - 1.5f * overheat), 1.4f + overheat);
                 if (Main.GameUpdateCount % 5 == 0)
-                    Dust.NewDustPerfect(hand, DustID.Smoke, new Vector2(Main.rand.NextFloatDirection() * 0.4f, -1f), 100, default, 1.2f + overheat);
+                {
+                    // Клубы разной величины и скорости: иначе все встают на одной высоте ровной полосой
+                    Dust smoke = Dust.NewDustPerfect(hand, DustID.Smoke, new Vector2(Main.rand.NextFloatDirection() * 0.5f, -Main.rand.NextFloat(0.6f, 1.3f)),
+                        100, default, Main.rand.NextFloat(1f, 1.5f) + 0.8f * overheat);
+                    smoke.customData = -Main.rand.NextFloat(0.002f, 0.009f); // тянет вверх до конца жизни
+                }
             }
             else if (Main.GameUpdateCount % 3 == 0 && _chargeTime > 4)
             {
@@ -310,7 +320,7 @@ namespace SoADev.Content.Projectiles
 
         // Поворот руки (для взгляда вправо), при котором она смотрит вдоль прицела
         private float AimArm(Vector2 aim)
-            => new Vector2(aim.X * Direction, aim.Y).ToRotation() - MathHelper.PiOver2;
+            => new Vector2(aim.X * Direction, aim.Y * Owner.gravDir).ToRotation() - MathHelper.PiOver2;
 
         private void Launch(Player owner)
         {
@@ -396,9 +406,7 @@ namespace SoADev.Content.Projectiles
             float overheat = OverheatT(charge);
             bool inWindow = IsPerfectWindow(charge);
 
-            Vector2 hand = HandPosition + new Vector2(0f, Owner.gfxOffY);
-            if (overheat > 0f)
-                hand += new Vector2(Main.rand.Next(-1, 2), Main.rand.Next(-1, 2)) * 2f * (overheat > 0.5f ? 2f : 1f);
+            Vector2 hand = HandPosition + new Vector2(0f, Owner.gfxOffY) + _tremble;
             Vector2 drawPos = hand - Main.screenPosition;
 
             Texture2D texNormal = ModContent.Request<Texture2D>(HeldTexturePath).Value;

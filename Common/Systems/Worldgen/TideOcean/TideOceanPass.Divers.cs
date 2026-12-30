@@ -140,6 +140,7 @@ namespace SoADev.Common.Systems.TideOcean
             }
             HangBells(bells, placed);
             BlackForestSystem.RegisterPlaces(bells, camps);
+            _bellAir = bells;
             Log($"ныряльщики: лагерей {camps.Count}, колоколов с воздухом {bells.Count}: {string.Join("; ", placed)}");
         }
 
@@ -290,7 +291,7 @@ namespace SoADev.Common.Systems.TideOcean
         // Припасы на одно погружение
         private static void FillCampChest(ref ChestFill fill)
         {
-            fill.Add(WorldGen.genRand.NextBool() ? ModContent.ItemType<DeepBreathPotion>() : ItemID.GillsPotion, WorldGen.genRand.Next(1, 3));
+            fill.Add(ModContent.ItemType<DeepBreathPotion>(), WorldGen.genRand.Next(1, 3));
             if (WorldGen.genRand.NextBool())
                 fill.Add(ModContent.ItemType<SunkenTackle>(), WorldGen.genRand.Next(3, 8));
             if (WorldGen.genRand.NextBool(3))

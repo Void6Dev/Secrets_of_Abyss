@@ -81,11 +81,13 @@ namespace SoADev.Content.Projectiles
         private int _dir = 1;
 
         private Player Owner => Main.player[Projectile.owner];
+        // Какой стороной повёрнут спрайт: вверх ногами спина рыбы остаётся над рукой
+        private int Side => _dir * (int)Owner.gravDir;
 
         // Пасть при прицеле точно по aim — струя выходит отсюда, даже если рыба ещё догоняет курсор
         public bool Ready => _started;
 
-        public Vector2 MouthToward(Vector2 aim) => HeldProjectiles.PointOnSprite(_grip, aim, GripPixel, MouthPixel, _dir);
+        public Vector2 MouthToward(Vector2 aim) => HeldProjectiles.PointOnSprite(_grip, aim, GripPixel, MouthPixel, Side);
 
         public override void SetDefaults()
         {
@@ -130,7 +132,7 @@ namespace SoADev.Content.Projectiles
                 owner.ChangeDir(aim.X > 0f ? 1 : -1);
             _idleTicks = aiming ? 0 : _idleTicks + 1;
 
-            float facingTarget = aiming ? WeaponPose.Facing(aim, owner.direction) : IdleFacing;
+            float facingTarget = aiming ? WeaponPose.Facing(new Vector2(aim.X, aim.Y * owner.gravDir), owner.direction) : IdleFacing;
             float armTarget = aiming ? facingTarget : IdleArmFacing;
             // Выстрел — морда сразу на цели, как у ванильных ружей: струя уходит из пасти, а не мимо
             if (!_started || _dir != owner.direction || _shotClock == 0)
@@ -174,26 +176,25 @@ namespace SoADev.Content.Projectiles
         private void ApplyPose(Player owner, bool aiming)
         {
             int dir = owner.direction;
+            float grav = owner.gravDir;   // позы — в системе героя, в мир и обратно — через grav
             float squeeze = MathF.Exp(-_shotClock / SqueezeDecayTicks);
             float breath = aiming ? 0f : MathF.Sin(Main.GameUpdateCount * BreathSpeed) * BreathSwell;
 
             float bodyFacing = _facing - RecoilTilt * squeeze;
-            Vector2 axis = World(bodyFacing, dir).ToRotationVector2();
+            Vector2 axis = World(bodyFacing, dir, grav).ToRotationVector2();
 
             float stretch = aiming ? AimArmStretch : IdleArmStretch;
             ArmPose arms = ArmPose.FrontOnly(WeaponPose.ArmToward(_armFacing - RecoilTilt * squeeze), stretch);
             // Задняя рука придерживает рыбу под жабрами. Целимся от ванильного плеча
-            Vector2 handGuess = owner.GetFrontHandPosition(WeaponPose.StretchOf(stretch),
-                WeaponPose.World(owner, arms.Front));
-            Vector2 support = HeldProjectiles.PointOnSprite(handGuess, axis, GripPixel, SupportPixel, dir);
-            Vector2 backShoulder = owner.MountedCenter + new Vector2(6f * dir, -2f);
-            arms.Back = WeaponPose.ArmToward(WeaponPose.Facing(support - backShoulder, dir));
+            Vector2 handGuess = WeaponPose.FrontHand(owner, arms);
+            Vector2 support = HeldProjectiles.PointOnSprite(handGuess, axis, GripPixel, SupportPixel, dir * (int)grav);
+            Vector2 toSupport = support - (owner.MountedCenter + new Vector2(6f * dir, -2f * grav));
+            arms.Back = WeaponPose.ArmToward(WeaponPose.Facing(new Vector2(toSupport.X, toSupport.Y * grav), dir));
             arms.BackStretch = aiming ? 1f : 0.75f;
             arms.BackOn = true;
 
             ArmPose shown = WeaponPose.Apply(owner, arms);
-            Vector2 hand = owner.GetFrontHandPosition(WeaponPose.StretchOf(shown.FrontStretch),
-                WeaponPose.World(owner, shown.Front));
+            Vector2 hand = WeaponPose.FrontHand(owner, shown);
 
             _grip = hand - axis * (RecoilPush * squeeze);
             _rotation = axis.ToRotation();
@@ -212,13 +213,13 @@ namespace SoADev.Content.Projectiles
             owner.itemRotation = MathF.Atan2(axis.Y * dir, axis.X * dir);
         }
 
-        private static float World(float facing, int dir) => MathF.Atan2(MathF.Sin(facing), MathF.Cos(facing) * dir);
+        private static float World(float facing, int dir, float grav) => MathF.Atan2(MathF.Sin(facing) * grav, MathF.Cos(facing) * dir);
 
         // Точка показанного спрайта с учётом сжатия (оно идёт от ладони)
         private Vector2 Scaled(Vector2 pixel)
         {
             Vector2 local = (pixel - GripPixel) * _scale;
-            local.Y *= _dir;
+            local.Y *= Side;
             return _grip + local.RotatedBy(_rotation);
         }
 
@@ -277,18 +278,19 @@ namespace SoADev.Content.Projectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
+            Vector2 gfx = new(0f, Owner.gfxOffY);   // сдвиг героя на ступеньках
             Texture2D tex = TextureAssets.Projectile[Type].Value;
-            SpriteEffects fx = SpriteEffects.FlipHorizontally | (_dir == -1 ? SpriteEffects.FlipVertically : SpriteEffects.None);
+            SpriteEffects fx = SpriteEffects.FlipHorizontally | (Side == -1 ? SpriteEffects.FlipVertically : SpriteEffects.None);
             Color light = Lighting.GetColor(_grip.ToTileCoordinates());
 
             // Origin задан в показанных (отражённых) координатах куска
-            float gripY = _dir == 1 ? GripPixel.Y : SpriteHeight - GripPixel.Y;
-            float jointY = _dir == 1 ? TailJoint.Y : SpriteHeight - TailJoint.Y;
+            float gripY = Side == 1 ? GripPixel.Y : SpriteHeight - GripPixel.Y;
+            float jointY = Side == 1 ? TailJoint.Y : SpriteHeight - TailJoint.Y;
 
             Vector2 joint = Scaled(TailJoint);
-            Main.EntitySpriteDraw(tex, (joint - Main.screenPosition).Floor(), TailSource, light,
-                _rotation + _tailAngle * _dir, new Vector2(TailJoint.X, jointY), _scale, fx, 0);
-            Main.EntitySpriteDraw(tex, (_grip - Main.screenPosition).Floor(), BodySource, light,
+            Main.EntitySpriteDraw(tex, (joint + gfx - Main.screenPosition).Floor(), TailSource, light,
+                _rotation + _tailAngle * Side, new Vector2(TailJoint.X, jointY), _scale, fx, 0);
+            Main.EntitySpriteDraw(tex, (_grip + gfx - Main.screenPosition).Floor(), BodySource, light,
                 _rotation, new Vector2(GripPixel.X - TailWidth, gripY), _scale, fx, 0);
             return false;
         }

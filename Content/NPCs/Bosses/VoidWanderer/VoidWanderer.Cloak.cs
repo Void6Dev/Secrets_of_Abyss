@@ -176,8 +176,8 @@ namespace SoADev.Content.NPCs.Bosses
         {
             for (volley = 0; volley < CannonVolleys.Length; volley++)
             {
-                if ((CannonVolleys[volley].Who & 1 << i) != 0 && CannonVolleys[volley].At >= Timer)
-                    return CannonVolleys[volley].At - Timer;
+                if ((CannonVolleys[volley].Who & 1 << i) != 0 && CannonVolleys[volley].At >= Moment)
+                    return CannonVolleys[volley].At - Moment;
             }
             return -1f;
         }
@@ -279,7 +279,7 @@ namespace SoADev.Content.NPCs.Bosses
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.2f, Volume = 0.8f }, NPC.Center);
             foreach ((int at, int who) in CannonVolleys)
             {
-                if (Timer == at - CannonLock)
+                if (Heard(at - CannonLock))
                     SoundEngine.PlaySound(WandererSounds.CannonLock with { Pitch = at == CannonAll ? -0.35f : 0.1f, Volume = at == CannonAll ? 1f : 0.7f }, NPC.Center);
                 else if (Timer == at)
                     Shake(Main.LocalPlayer.Center, who == 63 ? 9f : 3f);
@@ -312,8 +312,8 @@ namespace SoADev.Content.NPCs.Bosses
         {
             _gunSprite ??= ModContent.Request<Texture2D>("SoADev/Content/Projectiles/VoidWanderer/WandererCannon");
             _gunHeat ??= ModContent.Request<Texture2D>("SoADev/Content/Projectiles/VoidWanderer/WandererCannon_Glow");
-            float grown = Ease(Ramp(Timer, 12f, CannonPull)) * (1f - Ramp(Timer, CannonAll + 30, CannonAll + 46));
-            float fade = 1f - Ramp(Timer, CannonAll + 34, CannonEnd - 8);
+            float grown = Ease(Ramp(Moment, 12f, CannonPull)) * (1f - Ramp(Moment, CannonAll + 30, CannonAll + 46)) * Melt(0f, 16f);
+            float fade = (1f - Ramp(Moment, CannonAll + 34, CannonEnd - 8)) * Melt(4f, 24f);
             if (Timer < CannonPull)
             {
                 Shaded(sb, () =>
@@ -322,7 +322,7 @@ namespace SoADev.Content.NPCs.Bosses
                         WandererGunFx.WarmUp(sb);
                 });
             }
-            if (Timer < 2f || fade <= 0f)
+            if (Moment < 2f || fade <= 0f)
                 return;
 
             WandererGunFx.Fire(sb, () =>
@@ -335,7 +335,7 @@ namespace SoADev.Content.NPCs.Bosses
                     // Кольцо сходится весь прицел и весь полёт; дальше его ведёт само ядро
                     Vector2 way = _guns[i].Mark - _guns[i].At;
                     float flight = BallFlight(way) * MathF.Max(0f, 1f - GunSpawn / MathF.Max(way.Length(), 1f)), locked = CannonLock - wait;
-                    WandererGunFx.Mark(sb, _guns[i].Mark, StolenCannonball.Blast, locked / (CannonLock + flight), locked / 6f);
+                    WandererGunFx.Mark(sb, _guns[i].Mark, StolenCannonball.Blast, locked / (CannonLock + flight), MathF.Min(locked / 6f, 1f) * Melt(0f, 10f));
                 }
             });
 
@@ -348,6 +348,11 @@ namespace SoADev.Content.NPCs.Bosses
                 Vector2 hand = Snap(PointIn(corner, _facing, StarAt(_frame, (int)(i % 2 == 0 ? Star.HandNear : Star.HandFar))));
                 Vector2 way = gun.Aim.ToRotationVector2();
                 Vector2 at = gun.At - way * gun.Kick * 22f;
+                if (State == EState.Leave)
+                {
+                    gun.Since += (int)Timer;        // без него пушки падают, как после последнего залпа
+                    at.Y += Timer * Timer * 0.08f;
+                }
                 if (hot > 0.55f)
                     at += new Vector2((int)Timer % 4 < 2 ? 2f : -2f, 0f).RotatedBy(gun.Aim + MathHelper.PiOver2) * (hot - 0.55f) * 2f;      // дрожит
                 at = Snap(at);
@@ -359,7 +364,7 @@ namespace SoADev.Content.NPCs.Bosses
             WandererGunFx.Fire(sb, () =>
             {
                 foreach (Gun gun in _guns)
-                    WandererGunFx.Muzzle(sb, gun.FiredAt, gun.FiredWay, gun.Since / (float)FlashTicks, FlashLong);
+                    WandererGunFx.Muzzle(sb, gun.FiredAt, gun.FiredWay, (gun.Since + (State == EState.Leave ? (int)Timer : 0)) / (float)FlashTicks, FlashLong);
             });
         }
 
@@ -370,7 +375,7 @@ namespace SoADev.Content.NPCs.Bosses
             Texture2D sprite = _gunSprite.Value;
             bool left = way.X < 0f;
             SpriteEffects flip = left ? SpriteEffects.FlipVertically : SpriteEffects.None;
-            Vector2 scale = new Vector2(1f - 0.16f * gun.Kick, 1f + 0.12f * gun.Kick) * Ramp(Timer, 6f, CannonPull);      // отдача сплющивает
+            Vector2 scale = new Vector2(1f - 0.16f * gun.Kick, 1f + 0.12f * gun.Kick) * Ramp(Moment, 6f, CannonPull);      // отдача сплющивает
             sb.Draw(sprite, at - Main.screenPosition, null, Color.White * fade, gun.Aim, sprite.Size() / 2f, scale, flip, 0f);
             // дуло калится к выстрелу и остывает после него
             float heat = MathF.Max(hot * hot, 1f - gun.Since / 20f);

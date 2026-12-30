@@ -108,6 +108,8 @@ namespace SoADev.Common.Graphics.Atmosphere
             if (thrust < ThrustTicks)
                 return;
 
+            _noise = 0f;
+            _calm = CalmTicks;      // иначе в логове тут же бросилось бы снова
             Enter(Stage.Leave);
             _dir = -_dir;
             _spat = true;

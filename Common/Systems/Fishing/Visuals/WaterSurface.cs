@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Common.Systems.JungleLake;
+using SoADev.Common.Systems.Tide;
 using SoADev.Common.UI;
 
 namespace SoADev.Common.Systems.Fishing
@@ -46,6 +47,7 @@ namespace SoADev.Common.Systems.Fishing
 
         public void Follow(Vector2 anchor)
         {
+            float level = TideSwell.Settle(anchor.X, anchor.Y);
             _swamp = SwampWaterSurface.Active && JungleLakeWorldData.IsNear((int)(anchor.X / 16f), (int)(anchor.Y / 16f));
             int left = (int)MathF.Floor(anchor.X / NodeStep) - NodeCount / 2;
             int shift = left - _left;
@@ -56,7 +58,7 @@ namespace SoADev.Common.Systems.Fishing
                 Array.Clear(_foam);
                 _left = left;
                 _placed = true;
-                FindSurface(anchor.Y);
+                FindSurface(level);
             }
             else if (Math.Abs(shift) > RecenterNodes)
             {
@@ -64,10 +66,10 @@ namespace SoADev.Common.Systems.Fishing
                 _speed = Shifted(_speed, shift);
                 _foam = Shifted(_foam, shift);
                 _left = left;
-                FindSurface(anchor.Y);
+                FindSurface(level);
             }
             else if (++_sinceRefresh >= RefreshTicks)
-                FindSurface(anchor.Y);
+                FindSurface(level);
         }
 
         // Толчок: power — скорость узлов под точкой, плюс — вверх; width — полуширина в пикселях
@@ -162,7 +164,7 @@ namespace SoADev.Common.Systems.Fishing
                 float foam = MathHelper.Lerp(_foam[i], _foam[i + 1], at - i);
                 bool foamy = foam > 0.18f + 0.5f * Grain(worldX / ArtPixel);
                 int x = PixelMask.Even(worldX - screen.X);
-                int surface = PixelMask.Even(_base[i] - screen.Y);
+                int surface = PixelMask.Even(TideSwell.Lift(worldX, _base[i]) - screen.Y);
                 int rise = PixelMask.Even(height);
 
                 if (rise >= ArtPixel)

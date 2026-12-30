@@ -504,6 +504,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // Рисовать внутри BeginAlphaImmediate/EndAdditive.
         private void DrawDangerZones(SpriteBatch sb)
         {
+            if (InVictory)
+                return; // бить больше некого: стадия атаки замерла, и её рамка висела бы до конца
             // Рамки — только у прыжка и рывков (решение пользователя 2026-11-22): остальные удары
             // читаются по телу короля, сигналам и частицам. Безопасная зона (брешь) — не удары
             DrawLandingZone(sb);
@@ -612,6 +614,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // телеграф, но ему не хватало красного акцента между половинками
         private void DrawGripGlow(SpriteBatch sb)
         {
+            if (InVictory)
+                return; // замах замер вместе со стадией, и пинцер светился бы до конца
             bool windup = State == CrabState.CrushingGrip && SubState == 0f;
             bool grabbing = State == CrabState.OceanRage && SubState == RageSubGrab;
             if (!windup && !grabbing)
@@ -686,6 +690,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private int _sandyFeet;   // тиков, пока с лап сыплется песок после выхода из земли
         private int _wetTimer;    // тиков, пока с панциря стекает вода
         private readonly List<(Vector2 Local, int Life)> _shellGrains = new();
+        private Color _shellGrainColor; // цвет грунта, из которого он вылез
 
         // Постановка стопы: восемь ног, которые СЛЫШНО, — половина ощущения массы.
         // Раньше краб весом с дом ходил абсолютно бесшумно.
@@ -757,7 +762,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
         private void OnTurnAround()
         {
-            _anim.PlayOnce("turn");
+            if (!_anim.IsPlaying("roar_release"))
+                _anim.PlayOnce("turn");
 
             if (Main.dedServ || _legs == null)
                 return;
@@ -835,10 +841,11 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         }
 
         // Песчинки, налипшие на панцирь после подкопа: осыпаются по одной, а не разом
-        private void AddShellGrains(int count)
+        private void AddShellGrains(int count, Color ground)
         {
             if (Main.dedServ)
                 return;
+            _shellGrainColor = Color.Lerp(ground, Color.White, 0.25f); // как крупа в залпе из песка
             for (int i = 0; i < count; i++)
             {
                 _shellGrains.Add((new Vector2(Main.rand.NextFloat(-95f, 95f), Main.rand.NextFloat(-58f, 10f)),
@@ -863,12 +870,12 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
         }
 
-        private void DrawShellGrains(SpriteBatch sb)
+        private void DrawShellGrains(SpriteBatch sb, Color light)
         {
             if (_shellGrains.Count == 0 || BurrowBuried)
                 return;
 
-            Color sand = new Color(226, 200, 140) * 0.75f;
+            Color sand = _shellGrainColor.MultiplyRGB(light) * 0.75f;
             foreach ((Vector2 local, int _) in _shellGrains)
             {
                 SoAVfx.DrawTintedQuad(sb, AnimatedFacingToWorld(local * NPC.scale),

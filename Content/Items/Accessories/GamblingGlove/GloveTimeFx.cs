@@ -124,6 +124,9 @@ namespace SoADev.Content.Items.Accessories
             {
                 GloveRoulette wheel = Main.LocalPlayer.GetModPlayer<GamblingGlovePlayer>().Roulette;
                 Vector2 center = GloveView.WheelCenter(Main.LocalPlayer) - GloveView.Corner;
+                // Колесо рисуется на перевёрнутом экране, а фильтр получает уже выпрямленный кадр (FilterManager.EndCapture)
+                if (Main.LocalPlayer.gravDir == -1f)
+                    center.Y = GloveView.HalfView.Y * 2f - center.Y;
                 float stop = GloveSlowField.Radius * SoAEasing.QuadIn(MathHelper.Clamp(_stopClock / (float)StopTicks, 0f, 1f));
                 float gone = _resumeClock < 0 ? 0f : _resumeClock / (float)ResumeTicks;
                 float resume = (GloveSlowField.Radius + RimWidth) * SoAEasing.QuadIn(gone);

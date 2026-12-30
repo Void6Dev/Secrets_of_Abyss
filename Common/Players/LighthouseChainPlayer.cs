@@ -94,6 +94,17 @@ namespace SoADev.Common.Players
             }
         }
 
+        // Убитый снарядом до PostUpdate уже не доходит: цепь тянулась бы за курсором до возрождения
+        public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource)
+        {
+            if (!IsHoldingChain)
+                return;
+            if (TileEntity.ByID.TryGetValue(_grabbedLampId, out TileEntity entity) && entity is LighthouseLampEntity lamp)
+                Release(lamp);
+            else
+                _grabbedLampId = -1;
+        }
+
         // Поворот за тик по отклонению звена под рукой. Вылет звена — его расстояние
         // от крепления по цепи: длинная цепь отводится дальше, и полная скорость
         // у неё набирается на большем размахе

@@ -109,6 +109,9 @@ namespace SoADev.Content.Projectiles
         public override void AI()
         {
             Age++;
+            // Рождение видят и слышат все; вошедший в мир посреди полёта (timeLeft придёт по сети) — нет
+            if (Age == 1f && Projectile.timeLeft > Lifetime - BirthTicks)
+                BirthEffects();
             if (_feedCount != _shownFeedCount)
             {
                 _shownFeedCount = _feedCount;
@@ -147,6 +150,22 @@ namespace SoADev.Content.Projectiles
                 Lighting.AddLight(VortexCenter, 0.35f * glow, 0.55f * glow, 0.7f * glow);
             else
                 Lighting.AddLight(VortexCenter, 1.4f * glow, 0.6f * glow, 0.1f * glow);
+        }
+
+        private void BirthEffects()
+        {
+            if (Main.dedServ)
+                return;
+
+            int stage = ChargeRatio < 0.4f ? 1 : ChargeRatio < 0.8f ? 2 : 3;
+            Vector2 aim = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.9f, Pitch = -0.2f }, Projectile.Center);
+            for (int i = 0; i < 10 + 4 * stage; i++)
+            {
+                Dust d = Dust.NewDustPerfect(Projectile.Center, DustID.InfernoFork, aim.RotatedByRandom(0.5f) * Main.rand.NextFloat(2f, 7f));
+                d.noGravity = true;
+                d.scale = 1f + 0.3f * stage;
+            }
         }
 
         #region Вода
@@ -487,12 +506,14 @@ namespace SoADev.Content.Projectiles
         {
             writer.Write(_steam);
             writer.Write(_feedCount);
+            writer.Write((short)Projectile.timeLeft);   // подпитка продлевает жизнь только у владельца
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
         {
             _steam = reader.ReadBoolean();
             _feedCount = reader.ReadByte();
+            Projectile.timeLeft = reader.ReadInt16();
         }
 
         #endregion

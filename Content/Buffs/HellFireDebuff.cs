@@ -3,7 +3,6 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using SoADev.Common.Graphics;
 using SoADev.Common.Utils;
 
 namespace SoADev.Content.Buffs
@@ -56,7 +55,7 @@ namespace SoADev.Content.Buffs
         private float FireOpacity(NPC npc)
         {
             int index = npc.FindBuffIndex(ModContent.BuffType<HellFireDebuff>());
-            if (index < 0)
+            if (index < 0 || BuffedBody.IsHidden(npc))
                 return 0f;
             float fadeIn = MathHelper.Clamp(_burnTicks / (float)FadeInTicks, 0f, 1f);
             float fadeOut = MathHelper.Clamp(npc.buffTime[index] / (float)FadeOutTicks, 0f, 1f);
@@ -80,9 +79,11 @@ namespace SoADev.Content.Buffs
             if (_burnTicks == 0)
                 TorchBurst(npc, 10, 2.5f);
             _burnTicks++;
+            if (BuffedBody.IsHidden(npc))
+                return;
 
             Lighting.AddLight(npc.Center, LightColor * FireOpacity(npc));
-            SpawnTorchDust(npc, HellfireFx.CanTrace(npc));
+            SpawnTorchDust(npc, HellfireFx.CanTrace(npc) || npc.ModNPC is IDrawsOwnBody);
         }
 
         // Ванильная пыль факела с горящего врага. Языки по силуэту уже рисуют огонь,
@@ -126,11 +127,7 @@ namespace SoADev.Content.Buffs
         {
             float opacity = FireOpacity(npc);
             if (opacity > 0f && HellfireFx.CanTrace(npc))
-            {
-                SoAVfx.BeginPixelImmediate(spriteBatch);
-                HellfireFx.DrawFlames(spriteBatch, npc, opacity);
-                SoAVfx.EndPixelBatch(spriteBatch);
-            }
+                HellfireFx.DrawFlames(spriteBatch, npc, BodyPose.Vanilla(npc), opacity);
             return true;
         }
 
@@ -138,11 +135,7 @@ namespace SoADev.Content.Buffs
         {
             float opacity = FireOpacity(npc);
             if (opacity > 0f && HellfireFx.CanTrace(npc))
-            {
-                SoAVfx.BeginPixelImmediate(spriteBatch);
-                HellfireFx.DrawRim(spriteBatch, npc, opacity);
-                SoAVfx.EndPixelBatch(spriteBatch);
-            }
+                HellfireFx.DrawRim(spriteBatch, npc, BodyPose.Vanilla(npc), opacity);
         }
 
         public override void DrawEffects(NPC npc, ref Color drawColor)

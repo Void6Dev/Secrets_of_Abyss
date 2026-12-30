@@ -113,7 +113,7 @@ namespace SoADev.Common.Audio
             while (_idle.Count < 6)
                 _idle.Push(Open());
             foreach (VorbisReader idle in _idle)
-                idle.DecodedPosition = last;
+                idle.SamplePosition = last;
         }
 
         protected static Dictionary<string, Part> ReadParts(VorbisReader reader)
@@ -178,11 +178,11 @@ namespace SoADev.Common.Audio
         protected Voice Start(Part part, long pos, long from)
         {
             VorbisReader reader = _idle.Count > 0 ? _idle.Pop() : Open();
-            reader.DecodedPosition = part.Start;
+            reader.SamplePosition = part.Start;
             var voice = new Voice { Reader = reader, Part = part, Pos = part.Start, From = from };
             if (pos == part.Loop || pos == part.At(part.EnterBeat))
             {
-                reader.DecodedPosition = pos;           // в файле перематывать только в эти точки: они проверены стендом
+                reader.SamplePosition = pos;           // в файле перематывать только в эти точки: они проверены стендом
                 voice.Pos = pos;
             }
             while (voice.Pos < pos)
@@ -290,7 +290,7 @@ namespace SoADev.Common.Audio
                 {
                     if (voice.Part.Loop < 0)
                         return false;
-                    voice.Reader.DecodedPosition = voice.Part.Loop;
+                    voice.Reader.SamplePosition = voice.Part.Loop;
                     voice.Pos = voice.Part.Loop;
                 }
                 int want = (int)Math.Min(Math.Min(till - from, voice.Part.End - voice.Pos), _scratch.Length / 2);

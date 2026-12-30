@@ -33,7 +33,7 @@ namespace SoADev.Content.NPCs.Enemies
     // отдельная текстура, её здесь поворачиваем вокруг плеча, заряженный гарпун торчит из дула.
     // Верёвку от дула рисует сам снаряд. Весь показ (свечение иллюминатора, шланг, шаги, куски
     // при смерти) — в DrownedHarpooner.Visuals.cs
-    internal partial class DrownedHarpooner : ModNPC, IStunReactive
+    internal partial class DrownedHarpooner : ModNPC, IStunReactive, IDrawsOwnBody
     {
         internal enum HState
         {
@@ -231,6 +231,7 @@ namespace SoADev.Content.NPCs.Enemies
             NPC.waterMovementSpeed = State == HState.Reel ? 1f : 0.6f;
 
             Timer++;
+            _tremble = Main.rand.NextVector2Circular(0.6f, 0.3f);
             if (Cooldown > 0f)
                 Cooldown--;
 

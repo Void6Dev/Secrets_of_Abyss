@@ -210,6 +210,13 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 player.Center = Grip(tick); // с последней точки хлёста, иначе палец проходит сквозь него
                 player.velocity = new Vector2(_sea * ThrowSpeedX, -ThrowLift);
             }
+            else if (tick >= RiseEndTick && tick < GrabTick)
+            {
+                // Соскользнул или упал, пока клешня вставала: его подносит к точке хвата, без рывка
+                Vector2 pull = (_anchor - player.Center) / (GrabTick - tick);
+                player.position += Collision.TileCollision(player.position, pull, player.width, player.height, true, true);
+                player.velocity = Vector2.Zero;
+            }
             player.fallStart = (int)(player.position.Y / 16f);
             player.breath = player.breathMax;
         }

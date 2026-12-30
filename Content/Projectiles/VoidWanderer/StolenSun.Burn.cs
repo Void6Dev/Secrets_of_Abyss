@@ -149,7 +149,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             }
         }
 
-        private static void DrawTorn(SpriteBatch sb, Vector2 hole)
+        private static void DrawTorn(SpriteBatch sb, Vector2 hole, float alpha)
         {
             foreach (Torn piece in _torn)
             {
@@ -158,14 +158,14 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                     continue;
                 float near = 1f - MathHelper.Clamp((Vector2.Distance(piece.At, hole) - 60f) / 260f, 0f, 1f);
                 Color color = Color.Lerp(new Color(150, 122, 138), new Color(255, 150, 84), near);
-                sb.Draw(TextureAssets.Tile[piece.Type].Value, at, new Rectangle(piece.FrameX, piece.FrameY, 16, 16), color, piece.Turn, new Vector2(8f), 1f - 0.6f * near, SpriteEffects.None, 0f);
+                sb.Draw(TextureAssets.Tile[piece.Type].Value, at, new Rectangle(piece.FrameX, piece.FrameY, 16, 16), color * alpha, piece.Turn, new Vector2(8f), 1f - 0.6f * near, SpriteEffects.None, 0f);
             }
         }
 
         // Граница взрыва: видна загодя, пока звезда ещё раздувается. Стрелки зовут наружу
         private void DrawEdge(SpriteBatch sb)
         {
-            float t = Age, shown = Ramp(t, BurstAt + 8, BurstAt + 34) * (1f - Ramp(t, NovaAt - 2, NovaAt + 6));
+            float t = Age, shown = Alight * Ramp(t, BurstAt + 8, BurstAt + 34) * (1f - Ramp(t, NovaAt - 2, NovaAt + 6));
             if (shown <= 0f)
                 return;
             float left = NovaAt - t, haste = Ramp(t, HoleAt, NovaAt);

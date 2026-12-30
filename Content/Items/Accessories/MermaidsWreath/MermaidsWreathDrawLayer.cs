@@ -29,7 +29,7 @@ namespace SoADev.Content.Items.Accessories
         public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         {
             var halo = drawInfo.drawPlayer.GetModPlayer<MermaidsWreathPlayer>();
-            return halo.ShowVisual && halo.Glow > 0f;
+            return drawInfo.shadow == 0f && halo.ShowVisual && halo.Glow > 0f;
         }
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
@@ -47,9 +47,12 @@ namespace SoADev.Content.Items.Accessories
                 (int)(drawInfo.Position.X - Main.screenPosition.X - player.bodyFrame.Width / 2 + player.width / 2),
                 (int)(drawInfo.Position.Y - Main.screenPosition.Y + player.height - player.bodyFrame.Height + 4f)
             ) + player.headPosition + drawInfo.headVect;
+            // Вверх ногами игра зеркалит кадр тела на месте: голова у его нижнего края
+            if (player.gravDir < 0f)
+                headCenter.Y += player.bodyFrame.Height - 2f * drawInfo.headVect.Y;
 
             float time = Main.GameUpdateCount;
-            Vector2 haloPos = headCenter - new Vector2(0f, frameHeight / 2f + 2f + BobAmplitude * (1f + (float)Math.Sin(time * 0.05f)));
+            Vector2 haloPos = headCenter - new Vector2(0f, (frameHeight / 2f + 2f + BobAmplitude * (1f + (float)Math.Sin(time * 0.05f))) * player.gravDir);
             float pulse = halo.LowBreath
                 ? 0.7f + 0.3f * (float)Math.Sin(time * 0.3f)
                 : 0.85f + 0.15f * (float)Math.Sin(time * 0.06f);
@@ -58,7 +61,7 @@ namespace SoADev.Content.Items.Accessories
             Vector2 softOrigin = soft.Size() / 2f;
 
             // Мягкий свет вокруг головы и плеч
-            SoAVfx.AddPlayerDraw(ref drawInfo, soft, headCenter + new Vector2(0f, 6f), SoAVfx.Additive(HaloGold * (0.12f * glow)), 0f, softOrigin,
+            SoAVfx.AddPlayerDraw(ref drawInfo, soft, headCenter + new Vector2(0f, 6f * player.gravDir), SoAVfx.Additive(HaloGold * (0.12f * glow)), 0f, softOrigin,
                 new Vector2(AuraSize / soft.Width));
             // Ореол нимба
             SoAVfx.AddPlayerDraw(ref drawInfo, soft, haloPos, SoAVfx.Additive(HaloGold * (0.45f * glow * pulse)), 0f, softOrigin,
@@ -66,6 +69,8 @@ namespace SoADev.Content.Items.Accessories
 
             Vector2 origin = new(texture.Width / 2f, frameHeight / 2f);
             SpriteEffects effects = player.direction == -1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            if (player.gravDir < 0f)
+                effects |= SpriteEffects.FlipVertically;
             SoAVfx.AddPlayerDraw(ref drawInfo, texture, haloPos, Color.White * glow, 0f, origin, Vector2.One, effects, sourceRect);
             // Сияние поверх спрайта
             SoAVfx.AddPlayerDraw(ref drawInfo, texture, haloPos, SoAVfx.Additive(HaloGold * (0.35f * glow * pulse)), 0f, origin,

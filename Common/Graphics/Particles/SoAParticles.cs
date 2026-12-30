@@ -80,6 +80,7 @@ namespace SoADev.Common.Graphics.Particles
             public float Drag;         // множитель скорости за тик
             public int Life;
             public int MaxLife;
+            public Func<Vector2> Anchor; // Glint — точка, за которой блик едет
         }
 
         private struct LightPulse
@@ -388,13 +389,14 @@ namespace SoADev.Common.Graphics.Particles
         }
 
         // Блик-звёздочка: быстро раскрывается и сжимается
-        public static void SpawnGlint(Vector2 position, Color color, float size, int life = 12)
+        public static void SpawnGlint(Vector2 position, Color color, float size, int life = 12, Func<Vector2> anchor = null)
         {
             if (!TryAllocate(out int index))
                 return;
             ref Particle p = ref _particles[index];
             p.Kind = Kind.Glint;
             p.Position = position;
+            p.Anchor = anchor;
             p.Size = new Vector2(size);
             p.Color = color;
             p.Opacity = 1f;
@@ -571,6 +573,10 @@ namespace SoADev.Common.Graphics.Particles
                 {
                     MoveMolten(ref p);
                 }
+                else if (p.Anchor != null)
+                {
+                    p.Position = p.Anchor();
+                }
                 else
                 {
                     p.Position += p.Velocity;
@@ -684,6 +690,13 @@ namespace SoADev.Common.Graphics.Particles
                 return;
             }
 
+            // Родилась внутри блока (замах прошёл под ногами) — в грунте её не видно
+            if (Collision.SolidCollision(p.Position - Vector2.One, 2, 1))
+            {
+                p.Life = 1;
+                return;
+            }
+
             Vector2 next = p.Position + p.Velocity;
             Tile tile = Framing.GetTileSafely(next.ToTileCoordinates());
             if (tile.LiquidAmount > 0 && tile.LiquidType == Terraria.ID.LiquidID.Water)
@@ -696,8 +709,16 @@ namespace SoADev.Common.Graphics.Particles
             if (Collision.SolidCollision(next - new Vector2(1f), 2, 2))
             {
                 bool floor = p.Velocity.Y > 0f && Collision.SolidCollision(p.Position + new Vector2(-1f, p.Velocity.Y - 1f), 2, 2);
-                if (floor)
-                    p.Position.Y = (float)Math.Floor(next.Y / 16f) * 16f - 2f;
+                if (!floor)
+                {
+                    // Стена или потолок: дальше стекает вниз, а не висит в воздухе рядом
+                    p.Velocity = new Vector2(0f, Math.Max(p.Velocity.Y, 0f));
+                    return;
+                }
+
+                // Верх блока, которого коснулся нижний край капли (+1 px)
+                Point ground = new Vector2(p.Position.X, next.Y + 1f).ToTileCoordinates();
+                p.Position.Y = ground.Y * 16f + (Framing.GetTileSafely(ground).IsHalfBlock ? 8f : 0f) - 2f;
                 p.Rotation = MoltenStuck;
                 p.Velocity = Vector2.Zero;
                 p.Gravity = 0f;
@@ -758,7 +779,7 @@ namespace SoADev.Common.Graphics.Particles
                 {
                     begun = true;
                     sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                        DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                        DepthStencilState.None, Main.Rasterizer, null,
                         Main.GameViewMatrix.TransformationMatrix);
                 }
                 DrawPuff(sb, ref p);
@@ -785,7 +806,7 @@ namespace SoADev.Common.Graphics.Particles
 
             // Обломки и пыль — непрозрачные и освещённые миром: в темноте темнеют вместе с грунтом
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _count; i++)
             {
@@ -813,7 +834,7 @@ namespace SoADev.Common.Graphics.Particles
 
             // Брызги, искры, свечения — светятся сами
             sb.Begin(SpriteSortMode.Deferred, SoAVfx.GlowBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _count; i++)
             {
@@ -966,7 +987,9 @@ namespace SoADev.Common.Graphics.Particles
             float fade = MathHelper.Clamp(p.Life / (float)DebrisFadeTicks, 0f, 1f);
             float face = Math.Abs((float)Math.Cos(p.Rotation * 2f));
             Texture2D quad = SoAVfx.Quad;
-            Color color = Color.Lerp(Lit(p.Position, p.Color), Color.White, face > 0.92f ? 0.7f : 0f) * (p.Opacity * fade);
+            // Блеск только в полёте и под светом места: в темноте и на грунте осколок не белеет
+            bool glint = face > 0.92f && p.Velocity.LengthSquared() > 1f;
+            Color color = Lit(p.Position, glint ? Color.Lerp(p.Color, Color.White, 0.7f) : p.Color) * (p.Opacity * fade);
             sb.Draw(quad, p.Position - Main.screenPosition, null, color, p.Rotation, quad.Size() / 2f,
                 new Vector2(p.Size.X * MathHelper.Lerp(0.3f, 1f, face), p.Size.Y) / quad.Width, SpriteEffects.None, 0f);
         }
@@ -1046,11 +1069,34 @@ namespace SoADev.Common.Graphics.Particles
             int type = (int)p.EndSize;
             if (type < 0 || type >= TextureAssets.Tile.Length || TextureAssets.Tile[type] == null)
                 return;
-            float fade = MathHelper.Clamp(p.Life / (float)DebrisFadeTicks, 0f, 1f);
-            Rectangle frame = new((int)p.Size.X, (int)p.Size.Y, 16, 16);
+            // Угловатый ком, а не целый блок; в последние тики крошится ступенями, а не бледнеет
+            int stage = p.Life > DebrisFadeTicks * 2 / 3 ? 0 : p.Life > DebrisFadeTicks / 3 ? 1 : 2;
             float rotation = MathF.Floor(p.Rotation / MathHelper.PiOver2) * MathHelper.PiOver2;
-            sb.Draw(TextureAssets.Tile[type].Value, Snap(p.Position) - Main.screenPosition.Floor(), frame,
-                Lighting.GetColor(p.Position.ToTileCoordinates()) * (p.Opacity * fade), rotation, new Vector2(8f), 1f, SpriteEffects.None, 0f);
+            Vector2 at = Snap(p.Position) - Main.screenPosition.Floor() + new Vector2(0f, stage * 2f); // низ остаётся на грунте
+            Color light = Lighting.GetColor(p.Position.ToTileCoordinates());
+            DrawTileLump(sb, type, p.Size, at, stage, light.MultiplyRGB(ChunkShade), rotation);
+            DrawTileLump(sb, type, p.Size, at - new Vector2(0f, 2f), stage, light, rotation);
+        }
+
+        // Полосы силуэта кома: целый 12 px, обкрошенный 8 px, крошка 4 px
+        private static readonly Rectangle[][] ChunkShapes =
+        {
+            new Rectangle[] { new(2, 0, 8, 2), new(0, 2, 12, 6), new(0, 8, 10, 2), new(4, 10, 6, 2) },
+            new Rectangle[] { new(2, 0, 4, 2), new(0, 2, 8, 4), new(2, 6, 6, 2) },
+            new Rectangle[] { new(0, 0, 4, 2), new(2, 2, 2, 2) },
+        };
+        private static readonly Color ChunkShade = new(115, 107, 128); // тень снизу
+
+        // Кусок кадра тайла по силуэту: низ кадра, чтобы у травы был виден и грунт
+        private static void DrawTileLump(SpriteBatch sb, int type, Vector2 frame, Vector2 at, int stage, Color color, float rotation)
+        {
+            int half = 6 - stage * 2;
+            Point corner = new((int)frame.X + 8 - half, (int)frame.Y + 10 - half);
+            foreach (Rectangle band in ChunkShapes[stage])
+            {
+                Rectangle part = new(corner.X + band.X, corner.Y + band.Y, band.Width, band.Height);
+                sb.Draw(TextureAssets.Tile[type].Value, at, part, color, rotation, new Vector2(half - band.X, half - band.Y), 1f, SpriteEffects.None, 0f);
+            }
         }
 
         // Профиль кочки: купол с зубчатым верхом, 1 в центре и 0 у краёв

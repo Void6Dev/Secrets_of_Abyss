@@ -41,7 +41,7 @@ namespace SoADev.Common.Systems.TideOcean
 
         // --- Бюджет глубины ---
         private const float DepthScale = 2.3f;    // множитель к (rockLayer - waterTop)
-        private const int MinDepthBudget = 200;
+        private const int MinDepthBudget = 320;   // меньше — море выходит мельче 50 тайлов, и камере с мерцанием (ShimmerVaultPass) не влезть
         private const int UnderworldMargin = 260; // столько тайлов оставляем над адом
 
         // --- Границы зон в долях бюджета ---
@@ -158,7 +158,7 @@ namespace SoADev.Common.Systems.TideOcean
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Shadow tides claim the coast";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.Shore");
             ResetAnchors();   // статика переживает смену мира, а якоря у каждого свои
             TideNoise.Reseed(WorldGen.genRand.Next(1, int.MaxValue));
 
@@ -168,6 +168,8 @@ namespace SoADev.Common.Systems.TideOcean
 
             if (!ComputeBounds())
             {
+                // Биома не будет: с оставшейся стороной моря следующие пассы (ZoneStonePass) полезли бы за край карты
+                NobodysShoreWorldData.OceanSide = 0;
                 Log("ОБМЕРЫ НЕ СНЯТЫ — биом не построен");
                 return;
             }
@@ -816,7 +818,9 @@ namespace SoADev.Common.Systems.TideOcean
                     Tile tile = Main.tile[x, y];
                     if (tile.HasTile && Main.tileSolid[tile.TileType])
                         break;
-                    if (tile.LiquidAmount > 100 && tile.LiquidType == LiquidID.Water)
+                    // В мире «not the bees» ваниль превращает в мёд и океан
+                    if (tile.LiquidAmount > 100
+                        && (tile.LiquidType == LiquidID.Water || (Main.notTheBeesWorld && tile.LiquidType == LiquidID.Honey)))
                     {
                         if (best == -1 || y < best)
                             best = y;

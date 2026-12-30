@@ -120,12 +120,14 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (!_visualsTicked)
                 TickVisuals();
 
-            // Подземный залп: центр туши в толще грунта, а свет там — чёрный. Видна только часть над
-            // кромкой, свет берём над ней — иначе выныривающий король был тёмным силуэтом
-            if (SandSubmerged && _burrowSurfaceY > 0f)
+            // Нырок, выход, подземный залп: центр туши в толще грунта, а свет там — чёрный. Видна только
+            // часть над кромкой, свет берём над ней — иначе король был тёмным силуэтом
+            bool groundClip = GroundClipLine(out float groundClipY);
+            float litY = groundClipY - 42f;
+            if (groundClip && NPC.Center.Y > litY)
             {
                 float fade = drawColor.A / 255f;
-                drawColor = Lighting.GetColor(new Vector2(NPC.Center.X, _burrowSurfaceY - 40f).ToTileCoordinates()) * fade;
+                drawColor = Lighting.GetColor(new Vector2(NPC.Center.X, litY).ToTileCoordinates()) * fade;
             }
 
             drawColor = TideLight(drawColor); // в толще волны он синеет
@@ -139,10 +141,15 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             DrawDangerZones(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
 
+            // Под кромку грунта свет не заходит, как и туша: в нырке он горел сквозь песок
+            if (groundClip)
+                SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
             SoAVfx.BeginAdditive(spriteBatch);
             DrawGripGlow(spriteBatch);
             DrawCrownGroundLight(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
+            if (groundClip)
+                SoAVfx.EndClipped(spriteBatch);
 
             DrawWarCrown(spriteBatch, screenPos); // корона может быть далеко от туши
 
@@ -153,6 +160,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             // Аддитивные слои позади тела. Раздельные батчи: шейдерная аура и плоские ауры/кольца
             // не смешиваются в одном Immediate-батче (иначе последний Apply испортит следующий Draw).
+            if (groundClip)
+                SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
             SoAVfx.BeginAdditive(spriteBatch);
             DrawWaterAura(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
@@ -160,6 +169,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             SoAVfx.BeginAdditive(spriteBatch);
             DrawTintAuras(spriteBatch);
             SoAVfx.EndAdditive(spriteBatch);
+            if (groundClip)
+                SoAVfx.EndClipped(spriteBatch);
 
             // Пылевые всплески — непрозрачные, рисуем в AlphaBlend-батче
             if (_bursts.Count > 0)
@@ -188,7 +199,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             // Нырок и вылет: всё, что ниже кромки грунта, не рисуется — туша уходит ЗА поверхность.
             // Раньше она висела поверх тайлов и исчезала рывком, а вылетала сразу целиком
-            bool groundClip = GroundClipLine(out float groundClipY);
             if (groundClip)
                 SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
 
@@ -245,7 +255,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
 
             if (!BurrowBuried && DeathWipe() <= 0f)
-                DrawShellGrains(spriteBatch); // налипший песок поверх панциря, под аурой ярости
+                DrawShellGrains(spriteBatch, drawColor); // налипший песок поверх панциря, под аурой ярости
 
             if (groundClip)
             {
@@ -254,8 +264,12 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                     DrawEyesGlow(spriteBatch);
             }
 
-            // «Ярость океана» — вторым проходом поверх всей туши
+            // «Ярость океана» — вторым проходом поверх всей туши и по той же кромке грунта
+            if (groundClip)
+                SoAVfx.BeginClippedAbove(spriteBatch, groundClipY);
             DrawRageOverlay(spriteBatch, screenPos, drawColor);
+            if (groundClip)
+                SoAVfx.EndClipped(spriteBatch);
 
             DrawCrownRod(spriteBatch); // искры на зубцах короны (King_crab.CrownRod.cs)
             DrawWarShield(spriteBatch); // щит борьбы за корону (King_crab.CrownWar.cs)

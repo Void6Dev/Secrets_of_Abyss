@@ -78,7 +78,7 @@ namespace SoADev.Common.Systems.JungleLake
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "A still lake settles in the jungle";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.JungleLake");
             VillageArea = Rectangle.Empty;
 
             VillageBlueprint village = VillageBlueprint.Load(_mod);

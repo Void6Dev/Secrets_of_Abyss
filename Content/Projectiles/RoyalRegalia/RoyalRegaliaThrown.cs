@@ -323,7 +323,9 @@ namespace SoADev.Content.Projectiles
             float gravity = (slam ? SlamGravity : FlightGravity)
                 * (1f - SpeedGravityRelief * SpeedIntensity);
             Projectile.velocity.Y = MathHelper.Min(Projectile.velocity.Y + gravity, FlightMaxFall);
-            Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
+            // Сорвалось с цели — доворачивается остриём вниз, а не перещёлкивает
+            float wanted = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
+            Projectile.rotation = dropped ? Projectile.rotation.AngleLerp(wanted, 0.15f) : wanted;
 
             if (Main.netMode == NetmodeID.Server)
                 return;
@@ -482,8 +484,7 @@ namespace SoADev.Content.Projectiles
             if (plantInGround)
             {
                 float flightAngle = Projectile.rotation - MathHelper.PiOver2;
-                Projectile.rotation = MathHelper.Lerp(flightAngle, MathHelper.PiOver2, PlantTilt)
-                    + MathHelper.PiOver2;
+                Projectile.rotation = flightAngle.AngleLerp(MathHelper.PiOver2, PlantTilt) + MathHelper.PiOver2;
             }
 
             Projectile.ai[0] = PhaseAnchored;

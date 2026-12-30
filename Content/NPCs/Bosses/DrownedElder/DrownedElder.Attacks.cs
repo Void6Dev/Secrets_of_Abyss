@@ -41,7 +41,7 @@ namespace SoADev.Content.NPCs.Bosses
         private const int LeapTicks = 40;
         private const float LeapHeight = 170f;
         private const float LeapMax = 640f;
-        private static readonly Vector2 LandZone = new(190f, 44f);
+        private static readonly Vector2 LandZone = new(190f, 78f);   // высота — как у удара Smash
 
         // Невод
         private const int CastWindup = 48;
@@ -96,7 +96,8 @@ namespace SoADev.Content.NPCs.Bosses
             if (t < RiseHopTicks)
                 return;
             Land();
-            Impact(NPC.Bottom, waves: false);
+            if (Server || _flying)
+                Impact(NPC.Bottom, waves: false);
             if (Server)
                 SetState(EState.Roar, 1f);
         }
@@ -200,12 +201,12 @@ namespace SoADev.Content.NPCs.Bosses
                     if (valid && WaterShore.TryFindFloor(near, BodyTilesW, BodyTilesH, 6, 8, 34, out Vector2 floor))
                         _hop.To = floor;
                     if (Timer == LeapAim)
-                        NPC.netUpdate = true;
+                        SyncNow();
                 }
                 if (Timer == LeapCrouch)
                 {
                     _hop.From = NPC.Bottom;
-                    NPC.netUpdate = true;
+                    SyncNow();
                 }
                 return;
             }
@@ -218,7 +219,8 @@ namespace SoADev.Content.NPCs.Bosses
             if (t < _hop.Ticks)
                 return;
             Land();
-            Impact(NPC.Bottom, waves: true);
+            if (Server || _flying)
+                Impact(NPC.Bottom, waves: true);
             if (!Server)
                 return;
             Smash(NPC.Bottom - new Vector2(0f, 36f), (int)LandZone.X, 84);
@@ -337,7 +339,7 @@ namespace SoADev.Content.NPCs.Bosses
                 if (_lines > 0 && Param == 0f)
                 {
                     Param = 1f;
-                    NPC.netUpdate = true;
+                    SyncNow();
                 }
                 else if (_lines == 0 && Param > 0f)
                 {
@@ -409,7 +411,7 @@ namespace SoADev.Content.NPCs.Bosses
                     return;
                 }
                 _hop = new ArcHop { From = NPC.Bottom, To = entry + new Vector2(0f, HideDepth), Height = 90f, Ticks = DiveHopTicks };
-                NPC.netUpdate = true;
+                SyncNow();
             }
             NPC.noGravity = NPC.noTileCollide = true;
 
@@ -436,7 +438,7 @@ namespace SoADev.Content.NPCs.Bosses
                 _hop = new ArcHop { From = NPC.Bottom, To = site.Land, Height = RiseHeight, Ticks = RiseHopTicks };
                 _exit = site.Water + new Vector2(0f, HideDepth);
                 _entry = NPC.Bottom;
-                NPC.netUpdate = true;
+                SyncNow();
             }
 
             if (under <= DiveTicks)
@@ -448,11 +450,13 @@ namespace SoADev.Content.NPCs.Bosses
                     Vector2 surface = NPC.Bottom - new Vector2(0f, HideDepth);
                     float heat = MathHelper.Clamp((under - travel) / DiveWarnTicks, 0f, 1f);
                     DrownedHauler.Boil(surface, 0.35f + 0.65f * heat, 30f + 14f * heat);
+                    if (under > travel)
+                        NPC.direction = _hop.To.X >= _exit.X ? 1 : -1;   // всплывает уже лицом к берегу
                 }
-                if (under == DiveTicks)
-                    _hop.From = _exit;
                 return;
             }
+            if (_exit != Vector2.Zero)
+                _hop.From = _exit;
 
             float t = under - DiveTicks;
             if (t == 1f)
@@ -462,7 +466,8 @@ namespace SoADev.Content.NPCs.Bosses
             if (t < _hop.Ticks)
                 return;
             Land();
-            Impact(NPC.Bottom, waves: true);
+            if (Server || _flying)
+                Impact(NPC.Bottom, waves: true);
             if (!Server)
                 return;
             Smash(NPC.Bottom - new Vector2(0f, 36f), (int)LandZone.X, 84);

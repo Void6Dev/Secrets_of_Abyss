@@ -45,7 +45,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // Шлем под короной не виден: иначе она торчала бы из него
         public override void FrameEffects()
         {
-            if (King_crab.FindCrownWar() is { } king && king.WearsCrown(Player))
+            if (King_crab.FindCrownWar() is { } king && king.ShowsCrown(Player))
                 Player.head = -1;
         }
 

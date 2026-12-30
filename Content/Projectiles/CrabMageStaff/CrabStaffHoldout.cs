@@ -81,6 +81,7 @@ namespace SoADev.Content.Projectiles
         private int _volleyClock = -1;
         private int _lastItemAnimation;
         private float _spin;
+        private float _orbit;          // угол капель вокруг сферы
         private float _castFlash;      // 1 → 0 после выстрела: вспышка силуэта и круга
         private float _sigilAppear;
         private float _sigilFlare = 1f;
@@ -89,11 +90,12 @@ namespace SoADev.Content.Projectiles
         // Что нарисовать в этом кадре (считается в AI)
         private Vector2 _grip;
         private float _rotation;       // мировой угол оси посоха
-        private int _dir = 1;
+        private int _dir = 1;          // какой стороной повёрнут спрайт
         private readonly Vector2[] _ghostGrip = new Vector2[GhostCount];
         private readonly float[] _ghostRot = new float[GhostCount];
         private readonly int[] _ghostDir = new int[GhostCount];
         private int _ghostFill;
+        private float _gravDir = 1f;
 
         private Player Owner => Main.player[Projectile.owner];
         private Vector2 Aim => Projectile.velocity.SafeNormalize(new Vector2(Owner.direction, 0f));
@@ -160,7 +162,7 @@ namespace SoADev.Content.Projectiles
             int type = ModContent.ProjectileType<CrabStaffCharge>();
             foreach (Projectile p in Main.ActiveProjectiles)
             {
-                if (p.type == type && p.owner == owner.whoAmI && p.ModProjectile is CrabStaffCharge c)
+                if (p.type == type && p.owner == owner.whoAmI && p.ModProjectile is CrabStaffCharge { Breaking: false } c)
                     return c;
             }
             return null;
@@ -298,7 +300,7 @@ namespace SoADev.Content.Projectiles
         private static Pose Idle(Player owner, float time)
         {
             float run = MathHelper.Clamp(owner.velocity.X * owner.direction * 0.035f, -0.2f, 0.25f);
-            float air = MathHelper.Clamp(owner.velocity.Y * 0.02f, -0.12f, 0.12f);
+            float air = MathHelper.Clamp(owner.velocity.Y * owner.gravDir * 0.02f, -0.12f, 0.12f);
             float breathe = MathF.Sin(time * 0.05f) * 0.04f;
             return new Pose
             {
@@ -311,9 +313,10 @@ namespace SoADev.Content.Projectiles
             };
         }
 
-        private static float Facing(Vector2 world, int dir) => WeaponPose.Facing(world, dir);
+        // Позы — в системе героя; гравитация учитывается только здесь, на входе и на выходе
+        private float Facing(Vector2 world, int dir) => WeaponPose.Facing(new Vector2(world.X, world.Y * Owner.gravDir), dir);
 
-        private static float World(float facing, int dir) => MathF.Atan2(MathF.Sin(facing), MathF.Cos(facing) * dir);
+        private float World(float facing, int dir) => MathF.Atan2(MathF.Sin(facing) * Owner.gravDir, MathF.Cos(facing) * dir);
 
         // Руки по позе, посох в кисти. Формула поворота руки — ванильная: 0 — рука вниз
         private void ApplyPose(Player owner, CrabMageStaffPlayer staff)
@@ -328,12 +331,10 @@ namespace SoADev.Content.Projectiles
                 arms.BackOn = true;
             }
             ArmPose shown = WeaponPose.Apply(owner, arms);
-            Player.CompositeArmStretchAmount stretch = WeaponPose.StretchOf(shown.FrontStretch);
-            float armRotation = WeaponPose.World(owner, shown.Front);
 
             float staffWorld = World(_pose.Staff, dir);
             Vector2 axis = staffWorld.ToRotationVector2();
-            Vector2 hand = owner.GetFrontHandPosition(stretch, armRotation);
+            Vector2 hand = WeaponPose.FrontHand(owner, shown);
 
             // След-силуэты: прошлые положения посоха
             for (int i = GhostCount - 1; i > 0; i--)
@@ -346,10 +347,16 @@ namespace SoADev.Content.Projectiles
             _ghostRot[0] = _rotation;
             _ghostDir[0] = _dir;
             _ghostFill = Math.Min(_ghostFill + 1, GhostCount);
+            if (_gravDir != owner.gravDir)
+            {
+                // Перевернулся весь мир, а не посох: след из-под ног не тянем
+                _gravDir = owner.gravDir;
+                _ghostFill = 0;
+            }
 
             _grip = hand + axis * _pose.Push;
             _rotation = staffWorld;
-            _dir = dir;
+            _dir = dir * (int)owner.gravDir;
             Projectile.Center = _grip;
             Projectile.rotation = staffWorld;
             Projectile.direction = Projectile.spriteDirection = dir;
@@ -368,6 +375,7 @@ namespace SoADev.Content.Projectiles
             Vector2 axis = _rotation.ToRotationVector2();
             float power = charge?.Power ?? 0f;
             _spin += (0.25f + 1.5f * power + (_mode == Mode.Volley ? 1.2f : 0f)) / 60f;
+            _orbit = (_orbit + (2.2f + 3f * power) / 60f) % MathHelper.TwoPi;
 
             // Круг рун у сферы: прочерчивается на замахе и на заряде, вспыхивает на выстреле
             bool wantSigil = _mode == Mode.Charge || (_mode == Mode.Volley && _volleyClock < WindupTicks);
@@ -400,8 +408,6 @@ namespace SoADev.Content.Projectiles
                         SoAParticles.SpawnStreak(orb + from, -from * 0.16f, Color.Lerp(CrabStaffFx.Water, TideSpearFx.Foam, 0.4f), 2f,
                             gravity: 0f, life: 7, lengthPerSpeed: 1.6f);
                     }
-                    if (_volleyClock == WindupTicks)
-                        Cast(owner, staff, orb, Aim);
                     break;
 
                 case Mode.Charge:
@@ -442,6 +448,9 @@ namespace SoADev.Content.Projectiles
                     }
                     break;
             }
+            // Залп оплачен — уходит в свой тик, даже если посох ещё доигрывает удар по луже
+            if (_volleyClock == WindupTicks)
+                Cast(owner, staff, orb, Aim);
             if (_mode != Mode.Charge)
                 _lastStep = 0;
 
@@ -585,7 +594,7 @@ namespace SoADev.Content.Projectiles
         {
             Texture2D quad = SoAVfx.Quad;
             Vector2 normal = axis.RotatedBy(MathHelper.PiOver2);
-            float time = Main.GlobalTimeWrappedHourly * (2.2f + 3f * power);
+            float time = _orbit;
             for (int k = 0; k < 2; k++)
             {
                 float a = time + k * MathHelper.Pi;

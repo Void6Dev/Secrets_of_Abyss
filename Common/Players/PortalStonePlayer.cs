@@ -222,7 +222,9 @@ namespace SoADev.Common.Players
             if (Main.netMode == NetmodeID.Server)
                 playerIndex = sender;
 
-            var portal = Main.player[playerIndex].GetModPlayer<PortalStonePlayer>();
+            // Клиент ещё входит: игрок не подготовлен, состояние придёт повторно
+            if (!Main.player[playerIndex].TryGetModPlayer(out PortalStonePlayer portal))
+                return;
             portal.SetPortal(world, feet);
             if (Main.netMode == NetmodeID.Server)
                 portal.SendPortal(-1, playerIndex);

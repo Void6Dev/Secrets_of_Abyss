@@ -15,7 +15,7 @@ namespace SoADev.Common.Systems.Verses
     // и сторона — от расстояния, как у любого звука. Кто играет без звука, видит то же: на каждую ноту
     // рядом с героем вспыхивает огонёк и уходит в сторону раковины, а от неё самой расходится кольцо.
     //
-    // Отсюда же тикают испытания, которые ведёт клиент, и сцены: раковина проснулась, куплет спет
+    // Отсюда же тикают испытания, которые ведёт клиент, и сцены: срублен корень, раковина проснулась, куплет спет
     public class VerseSong : ModSystem
     {
         private const float HearRangePx = 110f * 16f;
@@ -40,8 +40,13 @@ namespace SoADev.Common.Systems.Verses
         private static int _waveShell = -1;
         private static int _waveAge = WaveTicks;
 
+        private const float ReplyPx = 34f * 16f;        // раковина чащи отзывается на срубленный корень, где бы ни лежала
+        private const int ReplyDelay = 34, RootBubbles = 14;
+
         private static int _altarNote;
         private static int _altarSilence;
+
+        private static int _replyNote = -1, _replyTimer;
 
         // Доля куплета, сыгранная сейчас у алтаря
         public static float AltarProgress => _altarNote / (float)VerseMelody.Whole.Length;
@@ -56,6 +61,7 @@ namespace SoADev.Common.Systems.Verses
             _note = _timer = 0;
             _waveAge = WaveTicks;
             _altarNote = _altarSilence = 0;
+            _replyNote = -1;
             SilenceTrial.Reset();
             EchoTrial.Reset();
             ChaseTrial.Reset();
@@ -72,6 +78,7 @@ namespace SoADev.Common.Systems.Verses
                 _altarNote = 0;
 
             Sing(player);
+            Reply(player);
             SilenceTrial.Update(player);
             EchoTrial.Update(player);
             ChaseTrial.Update(player);
@@ -178,6 +185,38 @@ namespace SoADev.Common.Systems.Verses
 
         #region Сцены
 
+        // Корень срублен: раковина, которую он держал, берёт ещё одну ноту своей строки. Голос её слышно с той
+        // стороны, где она лежит, и туда же уходит огонёк
+        internal static void RootCutScene(int root)
+        {
+            if (Main.dedServ || root < 0 || root >= VerseSystem.Roots.Count)
+                return;
+
+            Vector2 center = VerseSystem.RootCenter(root);
+            SoundEngine.PlaySound(SoundID.NPCHit18 with { Pitch = -0.6f, Volume = 0.7f }, center);
+            for (int i = 0; i < RootBubbles; i++)
+                SoAParticles.SpawnBubble(center + Main.rand.NextVector2Circular(18f, 12f), Main.rand.NextVector2Circular(2f, 1.6f), Main.rand.NextFloat(3f, 6f), RootThreads.VeinColor, 90);
+            ScreenShake.Punch(center, Vector2.UnitY, 2.5f, 6f, 20, 900f, "SoARootCut");
+
+            int cut = 0;
+            for (int i = 0; i < VerseSystem.Roots.Count; i++)
+                cut += VerseSystem.IsRootCut(i) ? 1 : 0;
+            _replyNote = Math.Clamp(cut, 1, VerseMelody.Line(VerseTrial.Knots).Length) - 1;
+            _replyTimer = ReplyDelay;
+        }
+
+        private static void Reply(Player player)
+        {
+            int shell = VerseSystem.IndexOf(VerseTrial.Knots);
+            if (_replyNote < 0 || shell < 0 || --_replyTimer > 0)
+                return;
+            Vector2 center = VerseSystem.Shells[shell].Center;
+            Vector2 from = player.Center + player.DirectionTo(center) * Math.Min(ReplyPx, player.Distance(center));
+            Voice(from, VerseMelody.Line(VerseTrial.Knots)[_replyNote].Semitone, AwakeVolume);
+            PointAt(player, center, 1f);
+            _replyNote = -1;
+        }
+
         // Раковина проснулась: сама пропевает свою строку целиком
         internal static void AwakenScene(int shell)
         {
@@ -205,6 +244,7 @@ namespace SoADev.Common.Systems.Verses
             SoundEngine.PlaySound(SoundID.Roar with { Pitch = -0.9f, Volume = 0.6f }, center);
             Burst(center, AltarBubbles);
             ScreenShake.Punch(center, Vector2.UnitY, 9f, 5f, 70, 3200f, "SoAVerseSung");
+            AltarScare.Start();
         }
 
         private static void Burst(Vector2 center, int bubbles)

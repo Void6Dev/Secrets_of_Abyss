@@ -75,7 +75,7 @@ namespace SoADev.Common.Utils
         private static bool Joins(int i, int j)
         {
             Tile tile = Main.tile[i, j];
-            return tile.WallType > 0 || tile.HasTile && TileID.Sets.WallsMergeWith[tile.TileType];
+            return tile.WallType > WallID.None || tile.HasTile && TileID.Sets.WallsMergeWith[tile.TileType];
         }
 
         private static void SetFrame(int i, int j, int index)

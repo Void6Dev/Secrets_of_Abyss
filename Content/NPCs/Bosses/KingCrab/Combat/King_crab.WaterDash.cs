@@ -138,6 +138,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (NPC.velocity.Y > 0f && NPC.noTileCollide)
             {
                 NPC.noTileCollide = false; // на спуске ловит причал или палубу
+                NPC.collideY = false; // осталось от стойки перед нырком
                 UnstickFromTiles();
             }
 

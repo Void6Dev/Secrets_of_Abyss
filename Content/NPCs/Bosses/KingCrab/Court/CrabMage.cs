@@ -297,7 +297,12 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             RunStage(Main.player[NPC.target]);
         }
 
-        void IStagedNpc.StageAdopted() { }
+        void IStagedNpc.StageAdopted()
+        {
+            if (State == MageState.Channel)
+                _channelDamage = 0; // OrderBless обнуляет только на сервере
+        }
+
         void IStagedNpc.StageSkipped(float timer) { }
         void IStagedNpc.VelocityCorrected(Vector2 delta) { }
         float IStagedNpc.MergeStageData(float local, float server) => server;
@@ -1011,7 +1016,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 float distance = Main.rand.NextFloat(BlinkMinDistance, BlinkMaxDistance);
                 float x = target.Center.X + side * distance;
                 float groundY = GroundBelow(x, target.Center.Y - 200f);
-                if (float.IsNaN(groundY))
+                if (float.IsNaN(groundY) || Buried(x, groundY))
                     continue;
                 _blinkX = x;
                 _blinkY = groundY;
@@ -1126,7 +1131,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 float distance = Main.rand.NextFloat(BlinkMinDistance, BlinkMaxDistance);
                 float x = target.Center.X + side * distance;
                 float groundY = GroundBelow(x, target.Center.Y - 200f);
-                if (float.IsNaN(groundY))
+                if (float.IsNaN(groundY) || Buried(x, groundY))
                     continue;
 
                 NPC.Bottom = new Vector2(x, groundY);
@@ -1157,6 +1162,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
             return float.NaN;
         }
+
+        // Поиск начался уже в толще склона: «верх» первого же тайла — не поверхность, маг всплыл бы внутри камня
+        private static bool Buried(float x, float groundY) => WorldGen.SolidTile((int)(x / 16f), (int)(groundY / 16f) - 1);
 
         private void SandPuff(int count)
         {

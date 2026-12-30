@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Config;
 using SoADev.Common.Graphics.Particles;
 
 namespace SoADev.Common.Players
@@ -108,10 +109,19 @@ namespace SoADev.Common.Players
             _lastY = Player.position.Y;
         }
 
+        // Смерть от снаряда приходит после PreUpdateMovement, а мёртвому он не зовётся:
+        // экран дрожал бы до возрождения, а выстрел доигрывал бы после него
+        public override void UpdateDead()
+        {
+            ResetDive();
+            _launchGrace = 0;
+            _wasSubmerged = false;
+        }
+
         // Лёгкое дрожание камеры, пока копится давление, — только у самого игрока
         public override void ModifyScreenPosition()
         {
-            if (!IsLocalPlayer || !Equipped)
+            if (!IsLocalPlayer || !Equipped || Main.gamePaused || !SoAClientConfig.Instance.ScreenShake)
                 return;
 
             float shake = _jetting ? MaxShake * 0.6f : MaxShake * Pressure * Pressure;

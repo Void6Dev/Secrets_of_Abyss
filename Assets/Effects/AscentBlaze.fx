@@ -282,7 +282,7 @@ float4 MarkPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     col += lerp(ember, amber, hot) * shaft * (1.0 - solid);
     // искры тянет вверх
     float lane = floor(px.x / 4.0), h = Hash(float2(lane, floor(wide)));
-    float way = frac(h * 9.0 + uTime * (0.5 + 0.7 * h + 0.8 * near));
+    float way = frac(h * 9.0 + uTime * (0.5 + 0.7 * h) + 0.2 * near * near);     // разгон отдельно: uTime * near скакал бы каждый кадр
     float at = rise - way * 0.92;
     float mote = step(h, 0.22 + 0.4 * near) * step(abs(px.x - lane * 4.0 - floor(h * 23.0) % 4.0), 0.5) * step(at, 0.0) * saturate(1.0 + at * uMark.w / (8.0 + 26.0 * near)) * step(c, 0.95) * (1.0 - way);
     col += lerp(amber, pale, mote) * mote * (0.45 + 0.55 * near);

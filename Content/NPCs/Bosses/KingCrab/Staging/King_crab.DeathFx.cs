@@ -220,7 +220,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 }
 
                 // Разряд уходит в грунт через лапу: там, где он касается песка, — сноп искр
-                if (ShockClock % DeathShockReseed == 0 && ShockLegCount > 0 && StepHash(DeathShockStep, 11) < 0.7f * shock + 0.2f)
+                if (EveryTicks(DeathShockReseed) && ShockLegCount > 0 && StepHash(DeathShockStep, 11) < 0.7f * shock + 0.2f)
                     GroundDischarge(ShockFoot((int)(StepHash(DeathShockStep, 13) * ShockLegCount)), shock);
             }
         }

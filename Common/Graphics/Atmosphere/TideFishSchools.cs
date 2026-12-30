@@ -71,7 +71,8 @@ namespace SoADev.Common.Graphics.Atmosphere
             public Vector2 Position;
             public Vector2 Velocity;
             public Vector2 Slot;        // место в строю относительно центра стаи
-            public float Phase;         // хвост и колыхание места в строю
+            public float Phase;         // колыхание места в строю
+            public float Tail;          // взмахи хвоста: чем быстрее плывёт, тем чаще
             public float Glint;         // вспышка бока на повороте, 0..1
             public float Fade;          // появление/уход, 0..1
             public int School;
@@ -437,6 +438,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                     continue;
                 }
 
+                f.Tail += 0.02f * (8f + f.Velocity.Length() * 10f);
                 if (f.Vanishing)
                 {
                     // Рывок в толщу: тормозит и тает, в грунт не заходит
@@ -688,6 +690,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                     Velocity = heading.ToRotationVector2(),
                     Slot = slot,
                     Phase = Main.rand.NextFloat(MathHelper.TwoPi),
+                    Tail = Main.rand.NextFloat(2f),
                     School = index,
                     FacingLeft = Math.Cos(heading) < 0,
                 };
@@ -798,7 +801,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             Texture2D sheet = _sheet.Value;
 
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _fishCount; i++)
                 DrawFish(sb, sheet, in _fish[i]);
@@ -816,7 +819,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             Texture2D glow = SoAVfx.SoftGlow;
             Vector2 origin = glow.Size() / 2f;
             sb.Begin(SpriteSortMode.Deferred, SoAVfx.GlowBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _fishCount; i++)
             {
@@ -841,8 +844,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             if (species == Species.Sardine && f.Glint > 0.05f)
                 color = Color.Lerp(color, Color.White * f.Fade, f.Glint * Math.Min(light.Length(), 1f) * 0.8f);
 
-            float speed = f.Velocity.Length();
-            int frame = (int)(f.Phase * (8f + speed * 10f)) & 1;
+            int frame = (int)f.Tail & 1;
             float tilt = MathHelper.Clamp((float)Math.Atan2(f.Velocity.Y, Math.Abs(f.Velocity.X) + 0.01f), -0.6f, 0.6f);
             DrawCell(sb, sheet, species, frame, f.Position, f.FacingLeft ? -tilt : tilt, f.FacingLeft, color);
         }

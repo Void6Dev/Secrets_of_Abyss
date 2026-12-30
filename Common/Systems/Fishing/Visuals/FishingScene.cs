@@ -6,6 +6,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems.Tide;
 using SoADev.Common.UI;
 
 namespace SoADev.Common.Systems.Fishing
@@ -25,6 +26,9 @@ namespace SoADev.Common.Systems.Fishing
         private const float ChestDepth = 84f;
         private const float ChestLift = 20f;
         private const float ChestTow = 40f;
+        private const int ChestSinkTicks = 40;
+        private const int ChestHaulTicks = 14;
+        private const int FishLeaveTicks = 34;
         private const int LineTicks = 16;
         private const int LineDrops = 9;
 
@@ -55,8 +59,13 @@ namespace SoADev.Common.Systems.Fishing
         private Vector2 _predator;
         private float _predatorBeat;
         private int _predatorGone;
+        private bool _predatorWasNear;
+        private int _fishGone;
+        private int _fishAway;
+        private float _chestX;
         private float _chestDepth;
         private int _chestSinks;
+        private bool _chestHauled;   // вытащен вместе с рыбой: уходит вверх, а не на дно
         private Vector2 _lastBobber;
 
         public FishingScene(Projectile bobber, FishingFight fight)
@@ -79,7 +88,9 @@ namespace SoADev.Common.Systems.Fishing
             if (alive && !_landed)
                 _anchor = Fight.Fighting && _bobber.owner == Main.myPlayer ? Fight.PullAnchor : new Vector2(_bobber.Center.X, _anchor.Y);
 
-            _palette = WaterPalette.At(_anchor + new Vector2(0f, 6f));
+            // Пустой поплавок уже летит над берегом, а рыба ещё уплывает: цвета остаются от её воды
+            if (_fishGone == 0)
+                _palette = WaterPalette.At(_anchor + new Vector2(0f, 6f));
             _surface.Follow(_anchor);
             if (_lineTicks > 0)
                 _lineTicks--;
@@ -98,11 +109,14 @@ namespace SoADev.Common.Systems.Fishing
             else if (_begun && !_landed)
                 Finish(alive);
 
+            MoveChest(alive);
+            RetreatPredator(alive);
+            RetreatFish();
             if (_landed && alive)
                 Drip();
             _surface.Update();
             _lastBobber = _bobber.Center;
-            Finished = _surface.Calm && (!alive || (!Fight.Fighting && !Fight.Biting && !_landed));
+            Finished = _surface.Calm && _predatorGone == 0 && _fishGone == 0 && _chestSinks == 0 && (!alive || (!Fight.Fighting && !Fight.Biting && !_landed));
         }
 
         // Поклёвка: поплавок клюёт — от него расходятся круги
@@ -120,6 +134,8 @@ namespace SoADev.Common.Systems.Fishing
             _seenJerks = Fight.JerkCount;
             _lastMove = Fight.Move;
             _chestDepth = ChestDepth;
+            _chestHauled = false;
+            _fishGone = 0;
             _fish.Place(_anchor + new Vector2(0f, Depth), Away);
             _surface.Push(_anchor.X, 4f, 12f, 0.8f);
             Splash(_anchor, 5, 3.4f, 0.7f, 0f);
@@ -127,8 +143,24 @@ namespace SoADev.Common.Systems.Fishing
 
         private void Finish(bool alive)
         {
+            // Рывок, поймавший прыжок, кончает схватку в тот же тик: ReadEvents его уже не увидит
+            if (Fight.LastEvent == FightEvent.LeapCaught && _seenEvents != Fight.EventCount)
+                Glints(_bobber.Center, 10, 22f);
             _begun = false;
             _landed = alive && _bobber.ai[1] > 0f;
+            // Сорвалась в воде — уплывает, а не пропадает; сундучок без лески тонет
+            if (!_landed && (Fight.Move != FishMove.Leap || Fight.MoveTicks <= FishingFight.LeapDipTicks))
+            {
+                _fishGone = FishLeaveTicks;
+                _fishAway = Away;
+                if (_chestSinks == 0 && (Fight.Move == FishMove.Snag || Fight.SnagJerks >= FishingFight.SnagJerksNeeded))
+                    _chestSinks = ChestSinkTicks;
+            }
+            else if (_landed && Fight.SnagJerks >= FishingFight.SnagJerksNeeded)
+            {
+                _chestHauled = true;
+                _chestSinks = ChestHaulTicks;
+            }
             _surface.Push(_anchor.X, 5f, 12f, 1f);
             Splash(_anchor, 7, 4f, 0.8f, 0f);
         }
@@ -189,7 +221,7 @@ namespace SoADev.Common.Systems.Fishing
                     Crash(7, 4.4f);
                     break;
                 case FightEvent.SnagLost:
-                    _chestSinks = 40;
+                    _chestSinks = ChestSinkTicks;
                     break;
             }
         }
@@ -268,17 +300,37 @@ namespace SoADev.Common.Systems.Fishing
             _fish.Swim(target, side != 0 ? side : Away, Fight.Dashing ? 0.035f : 0.02f, 0.86f, dive ? 0.45f : 0f, beats);
         }
 
+        // Уходит от берега в глубину; дальше воды и ниже дна не заплывает
+        private void RetreatFish()
+        {
+            if (_fishGone == 0)
+                return;
+            _fishGone--;
+            bool open = WaterBelow(_fish.Position.X + _fishAway * (FishLength * 0.5f + 24f)) > 0f;
+            float bottom = _anchor.Y + MathF.Max(8f, WaterBelow(_fish.Position.X) - 14f);
+            var ahead = new Vector2(open ? _fishAway * 50f : 0f, MathHelper.Clamp(bottom - _fish.Position.Y, -20f, 20f));
+            _fish.Swim(_fish.Position + ahead, _fishAway, 0.02f, 0.86f, 0.3f, 0.3f);
+        }
+
+        // Хищник уплывает и тогда, когда схватка уже кончилась или рыбу дотянули раньше него
+        private void RetreatPredator(bool alive)
+        {
+            bool near = alive && Fight.Fighting && Fight.PredatorNear;
+            if (_predatorWasNear && !near && _predatorGone == 0 && Fight.LastEvent != FightEvent.Swallowed)
+                _predatorGone = 40;
+            _predatorWasNear = near;
+            if (_predatorGone == 0)
+                return;
+            _predatorGone--;
+            _predatorBeat += 0.2f;
+            _predator += new Vector2(Away * 5f, 1.6f);
+        }
+
         private void SwimPredator()
         {
+            if (_predatorGone > 0 || !Fight.PredatorNear)
+                return;
             _predatorBeat += Fight.PredatorBiting ? 0.42f : 0.2f;
-            if (_predatorGone > 0)
-            {
-                _predatorGone--;
-                _predator += new Vector2(Away * 5f, 1.6f);
-                return;
-            }
-            if (!Fight.PredatorNear)
-                return;
 
             float closing = Fight.PredatorApproach;
             float x = MathHelper.Lerp(PredatorFrom, FishLength * 0.5f + 62f, closing * closing);
@@ -288,6 +340,33 @@ namespace SoADev.Common.Systems.Fishing
             _surface.Push(_predator.X - Away * 26f, 0.16f + 0.16f * closing, 14f, 0.12f);
             if (Fight.PredatorBiting && _ticks % 5 == 0)
                 Drop(new Vector2(_predator.X, _anchor.Y - 4f), new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-3f, -1.5f)), 2f, 30);
+        }
+
+        // Сундучок движется по тикам, а не при отрисовке: иначе на быстром экране он тонул рывком, а на паузе не замирал
+        private void MoveChest(bool alive)
+        {
+            if (_chestSinks > 0)
+            {
+                _chestSinks--;
+                if (_chestHauled)
+                {
+                    _chestDepth -= 2f;
+                    return;
+                }
+                // На мелководье ложится на дно, а не тонет сквозь камень
+                if (!Collision.SolidCollision(new Vector2(_chestX - 4f, _anchor.Y + _chestDepth + 10f), 8, 4))
+                    _chestDepth += 1.4f;
+                return;
+            }
+
+            bool towed = Fight.SnagJerks >= FishingFight.SnagJerksNeeded;
+            if (alive && Fight.Fighting)
+                _chestX = _anchor.X + (towed ? -Away * 14f : 0f);
+            if (!alive || !Fight.Fighting || (Fight.Move != FishMove.Snag && !towed))
+                return;
+
+            float wanted = towed ? ChestTow : ChestDepth - ChestLift * Fight.SnagJerks;
+            _chestDepth += (MathF.Min(wanted, WaterBelow(_anchor.X) - 10f) - _chestDepth) * 0.14f;
         }
 
         // Улов едет к рыбаку на крючке, с него капает
@@ -341,7 +420,7 @@ namespace SoADev.Common.Systems.Fishing
         private float WaterBelow(float worldX)
         {
             int x = (int)(worldX / 16f);
-            int y = (int)((_anchor.Y + 4f) / 16f);
+            int y = (int)((TideSwell.Settle(worldX, _anchor.Y) + 4f) / 16f);
             int deep = 0;
             while (deep < 6 && WorldGen.InWorld(x, y + deep, 2) && Main.tile[x, y + deep].LiquidAmount > 0 && !WorldGen.SolidTile(x, y + deep))
                 deep++;
@@ -353,14 +432,23 @@ namespace SoADev.Common.Systems.Fishing
         {
             Vector2 screen = -Main.screenPosition;
             bool leaping = Fight.Airborne;
+            // Сундучок остаётся в воде и пока рыба в прыжке
+            if (_begun)
+                DrawChest(sb, screen);
             if (_begun && !leaping)
             {
-                DrawChest(sb, screen);
                 Vector2 mouth = _fish.Mouth(FishLength);
                 DrawDeepLine(sb, _bobber.Center + new Vector2(0f, 8f), mouth);
                 _fish.Draw(sb, screen, Fight.Tier, Fight.Move == FishMove.Tired, _palette.Molten, Seen(_fish.Position));
             }
-            if (Fight.PredatorNear || _predatorGone > 0)
+            else if (!_begun)
+            {
+                if (_chestSinks > 0)
+                    DrawChest(sb, screen);
+                if (_fishGone > 0)
+                    _fish.Draw(sb, screen, Fight.Tier, false, _palette.Molten, Seen(_fish.Position) * MathF.Min(1f, _fishGone / 24f));
+            }
+            if (_begun && Fight.PredatorNear || _predatorGone > 0)
                 DrawPredator(sb, screen);
         }
 
@@ -383,7 +471,7 @@ namespace SoADev.Common.Systems.Fishing
             int jaw = _predatorGone > 0 ? 0 : Fight.PredatorBiting ? (Fight.TimeLeft < 0.55f ? 2 : 1) : 0;
             float shown = _predatorGone > 0 ? _predatorGone / 40f : MathHelper.Clamp(Fight.PredatorTicks / 14f, 0f, 1f);
             Color color = Seen(_predator) * shown;
-            if (Fight.PredatorBiting && _ticks / 3 % 2 == 0)
+            if (_predatorGone == 0 && Fight.PredatorBiting && _ticks / 3 % 2 == 0)
                 color = new Color(255, 190, 170);
             FishingArt.DrawFish(sb, FishingArt.Predator, FishingArt.PredatorFrame(jaw), _predator + screen,
                 _predatorGone > 0 ? Away : -Away, 0f, _predatorBeat, 7f, color);
@@ -407,22 +495,12 @@ namespace SoADev.Common.Systems.Fishing
             if (Fight.Move != FishMove.Snag && !towed && !sinking)
                 return;
 
-            if (sinking)
-            {
-                _chestSinks--;
-                _chestDepth += 1.4f;
-            }
-            else
-            {
-                float wanted = towed ? ChestTow : ChestDepth - ChestLift * Fight.SnagJerks;
-                _chestDepth += (MathF.Min(wanted, WaterBelow(_anchor.X) - 10f) - _chestDepth) * 0.14f;
-            }
             Texture2D chest = FishingArt.Chest;
-            Vector2 center = _anchor + new Vector2(towed ? -Away * 14f : 0f, _chestDepth + 2f * MathF.Sin(_ticks * 0.16f));
-            if (!sinking)
+            var center = new Vector2(_chestX, _anchor.Y + _chestDepth + 2f * MathF.Sin(_ticks * 0.16f));
+            if (!sinking && !Fight.Airborne)
                 DrawDeepLine(sb, _bobber.Center + new Vector2(0f, 8f), center - new Vector2(0f, chest.Height / 2f));
             var at = new Vector2(PixelMask.Even(center.X + screen.X - chest.Width / 2f), PixelMask.Even(center.Y + screen.Y - chest.Height / 2f));
-            sb.Draw(chest, at, Seen(center) * (sinking ? _chestSinks / 40f : 1f));
+            sb.Draw(chest, at, Seen(center) * (sinking ? _chestSinks / (float)(_chestHauled ? ChestHaulTicks : ChestSinkTicks) : 1f));
         }
 
         // Поводок под водой: от поплавка ко рту рыбы

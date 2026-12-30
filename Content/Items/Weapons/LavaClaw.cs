@@ -235,7 +235,7 @@ namespace SoADev.Content.Items.Weapons
             if (isDashing)
             {
                 Player.ChangeDir(_dashDir.X >= 0f ? 1 : -1);
-                front = back = HeldProjectiles.Mirror(_dashDir.ToRotation() - MathHelper.PiOver2, Player.direction);
+                front = back = HeldProjectiles.Mirror(_dashDir.ToRotation() * Player.gravDir - MathHelper.PiOver2, Player.direction);
             }
             else if (Player.velocity.Y != 0f)
             {
@@ -270,8 +270,9 @@ namespace SoADev.Content.Items.Weapons
         // С когтей тянет жаром: редкие угольки и слабый свет у кистей
         private void SpawnStanceEmbers()
         {
-            Vector2 front = Player.GetFrontHandPosition(Player.compositeFrontArm.stretch, Player.compositeFrontArm.rotation);
-            Vector2 back = Player.GetBackHandPosition(Player.compositeBackArm.stretch, Player.compositeBackArm.rotation);
+            // Вверх ногами угол руки уже перевёрнут, а сама она нарисована зеркально (как в LavaClawHandLayers)
+            Vector2 front = WeaponPose.OnDrawnArm(Player, Player.GetFrontHandPosition(Player.compositeFrontArm.stretch, Player.compositeFrontArm.rotation * Player.gravDir));
+            Vector2 back = WeaponPose.OnDrawnArm(Player, Player.GetBackHandPosition(Player.compositeBackArm.stretch, Player.compositeBackArm.rotation * Player.gravDir));
             Lighting.AddLight(front, DashFire.ToVector3() * 0.22f);
             Lighting.AddLight(back, DashFire.ToVector3() * 0.14f);
 
@@ -500,6 +501,9 @@ namespace SoADev.Content.Items.Weapons
             if (_dashTravel >= total - 0.5f)
                 EndDash();
         }
+
+        // Смерть посреди рывка: иначе остаток пути доиграется уже после возрождения
+        public override void UpdateDead() => isDashing = false;
 
         private Vector2 PathPoint(float travel)
         {

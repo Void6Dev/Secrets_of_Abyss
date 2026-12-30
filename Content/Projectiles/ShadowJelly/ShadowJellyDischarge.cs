@@ -72,7 +72,8 @@ namespace SoADev.Content.Projectiles
             if (!jelly.active || jelly.ModNPC is not ShadowJelly shadowJelly
                 || Age > StateSyncGraceTicks && !shadowJelly.Discharging)
             {
-                Projectile.Kill();
+                // Прервали — поле сразу безвредно (CanHitPlayer) и быстро гаснет, а не пропадает в один кадр
+                Projectile.timeLeft = Math.Min(Projectile.timeLeft, FadeTicks / 2);
                 return;
             }
             Projectile.Center = jelly.Center;

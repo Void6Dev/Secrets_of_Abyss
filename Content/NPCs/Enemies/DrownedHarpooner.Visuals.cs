@@ -12,6 +12,7 @@ using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Animation;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 using SoADev.Content.Projectiles.Harpooner;
 
 namespace SoADev.Content.NPCs.Enemies
@@ -78,6 +79,7 @@ namespace SoADev.Content.NPCs.Enemies
         private bool _wasWet;
         private bool _wasGrounded = true;
         private float _fallSpeed;
+        private Vector2 _tremble;   // дрожь замера: новая на тик, а не на кадр рисования
 
         private static readonly List<Point> Cells = new();
 
@@ -487,11 +489,11 @@ namespace SoADev.Content.NPCs.Enemies
             Vector2 at = NPC.Bottom + new Vector2(0f, NPC.gfxOffY);
             float rotation = BodyTilt;
             if (State == HState.Windup && Timer > WindupTicks - LockTicks)
-                at += Main.rand.NextVector2Circular(0.6f, 0.3f); // замер перед выстрелом, дрожит
+                at += _tremble; // замер перед выстрелом, дрожит
 
             DrawAfterimages(spriteBatch, screenPos, texture, origin, flip, rotation);
             DrawHose(spriteBatch, screenPos, lit: true);
-            spriteBatch.Draw(texture, at - screenPos, NPC.frame, color, rotation, origin, NPC.scale, flip, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, texture, at - screenPos, NPC.frame, color, rotation, origin, new Vector2(NPC.scale), flip);
             DrawPorthole(spriteBatch, screenPos, at, rotation, flip, PortholeGlow());
             DrawGun(spriteBatch, screenPos, NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(
                 Lighting.GetColor(ShoulderWorld().ToTileCoordinates()))), at);

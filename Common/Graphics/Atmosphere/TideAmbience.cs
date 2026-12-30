@@ -684,7 +684,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
             // Снег освещён миром: в темноте темнеет вместе с водой
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _moteCount; i++)
             {
@@ -696,7 +696,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
             // Планктон и глаза светятся сами
             sb.Begin(SpriteSortMode.Deferred, SoAVfx.GlowBlend, Main.DefaultSamplerState,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null,
+                DepthStencilState.None, Main.Rasterizer, null,
                 Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _moteCount; i++)
             {

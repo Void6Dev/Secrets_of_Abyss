@@ -140,7 +140,7 @@ namespace SoADev.Common.Graphics
                 if (p.Shake && p.Age < ShakeTicks)
                     offset.X += MathF.Sin(p.Age * 1.7f) * 3f * (1f - p.Age / (float)ShakeTicks);
 
-                Vector2 at = (p.World + offset - Main.screenPosition).Floor();
+                Vector2 at = (Main.ReverseGravitySupport(p.World - Main.screenPosition) + offset).Floor();
 
                 // Мягкое пятно позади — иконка не тонет в пёстром фоне
                 Color glow = SoAVfx.Additive(p.Glow) * (0.55f * alpha);

@@ -26,7 +26,8 @@ namespace SoADev.Common.Graphics.Atmosphere
     //     (DeepBeast.Choke.cs). Глаз — оружие «Дурной глаз»;
     //   • На корабль оно не заплывает, но если игрок там, рыщет за кораблём и светит сквозь дыры: спасает не сам
     //     корабль, а целая стена за спиной. Увидело сквозь дыру — бросится и туда, если не успеть отойти;
-    //   • В Чёрном лесу у него логово: там оно спит, и будит его шум (DeepBeast.Lair.cs).
+    //   • В Чёрном лесу у него логово: там оно спит, и будит его шум (DeepBeast.Lair.cs). Изредка само выходит
+    //     искать игрока по лесу (DeepBeast.Woods.cs).
     // Никогда не тает в воде: приходит и уходит за край кадра. Здесь, в порту, встреч две, а пока глаз
     // не добыт — изредка ещё (DeepBeastPlayer), когда им быть — решает AmbientMoments.
     // Плывёт само: голова рулит к цели с ограниченным поворотом, тело идёт по её следу в трёх
@@ -187,15 +188,28 @@ namespace SoADev.Common.Graphics.Atmosphere
         // 0..1: нашло. Свет красный — и кадр тоже
         public static float Alarm => _active ? _alarm : 0f;
 
-        public override void OnWorldLoad() => Reset();
+        public override void OnWorldLoad()
+        {
+            Reset();
+            ResetWoods();
+        }
 
         public override void OnWorldUnload() => Reset();
 
         private static void Reset()
         {
             _active = false;
-            _lair = false;
+            _lair = _woods = false;
             _host = null;
+            _counted = _gone = _reaching = _prowl = _spat = _blind = false;
+            _age = 0;
+            _wave = 0f;
+            _jaw = 0.12f;
+            _shut = 0f;
+            _emerge = 0f;
+            _calm = _unseen = _walled = _covered = 0;
+            _noise = 0f;
+            _heart = 1f;
             Dread = 0f;
             Danger = 0f;
             HeartPulse = 0f;
@@ -255,23 +269,8 @@ namespace SoADev.Common.Graphics.Atmosphere
             _anchor = new Vector2(player.Center.X, MathHelper.Clamp(player.Center.Y, surface + 160f, lowest));
             _dir = Main.rand.NextBool() ? 1f : -1f;
             _pass = 0;
-            _age = 0;
-            _wave = 0f;
-            _jaw = 0.12f;
-            _calm = 0;
-            _noise = 0f;
-            _alarm = 0f;
-            _unseen = 0;
             _counted = counted;
             _host = host;
-            _gone = false;
-            _walled = 0;
-            _covered = 0;
-            _reaching = false;
-            _prowl = false;
-            _spat = false;
-            _blind = false;
-            _heart = 1f;
             BuildRefuge();
             Enter(Stage.Omen);
             _active = true;
@@ -497,19 +496,22 @@ namespace SoADev.Common.Graphics.Atmosphere
             bool near = _active && !Lulling && !(_stage == Stage.Leave && _unseen > 0);
             float dread = !near ? 0f : _stage is Stage.Sleep or Stage.Return ? SleepDread : 1f;
             Dread = Toward(Dread, dread);
-            Hush = Toward(Hush, Lulling ? 1f : dread);
+            Hush = Toward(Hush, Lulling || AltarScare.Running ? 1f : dread);
             HeartPulse = HeartPulse > 0.01f ? HeartPulse * 0.90f : 0f;
             UpdateBlack();
             UpdateFling(Main.LocalPlayer);
 
             if (_active)
                 CheckHost();
+            UpdateWoods(Main.LocalPlayer);
             if (!_active)
                 CheckLair(Main.LocalPlayer);
             if (_active)
                 Advance();
             else
                 Danger = Math.Max(Danger - 0.01f, 0f);
+            if (_woods && !_active)
+                EndProwl();
         }
 
         // Накрывает быстро, отпускает медленно
@@ -543,6 +545,9 @@ namespace SoADev.Common.Graphics.Atmosphere
                 _active = false;
                 return;
             }
+
+            if (_woods && _age % SpanInterval == 0)
+                MeasureWoods(player);
 
             if (Hidden)
             {
@@ -585,14 +590,16 @@ namespace SoADev.Common.Graphics.Atmosphere
                 TideFishSchools.Scare(Apparent(_head), 900f);
         }
 
-        // Ушёл из порта, нырнул в следующую зону или начал бой — охота не продолжается
+        // Ушёл из порта (или из леса, если охота там), нырнул в следующую зону или начал бой — охота не продолжается
         private static bool Strayed(Player player)
-            => TideAtmosphere.Presence < 0.3f || TideAtmosphere.DepthLevel > 1.15f || Main.CurrentFrameFlags.AnyActiveBossNPC;
+            => TideAtmosphere.Presence < 0.3f || Main.CurrentFrameFlags.AnyActiveBossNPC
+            || (_woods ? TideAtmosphere.DepthLevel is < WoodsTopDepth or > WoodsBottomDepth : TideAtmosphere.DepthLevel > 1.15f);
 
         // Громко плывёт или дерётся — слышит. Затаился — забывает
         private static void ListenTo(Player player)
         {
-            bool loud = SwimSpeed(player) > NoisySpeed || player.itemAnimation > 0;
+            // Полёт из пасти — не шум игрока
+            bool loud = _fling <= 0 && (SwimSpeed(player) > NoisySpeed || player.itemAnimation > 0);
             _noise = loud ? Math.Min(_noise + 0.05f, 1f) : Math.Max(_noise - 0.005f, 0f);
             if (_calm > 0)
                 _calm--;
@@ -634,7 +641,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             if (Blocked(player.Center.X - _dir * HalfView))
                 _dir = -_dir;
             _prowl = _pass > 0 && InRefuge(player.Center);
-            float z = KeepsBack(player.Center.X - _dir * HalfView) ? PassDepth[0] : PassDepth[_pass];
+            float z = _pass == 0 || KeepsBack(player.Center.X - _dir * HalfView) ? FarDepth : PassDepth[_pass];
             _passY = PassHeight(player, _pass);
             _head = new Vector3(0f, 0f, z);
             _head = Place(new Vector2(player.Center.X - _dir * (HalfView + EnterPx * ScaleAt(_head)), _passY), z);
@@ -681,9 +688,9 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         private static float ClampHeight(float y, float fromX, float toX)
         {
-            if (_lair)
+            if (BelowPort)
             {
-                LairBounds(fromX, toX, LairFloorGap, out float roof, out float floor);
+                RoomBounds(fromX, toX, LairFloorGap, out float roof, out float floor);
                 return MathHelper.Clamp(y, roof, floor);
             }
             float top = _surfaceY + SurfaceGapPx;
@@ -886,7 +893,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             _unseen = OnScreen() ? 0 : _unseen + 1;
             if (_unseen < 2 || _stageAge < 240)
                 return;
-            if (_pass >= LastPass)
+            if (_pass >= FinalPass)
             {
                 if (ComesBack(player))
                     StartLull();
@@ -905,7 +912,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         // Над палубой не протиснуться — обходит корабль далеко позади, свет оттуда не достаёт
         private static bool Blocked(float x)
-            => !_lair && FloorBetween(x - _dir * 300f, x + _dir * 1300f) < _surfaceY + SurfaceGapPx;
+            => !BelowPort && FloorBetween(x - _dir * 300f, x + _dir * 1300f) < _surfaceY + SurfaceGapPx;
 
         private static bool KeepsBack(float x) => _prowl || Blocked(x);
 
@@ -920,7 +927,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             bool blocked = KeepsBack(at.X);
             if (blocked)
                 aim.X = at.X + _dir * 420f;     // вглубь — сразу, а не к дальнему краю
-            Steer(Place(aim, blocked ? PassDepth[0] : PassDepth[_pass]), speed, turn, 0.04f);
+            Steer(Place(aim, blocked || _pass == 0 ? FarDepth : PassDepth[_pass]), speed, turn, 0.04f);
             _jaw = MathHelper.Lerp(_jaw, 0.14f + 0.05f * MathF.Sin(_age * 0.03f), 0.05f);
         }
 
@@ -994,7 +1001,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void LoseHim()
         {
             _missed = true;
-            Enter(_pass >= LastPass && !_lair || OutOfReach(Main.LocalPlayer) ? Stage.Leave : Stage.Search);
+            Enter(_pass >= FinalPass && !_lair || OutOfReach(Main.LocalPlayer) ? Stage.Leave : Stage.Search);
             _dir = _heading.X >= 0f ? 1f : -1f;
             _exposure = 0f;
             _calm = CalmTicks;
@@ -1113,8 +1120,8 @@ namespace SoADev.Common.Graphics.Atmosphere
                 return;
             Vector2 at = Apparent(_head);
             float roof = _surfaceY + SurfaceGapPx * 0.6f, floor;
-            if (_lair)
-                LairBounds(at.X - 60f, at.X + 60f, _stage == Stage.Return ? LieFloorGap : LairFloorGap, out roof, out floor);
+            if (BelowPort)
+                RoomBounds(at.X - 60f, at.X + 60f, _stage == Stage.Return ? LieFloorGap : LairFloorGap, out roof, out floor);
             else
                 floor = Math.Max(FloorBetween(at.X - 120f, at.X + _dir * 260f), _surfaceY + SurfaceGapPx * 0.5f);
             if (at.Y < roof && _stage != Stage.Lunge)
@@ -1123,14 +1130,14 @@ namespace SoADev.Common.Graphics.Atmosphere
                 _head.Y -= (_stage == Stage.Lunge ? at.Y - floor : Math.Min((at.Y - floor) * 0.06f, 7f)) / ScaleAt(_head);
         }
 
-        // Задел ближнюю часть тела в открытой воде. Через блоки и за стеной — не считается. В логове ему
+        // Задел ближнюю часть тела в открытой воде. Через блоки и за стеной — не считается. В логове и в лесу ему
         // тесно, и тело проходит над каждым укрытием: там губит только свет
         private static bool Touches(Player player)
         {
-            if (_lair)
+            if (BelowPort)
                 return false;
             Point tile = player.Center.ToTileCoordinates();
-            if (!WorldGen.InWorld(tile.X, tile.Y, 2) || Main.tile[tile.X, tile.Y].WallType > 0 || InRefuge(tile.X, tile.Y))
+            if (!WorldGen.InWorld(tile.X, tile.Y, 2) || Main.tile[tile.X, tile.Y].WallType > WallID.None || InRefuge(tile.X, tile.Y))
                 return false;
             const int Samples = 26;
             for (int i = -2; i <= Samples; i++)

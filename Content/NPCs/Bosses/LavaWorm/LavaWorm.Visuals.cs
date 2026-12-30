@@ -459,7 +459,7 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Застрял — остыл: лава под коркой темнеет
-        private LavaWormFx.Look LookNow => new(0f, State == EState.Stuck && Param == 0f ? Rise(4f, 26f) * (1f - Rise(StuckFor - 14f, StuckFor)) : 0f, 0f, _base.Y);
+        private LavaWormFx.Look LookNow => new(0f, _cool, 0f, _base.Y);
 
         // По телу к голове бегут толчки жара: кольцо светлеет целиком. Чем горячее, тем они ярче и чаще.
         // Кольцо, с которого только что слетел камень, вспыхивает

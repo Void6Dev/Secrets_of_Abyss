@@ -18,7 +18,9 @@ namespace SoADev.Content.Items.Accessories
     public class BalloonWings : ModItem
     {
         public int WingType; // ItemID взятых крыльев, 0 — не привязаны
-        private Item _wings; // кэш образца для проброса хуков модовых крыльев
+        // Кэш образца для проброса хуков модовых крыльев. Образец не меняется, а заменяется целиком,
+        // поэтому копии предмета могут делить один и тот же
+        [CloneByReference] private Item _wings;
 
         public override void SetDefaults()
         {

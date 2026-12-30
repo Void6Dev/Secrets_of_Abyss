@@ -66,7 +66,7 @@ namespace SoADev.Common.Graphics
             if (!Enabled)
                 return;
             _impactTicks = Math.Max(_impactTicks, ticks);
-            _afterImpact = after;
+            _afterImpact = after * SoAClientConfig.FlashScale;
         }
 
         private static float _afterImpact = AfterImpactFlash;

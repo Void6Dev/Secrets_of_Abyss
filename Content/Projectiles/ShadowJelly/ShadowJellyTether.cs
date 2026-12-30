@@ -90,6 +90,8 @@ namespace SoADev.Content.Projectiles
 
         private static bool Conducts(NPC npc) => npc.active && npc.ModNPC is ShadowJelly { CanTether: true };
 
+        private static bool IsJelly(NPC npc) => npc.active && npc.ModNPC is ShadowJelly;
+
         public override bool CanHitPlayer(Player target) => FadeIn >= 1f;
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -109,7 +111,11 @@ namespace SoADev.Content.Projectiles
         {
             if (!TryGetEnds(out NPC a, out NPC b))
             {
-                Projectile.Kill();
+                // У клиента медузы на миг расходятся с сервером: дугу рвёт только сервер, его Kill придёт пакетом
+                if (Main.netMode == NetmodeID.MultiplayerClient && IsJelly(a) && IsJelly(b))
+                    Projectile.timeLeft = 2;
+                else
+                    Projectile.Kill();
                 return;
             }
 

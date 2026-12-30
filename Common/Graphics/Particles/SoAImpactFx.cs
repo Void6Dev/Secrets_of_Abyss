@@ -39,6 +39,8 @@ namespace SoADev.Common.Graphics.Particles
             public bool Clear;        // Crown: чистая вода
             public float Spread;      // Horn: полуугол конуса, рад
             public float Floor;       // Shock: px от центра до грунта под ним
+            public Vector2 Walls;     // Dust: px от точки удара до стены слева и справа
+            public Func<Vector2> Anchor; // Burst, Shock: едет за этой точкой; null — стоит в мире
         }
 
         private const int MaxFx = 96;
@@ -61,8 +63,8 @@ namespace SoADev.Common.Graphics.Particles
         private static Vector2 Snap(Vector2 v) => new(MathF.Floor(v.X / 2f) * 2f, MathF.Floor(v.Y / 2f) * 2f);
 
         // Кадр удара. half — удар о грунт: точка at лежит на поверхности, звезда раскрывается вверх.
-        // size — полный размах в px. hot — основной тон, rim — кромка
-        public static void Burst(Vector2 at, float size, Color hot, Color rim, int life = 10, bool half = false, int delay = 0)
+        // size — полный размах в px. hot — основной тон, rim — кромка. anchor — точка, за которой вспышка едет
+        public static void Burst(Vector2 at, float size, Color hot, Color rim, int life = 10, bool half = false, int delay = 0, Func<Vector2> anchor = null)
         {
             ref Fx f = ref Allocate(out bool ok);
             if (!ok)
@@ -74,6 +76,7 @@ namespace SoADev.Common.Graphics.Particles
             f.Second = rim;
             f.Half = half;
             f.Delay = delay;
+            f.Anchor = anchor;
             f.Life = f.MaxLife = life;
         }
 
@@ -92,6 +95,26 @@ namespace SoADev.Common.Graphics.Particles
             f.Lit = true;
             f.Delay = delay;
             f.Life = f.MaxLife = life;
+            f.Walls = new Vector2(ToWall(f.Position, -1, width * 0.5f), ToWall(f.Position, 1, width * 0.5f));
+        }
+
+        // Сколько вал пройдёт в сторону dir: стена в три тайла его останавливает, ступенька и бугор — нет
+        private const int WallTiles = 3;
+
+        private static float ToWall(Vector2 ground, int dir, float reach)
+        {
+            int row = (int)MathF.Round(ground.Y / 16f) - 1;
+            for (int x = (int)(ground.X / 16f); ; x += dir)
+            {
+                float edge = dir > 0 ? x * 16f - ground.X : ground.X - (x + 1) * 16f;
+                if (edge >= reach)
+                    return reach;
+                int solid = 0;
+                while (solid < WallTiles && WorldGen.InWorld(x, row - solid, 2) && WorldGen.SolidTile(x, row - solid))
+                    solid++;
+                if (solid == WallTiles)
+                    return Math.Max(edge, 0f);
+            }
         }
 
         // Ударное кольцо. half — полукольцо над грунтом
@@ -114,7 +137,7 @@ namespace SoADev.Common.Graphics.Particles
 
         // Рваный ударный фронт короля (CrabSurge.fx): те же параметры, что у Arc. В воздухе фронт полный,
         // но под грунт не заходит: ниже поверхности под центром он не рисуется
-        public static void Shock(Vector2 at, float size, Color core, Color rim, int life = 18, bool half = false, int delay = 0, Vector2 velocity = default, bool reverse = false)
+        public static void Shock(Vector2 at, float size, Color core, Color rim, int life = 18, bool half = false, int delay = 0, Vector2 velocity = default, bool reverse = false, Func<Vector2> anchor = null)
         {
             ref Fx f = ref Allocate(out bool ok);
             if (!ok)
@@ -128,6 +151,7 @@ namespace SoADev.Common.Graphics.Particles
             f.Delay = delay;
             f.Velocity = velocity;
             f.Reverse = reverse;
+            f.Anchor = anchor;
             f.Floor = half ? 0f : FloorBelow(at, size * 0.5f);
             f.Life = f.MaxLife = life;
         }
@@ -315,6 +339,8 @@ namespace SoADev.Common.Graphics.Particles
                     continue;
                 }
                 f.Position += f.Velocity;
+                if (f.Anchor != null)
+                    f.Position = f.Anchor();
                 if (--f.Life <= 0)
                     _fx[i] = _fx[--_count];
             }
@@ -368,6 +394,34 @@ namespace SoADev.Common.Graphics.Particles
             }
             surface = 0f;
             return false;
+        }
+
+        // Вал пыли обрезан по стенам ножницами. Батч Immediate: состояние устройства можно менять между
+        // отрисовками, а батч ставит своё только в Begin
+        private static readonly RasterizerState WallRasterizer = new() { CullMode = CullMode.None, ScissorTestEnable = true };
+        private static Rectangle _savedScissor;
+
+        private static void BeginWalls(float x, Vector2 walls)
+        {
+            GraphicsDevice device = Main.graphics.GraphicsDevice;
+            int left = ToScreenX(x - walls.X, device.Viewport.Width);
+            int right = ToScreenX(x + walls.Y, device.Viewport.Width);
+            _savedScissor = device.ScissorRectangle;
+            device.ScissorRectangle = new Rectangle(left, 0, right - left, device.Viewport.Height);
+            device.RasterizerState = WallRasterizer;
+        }
+
+        private static void EndWalls()
+        {
+            GraphicsDevice device = Main.graphics.GraphicsDevice;
+            device.ScissorRectangle = _savedScissor;
+            device.RasterizerState = RasterizerState.CullNone;
+        }
+
+        private static int ToScreenX(float worldX, int width)
+        {
+            float x = Vector2.Transform(new Vector2(worldX - Main.screenPosition.X, 0f), Main.GameViewMatrix.TransformationMatrix).X;
+            return (int)MathHelper.Clamp(MathF.Round(x), 0f, width);
         }
 
         // behindNpcs — слой под NPC (почти всё), иначе — мелкие вспышки поверх частиц
@@ -444,8 +498,13 @@ namespace SoADev.Common.Graphics.Particles
                 shader.Apply();
                 if (f.Kind is Kind.Shock or Kind.Plume)
                     SoAVfx.BindNoise();
+                bool walled = f.Kind == Kind.Dust && Math.Min(f.Walls.X, f.Walls.Y) < f.Size.X * 0.5f;
+                if (walled)
+                    BeginWalls(f.Position.X, f.Walls);
                 sb.Draw(quad, topLeft - Main.screenPosition, null, Color.White, 0f, Vector2.Zero,
                     f.Size / quad.Size(), SpriteEffects.None, 0f);
+                if (walled)
+                    EndWalls();
             }
 
             if (begun)

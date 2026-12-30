@@ -58,6 +58,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         public override void ClearWorld()
         {
+            _now = default;
             _fade = _flow = _rise = 0f;
             _since = 999;
         }
@@ -88,7 +89,8 @@ namespace SoADev.Content.NPCs.Bosses
                 _now.Seam *= 0.95f;
                 _now.RippleA.Z = _now.RippleB.Z = 0f;
                 _now.Disc = MathF.Max(0f, _now.Disc - DiscOut);
-                Array.Clear(Heat);
+                for (int i = 0; i < Heat.Length; i++)
+                    Heat[i] = MathF.Max(0f, Heat[i] - 0.1f);        // столбы над долями тают столько же
             }
             _flow += _now.Speed;
         }
@@ -100,7 +102,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         private static void DrawBehindWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
-            bool orphan = _since > LostTicks && _now.Disc > 0f;         // босса уже нет, а круг ещё тает
+            bool orphan = _since > 1 && _now.Disc > 0f;         // босса уже нет, а круг ещё тает. Show зовут каждый тик: 1 — обычное значение
             if ((_fade > 0f || orphan) && Ready && !Main.gameMenu)
             {
                 SpriteBatch sb = Main.spriteBatch;
@@ -177,7 +179,7 @@ namespace SoADev.Content.NPCs.Bosses
             EffectParameterCollection p = Begin(sb);
             const float half = VoidWanderer.DiscHalf, deep = VoidWanderer.DiscDeep;
             var size = new Vector2(half * 2f + 16f, deep * 2f + DiscLight);
-            bool orphan = _since > LostTicks;
+            bool orphan = _since > 1;
             p["uSize"]?.SetValue(size);
             p["uFade"]?.SetValue(orphan ? _now.Disc : 1f);
             p["uDisc"]?.SetValue(new Vector4(half, deep, orphan ? 1f : _now.Disc, Main.GlobalTimeWrappedHourly * 0.012f % 1f));

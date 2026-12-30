@@ -201,6 +201,7 @@ namespace SoADev.Content.Projectiles.Harpooner
 
         private void HookLocal(Player target)
         {
+            Vector2 along = Projectile.velocity.SafeNormalize(Vector2.UnitX);
             Projectile.ai[0] = StateHooked;
             Projectile.ai[2] = target.whoAmI;
             Projectile.velocity = Vector2.Zero;
@@ -209,7 +210,7 @@ namespace SoADev.Content.Projectiles.Harpooner
             for (int i = 0; i < 6; i++)
                 Dust.NewDust(target.position, target.width, target.height, DustID.Blood, 0f, -1f);
             // Крючок вошёл — экран дёргает по ходу гарпуна
-            ScreenShake.Punch(target.Center, Projectile.velocity.SafeNormalize(Vector2.UnitX), 3.5f, 7f, 14);
+            ScreenShake.Punch(target.Center, along, 3.5f, 7f, 14);
         }
 
         // Сервер (или одиночная игра): игрок на крючке

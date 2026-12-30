@@ -567,17 +567,17 @@ namespace SoADev.Content.Projectiles.LiveBait
             int dir = Math.Abs(toAim.X) > 8f ? Math.Sign(toAim.X) : owner.direction;
             HeldProjectiles.Hold(Projectile, owner, dir);
 
-            float want = MathHelper.Clamp(WeaponPose.Facing(toAim, dir) - RaiseRod, -2f, 0.7f);
+            float want = MathHelper.Clamp(WeaponPose.Facing(new Vector2(toAim.X, toAim.Y * owner.gravDir), dir) - RaiseRod, -2f, 0.7f);
             if (Now == Stage.Thrown)
                 want += 0.7f;                               // довод после броска
             _rod = WeaponPose.Spring(_rod, ref _rodVelocity, want, Now == Stage.Fly ? 0.42f : 0.3f);
 
             float arm = WeaponPose.ArmToward(_rod + 0.25f);
             ArmPose shown = WeaponPose.Apply(owner, ArmPose.Both(arm, arm + 0.3f, 1f, 0.75f));
-            _hand = owner.GetFrontHandPosition(WeaponPose.StretchOf(shown.FrontStretch), WeaponPose.World(owner, shown.Front))
+            _hand = WeaponPose.FrontHand(owner, shown)
                 + new Vector2(0f, owner.gfxOffY);
             float facing = shown.Front + MathHelper.PiOver2 - 0.25f;
-            _axis = new Vector2(MathF.Cos(facing) * dir, MathF.Sin(facing));
+            _axis = new Vector2(MathF.Cos(facing) * dir, MathF.Sin(facing) * owner.gravDir);
 
             // Изгиб: леска тянет кончик к себе (тем сильнее, чем тяжелее и дальше улов), на взмахе кончик отстаёт
             Vector2 tipRest = OnRod(RodTip);
@@ -600,7 +600,10 @@ namespace SoADev.Content.Projectiles.LiveBait
         }
 
         // Точка прямого спрайта удочки в мире
-        private Vector2 OnRod(Vector2 pixel) => HeldProjectiles.PointOnSprite(_hand, _axis, Grip, pixel, Owner.direction);
+        private Vector2 OnRod(Vector2 pixel) => HeldProjectiles.PointOnSprite(_hand, _axis, Grip, pixel, RodSide);
+
+        // Какой стороной повёрнута удочка: вверх ногами катушка остаётся под рукой
+        private int RodSide => Owner.direction * (int)Owner.gravDir;
 
         // То же для согнутой: от катушки к кончику столбцы уходят поперёк оси, квадратично к кончику
         private Vector2 OnBentRod(float x, float y)
@@ -709,7 +712,7 @@ namespace SoADev.Content.Projectiles.LiveBait
 
         private void DrawRod()
         {
-            int dir = Owner.direction;
+            int dir = RodSide;
             SpriteEffects flip = dir < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
             float rotation = _axis.ToRotation();
             Color light = Lighting.GetColor(_hand.ToTileCoordinates());

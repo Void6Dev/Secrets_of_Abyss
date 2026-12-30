@@ -103,7 +103,9 @@ namespace SoADev.Common.Players
             if (Main.netMode == NetmodeID.Server)
                 playerIndex = sender;
 
-            var flinx = Main.player[playerIndex].GetModPlayer<FlinxArmorSetBonusPlayer>();
+            // Клиент ещё входит: игрок не подготовлен, состояние придёт повторно
+            if (!Main.player[playerIndex].TryGetModPlayer(out FlinxArmorSetBonusPlayer flinx))
+                return;
             flinx.AuraEnabled = enabled;
             if (Main.netMode == NetmodeID.Server)
                 flinx.SendAura(-1, playerIndex);

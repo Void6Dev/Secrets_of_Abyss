@@ -45,7 +45,7 @@ namespace SoADev.Content.Items.Accessories
         public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
         {
             var boots = drawInfo.drawPlayer.GetModPlayer<KunkasBootsPlayer>();
-            return boots.Equipped && (boots.Pressure > 0f || boots.Jetting);
+            return drawInfo.shadow == 0f && boots.Equipped && (boots.Pressure > 0f || boots.Jetting);
         }
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
@@ -72,7 +72,8 @@ namespace SoADev.Content.Items.Accessories
 
             // Водоворот: два витка по эллипсу вокруг ног, крутится быстрее с давлением
             float pressure = boots.Pressure;
-            float spin = Main.GameUpdateCount * (0.08f + 0.25f * pressure);
+            // Разгон — отдельным слагаемым (0.25 * 45 / 2 = 5.6): общий счётчик, умноженный на растущее давление, скакал бы на десятки оборотов за тик
+            float spin = Main.GameUpdateCount * 0.08f + 5.6f * pressure * pressure;
             for (int arm = 0; arm < 2; arm++)
             {
                 for (int i = 0; i < SwirlSegments; i++)

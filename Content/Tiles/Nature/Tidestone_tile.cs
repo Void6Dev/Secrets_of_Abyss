@@ -24,6 +24,7 @@ namespace SoADev.Content.Tiles.Nature
             Main.tileMerge[Type][ModContent.TileType<Tidesand_tile>()] = true;
             Main.tileMerge[ModContent.TileType<Tidesand_tile>()][Type] = true;
 
+            MinPick = 35;
             MineResist = 1.2f;
             DustType = DustID.Stone;
             HitSound = SoundID.Tink;

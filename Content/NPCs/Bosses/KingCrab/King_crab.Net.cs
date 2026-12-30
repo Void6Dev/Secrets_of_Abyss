@@ -169,7 +169,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             _enteredSub = SubState;
             _clipDebt = 0f;
 
-            if (State == CrabState.CourtDuel && SubState == CourtSubBreach)
+            if (State == CrabState.CourtDuel && SubState is 0f or CourtSubBreach)
                 _burrowSurfaceY = 0f; // кромку, куда он нырнёт, найдёт на спуске
             if (Main.dedServ)
                 return;

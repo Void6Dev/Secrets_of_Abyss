@@ -11,7 +11,7 @@ using SoADev.Common.Systems.Verses;
 namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чудовище у себя в логове (BlackForestSystem, TideOceanPass.Lair). Спит, лёжа вдоль всей пещеры, головой
-    // у раковины тишины, и слышит то же, что она: быстрое движение и предметы в руках (SilenceTrial.Loudness).
+    // у раковины тишины, и слышит то же, что она: быстрое движение (SilenceTrial.Loudness).
     // Проснулось — та же охота, что в порту, но в стенах логова и без проходов за край кадра: кругами, пока
     // не найдёт. Затаился надолго или ушёл из логова — плывёт обратно и ложится той же петлёй.
     // В счёт встреч это не идёт. Глаз уже вырван (DeepBeastPlayer.TookEye) — логово пустое
@@ -51,6 +51,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         ];
         private static readonly Vector3 BedTail = new(0.80f, 52f, 430f);
         private const float BedTailFarthest = 0.98f, BedTailStep = 0.03f;
+        private const float SkyPx = 4000f;              // «поверхность» моря в логове и в лесу — заведомо выше сводов
         private const float LairNearest = 120f;         // глубина; лежащая голова — на 150
         private const float ShellShare = 0.21f;
         private const int PillowKnots = 2, PillowTiles = 9, PillowHalf = 5;    // шея и голова лежат на том, что под ними
@@ -84,7 +85,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void CheckLair(Player player)
         {
             if (!player.active || player.dead || !BlackForestSystem.HasLair || !TideFishSchools.Enabled || !NearLair(player.Center)
-                || Main.CurrentFrameFlags.AnyActiveBossNPC || player.GetModPlayer<DeepBeastPlayer>().TookEye)
+                || Main.CurrentFrameFlags.AnyActiveBossNPC || _homeIn > 0 || player.GetModPlayer<DeepBeastPlayer>().TookEye)
                 return;
 
             (float dread, float hush) = (Dread, Hush);
@@ -95,20 +96,17 @@ namespace SoADev.Common.Graphics.Atmosphere
             _refugeBottom = [];
             MeasureLair();
             _age = Main.rand.Next(1000);
-            _wave = 0f;
             _jaw = 0.05f;
             _speed = 0f;
-            _calm = 0;
-            _noise = 0f;
-            _counted = _gone = _reaching = _prowl = _spat = _blind = false;
-            _host = null;
-            _emerge = 0f;
-            _heart = 1f;
             _pass = TaughtPass;
             _spotsLeft = 0;
             MakeBed();
             _lying = [];
-            LieDown();
+            if (_out)
+                SwimHome(player);
+            else
+                LieDown();
+            _out = false;
             _active = true;
         }
 
@@ -131,7 +129,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                 highest = Math.Min(highest, roof);
                 lowest = Math.Max(lowest, floor);
             }
-            _surfaceY = highest - 4000f;
+            _surfaceY = highest - SkyPx;
             _lowestY = lowest;
             _anchor = new Vector2((BlackForestSystem.MouthX + BlackForestSystem.DeepEndX) * 0.5f, (highest + lowest) * 0.5f);
         }
@@ -400,15 +398,19 @@ namespace SoADev.Common.Graphics.Atmosphere
             LieDown();
         }
 
-        // Своды и дно логова на всём отрезке, с запасом на толщину тела
-        private static void LairBounds(float fromX, float toX, float floorGap, out float top, out float bottom)
+        // Своды и дно логова или лесного яруса на всём отрезке, с запасом на толщину тела
+        private static void RoomBounds(float fromX, float toX, float floorGap, out float top, out float bottom)
         {
             top = float.MinValue;
             bottom = float.MaxValue;
             float left = Math.Min(fromX, toX), right = Math.Max(fromX, toX);
             for (float x = left; ; x += BlackForestSystem.ProfileStep * 16f)
             {
-                BlackForestSystem.LairSpan(ClampToLair(Math.Min(x, right)), out float roof, out float floor);
+                float at = Math.Min(x, right), roof, floor;
+                if (_woods)
+                    WoodsSpan(at, out roof, out floor);
+                else
+                    BlackForestSystem.LairSpan(ClampToLair(at), out roof, out floor);
                 top = Math.Max(top, roof + LairRoofGap);
                 bottom = Math.Min(bottom, floor - floorGap);
                 if (x >= right)
@@ -424,40 +426,48 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         #region Рисунок
 
-        // Дальний лес зовёт в конце своего кадра (KelpForestRenderer.RenderBackdrop): блоки и чужие стены
-        // поверх змея он сотрёт сам. Цель выбрана, targetOrigin — её угол, px мира
-        internal static void DrawInForest(Vector2 targetOrigin)
+        // Дальний лес зовёт посреди своего кадра (KelpForestRenderer.RenderBackdrop), между дальней и ближней рощей,
+        // и ещё раз в конце: блоки и чужие стены поверх змея он сотрёт сам. Цель выбрана, targetOrigin — её угол, px мира
+        internal static void DrawInForest(Vector2 targetOrigin, bool behindKelp)
         {
             RenderFrame();
-            if (!_drawn || !_lair)
+            if (!_drawn || !BelowPort || behindKelp != BehindKelp)
                 return;
             _inForest = true;
-            DrawBody(Main.spriteBatch, (_origin - targetOrigin) / Pixel, 1f, Matrix.Identity);
+            DrawBody(Main.spriteBatch, (_origin - targetOrigin) / Pixel, 1f, Matrix.Identity,
+                Matrix.CreateTranslation(new Vector3(Main.screenPosition - targetOrigin, 0f)) * Matrix.CreateScale(1f / Pixel));
         }
 
         // «Фон: выкл.» убирает дальний лес, но не змея: тогда он ложится прямо на стены. Батч открыт
         private static void DrawOverWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
             orig(self);
-            if (!_drawn || !_lair || _inForest)
+            if (!_drawn || !BelowPort || _inForest)
                 return;
             SpriteBatch sb = Main.spriteBatch;
             sb.End();
-            DrawBody(sb, _origin - Main.screenPosition, Pixel, Main.Transform);
+            DrawBody(sb, _origin - Main.screenPosition, Pixel, Main.Transform, Main.Transform);
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None,
                 Main.Rasterizer, null, Main.Transform);
         }
 
-        private static void DrawBody(SpriteBatch sb, Vector2 at, float scale, Matrix transform)
+        // screen — из экранных координат в цель: ими рисуются горящие вдали глаза
+        private static void DrawBody(SpriteBatch sb, Vector2 at, float scale, Matrix transform, Matrix screen)
         {
-            Effect effect = SetComposite(_target, LairVeil, headVis: MathHelper.Lerp(VisAt(_head), 1f, 0.6f * _light));
-            var murk = new Color(LairMurk);
+            Effect effect = SetComposite(_target, BehindKelp ? WoodsFarVeil : LairVeil, headVis: MathHelper.Lerp(VisAt(_head), 1f, 0.6f * _light), near: FrontWeight(_head), MurkLight(Apparent(_head).Y));
+            var murk = new Color(LairMurk * (BehindKelp ? WoodsFarGain : 1f));
             sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
                 RasterizerState.CullNone, null, transform);
             effect.CurrentTechnique.Passes["CompositePass"].Apply();
             sb.Draw(_target, at, null, murk, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             effect.CurrentTechnique.Passes["HeadPass"].Apply();
             sb.Draw(_headTarget, at, null, murk, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            sb.End();
+            if (_lair)
+                return;
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
+                RasterizerState.CullNone, null, screen);
+            DrawFarEye(sb);
             sb.End();
         }
 

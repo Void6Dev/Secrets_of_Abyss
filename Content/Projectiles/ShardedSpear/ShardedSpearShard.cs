@@ -337,16 +337,20 @@ namespace SoADev.Content.Projectiles
             }
         }
 
-        // Осколок встал на место: чем полнее клинок, тем выше звон
+        // Осколок встал на место. Убирает его хозяин, остальным приходит пакет — звон в OnKill, один раз у каждого
         private void Dock()
         {
-            if (!Main.dedServ)
-            {
-                SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.2f + 0.16f * Index, Volume = 0.4f, MaxInstances = Count }, Projectile.Center);
-                WaterBurst(6, 1.6f);
-            }
             if (Projectile.owner == Main.myPlayer)
                 Projectile.Kill();
+        }
+
+        // Чем полнее клинок, тем выше звон
+        public override void OnKill(int timeLeft)
+        {
+            if (Main.dedServ || Phase != State.Return || Main.player[Projectile.owner] is not { active: true, dead: false })
+                return;
+            SoundEngine.PlaySound(SoundID.Item27 with { Pitch = -0.2f + 0.16f * Index, Volume = 0.4f, MaxInstances = Count }, Projectile.Center);
+            WaterBurst(6, 1.6f);
         }
 
         private void WaterBurst(int count, float speed)
@@ -411,7 +415,7 @@ namespace SoADev.Content.Projectiles
             if (previous is { IsNode: true })
                 DrawThread(previous.Projectile.Center, Projectile.Center, _linkGlow);
             else if (ShardedSpearHoldout.ChargeOf(owner) > 0f)
-                DrawThread(ShardedSpearHoldout.SpearTip(owner), Projectile.Center, _linkGlow);
+                DrawThread(ShardedSpearHoldout.SpearTip(owner) + new Vector2(0f, owner.gfxOffY), Projectile.Center, _linkGlow);
         }
 
         private static void DrawThread(Vector2 from, Vector2 to, float strength)

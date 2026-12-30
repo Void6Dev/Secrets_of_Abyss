@@ -78,6 +78,18 @@ namespace SoADev.Common.Weapons
         // Поворот руки в мире (как его ждёт GetFrontHandPosition) из угла для взгляда вправо
         public static float World(Player player, float rightFacing) => HeldProjectiles.Mirror(rightFacing, player.direction);
 
+        // Кисть показанной передней руки. При перевёрнутой гравитации руки рисуются зеркально по вертикали
+        // (SetCompositeArmFront), а GetFrontHandPosition об этом не знает
+        public static Vector2 FrontHand(Player player, in ArmPose shown)
+            => OnDrawnArm(player, player.GetFrontHandPosition(StretchOf(shown.FrontStretch), World(player, shown.Front)));
+
+        public static Vector2 OnDrawnArm(Player player, Vector2 hand)
+        {
+            if (player.gravDir == -1f)
+                hand.Y = 2f * player.MountedCenter.Y - hand.Y;
+            return hand;
+        }
+
         // Поворот руки, при котором она указывает на угол facing (0 — вперёд, вниз — положительный)
         public static float ArmToward(float facing) => facing - MathHelper.PiOver2;
 

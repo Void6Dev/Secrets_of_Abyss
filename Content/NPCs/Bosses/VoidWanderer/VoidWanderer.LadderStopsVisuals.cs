@@ -44,7 +44,7 @@ namespace SoADev.Content.NPCs.Bosses
                         return;
                     if (jump == SlamUp)
                         SoundEngine.PlaySound(SoundID.DD2_BetsyWindAttack with { Pitch = 0.4f, Volume = 0.8f, MaxInstances = 2 }, NPC.Center);
-                    else if (jump == SlamLock)
+                    else if (Heard(Timer - jump + SlamLock))
                         SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.4f, Volume = 0.8f, MaxInstances = 2 }, NPC.Center);
                     else if (jump == SlamHit)
                     {
@@ -153,7 +153,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             DrawWind(sb, 1);
             DrawBlows(sb);
-            Climbed(out LadderStop kind, out float since, out int n);
+            Shown(out LadderStop kind, out float since, out int n);
             switch (kind)
             {
                 case LadderStop.Chime:
@@ -187,8 +187,11 @@ namespace SoADev.Content.NPCs.Bosses
         {
             const float wide = DiscHalf * 2f / Keys;
             for (int key = 0; key < Keys; key++)
-                AscensionSky.DrawPillar(sb, new Vector2(SceneAt.X - DiscHalf + (key + 0.5f) * wide, SceneAt.Y), wide, ChimeHigh, KeyHeat(key, n, since), key * 0.37f);
+                AscensionSky.DrawPillar(sb, new Vector2(SceneAt.X - DiscHalf + (key + 0.5f) * wide, SceneAt.Y), wide, ChimeHigh, Cooled(KeyHeat(key, n, since, seen: true)), key * 0.37f);
         }
+
+        // Жар столба, когда атака оборвана: горящий опадает до нитки, разгорающийся гаснет
+        private float Cooled(float heat) => heat > 1f ? 1f + (heat - 1f) * Kept : heat * Kept;
 
         // Метка на круге: свет встаёт над ней и сжимается, пока удар летит. near — 0..1, сколько осталось до удара
         internal static void DrawMark(SpriteBatch sb, Vector2 at, float wide, float near, float power, float high = 210f)
@@ -201,7 +204,7 @@ namespace SoADev.Content.NPCs.Bosses
             float first = RayAngle(0, n, since), end = RaysWarn + RaysBurn(n);
             float burn = since < RaysWarn ? 0f : Ramp(since, RaysWarn - 1, RaysWarn + 6) * (1f - Ramp(since, end, end + 14));
             float warn = since < RaysWarn ? Ramp(since, 0f, RaysWarn) : 0f;
-            AscentBlaze.Fire(sb, () => AscentBlaze.Rays(sb, GateAt, SceneAt, first, RaySpread, warn, burn));
+            AscentBlaze.Fire(sb, () => AscentBlaze.Rays(sb, GateAt, SceneAt, first, RaySpread, warn * Kept, burn * Kept));
         }
 
         // --- Соскок ---
@@ -213,11 +216,11 @@ namespace SoADev.Content.NPCs.Bosses
                 return;
             // куда прыгнет: свет идёт за игроком, выбрано — замирает, встаёт до самого него и сжимается
             Vector2 spot = SceneAt + new Vector2(_slamAt[now], 0f);
-            float show = Ramp(t, SlamUp, SlamUp + 8) * (t < SlamLock ? 0.6f : 1f), dive = Ramp(t, SlamHang - 3, SlamHit - 3);
+            float show = Ramp(t, SlamUp, SlamUp + 8) * (t < SlamLock ? 0.6f : 1f) * Kept, dive = Ramp(t, SlamHang - 3, SlamHit - 3);
             AscentBlaze.Fire(sb, () =>
             {
                 AscentBlaze.Mark(sb, spot, 92f, Ramp(t, SlamLock, SlamHit), show, 150f + 330f * Ramp(t, SlamLock, SlamHang));
-                AscentBlaze.Tail(sb, NPC.Center + new Vector2(0f, 26f), Vector2.UnitY, 240f + 260f * dive, 112f, dive > 0f ? 0.35f + 0.65f * dive : 0f, 0.3f + now * 0.2f, shock: 1f);
+                AscentBlaze.Tail(sb, NPC.Center + new Vector2(0f, 26f), Vector2.UnitY, 240f + 260f * dive, 112f, dive > 0f ? (0.35f + 0.65f * dive) * Kept : 0f, 0.3f + now * 0.2f, shock: 1f);
             });
         }
 
@@ -228,7 +231,7 @@ namespace SoADev.Content.NPCs.Bosses
             if (now < 0 || now > SlamCount(n))
                 return;
             Vector2 speed = NPC.velocity + new Vector2(0f, _riseSpeed);
-            float fast = speed.Length(), heat = Ramp(fast, 5f, 20f) * (now < SlamCount(n) && t >= SlamHit ? 1f - Ramp(t, SlamHit, SlamHit + 5) : 1f);
+            float fast = speed.Length(), heat = Ramp(fast, 5f, 20f) * (now < SlamCount(n) && t >= SlamHit ? 1f - Ramp(t, SlamHit, SlamHit + 5) : 1f) * Kept;
             if (heat > 0f)
                 AscentBlaze.Fire(sb, () => AscentBlaze.Tail(sb, NPC.Center, speed / fast, 150f + MathF.Min(fast, 60f) * 7f, 74f, heat, 0.6f, cool: 1f));
         }
@@ -249,12 +252,12 @@ namespace SoADev.Content.NPCs.Bosses
                     if (!StepShakes(k, step, n, since, out float ticks) || ticks > hit + 8)
                         continue;
                     float near = Ramp(ticks, 0f, hit), t = (ticks - CrumbleShake) / CrumbleFall;
-                    AscentBlaze.Mark(sb, FallSpot(k), 52f, near, Ramp(ticks, 6f, 18f) * (0.45f + 0.55f * near) * (1f - Ramp(ticks, hit, hit + 8)), 90f + 90f * near);
+                    AscentBlaze.Mark(sb, FallSpot(k), 52f, near, Ramp(ticks, 6f, 18f) * (0.45f + 0.55f * near) * (1f - Ramp(ticks, hit, hit + 8)) * Kept, 90f + 90f * near);
                     if (t is <= 0.02f or >= 1f)
                         continue;
                     Vector2 at = FallPoint(k, k - step, t, out float scale), way = at - FallPoint(k, k - step, t - 0.02f, out _);
                     if (way != Vector2.Zero)
-                        AscentBlaze.Tail(sb, at + new Vector2(0f, 8f), Vector2.Normalize(way), 50f + 190f * t, 48f * scale, 0.55f + 0.45f * t, Hash(k));
+                        AscentBlaze.Tail(sb, at + new Vector2(0f, 8f), Vector2.Normalize(way), 50f + 190f * t, 48f * scale, (0.55f + 0.45f * t) * Kept, Hash(k));
                 }
             });
             for (int k = last; k >= step + 2; k--)
@@ -264,7 +267,7 @@ namespace SoADev.Content.NPCs.Bosses
                 float t = (ticks - CrumbleShake) / CrumbleFall;
                 if (t >= 0f)
                 {
-                    DrawStep(sb, k, Snap(FallPoint(k, k - step, t, out float scale)), scale, 0f, 1f, 1f);
+                    DrawStep(sb, k, Snap(FallPoint(k, k - step, t, out float scale)), scale, 0f, 1f, Kept);
                     continue;
                 }
                 // сыплется пыль — туда же, куда потом ступень
@@ -272,7 +275,7 @@ namespace SoADev.Content.NPCs.Bosses
                 {
                     float way = (Hash(i + k * 5) + ticks * 0.045f) % 1f;
                     if (way * 22f <= ticks)
-                        Pixels(sb, Snap(FallPoint(k, k - step, way, out _) + new Vector2((Hash(i * 3 + k) - 0.5f) * 34f, 12f)), 2, 4 + (int)(way * 8f) / 2 * 2, WarmRay * (0.8f * (1f - way * 0.6f)));
+                        Pixels(sb, Snap(FallPoint(k, k - step, way, out _) + new Vector2((Hash(i * 3 + k) - 0.5f) * 34f, 12f)), 2, 4 + (int)(way * 8f) / 2 * 2, WarmRay * (0.8f * (1f - way * 0.6f) * Kept));
                 }
             }
             AscentBlaze.Fire(sb, () =>
@@ -280,7 +283,7 @@ namespace SoADev.Content.NPCs.Bosses
                 for (int k = last; k >= step + 2; k--)
                 {
                     if (StepShakes(k, step, n, since, out float ticks) && ticks >= hit)
-                        AscentBlaze.Burst(sb, FallSpot(k), (ticks - hit) / StepBurst, 92f, Hash(k + 11));
+                        AscentBlaze.Burst(sb, FallSpot(k), 1f - (1f - (ticks - hit) / StepBurst) * Kept, 92f, Hash(k + 11));
                 }
             });
         }

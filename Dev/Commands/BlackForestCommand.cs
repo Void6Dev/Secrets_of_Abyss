@@ -1,19 +1,26 @@
+using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Common.Systems.BlackForest;
+using SoADev.Content.Biomes;
+using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Common.Commands
 {
-    // /soaforest — места Чёрного леса: список; lair — к зеву логова; bell N, camp N — к колоколу и лагерю.
+    // /soaforest — места Чёрного леса: список; lair — к зеву логова; bell N, camp N — к колоколу и лагерю;
+    // air N — к пузырнице; hunt — змей выходит искать сейчас же;
+    // giant far|near|above|step|gulp — сцена с великаном на заднике.
     // Только одиночная игра
     public class BlackForestCommand : ModCommand
     {
         public override CommandType Type => CommandType.Chat;
         public override string Command => "soaforest";
-        public override string Usage => "/soaforest [lair | bell <N> | camp <N>]";
-        public override string Description => "Black Forest places: list and teleport (single player)";
+        public override string Usage => "/soaforest [lair | bell <N> | camp <N> | air <N> | hunt | giant <far | near | above | step | gulp>]";
+        public override string Description => "Black Forest places: list, teleport, start the hunt or a giant (single player)";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
@@ -33,7 +40,7 @@ namespace SoADev.Common.Commands
             {
                 case "list":
                     caller.Reply($"Lair: x {BlackForestSystem.LairLeft}..{BlackForestSystem.LairRight}, mouth at {(int)(BlackForestSystem.MouthX / 16f)}");
-                    caller.Reply($"Bells with air: {BlackForestSystem.Bells.Count}, camps: {BlackForestSystem.Camps.Count}");
+                    caller.Reply($"Bells with air: {BlackForestSystem.Bells.Count}, camps: {BlackForestSystem.Camps.Count}, bubble shells: {FindBubbleShells().Count}");
                     break;
                 case "lair":
                     BlackForestSystem.LairSpan(BlackForestSystem.MouthX, out float roof, out float floor);
@@ -45,10 +52,37 @@ namespace SoADev.Common.Commands
                 case "camp" when number >= 1 && number <= BlackForestSystem.Camps.Count:
                     Go(caller.Player, BlackForestSystem.Camps[number - 1].ToVector2() * 16f - new Vector2(0f, 128f));
                     break;
+                case "air":
+                    List<Point> shells = FindBubbleShells();
+                    if (number >= 1 && number <= shells.Count)
+                        Go(caller.Player, shells[number - 1].ToWorldCoordinates(16f, -80f));
+                    break;
+                case "hunt":
+                    caller.Reply(DeepBeast.TryProwl(caller.Player) ? "It has left the lair." : "Not here: open water of the forest, away from the lair, no boss, it is not on its way home.");
+                    break;
+                case "giant" when args.Length > 1 && Enum.TryParse(args[1], true, out ForestGiants.Scene scene):
+                    caller.Reply(ForestGiants.Start(scene, caller.Player) ? "Look around." : "Not here: open water of the forest, away from the lair, no boss, one giant at a time.");
+                    break;
                 default:
                     caller.Reply(Usage);
                     break;
             }
+        }
+
+        private static List<Point> FindBubbleShells()
+        {
+            var found = new List<Point>();
+            int type = ModContent.TileType<BubbleShell_tile>();
+            for (int x = 10; x < Main.maxTilesX - 10; x++)
+            {
+                for (int y = NobodysShoreWorldData.ZoneBottomY[0]; y <= NobodysShoreWorldData.ZoneBottomY[1]; y++)
+                {
+                    Tile tile = Main.tile[x, y];
+                    if (tile.HasTile && tile.TileType == type && tile.TileFrameX == 0 && tile.TileFrameY == 0)
+                        found.Add(new Point(x, y));
+                }
+            }
+            return found;
         }
 
         private static void Go(Player player, Vector2 center)

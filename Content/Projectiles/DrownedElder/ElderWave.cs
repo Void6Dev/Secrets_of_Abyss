@@ -103,6 +103,13 @@ namespace SoADev.Content.Projectiles.DrownedElderFight
                     -Projectile.velocity.X * 0.2f, -1f);
         }
 
+        // Старосту добили — волна опадает брызгами, а не пропадает. Догоревшая сама уже рассыпалась
+        public override void OnKill(int timeLeft)
+        {
+            if (!Main.dedServ && !_broken)
+                Break();
+        }
+
         private int CurrentFrame()
         {
             if (Projectile.timeLeft <= FadeTicks)

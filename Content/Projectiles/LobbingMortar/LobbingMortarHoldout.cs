@@ -307,7 +307,7 @@ namespace SoADev.Content.Projectiles.LobbingMortar
             SpriteEffects fx = _dir == -1 ? SpriteEffects.FlipVertically : SpriteEffects.None;
             Vector2 origin = new(GripPixel.X, _dir == -1 ? tex.Height - GripPixel.Y : GripPixel.Y);
             Color light = Lighting.GetColor(_grip.ToTileCoordinates());
-            Main.EntitySpriteDraw(tex, (_grip - Main.screenPosition).Floor(), null, light, _rotation, origin, 1f, fx, 0);
+            Main.EntitySpriteDraw(tex, (_grip + new Vector2(0f, Owner.gfxOffY) - Main.screenPosition).Floor(), null, light, _rotation, origin, 1f, fx, 0);
             if (_shellShown && !_shellBehind)
                 DrawShell();
             return false;
@@ -317,7 +317,7 @@ namespace SoADev.Content.Projectiles.LobbingMortar
         {
             Texture2D shell = TextureAssets.Projectile[ModContent.ProjectileType<LimeShellProjectile>()].Value;
             Color light = Lighting.GetColor(_shellPosition.ToTileCoordinates());
-            Main.EntitySpriteDraw(shell, (_shellPosition - Main.screenPosition).Floor(), null, light, 0f,
+            Main.EntitySpriteDraw(shell, (_shellPosition + new Vector2(0f, Owner.gfxOffY) - Main.screenPosition).Floor(), null, light, 0f,
                 shell.Size() / 2f, 1f, SpriteEffects.None, 0);
         }
     }

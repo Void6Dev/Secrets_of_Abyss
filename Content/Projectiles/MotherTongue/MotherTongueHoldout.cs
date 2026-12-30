@@ -167,9 +167,15 @@ namespace SoADev.Content.Projectiles.MotherTongue
             _sway.Limit(SwayMax);
 
             ArmPose shown = WeaponPose.Apply(owner, ArmPose.FrontOnly(WeaponPose.ArmToward(_arm)));
-            _hand = owner.GetFrontHandPosition(WeaponPose.StretchOf(shown.FrontStretch), WeaponPose.World(owner, shown.Front));
+            _hand = WeaponPose.FrontHand(owner, shown);
             Projectile.direction = Projectile.spriteDirection = owner.direction;
             _rotation = HeldProjectiles.Mirror(-(_tilt + _sway.Value), owner.direction);
+            if (owner.gravDir == -1f)
+            {
+                // Вверх ногами: зеркало по вертикали = зеркало по горизонтали и разворот
+                Projectile.direction = Projectile.spriteDirection = -owner.direction;
+                _rotation = MathHelper.Pi - _rotation;
+            }
             Projectile.Center = _hand;
         }
 

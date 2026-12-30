@@ -58,7 +58,7 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Тики танца; меньше нуля — ещё не начался
-        private float PoleClock => Timer - _poleLead;
+        private float PoleClock => Running - _poleLead;
         private float PoleLeft => _poleLong - PoleClock;
 
         // Телом он здесь: рассеялся к началу, собрался к концу
@@ -151,6 +151,9 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (!Weightless(me))
                 return;
+            // Клавиш игрок мог и не менять, а место меняется
+            if (Main.netMode == NetmodeID.MultiplayerClient && (int)Timer % 6 == 0)
+                NetMessage.SendData(MessageID.PlayerControls, -1, -1, null, me.whoAmI);
             hold.Glide();
             float edge = PoleEdge - 14f;
             Vector2 from = me.Center + me.velocity - _anchor;
@@ -180,6 +183,8 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void PoleFx()
         {
+            if (Main.LocalPlayer.Distance(_anchor) > LoseRange)
+                return;                 // не в бою: небо и камера у него свои
             PoleDance dance = Dance;
             float s = PoleClock, back = dance.Back(s), still = dance.Still(s);
             // Звёзды неба тянутся в дуги, как на снимке с выдержкой; ночь пошла назад — собираются в точки
@@ -272,17 +277,17 @@ namespace SoADev.Content.NPCs.Bosses
         // Граница: тонкое двойное кольцо с бусинами-звёздами; там, куда ударились, горит. Перед венком бусины копят свет
         private void DrawPoleEdge(SpriteBatch sb)
         {
-            float power = Ramp(PoleClock, -PoleClose, -PoleClose + 24f) * Ramp(PoleLeft, 0f, PoleDance.Beat);
+            float power = Ramp(PoleClock, -PoleClose, -PoleClose + 24f) * Ramp(PoleLeft, 0f, PoleDance.Beat) * Melt(0f, 30f);
             if (power <= 0f)
                 return;
             float edge = PoleEdge, pulse = PolePulse, wreath = Dance.Wreath(PoleClock);
             DrawArc(sb, _anchor, edge, 0f, MathHelper.TwoPi, RayTip * ((0.3f + 0.3f * pulse) * power), 4);
             DrawArc(sb, _anchor, edge, 0f, MathHelper.TwoPi, RayColor * (0.9f * power), 0);
-            DrawArc(sb, _anchor, edge + 8f, 0f, MathHelper.TwoPi, IrisColor(Timer * 0.004f) * (0.5f * power), 0);
+            DrawArc(sb, _anchor, edge + 8f, 0f, MathHelper.TwoPi, IrisColor(Running * 0.004f) * (0.5f * power), 0);
             for (int i = 0; i < 24; i++)
             {
                 float angle = i / 24f * MathHelper.TwoPi - PoleTurn * 0.6f;
-                DrawStar(sb, Snap(_anchor + angle.ToRotationVector2() * edge), i % 4 == 0 ? 3 : 2, false, 0.5f + 0.5f * MathF.Sin(Timer * 0.1f + i),
+                DrawStar(sb, Snap(_anchor + angle.ToRotationVector2() * edge), i % 4 == 0 ? 3 : 2, false, 0.5f + 0.5f * MathF.Sin(Running * 0.1f + i),
                     MathF.Max(wreath * 0.7f, i % 4 == 0 ? pulse * 0.4f : 0f), power);
             }
             if (_poleHit > 0.05f)
@@ -298,6 +303,7 @@ namespace SoADev.Content.NPCs.Bosses
             foreach (ref readonly PoleDance.Figure figure in Dance.Figures.AsSpan())
             {
                 PoleDance.Lines(figure, s, out float drawn, out float power);
+                power *= Melt(0f, 30f);
                 if (power <= 0f)
                     continue;
                 float share = MathHelper.TwoPi / figure.Points, first = figure.Angle + figure.Spin * (s - figure.From - 2f * PoleDance.Beat);
@@ -361,6 +367,7 @@ namespace SoADev.Content.NPCs.Bosses
                         i++;
                         if (!dance.Place(shot, s, out Vector2 at, out float power))
                             continue;
+                        power *= Melt(0f, 30f);
                         Vector2 here = _anchor + at;
                         if (!seen.Contains((int)here.X, (int)here.Y))
                             continue;
@@ -377,21 +384,21 @@ namespace SoADev.Content.NPCs.Bosses
                             }
                             continue;
                         }
-                        float twinkle = 0.5f + 0.5f * MathF.Sin(Timer * 0.16f + i * 1.7f);
+                        float twinkle = 0.5f + 0.5f * MathF.Sin(Running * 0.16f + i * 1.7f);
                         DrawPoleStar(sb, Snap(here), shot.Size > 3 ? 4 : 3, PoleTone(shot), twinkle, still, power);
                     }
                 }
             }
-            if (Timer < PoleRise)
+            if (Moment < PoleRise)
                 return;
-            float flash = MathF.Max(1f - Ramp(MathF.Abs(s), 0f, 16f), s > dance.EndAt ? 1f - Ramp(s, dance.EndAt, dance.EndAt + 26f) : 0f);
+            float flash = MathF.Max(1f - Ramp(MathF.Abs(s), 0f, 16f), s > dance.EndAt ? 1f - Ramp(s, dance.EndAt, dance.EndAt + 26f) : 0f) * Melt(0f, 30f);
             if (flash > 0f)
             {
                 float ring = s > dance.EndAt ? Ramp(s, dance.EndAt, dance.EndAt + 26f) * PoleDance.Edge : MathF.Max(0f, s) * 9f;
                 DrawArc(sb, _anchor, ring, 0f, MathHelper.TwoPi, RayColor * (0.8f * flash), 4);
                 DrawArc(sb, _anchor, ring, 0f, MathHelper.TwoPi, Color.White * flash, 0);
             }
-            DrawStar(sb, Snap(_anchor), 7, false, 0.5f + 0.5f * MathF.Sin(Timer * 0.2f), MathF.Max(flash * 1.6f, 0.4f + 0.6f * PolePulse), 1f);
+            DrawStar(sb, Snap(_anchor), 7, false, 0.5f + 0.5f * MathF.Sin(Running * 0.2f), MathF.Max(flash * 1.6f, 0.4f + 0.6f * PolePulse), Melt(0f, 30f));
         }
     }
 }

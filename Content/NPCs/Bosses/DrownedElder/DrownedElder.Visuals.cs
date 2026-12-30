@@ -13,6 +13,7 @@ using SoADev.Common.Graphics.Screen;
 using SoADev.Common.Systems;
 using SoADev.Common.UI;
 using SoADev.Common.Utils;
+using SoADev.Content.Buffs;
 using SoADev.Content.NPCs.Bosses.KingCrab;
 using SoADev.Content.NPCs.Enemies;
 
@@ -75,6 +76,10 @@ namespace SoADev.Content.NPCs.Bosses
         private float _plant;
         private float _flash;                  // вспышка глаз и оголовка перед ударом
         private float _walked;
+        private const int PostRestTicks = 14;
+        private int _postRest;                 // тиков свая ещё лежит после удара с прыжка
+        private const int SinkTicks = 4;       // столько ещё виден, уходя под воду, и столько же до выхода
+        private const float SinkStep = 14f;
         private readonly float[] _trail = new float[TrailLength];
         private readonly Vector2[] _trailGrip = new Vector2[TrailLength];
 
@@ -119,20 +124,28 @@ namespace SoADev.Content.NPCs.Bosses
             float rate = 0.12f;
             bool planted = false;
             float t = Timer;
+            if (_postRest > 0)
+                _postRest--;
             switch (State)
             {
-                case EState.Rise:
+                // Под водой свая опущена: поднятая торчала бы над поверхностью
+                case EState.Rise when t > RiseBoilTicks:
                     goal = PoseRaised;
                     break;
                 case EState.Leap:
-                case EState.Dive:
+                case EState.Dive when t > DiveHopTicks + DiveTicks:
                     goal = PoseRaised + new Vector2(8f, 10f);
                     if (State == EState.Leap && t > LeapCrouch + LeapTicks - 8
                         || State == EState.Dive && t > DiveHopTicks + DiveTicks + RiseHopTicks - 8)
                     {
                         goal = PoseDown;
                         rate = 0.4f;
+                        _postRest = PostRestTicks;
                     }
+                    break;
+                case EState.Stalk when _postRest > 0:
+                    goal = PoseDown;
+                    rate = 0.4f;
                     break;
                 case EState.Slam:
                     SlamPose(t - WindupTicks, ref goal, ref rate);
@@ -454,13 +467,16 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (!NPC.IsABestiaryIconDummy)
                 DrawLandingZone(spriteBatch);
-            if (Submerged && !NPC.IsABestiaryIconDummy)
+            float sunk = Submerged && !NPC.IsABestiaryIconDummy ? SunkTicks : 0f;
+            if (sunk > SinkTicks)
                 return false;
+            screenPos.Y -= sunk * SinkStep;
+            float opacity = NPC.Opacity * (1f - sunk / (SinkTicks + 1f));
 
             // Середина тела бывает в блоках (прыжок сквозь мостки) — свет берём у головы
             Color light = NPC.IsABestiaryIconDummy ? drawColor     // в бестиарии белый, в Boss Checklist бывает чёрный силуэт
                 : Lighting.GetColor(ArtPoint(new Vector2(36f, 28f)).ToTileCoordinates());
-            light = NPC.GetNPCColorTintedByBuffs(light) * NPC.Opacity;
+            light = NPC.GetNPCColorTintedByBuffs(light) * opacity;
 
             if (_plant > 0.5f)
                 DrawPost(spriteBatch, screenPos, GripPoint(), _pose.Y, light);
@@ -475,8 +491,8 @@ namespace SoADev.Content.NPCs.Bosses
             SpriteEffects flip = NPC.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             Vector2 origin = new(NPC.direction == 1 ? BodyX * 2f : body.Width - BodyX * 2f, FootY * 2f);
             Vector2 feet = ArtPoint(new Vector2(BodyX, FootY)) - screenPos;
-            spriteBatch.Draw(body, feet, NPC.frame, light, 0f, origin, NPC.scale, flip, 0f);
-            spriteBatch.Draw(_glow.Value, feet, NPC.frame, (NPC.IsABestiaryIconDummy ? drawColor : Color.White) * NPC.Opacity, 0f, origin, NPC.scale, flip, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, body, feet, NPC.frame, light, 0f, origin, new Vector2(NPC.scale), flip);
+            spriteBatch.Draw(_glow.Value, feet, NPC.frame, (NPC.IsABestiaryIconDummy ? drawColor : Color.White) * opacity, 0f, origin, NPC.scale, flip, 0f);
 
             if (_plant <= 0.5f)
             {
@@ -489,6 +505,14 @@ namespace SoADev.Content.NPCs.Bosses
                 DrawNet(spriteBatch, screenPos, light);
             return false;
         }
+
+        // Тиков от ухода под воду или до выхода из неё — что ближе
+        private float SunkTicks => State switch
+        {
+            EState.Rise => RiseBoilTicks + 1 - Timer,
+            EState.Dive => Math.Min(Timer - DiveHopTicks, DiveHopTicks + DiveTicks + 1 - Timer),
+            _ => Timer - DiveHopTicks
+        };
 
         // Часть вокруг своей точки; смотрит назад — отражена, чтобы свет на ней остался сверху
         private void DrawPart(SpriteBatch sb, Texture2D tex, Vector2 at, float angle, Vector2 origin, Color color)
@@ -505,9 +529,11 @@ namespace SoADev.Content.NPCs.Bosses
         // Смаз сваи, пока она летит вниз
         private void DrawTrail(SpriteBatch sb, Vector2 screenPos)
         {
+            if (State is EState.Cast or EState.Call)
+                return;   // здесь свая только поднимается
             for (int i = TrailLength - 1; i > 0; i--)
             {
-                if (Math.Abs(_trail[i] - _trail[i - 1]) < 9f)
+                if (_trail[i - 1] - _trail[i] < 9f)   // угол растёт — идёт вниз
                     continue;
                 Color c = SoAVfx.Additive(TrailColor) * (0.42f * (1f - i / (float)TrailLength));
                 DrawPost(sb, screenPos, _trailGrip[i], _trail[i], c);

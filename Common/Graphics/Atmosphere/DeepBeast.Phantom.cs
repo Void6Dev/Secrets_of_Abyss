@@ -182,7 +182,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void PlacePhantoms(SpriteBatch sb, bool body)
         {
             RenderTarget2D head = body ? _phantomHead : _phantomJaws;
-            Effect effect = SetComposite(_phantomBody, veil: 0f, headVis: 1f);
+            Effect effect = SetComposite(_phantomBody, veil: 0f, headVis: 1f, near: 1f, HeadFloor);
             var murk = new Color(PhantomMurk);
             Vector2 at = _origin - Main.screenPosition;
             sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,

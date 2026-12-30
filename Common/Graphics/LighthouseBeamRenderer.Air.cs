@@ -299,7 +299,7 @@ namespace SoADev.Common.Graphics
 
         private static void DrawSmallStar(SpriteBatch sb, Vector2 screen, Color color)
         {
-            Texture2D tex = TextureAssets.Extra[98].Value;
+            Texture2D tex = TextureAssets.Extra[ExtrasID.SharpTears].Value;
             Vector2 origin = tex.Size() / 2f;
             sb.Draw(tex, screen, null, color, MathHelper.PiOver2, origin, new Vector2(0.5f, 0.45f), SpriteEffects.None, 0f);
             sb.Draw(tex, screen, null, color, 0f, origin, new Vector2(0.5f, 0.25f), SpriteEffects.None, 0f);

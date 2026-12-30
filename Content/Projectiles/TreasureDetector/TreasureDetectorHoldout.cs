@@ -344,7 +344,7 @@ namespace SoADev.Content.Projectiles
         public override bool PreDraw(ref Color lightColor)
         {
             Color light = Lighting.GetColor(_grip.ToTileCoordinates());
-            Vector2 at = (_grip - Main.screenPosition).Floor();
+            Vector2 at = (_grip + new Vector2(0f, Owner.gfxOffY) - Main.screenPosition).Floor();
             if (Digging)
             {
                 Texture2D shovel = _shovel.Value;

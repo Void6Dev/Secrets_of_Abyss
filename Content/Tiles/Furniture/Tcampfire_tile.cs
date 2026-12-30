@@ -134,15 +134,16 @@ namespace SoADev.Content.Tiles.Furniture
                     : SoundID.Item34 with { Volume = 0.5f, Pitch = 0.4f },
                 new Vector2(left, top) * 16f);
 
-            if (Main.netMode == NetmodeID.MultiplayerClient)
+            // По проводу переключает сервер, правой кнопкой игрок: рассылает тот, кто переключил
+            if (Main.netMode != NetmodeID.SinglePlayer)
                 NetMessage.SendTileSquare(-1, left, top, 3, 2);
         }
 
         public override void DrawEffects(int i, int j, SpriteBatch spriteBatch, ref TileDrawInfo drawData)
         {
             Tile tile = Main.tile[i, j];
-            // Искры только из верхнего ряда пламени
-            if (tile.TileFrameY != 0 || !Main.rand.NextBool(10))
+            // Искры только из верхнего ряда пламени и не от костра, скрытого эхо-покрытием
+            if (tile.TileFrameY != 0 || !TileDrawing.IsVisible(tile) || !Main.rand.NextBool(10))
                 return;
 
             bool underwater = tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Water;

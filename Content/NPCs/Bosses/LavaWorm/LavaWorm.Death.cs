@@ -41,11 +41,12 @@ namespace SoADev.Content.NPCs.Bosses
             private const int PopsWithin = 30;          // за столько рвутся все кольца
             private const int HeadAfter = 7;
             private const int CoolTicks = 44;
+            private const int ReheatTicks = 10;         // убит остывшим: жар возвращается
             private const int FallTicks = 130;
             private const float Gravity = 0.27f;
 
             private readonly LavaWorm _worm;            // его усики
-            private readonly float _burn;
+            private readonly float _burn, _chill;
             private readonly int[] _row;
             private readonly Vector2 _lava;
             private readonly int _side, _rings;
@@ -63,6 +64,7 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 _worm = worm;
                 _burn = MathHelper.Clamp(worm._burn, 0.2f, 1f);
+                _chill = worm._cool;
                 _lava = worm._base;
                 _side = worm._side;
                 _seed = worm._seed;
@@ -185,6 +187,7 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 Vector2 shift = -Main.screenPosition;
                 float swell = SoAEasing.SmoothStep(MathHelper.Clamp(_age / (float)SwellTicks, 0f, 1f));
+                float chill = _chill * MathHelper.Clamp(1f - _age / (float)ReheatTicks, 0f, 1f);
                 bool headOn = _age < _headPop;
                 Vector2 shiver = headOn ? new Vector2(MathF.Sin(_age * 2.1f), MathF.Cos(_age * 1.7f)) * 2f * swell : Vector2.Zero;
 
@@ -214,7 +217,7 @@ namespace SoADev.Content.NPCs.Bosses
                         continue;
                     float since = _age - _popAt[i];
                     float near = MathHelper.Clamp(1f + since / 8f, 0f, 1f);     // вот-вот рванёт
-                    var look = new LavaWormFx.Look(since < 0f ? swell : 0f, MathHelper.Clamp(since / CoolTicks, 0f, 1f), since < 0f ? 0.05f * swell + 0.20f * near : 0f, _lava.Y);
+                    var look = new LavaWormFx.Look(since < 0f ? swell : 0f, since < 0f ? chill : MathHelper.Clamp(since / CoolTicks, 0f, 1f), since < 0f ? 0.05f * swell + 0.20f * near : 0f, _lava.Y);
                     if (_tapered && i == LeapRings - 1)
                         DrawTail(sb, _at[i] + (Popped(i) ? Vector2.Zero : shiver), _turn[i], _side, look, shift);
                     DrawPart(sb, _ringSheet.Value, _ringGlow.Value, new Rectangle(i * RingWidth, _row[i] * RingHeight, RingWidth, RingHeight),
@@ -223,7 +226,7 @@ namespace SoADev.Content.NPCs.Bosses
                 if (!headOn)
                     return;
                 float ready = MathHelper.Clamp(1f - (_headPop - _age) / 14f, 0f, 1f);
-                var hot = new LavaWormFx.Look(swell, 0f, 0.06f * swell + 0.3f * ready, _lava.Y);
+                var hot = new LavaWormFx.Look(swell, chill, 0.06f * swell + 0.3f * ready, _lava.Y);
                 float tilt = MathHelper.ToRadians(_pose.Angle) - DrawnAngle + MathF.Sin(_age * 1.3f) * 0.05f * swell;
                 float open = MathHelper.Lerp(_pose.Open, 0.55f + 0.2f * MathF.Sin(_age * 0.9f), swell);
                 for (int k = 0; k < Feelers; k++)

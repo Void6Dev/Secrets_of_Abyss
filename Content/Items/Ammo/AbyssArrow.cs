@@ -10,6 +10,8 @@ namespace SoADev.Content.Items.Ammo
     {
         private const int ArrowsPerFang = 50;
 
+        public override void SetStaticDefaults() => Item.ResearchUnlockCount = 99;
+
         public override void SetDefaults()
         {
             Item.damage = 11;

@@ -16,7 +16,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 {
     // Задник Ничьего берега: море до горизонта и три гряды на нём — дальние острова в дымке
     // (OceanHorizon), острова с джунглями (OceanIslands), рифы с обломками мачт (OceanReefs);
-    // между островами и рифами — затонувший корабль (OceanShipwreck), он в мире один.
+    // между островами и рифами — затонувший корабль (OceanShipwreck), он в мире один. Над ними летают чайки (OceanGulls).
     // Море одно (DrawSea): от горизонта вниз светлеет и крупнеет, каждая его строка едет вбок
     // с той скоростью, что у гряды на этой высоте. Рисунок волн — OceanWater: валы
     // со светлым гребнем и тенью под ним, средняя яркость строк ровная: градиент даёт код. Объём: под каждой
@@ -63,7 +63,8 @@ namespace SoADev.Common.Graphics.Atmosphere
             new("OceanReefs", 0.18f, -24f, 0.14f, 24f, 26f),
         };
 
-        private const int ShipLayer = 2;                // корабль рисуется перед этим слоем (рифами)
+        private const int GullLayer = 1;                // дальние чайки — перед этим слоем: над горами, за островами
+        private const int ShipLayer = 2;                // корабль и средние чайки — перед этим слоем (рифами)
         private const float ShipCloseness = 0.16f;
         private const float ShipBottomPx = -40f;
         private const int ShipFromEdgeTiles = 150;      // от края мира вглубь океана
@@ -224,11 +225,17 @@ namespace SoADev.Common.Graphics.Atmosphere
 
             Color mist = new(MistTint * Main.ColorOfTheSkies.ToVector3() * _presence) { A = (byte)(255 * _presence) };
             float time = Main.GlobalTimeWrappedHourly;
+            float horizon = LayerBottom(Layers[0].BottomPx, half, camera, seaY);
 
             for (int i = 0; i < Layers.Length; i++)
             {
+                if (i == GullLayer)
+                    OceanGulls.Draw(sb, OceanGulls.Plane.Far, horizon, camera, color);
                 if (i == ShipLayer)
+                {
                     DrawShip(sb, half, camera, seaY, color, time);
+                    OceanGulls.Draw(sb, OceanGulls.Plane.Mid, horizon, camera, color);
+                }
 
                 LayerInfo layer = Layers[i];
                 Texture2D texture = _layers[i].Value;
@@ -238,6 +245,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                 DrawLayerTiles(sb, texture, layer.Closeness, bottom, camera, color, time, i * 1.7f);
                 DrawMist(sb, bottom, layer.MistAlpha, layer.MistUpPx, layer.MistDownPx, mist);
             }
+            OceanGulls.Draw(sb, OceanGulls.Plane.Near, horizon, camera, color);
         }
 
         // Вода кадра, по клетке на тайл, колонками — так тайлы лежат в памяти. С рамкой в тайл: у края

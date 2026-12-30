@@ -85,7 +85,7 @@ namespace SoADev.Content.Projectiles
                 return;
             }
             const int travel = 18;
-            Vector2 from = owner.Bottom + new Vector2(Main.rand.NextFloat(-70f, 70f), -2f);
+            Vector2 from = (owner.gravDir == -1f ? owner.Top : owner.Bottom) + new Vector2(Main.rand.NextFloat(-70f, 70f), -2f * owner.gravDir);
             SoAParticles.SpawnBloodDrop(from, (head - from) / travel, Spray, SprayStep, travel, gravity: 0f, drag: 1f);
         }
 
@@ -107,7 +107,7 @@ namespace SoADev.Content.Projectiles
         {
             if (Main.dedServ || ChargeStage < 1 || !TryGetSwingArc(1, out Vector2 shoulder, out Vector2 tip, out _))
                 return;
-            Vector2 along = (tip - shoulder).SafeNormalize(Vector2.UnitY).RotatedBy(MathHelper.PiOver2 * Direction);
+            Vector2 along = (tip - shoulder).SafeNormalize(Vector2.UnitY).RotatedBy(MathHelper.PiOver2 * SwingSide);
             float speed = MathHelper.Lerp(7f, 2f, progress);
             for (int i = 0; i < 1 + ChargeStage; i++)
                 SoAParticles.SpawnBloodDrop(Vector2.Lerp(shoulder, tip, Main.rand.NextFloat(0.75f, 1.05f)),

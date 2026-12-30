@@ -80,7 +80,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             // Заплыл за корабль или вышел из-за него: свет сперва гаснет, потом загорается по другую сторону
             if (_stage is not (Stage.Notice or Stage.Lunge))
             {
-                bool behind = !_lair && _head.Z >= ShipDepth && (overShip || _head.Z >= LightDepth);
+                bool behind = !BelowPort && _head.Z >= ShipDepth && (overShip || _head.Z >= LightDepth);
                 if (behind != _behind)
                 {
                     if (_light <= 0f)

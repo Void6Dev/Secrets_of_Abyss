@@ -291,7 +291,10 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void FadeAll()
         {
             for (int i = 0; i < _count; i++)
-                _motes[i].MaxLife = Math.Min(_motes[i].MaxLife, _motes[i].Life + 30);
+            {
+                // Столько жизни, за сколько частица гаснет сама (DrawFloater, LifeFade): меньше — яркость прыгает
+                _motes[i].MaxLife = Math.Min(_motes[i].MaxLife, _motes[i].Life + (_motes[i].Kind == Kind.Floater ? 300 : 40));
+            }
         }
 
         private static void Simulate()
@@ -364,7 +367,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             Point tile = m.Position.ToTileCoordinates();
             Tile t = Framing.GetTileSafely(tile.X, tile.Y);
             // Упал в озеро — плавает
-            if (t.LiquidAmount > 64 && WaterSurfaceAt(m.Position.X, out float surface))
+            if (t.LiquidAmount > 64 && m.MaxLife - m.Life > 40 && WaterSurfaceAt(m.Position.X, out float surface))
             {
                 m.Size += m.Kind == Kind.Twig ? 100f : 0f;            // ветка на воде помнит, что она ветка
                 m.Kind = Kind.Floater;
@@ -495,7 +498,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
             // Освещённое миром: листья, споры, пузыри
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _count; i++)
             {
                 ref Mote m = ref _motes[i];
@@ -528,7 +531,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
             // Светлячки светятся сами
             sb.Begin(SpriteSortMode.Deferred, SoAVfx.GlowBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             for (int i = 0; i < _count; i++)
             {
                 ref Mote m = ref _motes[i];

@@ -112,9 +112,9 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Что он делает сейчас: kind — атака (None — идёт), since — её тики, n — которая по счёту остановка;
         // возвращает, сколько тиков прошагал
-        private float Climbed(out LadderStop kind, out float since, out int n)
+        private float Climbed(out LadderStop kind, out float since, out int n, bool cut = false)
         {
-            float t = Timer - LadderStart, walked = 0f;
+            float t = Moment - LadderStart, walked = 0f;
             kind = LadderStop.None;
             since = 0f;
             n = 0;
@@ -132,7 +132,7 @@ namespace SoADev.Content.NPCs.Bosses
                 int ticks = StopTicks(here, n);
                 if (t < ticks)
                 {
-                    if (_farewell == 0)
+                    if (_farewell == 0 || cut)
                     {
                         kind = here;
                         since = t;
@@ -141,6 +141,17 @@ namespace SoADev.Content.NPCs.Bosses
                 }
                 t -= ticks;
             }
+        }
+
+        // То же для рисунка: оборванная прощанием или уходом атака ещё CutTicks тиков тает там, где застало
+        private const int CutTicks = 18;
+        private float Kept => State == EState.Leave ? Melt(0f, CutTicks) : 1f - Ramp(_farewell, 1, CutTicks);
+
+        private void Shown(out LadderStop kind, out float since, out int n)
+        {
+            Climbed(out kind, out since, out n, cut: true);
+            if (Kept <= 0f)
+                kind = LadderStop.None;
         }
 
         // На какой он ступени, с долями. На остановке — всегда целая
@@ -365,6 +376,9 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (Timer < LadderStart - 24 || !OnLadder(me))
                 return;
+            // Клавиш игрок мог и не менять, а место меняется
+            if (Main.netMode == NetmodeID.MultiplayerClient && (int)Timer % 6 == 0)
+                NetMessage.SendData(MessageID.PlayerControls, -1, -1, null, me.whoAmI);
             me.fallStart = me.fallStart2 = (int)(me.position.Y / 16f);
             float floor = SceneAt.Y - _riseSpeed, feet = me.Bottom.Y;
             Vector2 carried = me.position - new Vector2(0f, _riseSpeed);

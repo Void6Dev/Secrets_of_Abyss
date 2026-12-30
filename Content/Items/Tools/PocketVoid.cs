@@ -127,35 +127,41 @@ namespace SoADev.Content.Items.Tools
         public static void ApplyResult(Player player, PocketRoomSystem.Result result, Guid id, Rectangle area,
             TagCompound room, List<Point> bad)
         {
-            PocketVoid bag = FindBag(player, id);
-            switch (result)
+            foreach (PocketVoid bag in FindBag(player, id))
             {
-                case PocketRoomSystem.Result.Opened when bag != null:
+                if (result == PocketRoomSystem.Result.Opened)
+                {
                     bag.Open = true;
                     bag.OpenWorld = PocketRoomSystem.WorldId;
-                    break;
-                case PocketRoomSystem.Result.Closed when bag != null:
+                }
+                else if (result == PocketRoomSystem.Result.Closed)
+                {
                     bag.Room = room;
                     bag.Open = false;
                     bag.OpenWorld = Guid.Empty;
-                    break;
-                case PocketRoomSystem.Result.Refused:
-                    PocketVoidFx.Refuse(area, bad);
-                    break;
+                }
             }
+            if (result == PocketRoomSystem.Result.Refused)
+                PocketVoidFx.Refuse(area, bad);
             PocketVoidHoldout.Resolve(player, result is PocketRoomSystem.Result.Opened or PocketRoomSystem.Result.Closed);
         }
 
-        private static PocketVoid FindBag(Player player, Guid id)
+        // Мешок с курсора живёт сразу в двух местах: Main.mouseItem и ячейка 58, и пока им машут, игра
+        // каждый тик копирует вторую в первый. Исход пишем в обе
+        private static List<PocketVoid> FindBag(Player player, Guid id)
         {
-            if (Main.mouseItem?.ModItem is PocketVoid held && held.Id == id)
-                return held;
-            foreach (Item item in player.inventory)
+            var found = new List<PocketVoid>();
+            foreach (Item item in new[] { Main.mouseItem, player.inventory[58] })
             {
-                if (item?.ModItem is PocketVoid bag && bag.Id == id)
-                    return bag;
+                if (item?.ModItem is PocketVoid held && held.Id == id)
+                    found.Add(held);
             }
-            return null;
+            for (int i = 0; i < 58 && found.Count == 0; i++)
+            {
+                if (player.inventory[i]?.ModItem is PocketVoid bag && bag.Id == id)
+                    found.Add(bag);
+            }
+            return found;
         }
 
         // --- Хранение ---

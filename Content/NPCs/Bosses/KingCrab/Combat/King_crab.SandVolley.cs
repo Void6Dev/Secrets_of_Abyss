@@ -352,8 +352,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private void SandEruptFlight()
         {
             NPC.velocity.Y += Gravity * EruptGravityShare;
-            if (NPC.velocity.Y > 0f)
-                NPC.noTileCollide = false;
+            CatchGround();
             EmergeSpray();
 
             if (!Landed() && Timer > 0f)
@@ -406,7 +405,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
             for (int tx = -7; tx <= 7; tx += 2)
                 CrackSurface(surface + new Vector2(tx * 16f, 0f), Math.Abs(tx) > 4 ? 0 : 1, WarnCrackLife, 30);
-            AddShellGrains(6);
+            AddShellGrains(6, ground);
             ShockBody(new Vector2(0f, -2f), 2f);
         }
 

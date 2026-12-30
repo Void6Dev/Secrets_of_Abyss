@@ -299,7 +299,7 @@ namespace SoADev.Content.NPCs.Bosses
         private void DashSounds()
         {
             float t = Timer - DashWindup;
-            if (Timer == DashLock)
+            if (Heard(DashLock))
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.35f, Volume = 0.7f }, NPC.Center);
             else if (t == 1f)
             {

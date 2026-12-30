@@ -7,6 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
+using SoADev.Common.Utils;
 using SoADev.Common.Weapons;
 using SoADev.Common.Graphics.Particles;
 
@@ -71,7 +72,6 @@ namespace SoADev.Content.Projectiles
         private const float BladeHitWidth = 18f;
         private const int ContactSamples = 6;
         private const int CuttingGraceUpdates = 10;  // сколько обновлений «режет» держится после контакта
-        private const float WetTargetDamageMultiplier = 1.25f;
 
         // Тряска
         private const int StartupTicks = 18;
@@ -176,7 +176,8 @@ namespace SoADev.Content.Projectiles
         #region Геометрия
 
         // Точка руки, в которую садится хват спрайта
-        private Vector2 HandPosition => Owner.RotatedRelativePoint(Owner.MountedCenter);
+        // Без сдвига по ступенькам: его добавляет отрисовка (gfx)
+        private Vector2 HandPosition => Owner.RotatedRelativePoint(Owner.MountedCenter, addGfxOffY: false);
 
         // Пиксель кадра → мировая точка. Без тряски — для урона и контакта,
         // с тряской — для отрисовки и частиц, чтобы они сидели на дрожащем спрайте
@@ -414,9 +415,10 @@ namespace SoADev.Content.Projectiles
                 SoAParticles.SpawnStreak(tip, velocity, WaterGlow, 2.2f, 0.25f, 28);
             }
 
-            // Водяная пыль у кончика — облачко, в котором тонет цепь
-            if (Main.rand.NextFloat() < 0.5f * flow)
-                SoAParticles.SpawnGlow(tip, Aim * 0.8f + SpriteDown * 0.6f, WaterGlow * 0.6f, 10f, 26f, 14);
+            // Водяная пыль у кончика — облачко, в котором тонет цепь. Живёт мало: иначе висит в воздухе без пилы
+            for (float chance = flow; chance > 0f; chance--)
+                if (Main.rand.NextFloat() < chance)
+                    SoAParticles.SpawnGlow(tip, Aim * 0.8f + SpriteDown * 0.6f, WaterGlow * 0.6f, 10f, 26f, 7);
 
             if (Main.rand.NextFloat() < 0.5f * flow)
             {
@@ -529,9 +531,8 @@ namespace SoADev.Content.Projectiles
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
-            // Пила питается водой: по врагам, находящимся в жидкости, урон выше
-            if (target.wet)
-                modifiers.FinalDamage *= WetTargetDamageMultiplier;
+            // Пила питается водой: по промокшим врагам урон выше
+            SoACombat.ApplySoakBonus(target, ref modifiers);
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -558,7 +559,7 @@ namespace SoADev.Content.Projectiles
             }
 
             // По мокрой цели — фонтан брызг
-            if (target.wet)
+            if (SoACombat.IsSoaked(target))
             {
                 for (int i = 0; i < 10; i++)
                 {

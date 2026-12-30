@@ -32,7 +32,8 @@ namespace SoADev.Common.Systems
             // pitch < 0 — ниже и медленнее: звук отходит на задний план и не спорит с игрой
             public Bed(string path, float volume, float pitch)
             {
-                _style = new SoundStyle(path) { IsLooped = true, Type = SoundType.Ambient, Pitch = pitch };
+                // Прибой и шторм — один файл: с пределом в одну копию они глушили бы друг друга
+                _style = new SoundStyle(path) { IsLooped = true, Type = SoundType.Ambient, Pitch = pitch, MaxInstances = 0 };
                 _volume = volume;
             }
 

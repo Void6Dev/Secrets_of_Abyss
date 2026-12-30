@@ -33,7 +33,8 @@ namespace SoADev.Common.Graphics.Kelp
     {
         // Пока атлас не загружен, леса не видно — у тайла своего рисунка нет
         public static bool Active => !_failed && _atlas is { IsLoaded: true } && _atlasGlow is { IsLoaded: true }
-            && _atlasHaze is { IsLoaded: true };
+            && _atlasHaze is { IsLoaded: true } && _scenery is { IsLoaded: true } && _deep is { IsLoaded: true } && _lairRock is { IsLoaded: true }
+            && _rock is { IsLoaded: true } && _rockEdge is { IsLoaded: true };
 
         private const int Pixel = 2;                // пикселей мира в пикселе цели
         private const int TargetPadding = 40;       // пикселей цели за краем экрана
@@ -55,10 +56,11 @@ namespace SoADev.Common.Graphics.Kelp
             new(0.46f, 0.54f, 0.48f),
         };
 
-        private const float SelfLightDark = 0.45f;
+        private const float SelfLightDark = 0.16f;
 
         // По плану глубины: яркость, примесь цвета воды, тлеет ли свечение стебля и листьев
         private static readonly float[] PlanBrightness = { 0.42f, 0.72f, 1f };
+        private static readonly float[] PlanBrightnessDark = { 0.14f, 0.27f, 1f };     // в Чёрном лесу, где лоза почти не светит
         private static readonly float[] PlanFog = { 0.62f, 0.30f, 0f };
         // Крапины на листьях — только у ближнего плана: дальше их не видно, а квадов тысячи
         private static readonly float[] PlanLeafGlow = { 0f, 0f, 0.35f };
@@ -142,7 +144,7 @@ namespace SoADev.Common.Graphics.Kelp
             Main.NewText(_perf ? "Kelp forest profiling: on" : "Kelp forest profiling: off", 150, 220, 255);
         }
         private static Vector2 _origin;             // мировая точка пикселя (0, 0) цели
-        private static Vector3 _fog;
+        private static Vector3 _fog = DefaultFog;
         private static float _time;
         private static uint _frame;
 
@@ -188,6 +190,11 @@ namespace SoADev.Common.Graphics.Kelp
             _atlas = ModContent.Request<Texture2D>(atlas);
             _atlasGlow = ModContent.Request<Texture2D>(atlas + "_Glow");
             _atlasHaze = ModContent.Request<Texture2D>(atlas + "_Haze");
+            _scenery = ModContent.Request<Texture2D>(SceneryPath);
+            _deep = ModContent.Request<Texture2D>(DeepPath);
+            _lairRock = ModContent.Request<Texture2D>(LairRockPath);
+            _rock = ModContent.Request<Texture2D>(RockPath);
+            _rockEdge = ModContent.Request<Texture2D>(RockPath + "_Edge");
             On_Main.CheckMonoliths += RenderBeforeFrame;
             On_Main.DoDraw_Tiles_NonSolid += DrawAfterNonSolidTiles;
             On_Main.DoDraw_WallsAndBlacks += DrawBackdropBehindWalls;
@@ -216,6 +223,15 @@ namespace SoADev.Common.Graphics.Kelp
             _atlas = null;
             _atlasGlow = null;
             _atlasHaze = null;
+            _scenery = null;
+            _deep = null;
+            _scenerySheet = null;
+            ForgetGiants();
+            _lairRock = null;
+            _rock = null;
+            _rockEdge = null;
+            _edgeWaves = null;
+            _edgeSlopes = null;
             _backdropStrands.Clear();
             _layouts.Clear();
             ClearMeshes();
@@ -226,6 +242,8 @@ namespace SoADev.Common.Graphics.Kelp
         public override void OnWorldUnload()
         {
             _cellArea = Rectangle.Empty;
+            ForgetRock();
+            _goneTrunks.Clear();
             ClearMeshes();
             _layouts.Clear();
             _backdropStrands.Clear();
@@ -265,10 +283,11 @@ namespace SoADev.Common.Graphics.Kelp
             }
         }
 
+        // В тени проходящего великана лоза гаснет
         private static float GlowOf(Strand strand)
         {
             Point root = strand.Points[0].ToTileCoordinates();
-            return Tidekelp_tile.GlowAt(root.X, root.Y - 1);
+            return Tidekelp_tile.GlowAt(root.X, root.Y - 1) * (1f - ForestGiants.ShadeAt(strand.Points[0].X));
         }
 
         #region Кадр в цель
@@ -295,7 +314,8 @@ namespace SoADev.Common.Graphics.Kelp
             {
                 _frame++;
                 _time = Main.GlobalTimeWrappedHourly;
-                _fog = TideAtmosphere.IsActive ? TideAtmosphere.Profile.Tint * 0.4f : DefaultFog;
+                if (TideAtmosphere.IsActive || !Main.LocalPlayer.dead)       // у погибшего дымка остаётся прежней
+                    _fog = TideAtmosphere.IsActive ? TideAtmosphere.Profile.Tint * 0.4f : DefaultFog;
 
                 Vector2 topLeft = Main.screenPosition - new Vector2(TargetPadding * Pixel);
                 _origin = new Vector2(MathF.Floor(topLeft.X / Pixel) * Pixel, MathF.Floor(topLeft.Y / Pixel) * Pixel);
@@ -1020,7 +1040,8 @@ namespace SoADev.Common.Graphics.Kelp
             light = Vector3.Max(light, SelfLight[layout.Species] * MathHelper.Lerp(SelfLightDark, 1f, _selfScale)) * layout.Tint;
             int plan = layout.Plan;
             float fog = PlanFog[plan];
-            Vector3 color = light * (PlanBrightness[plan] * shade * (1f - fog)) + _fog * (fog * 2.2f);
+            float brightness = MathHelper.Lerp(PlanBrightnessDark[plan], PlanBrightness[plan], _selfScale);
+            Vector3 color = light * (brightness * shade * (1f - fog)) + _fog * (fog * 2.2f);
             return new Color(Vector3.Min(color, Vector3.One));
         }
 

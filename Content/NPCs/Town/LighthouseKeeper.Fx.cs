@@ -157,7 +157,7 @@ namespace SoADev.Content.NPCs.Town
             sb.Draw(soft, at, null, Glow(ClockGlowColor, 0.35f * flash), 0f, soft.Size() / 2f, 14f / soft.Width, SpriteEffects.None, 0f);
 
             // Крошечная ванильная звезда-искра на ударе
-            Texture2D star = TextureAssets.Extra[98].Value;
+            Texture2D star = TextureAssets.Extra[ExtrasID.SharpTears].Value;
             Vector2 origin = star.Size() / 2f;
             Color color = Glow(ClockGlowColor, 0.8f * flash);
             float size = 0.18f + 0.12f * flash;
@@ -176,7 +176,7 @@ namespace SoADev.Content.NPCs.Town
                 return;
 
             // Как ванильное сияние колдующего жителя (Main.DrawNPCExtras, AttackType 2)
-            Texture2D tex = TextureAssets.Extra[51].Value;
+            Texture2D tex = TextureAssets.Extra[ExtrasID.MagicAura].Value;
             Rectangle frame = tex.Frame(1, AuraFrames, 0, (int)(Main.GameUpdateCount / AuraFrameTicks % AuraFrames));
             Vector2 feet = NPC.Bottom + new Vector2(0f, NPC.gfxOffY + 4f) - screenPos;
             Vector2 origin = frame.Size() * new Vector2(0.5f, 1f);

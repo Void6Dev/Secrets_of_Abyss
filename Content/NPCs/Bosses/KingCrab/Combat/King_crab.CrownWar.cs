@@ -793,6 +793,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                     SoundEngine.PlaySound(CrabSounds.KingRoar with { Volume = 0.7f }, at);
                 _warSeenOwner = _warOwner;
             }
+            if (_crownMode == CrownMode.Landed && !_crownScattered && LeavingWithoutCrown)
+                ScatterWithVictory(); // King_crab.Crown.cs
             UpdateCrownCall();
             UpdateWarShieldFx();
             if (_warSeenVerdict != _warVerdict)
@@ -861,13 +863,18 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (popping && _warShieldAge >= WarShieldPopTicks)
                 return;
             Vector2 center = AnimatedBodyCenter();
+            // Закапывается после победы: купол уходит за ту же кромку, что и туша
+            float ground = _victorySinking && _burrowSurfaceY > 0f ? _burrowSurfaceY
+                : FindGroundY(NPC.Center.X, NPC.Center.Y, WarShieldQuad.Y, true);
+            if (center.Y - WarShieldSize.Y / 2f > ground)
+                return;
             SoAVfx.BeginPixelImmediate(sb);
             new WaterDome
             {
                 Center = center,
                 Axes = WarShieldSize / 2f,
                 Quad = WarShieldQuad,
-                Ground = FindGroundY(NPC.Center.X, NPC.Center.Y, WarShieldQuad.Y, true),
+                Ground = ground,
                 Flow = _warShieldFlow,
                 Lean = _warShieldLean,
                 Hurt = _warShieldBreakHurt,
@@ -916,7 +923,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // даже когда сам король далеко за экраном, и издали отмечена столбом света
         private void DrawWarCrown(SpriteBatch sb, Vector2 screenPos)
         {
-            if (!InCrownWar || _warOwner != CrownLoose)
+            if (!InCrownWar || _warOwner != CrownLoose || _crownGone)
                 return;
             EnsureCrownTextures();
             Texture2D tex = _crownTex.Value;

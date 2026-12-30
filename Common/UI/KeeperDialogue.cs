@@ -123,6 +123,7 @@ namespace SoADev.Common.UI
         private static bool _menu;          // открыт выбор темы
         private static int _topic = -1;     // о чём она сейчас рассказывает
         private static int _tab;            // табличка темы выезжает, 0..TabTicks
+        private static int _tabTopic;       // чья табличка: при «Назад» она ещё уезжает
 
         private static string _name = "";
         private static int _open;
@@ -205,12 +206,14 @@ namespace SoADev.Common.UI
             if (Main.dedServ)
                 return;
 
-            bool shown = Main.GameUpdateCount - _lastDraw <= 2 && TakeOver();
+            // Запас на рывок: при Frame Skip On несколько тиков подряд идут без отрисовки. Конец разговора ловит TakeOver
+            bool shown = !Main.gameMenu && Main.GameUpdateCount - _lastDraw <= 30 && TakeOver();
             if (!shown)
             {
                 if (_active)
                 {
                     _active = false;
+                    _npc = -1;   // заговорят снова до следующей отрисовки — Draw всё равно начнёт заново
                     _leave = Main.gameMenu ? 0 : LeaveTicks;
                     _open = 0;
                     _hover = -1;
@@ -362,9 +365,9 @@ namespace SoADev.Common.UI
         // Табличка темы: выезжает из-за рамки, когда она начала рассказывать
         private static void DrawTopicTab(SpriteBatch sb, DynamicSpriteFont font, Rectangle panel, float a)
         {
-            if (_tab <= 0 || _topic < 0)
+            if (_tab <= 0)
                 return;
-            LighthouseKeeper.Topic topic = LighthouseKeeper.Topics[_topic];
+            LighthouseKeeper.Topic topic = LighthouseKeeper.Topics[_tabTopic];
             string label = topic.Label;
             int textW = (int)(font.MeasureString(label).X * PlateTextScale);
             int pipsW = topic.Pieces > 0 ? topic.Pieces * PipStep + 6 : 0;
@@ -467,6 +470,7 @@ namespace SoADev.Common.UI
                 case >= IdTopic:
                     SoundEngine.PlaySound(SoundID.MenuTick);
                     _topic = id - IdTopic;
+                    _tabTopic = _topic;
                     _tab = 0;
                     Say(LighthouseKeeper.Tell(LighthouseKeeper.Topics[_topic]));
                     return;

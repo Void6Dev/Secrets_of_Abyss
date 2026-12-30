@@ -8,7 +8,7 @@
 //   RingPass  — кольцо давления у пасти: эллипс поперёк струи, раскрывается и гаснет.
 //
 // Как TideSpear.fx: форма в мировых пикселях по сетке 2x2, цвета — ступени палитры прилива,
-// полупрозрачность — упорядоченным дизерингом. Тёмной обводки нет: читаемость дают тёмное
+// полупрозрачность струи — упорядоченным дизерингом, всплески рвутся комьями (Clump). Тёмной обводки нет: читаемость дают тёмное
 // брюхо (Mid) и светлая спина (Crest/Foam), а не контур.
 // Рисовать в Immediate + AlphaBlend (premultiplied).
 
@@ -56,6 +56,22 @@ float Bayer2(float2 a)
 float Bayer4(float2 a)
 {
     return Bayer2(0.5 * a) * 0.25 + Bayer2(a);
+}
+
+float ClumpHash(float2 v)
+{
+    return frac(sin(dot(v, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+// Комья в пару пикселей, 0..1: порог по ним рвёт форму кусками, а не сеткой
+float Clump(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n = lerp(lerp(ClumpHash(i), ClumpHash(i + float2(1.0, 0.0)), f.x),
+        lerp(ClumpHash(i + float2(0.0, 1.0)), ClumpHash(i + 1.0), f.x), f.y);
+    return saturate((n - 0.15) / 0.7);
 }
 
 float Noise(float x, float y)
@@ -241,7 +257,7 @@ float4 SplatPS(float2 uv : TEXCOORD0) : COLOR0
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
+    float clump = Clump(cell / 2.5 + uSeed * 19.0);
     float g = 1.0 - SafePow(1.0 - t, 2.4);     // раскрытие: быстро, потом медленно
     float thin = SafePow(1.0 - t, 0.9);
     float r = length(q);
@@ -261,7 +277,7 @@ float4 SplatPS(float2 uv : TEXCOORD0) : COLOR0
     float fh = Hash(sector * 1.91 + uSeed * 23.0);
     float finger = lerp(1.0, step(0.38, fh), step(0.55 - 0.25 * t, yn));
     float sheet = step(abs(sheetX), sheetT) * step(yn, 1.0 + 0.25 * fh) * finger
-        * step(dither, 1.35 - t * 1.3);
+        * step(clump, 1.35 - t * 1.3);
     float sheetTone = lerp(0.9, 0.62, yn) - 0.25 * t;
 
     // Корона капель: летят назад и вбок, мельчают
@@ -274,17 +290,17 @@ float4 SplatPS(float2 uv : TEXCOORD0) : COLOR0
     dropC.y += t * t * size * 0.35;                 // и падают
     float dropR = PixelPx * (0.5 + step(0.6, jit) + (1.0 - t) * 1.0);
     float dropOn = step(length(q - dropC), dropR) * step(0.12, t) * step(0.3, back) * step(jit, 0.82)
-        * step(dither, 1.3 - t);
+        * step(clump, 1.3 - t);
 
     // Прострел насквозь: тонкий луч вперёд, живёт половину всплеска
     float spurt = Diamond(q.x - size * 0.35 * g, q.y, size * (0.15 + 0.6 * g), PixelPx * (0.6 + 1.2 * thin))
         * step(0.0, q.x) * pierce * step(t, 0.55);
-    float spurtOn = step(0.0001, spurt) * step(dither, 1.2 - t * 1.6);
+    float spurtOn = step(0.0001, spurt) * step(clump, 1.2 - t * 1.6);
 
     // Кольцо поперёк струи у точки входа — первые кадры
     float ry = size * (0.2 + 0.55 * g);
     float rd = RingDistance(q, -g * 5.0, ry * 0.32, ry);
-    float ringOn = step(rd, PixelPx * 0.6) * step(t, 0.4) * step(dither, 1.0 - t * 2.0);
+    float ringOn = step(rd, PixelPx * 0.6) * step(t, 0.4) * step(clump, 1.0 - t * 2.0);
 
     // Вспышка: сплющенная звезда в точке удара, первые кадры почти белая
     float ft = saturate(t / 0.22);
@@ -292,7 +308,7 @@ float4 SplatPS(float2 uv : TEXCOORD0) : COLOR0
     float2 fq = float2(q.x * 1.8, q.y);
     float fr = size * (0.12 + 0.1 * (1.0 - ft)) * flash + 2.0;
     float fl = 1.0 - length(fq) / fr - (Noise(atan2(q.y, q.x) * 0.3 + uSeed, ft * 0.5) - 0.5) * 0.5;
-    float flashOn = step(0.0001, fl) * step(t, 0.22) * step(dither, flash * 1.3 - ft);
+    float flashOn = step(0.0001, fl) * step(t, 0.22) * step(clump, flash * 1.3 - ft);
     float flashT = lerp(0.86, 0.72, ft) + step(0.45, fl) * 0.14;   // белое — только сердцевина
 
     color = lerp(color, Ramp(0.82) * light, ringOn);
@@ -322,7 +338,7 @@ float4 WallPS(float2 uv : TEXCOORD0) : COLOR0
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
+    float clump = Clump(cell / 2.5 + uSeed * 19.0);
     float g = 1.0 - SafePow(1.0 - t, 2.2);
     float thin = SafePow(1.0 - t, 0.8);
 
@@ -335,7 +351,7 @@ float4 WallPS(float2 uv : TEXCOORD0) : COLOR0
     float reach = size * g * (0.7 + 0.5 * dirY * slant + 0.3 * Noise(dirY * 0.25 + uSeed, 0.3));
     float tongueH = PixelPx * (1.0 + 2.2 * thin) * saturate(1.3 - abs(q.y) / max(reach, 1.0));
     float tongue = outside * step(q.x, tongueH) * step(abs(q.y), reach)
-        * step(Noise(q.y / 26.0 + uSeed, t * 0.3), 1.15 - t * 0.6) * step(dither, 1.3 - t * 1.2);
+        * step(Noise(q.y / 26.0 + uSeed, t * 0.3), 1.15 - t * 0.6) * step(clump, 1.3 - t * 1.2);
 
     // Веер: пальцы от поверхности под углами ±(20..70)°, рвутся к концам
     float ang = atan2(q.y, q.x);
@@ -349,16 +365,16 @@ float4 WallPS(float2 uv : TEXCOORD0) : COLOR0
     float flen = size * g * (0.45 + 0.6 * fj) * (1.0 + 0.4 * slant * fdir.y);
     float fingerOn = outside * step(0.0, along) * step(along, flen) * step(abs(fa), 1.25)
         * step(across, PixelPx * (0.9 + thin * (1.0 - along / max(flen, 1.0)) * 1.6))
-        * step(fj, 0.78) * step(along / max(flen, 1.0), 1.1 - t * 0.5) * step(dither, 1.3 - t * 1.2);
+        * step(fj, 0.78) * step(along / max(flen, 1.0), 1.1 - t * 0.5) * step(clump, 1.3 - t * 1.2);
     // Капли на концах пальцев, падают
     float2 tipC = fdir * flen * 1.08 + float2(0.0, t * t * size * 0.4);
     float tipOn = outside * step(length(q - tipC), PixelPx * (0.6 + step(0.5, fj))) * step(0.15, t)
-        * step(abs(fa), 1.3) * step(dither, 1.2 - t);
+        * step(abs(fa), 1.3) * step(clump, 1.2 - t);
 
     // Вспышка: полукруг на поверхности
     float ft = saturate(t / 0.3);
     float fl = Diamond(q.x * 1.3, q.y, size * 0.3 * flash * (1.0 - ft * 0.6) + 2.0, size * 0.45 * flash * (1.0 - ft * 0.4) + 2.0);
-    float flashOn = outside * step(0.0001, fl) * step(t, 0.3) * step(dither, flash * 1.4 - ft);
+    float flashOn = outside * step(0.0001, fl) * step(t, 0.3) * step(clump, flash * 1.4 - ft);
 
     color = lerp(color, Ramp(0.78) * light, tipOn);
     alpha = max(alpha, tipOn);
@@ -384,14 +400,14 @@ float4 RingPS(float2 uv : TEXCOORD0) : COLOR0
 
     float2 cell = floor(uv * uSizePx / PixelPx);
     float2 q = ToLocal((cell + 0.5) * PixelPx - uPivot);
-    float dither = Bayer4(cell);
+    float clump = Clump(cell / 2.5 + uSeed * 19.0);
     float g = 1.0 - SafePow(1.0 - t, 2.0);
 
     float ry = lerp(r0, r1, g);
     float cx = drift * g;
     float rd = RingDistance(q, cx, ry * 0.3, ry);
     float gap = Noise(atan2(q.y, q.x - cx) / (2.0 * Pi) * 0.7 + uSeed, 0.4 + t * 0.2);
-    float on = step(rd, PixelPx * lerp(0.8, 0.5, t)) * step(gap, 0.85 - t * 0.6) * step(dither, 1.0 - t * 1.1);
+    float on = step(rd, PixelPx * lerp(0.8, 0.5, t)) * step(gap, 0.85 - t * 0.6) * step(clump, 1.0 - t * 1.1);
     float front = step(cx, q.x);
     float tone = lerp(0.74, 0.9, front) - 0.15 * t;
     return float4(Ramp(tone) * light, 1.0) * on * uOpacity;

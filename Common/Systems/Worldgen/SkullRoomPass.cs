@@ -33,10 +33,13 @@ namespace SoADev.Common.Systems
 
         private const int Tries = 30000;
         private const int EnoughSites = 60;
+        private const int SpikyRounds = 4;            // сколько раз искать место среди шипов
+        private const int SpikeReach = 3;             // шипы торчат из стены не дальше
         private const float DeepShare = 0.5f;         // сначала ищем в нижней половине данжа
         private const float ShallowCost = 30f;        // во сколько тайлов хода обходится место у самого верха
         private const int BelowSurface = 20;
         private const int AboveUnderworld = 220;
+        private const int AboveArchive = 380;         // ниже этой строки Calamity ставит в данж свой архив и чужих построек не обходит
         private const int EdgeMargin = 60;
 
         private const int DungeonDoorStyle = 13;
@@ -44,6 +47,8 @@ namespace SoADev.Common.Systems
         private const int PillarFrom = 14, PillarTo = 15;
         private const int NicheHalfWidth = 4, NicheHeight = 12;
         private static readonly int[] DaisHalfWidths = [8, 5, 2];
+
+        private static int LowestRow => Main.maxTilesY - (ModLoader.HasMod("CalamityMod") ? AboveArchive : AboveUnderworld);
 
         // Кирпич данжа этого мира и стены к нему
         private readonly record struct Masonry(ushort Brick, ushort Wall, ushort Slab, ushort Tile, int Chandelier);
@@ -61,18 +66,25 @@ namespace SoADev.Common.Systems
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Leaving a skull in the dungeon";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.Skull");
 
-            int bottom = Math.Min(GenVars.dMaxY, Main.maxTilesY - AboveUnderworld);
+            int bottom = Math.Min(GenVars.dMaxY, LowestRow);
             int top = Math.Min((int)Main.worldSurface + BelowSurface, bottom - 1);
             int deepTop = bottom - (int)((bottom - top) * DeepShare);
 
-            if (!TryFindSite(deepTop, bottom, out Site site) && !TryFindSite(top, bottom, out site))
+            // В мире «for the worthy» шипов втрое больше, и чистой стены может не найтись: тогда годится и утыканная
+            bool found = TryFindSite(deepTop, bottom, false, out Site site) || TryFindSite(top, bottom, false, out site);
+            bool spikes = !found;
+            for (int round = 0; round < SpikyRounds && !found; round++)
+                found = TryFindSite(top, bottom, true, out site);
+            if (!found)
             {
                 ModContent.GetInstance<SoADev>().Logger.Warn("SkullRoom: no place next to the dungeon");
                 return;
             }
 
+            if (spikes)
+                ClearSpikes(site);
             Build(site, MasonryOf(Main.tile[site.MouthX, site.FloorY].TileType));
             Rectangle shell = site.Inner;
             shell.Inflate(ShellThickness, ShellThickness);
@@ -86,7 +98,7 @@ namespace SoADev.Common.Systems
         #region Поиск места
 
         // Ближе к данжу и глубже — лучше
-        private static bool TryFindSite(int top, int bottom, out Site best)
+        private static bool TryFindSite(int top, int bottom, bool spikes, out Site best)
         {
             best = default;
             float leastCost = float.MaxValue;
@@ -95,7 +107,7 @@ namespace SoADev.Common.Systems
                 int x = WorldGen.genRand.Next(GenVars.dMinX, GenVars.dMaxX);
                 int y = WorldGen.genRand.Next(top, bottom);
                 int dir = WorldGen.genRand.NextBool() ? 1 : -1;
-                if (!TryFindMouth(x, y, dir, out Point mouth) || !TryFitRoom(mouth, dir, out Site site))
+                if (!TryFindMouth(x, y, dir, spikes, out Point mouth) || !TryFitRoom(mouth, dir, out Site site))
                     continue;
 
                 found++;
@@ -109,7 +121,7 @@ namespace SoADev.Common.Systems
         }
 
         // От случайной точки данжа вниз до пола, потом вбок до глухой стены
-        private static bool TryFindMouth(int x, int y, int dir, out Point mouth)
+        private static bool TryFindMouth(int x, int y, int dir, bool spikes, out Point mouth)
         {
             mouth = default;
             if (!IsDungeonAir(x, y))
@@ -123,12 +135,12 @@ namespace SoADev.Common.Systems
             {
                 if (!IsDungeonBrick(x, y))
                     return false;
-                if (IsDungeonAir(x, y - 1))
+                if (IsHallOpen(x, y - 1, spikes))
                     continue;
 
                 for (int h = 1; h <= CorridorHeight; h++)
                 {
-                    if (!IsDungeonBrick(x, y - h) || !IsDungeonAir(x - dir, y - h))
+                    if (!IsDungeonBrick(x, y - h) || !IsHallOpen(x - dir, y - h, spikes))
                         return false;
                 }
                 mouth = new Point(x, y);
@@ -164,7 +176,7 @@ namespace SoADev.Common.Systems
             Rectangle outer = inner;
             outer.Inflate(ShellThickness, ShellThickness);
             if (outer.Left < EdgeMargin || outer.Right > Main.maxTilesX - EdgeMargin
-                || outer.Top < Main.worldSurface || outer.Bottom > Main.maxTilesY - AboveUnderworld
+                || outer.Top < Main.worldSurface || outer.Bottom > LowestRow
                 || outer.Intersects(GenVars.UndergroundDesertLocation))
                 return false;
 
@@ -195,6 +207,12 @@ namespace SoADev.Common.Systems
         private static bool IsDungeonAir(int x, int y)
             => GenTiles.InBounds(x, y) && !Main.tile[x, y].HasTile && Main.wallDungeon[Main.tile[x, y].WallType];
 
+        private static bool IsHallOpen(int x, int y, bool spikes) => IsDungeonAir(x, y) || spikes && IsSpike(x, y);
+
+        private static bool IsSpike(int x, int y)
+            => GenTiles.InBounds(x, y) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.Spikes
+                && Main.wallDungeon[Main.tile[x, y].WallType];
+
         private static bool IsDungeonBrick(int x, int y)
             => GenTiles.InBounds(x, y) && Main.tile[x, y].HasTile && Main.tileDungeon[Main.tile[x, y].TileType];
 
@@ -223,6 +241,20 @@ namespace SoADev.Common.Systems
 
             foreach (int side in new[] { -1, 1 })
                 WorldGen.PlaceChand(site.CenterX + side * ChandelierOffset, site.Inner.Top, TileID.Chandeliers, masonry.Chandelier);
+        }
+
+        // Шипы перед проёмом убираем, иначе вход остался бы закрыт
+        private static void ClearSpikes(Site site)
+        {
+            for (int back = 1; back <= SpikeReach; back++)
+            {
+                int x = site.MouthX - site.Dir * back;
+                for (int h = 1; h <= CorridorHeight; h++)
+                {
+                    if (IsSpike(x, site.FloorY - h))
+                        GenTiles.Clear(x, site.FloorY - h);
+                }
+            }
         }
 
         private static void BuildCorridor(Site site, Masonry masonry)

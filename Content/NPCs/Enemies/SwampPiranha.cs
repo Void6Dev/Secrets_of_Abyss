@@ -508,7 +508,8 @@ namespace SoADev.Content.NPCs.Enemies
             _latchX = MathHelper.Lerp(_latchX, side * LatchOffset, 0.2f);
             float over = 1f - Math.Abs(_latchX) / LatchOffset;
             NPC.direction = _latchX >= 0f ? -1 : 1;
-            NPC.Center = target.Center + new Vector2(_latchX, 4f - over * FlipLift);
+            // Ваниль ещё сдвинет NPC на скорость — ставим на тик раньше
+            NPC.Center = target.Center + new Vector2(_latchX, 4f - over * FlipLift) - target.velocity;
             NPC.velocity = target.velocity;
 
             // На берегу бьётся всем телом, раз в YankEvery — рывок к воде

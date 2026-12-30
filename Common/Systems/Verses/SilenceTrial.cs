@@ -7,9 +7,9 @@ using SoADev.Common.Graphics.Particles;
 
 namespace SoADev.Common.Systems.Verses
 {
-    // Раковина в логове змея пуглива. Шумят быстрое движение и любой предмет в руках, чем ближе — тем громче для
-    // неё; замрёшь — шум спадает. Спугнул — захлопнулась на несколько секунд. Подобрался вплотную
-    // и дал ей привыкнуть — проснулась. Идёт у своего игрока, на чужой шум не отзывается
+    // Раковина в логове змея пуглива. Шумит только быстрое движение, чем ближе — тем громче для неё; замрёшь —
+    // шум спадает. Что игрок держит и чем машет, ей всё равно. Спугнул — захлопнулась на несколько секунд. Подобрался
+    // вплотную и дал ей привыкнуть — проснулась. Идёт у своего игрока, на чужой шум не отзывается
     public static class SilenceTrial
     {
         private const float EarRangePx = 15f * 16f;
@@ -17,7 +17,6 @@ namespace SoADev.Common.Systems.Verses
         private const float QuietSpeed = 1.2f;         // px/тик; обычный шаг — 3
         private const float VerticalShare = 0.5f;      // погружение тише рывка вбок
         private const float NoisePerSpeed = 0.016f;
-        private const float NoiseFromItem = 0.03f;
         private const float NoiseDecay = 0.009f;
         private const float CalmNoise = 0.55f;
         private const int CalmTicks = 150;
@@ -78,7 +77,7 @@ namespace SoADev.Common.Systems.Verses
         internal static float Loudness(Player player)
         {
             float speed = Math.Abs(player.velocity.X) + Math.Abs(player.velocity.Y) * VerticalShare;
-            return Math.Max(0f, speed - QuietSpeed) * NoisePerSpeed + (player.itemAnimation > 0 ? NoiseFromItem : 0f);
+            return Math.Max(0f, speed - QuietSpeed) * NoisePerSpeed;
         }
 
         private static void Startle(Vector2 center)

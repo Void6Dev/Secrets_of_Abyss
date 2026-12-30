@@ -89,6 +89,7 @@ namespace SoADev.Common.Systems
             writer.Write(_current.RainAt);
             writer.Write(_next.RainAt);
             writer.Write(_next.Wind);
+            writer.Write(Main.rainTime);
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -96,6 +97,15 @@ namespace SoADev.Common.Systems
             _current.RainAt = reader.ReadDouble();
             _next.RainAt = reader.ReadDouble();
             _next.Wind = reader.ReadSingle();
+            Main.rainTime = reader.ReadDouble();   // ваниль длину дождя клиентам не шлёт
+        }
+
+        // Между пакетами клиент отсчитывает дождь сам, по тем же правилам, что сервер в Main.UpdateTime
+        public override void PostUpdateTime()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient && Main.raining
+                && !CreativePowerManager.Instance.GetPower<CreativePowers.FreezeRainPower>().Enabled)
+                Main.rainTime = Math.Max(0.0, Main.rainTime - Main.desiredWorldEventsUpdateRate);
         }
 
         public override void PostUpdateWorld()

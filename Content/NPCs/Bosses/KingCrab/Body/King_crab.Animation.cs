@@ -145,6 +145,36 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 CameraFocusFx.ZoomPunch(ticks * ZoomPunchPerHitStop);
         }
 
+        // Стоп-кадр от удара ИГРОКА. Timer атаки его не ждёт, и клип приходил к концу замаха позже AI:
+        // метка удара (пыль, вспышка, тряска) не успевала сработать. Если метка ещё впереди, клип потом
+        // нагоняет Timer, а в последние тики стадии, когда нагонять уже некогда, поза не замирает
+        private const float ReactionStopGuard = 14f;
+
+        private void ReactionHitStop(int ticks)
+        {
+            if (Main.dedServ)
+                return;
+            if (ClipMarkAhead())
+            {
+                if (Timer <= ReactionStopGuard)
+                    return;
+                _clipDebt += ticks * BaseClipRate * Sync.Pace;
+            }
+            HitStop(ticks);
+        }
+
+        private bool ClipMarkAhead()
+        {
+            if (_anim.Current is not { Loop: false } clip)
+                return false;
+            foreach ((float time, string _) in clip.Events)
+            {
+                if (time > _anim.Time)
+                    return true;
+            }
+            return false;
+        }
+
         // --- Тик анимации (первым делом в PreDraw) ---
 
         private void UpdateAnimation()
@@ -309,7 +339,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             // Градация урона: попадание на 5 и на 44 больше не выглядят одинаково
             if (_lastLife > 0 && NPC.life < _lastLife && _hurtClipCooldown <= 0
-                && State != CrabState.Dying && _rageTimer <= 0)
+                && State != CrabState.Dying && _rageTimer <= 0
+                && !_anim.IsPlaying("roar_release")) // рёв не обрываем: его волна и пыль висят на метке клипа
             {
                 int taken = Math.Max(_lastHurtAmount, _lastLife - NPC.life);
                 if (taken >= CrownCareDamage)

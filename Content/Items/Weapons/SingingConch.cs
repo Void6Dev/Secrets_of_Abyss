@@ -176,7 +176,8 @@ namespace SoADev.Content.Items.Weapons
             int stage = player.GetModPlayer<SingingConchPlayer>().ReleasedStage;
             BellAt(player, Lift(player), out Vector2 bell, out _);
             // Урон — к курсору; нарисованные серпы — по оси раковины
-            float tilt = AimTilt(player);
+            // Наклон — в системе героя (он может висеть вниз головой), волне нужен мировой угол
+            float tilt = AimTilt(player) * player.gravDir;
             float aim = player.direction == 1 ? tilt : MathHelper.Pi - tilt;
             int damage = (int)(player.GetWeaponDamage(Item) * StageDamage[stage]);
             float knockback = player.GetWeaponKnockback(Item, StageKnockback[stage]);

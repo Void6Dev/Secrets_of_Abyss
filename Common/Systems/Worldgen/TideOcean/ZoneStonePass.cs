@@ -26,7 +26,7 @@ namespace SoADev.Common.Systems.TideOcean
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Layering the sea bed";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.SeaBed");
             int replaced = Apply();
             ModContent.GetInstance<SoADev>().Logger.Info($"[ZoneStones] заменено тайлов: {replaced}");
         }

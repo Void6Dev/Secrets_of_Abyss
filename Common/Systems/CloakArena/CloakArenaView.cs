@@ -79,6 +79,13 @@ namespace SoADev.Common.Systems.CloakArena
                 _closed = 0f;
         }
 
+        // Вышли посреди боя: карта сохранится раньше, чем уберут арену
+        public override void PreSaveAndQuit()
+        {
+            if (CloakArenaSystem.Standing)
+                AreaChanged(CloakArenaSystem.Area, Rectangle.Empty);
+        }
+
         public override void ClearWorld()
         {
             _closed = _opened = 0f;

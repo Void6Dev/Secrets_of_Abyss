@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Content.Buffs;
 
 namespace SoADev.Content.NPCs.Enemies
 {
@@ -13,7 +14,7 @@ namespace SoADev.Content.NPCs.Enemies
     // В счёт двух встреч не идёт, сам по себе не появляется, в бестиарии его нет: убить нельзя.
     // В сети охоту начинает клиент ближайшего игрока, сервер о её ходе не знает — там моб живёт
     // секунду, только чтобы дойти до клиента
-    internal class TideBeast : ModNPC
+    internal class TideBeast : ModNPC, IOwnHellfire
     {
         private const int NetLifeTicks = 60;
         private const float WorldMarginPx = 800f;       // за краем мира NPC пропадает, а голова туда заплывает

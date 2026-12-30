@@ -31,7 +31,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             {
                 // ---------- Разворот и урон ----------
                 case "turn_plant": OnTurnPlant(); break;
-                case "hurt_heavy": HitStop(3); break;
+                case "hurt_heavy": ReactionHitStop(3); break;
 
                 // ---------- Слэм клешнёй ----------
                 case "slam_apex": OnSlamApex(); break;
@@ -202,7 +202,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             ScheduleFx(13, () =>
             {
                 Vector2 tip = _clawFrame[0].Spike;
-                SoAParticles.SpawnGlint(tip, new Color(255, 226, 170), 150f, 12); // блик на острие в высшей точке
+                SoAParticles.SpawnGlint(tip, new Color(255, 226, 170), 150f, 12, () => _clawFrame[0].Spike); // блик на острие в высшей точке
                 SoAParticles.SpawnGlow(tip, Vector2.Zero, HotRim * 0.7f, 30f, 96f, 14);
             });
             // Грунт под будущим ударом подрагивает: камешки подпрыгивают
@@ -268,7 +268,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
             // Зафиксировал направление: блик на когте и кольцо стягивается к клешне
             Vector2 tip = _clawFrame[0].Tip;
-            SoAParticles.SpawnGlint(tip, new Color(210, 235, 255), 130f, 12);
+            SoAParticles.SpawnGlint(tip, new Color(210, 235, 255), 130f, 12, () => _clawFrame[0].Tip);
             SoAImpactFx.Shock(tip, 150f, ChitinCore, FoamRim, 12, reverse: true);
             SoundEngine.PlaySound(SoundID.Item13 with { Volume = 0.4f, Pitch = -0.6f }, NPC.Center);
         }
@@ -277,7 +277,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private void OnGripTest()
         {
             Vector2 tip = _clawFrame[0].Tip;
-            SoAParticles.SpawnGlint(tip, new Color(255, 200, 235), 70f, 8);
+            SoAParticles.SpawnGlint(tip, new Color(255, 200, 235), 70f, 8, () => _clawFrame[0].Tip);
             SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.35f, Pitch = 0.35f }, tip);
         }
 
@@ -288,7 +288,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             HitStop(2);
             ScreenPunch(4f, 12, forward);
             // Срыв с места: искра на клешне, грунт позади отдаёт валом пыли
-            SoAImpactFx.Burst(_clawFrame[0].Wrist, 150f, ChitinCore, FoamRim, 8);
+            SoAImpactFx.Burst(_clawFrame[0].Wrist, 150f, ChitinCore, FoamRim, 8, anchor: () => _clawFrame[0].Wrist);
             Vector2 back = NPC.Bottom - forward * 70f;
             SandImpact(back, Tier.Medium, -NPC.spriteDirection, hot: false);
         }
@@ -331,8 +331,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // шестой пузырь должен ощущаться как выхлоп, а не как первый
         private void OnVolleyShot()
         {
-            int shot = Math.Clamp((int)StateData - 1, 0, VolleyShots - 1);
-            bool last = shot >= VolleyShots - 1;
+            bool last = _anim.Time >= VolleyShotTicks[^1]; // по клипу: счёт выстрелов в AI отстаёт от метки на тик
             Vector2 muzzle = FacingToWorld(new Vector2(150f, -30f));
             Vector2 forward = new(NPC.spriteDirection, -0.2f);
 
@@ -375,7 +374,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                     WaterSprayColor * Main.rand.NextFloat(0.6f, 1f), Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(26, 44));
             }
             for (int claw = 0; claw < 2; claw++)
-                SoAParticles.SpawnGlint(_clawFrame[claw].Tip, new Color(170, 225, 255), 110f, 16);
+            {
+                int side = claw;
+                SoAParticles.SpawnGlint(_clawFrame[side].Tip, new Color(170, 225, 255), 110f, 16, () => _clawFrame[side].Tip);
+            }
             ScreenRumble(1.4f);
             SoundEngine.PlaySound(CrabSounds.KingInhale with { Volume = 0.6f, Pitch = -0.2f }, NPC.Center);
         }
@@ -469,10 +471,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             Feel(Tier.Medium, new Vector2(NPC.spriteDirection, 0f));
             HitStop(5); // щелчок — главный акцент атаки: кадр держится
             _clawShake = ClawShakeTicks;
-            ChitinImpact(grip, Tier.Heavy);
+            ChitinImpact(grip, Tier.Heavy, anchor: () => _clawFrame[0].Tip);
             // Сомкнулся: белая искра крест-накрест и второе кольцо вдогонку
-            SoAParticles.SpawnGlint(grip, Color.White, 230f, 12);
-            ScheduleFx(3, () => SoAImpactFx.Shock(grip, 300f, ChitinCore, ChitinRim, 16));
+            SoAParticles.SpawnGlint(grip, Color.White, 230f, 12, () => _clawFrame[0].Tip);
+            ScheduleFx(3, () => SoAImpactFx.Shock(_clawFrame[0].Tip, 300f, ChitinCore, ChitinRim, 16, anchor: () => _clawFrame[0].Tip));
             ImpactLight(grip, SparkColor, 2f, 12);
             // Крошка хитина и песок с клешни летят вперёд, по ходу выпада
             Color pale = Color.Lerp(DustTone(NPC.Bottom), Color.White, 0.3f);
@@ -523,11 +525,13 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         {
             Vector2 mouth = FacingToWorld(new Vector2(90f, -20f));
             Feel(Tier.Heavy, -Vector2.UnitY);
-            SoAImpactFx.Burst(mouth, 250f, RoyalCore, RoyalRim, 11);
+            // Ревёт, ещё не выбравшись: звезда раскрывается с песка, а вал пыли идёт по нему, а не в толще
+            Vector2 ground = OutOfGround(NPC.Bottom);
+            bool rising = ground != NPC.Bottom;
+            SoAImpactFx.Burst(rising ? new Vector2(mouth.X, ground.Y) : mouth, 250f, RoyalCore, RoyalRim, 11, half: rising);
             ImpactLight(mouth, RoyalLightColor, 2.6f, 20);
             ScreenWaveFollow(0.9f, 45f);
             // Рёв сдувает песок из-под лап: широкий холодный вал, без удара
-            Vector2 ground = NPC.Bottom;
             SandImpact(ground, Tier.Light, hot: false);
             SoAImpactFx.Dust(ground, 900f, 52f, DustTone(ground), DustShade(ground), 70);
 
@@ -591,6 +595,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // Края ямы должны осыпаться ВНУТРЬ: раньше песок по кромке летел вверх
         private void OnBurrowDig()
         {
+            if (BurrowBuried)
+                return; // победил, будучи под землёй: копать уже нечего
             Vector2 rim = NPC.Bottom;
             for (int side = -1; side <= 1; side += 2)
             {
@@ -645,7 +651,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             // Сам взрыв грунта — в EruptFromGround; тут тело: песок на панцире и лапах,
             // комья поднимаются вместе с тушей и обгоняют её
             _sandyFeet = SandyFeetTicks;
-            AddShellGrains(5);
+            AddShellGrains(5, GroundColor(NPC.Bottom));
             ShockBody(new Vector2(0f, -3f), 3.5f);
             Color ground = GroundColor(NPC.Bottom);
             for (int i = 0; i < 18; i++)
@@ -678,7 +684,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private void OnRageSlam()
         {
             Vector2 at = ClawGroundPoint(0);
-            Feel(Tier.Medium, Vector2.UnitY);
+            Feel(Tier.Medium, Vector2.UnitY, reaction: true);
             SandImpact(at, Tier.Medium, NPC.spriteDirection * 0.5f);
             TriggerImpactRing(at, 200f, 22f, 0.5f);
             ImpactLight(at, RageLightColor, 2f);
@@ -778,7 +784,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             _anim.PlayOnce("hurt_heavy");
             _hurtCrownTilt = HurtCrownTiltTicks;
             Vector2 crown = CrownSeatWorld(out _);
-            Feel(Tier.Medium, -Vector2.UnitY);
+            Feel(Tier.Medium, -Vector2.UnitY, reaction: true);
             ScreenPunch(5f, 20);
             HeartBeat(1f); // сердце срывается: дальше оно уже не успокоится (DesperateHeat)
             // Корона вспыхивает, и от неё по арене идёт красная волна: дальше — агония

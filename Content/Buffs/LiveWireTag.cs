@@ -60,12 +60,12 @@ namespace SoADev.Content.Buffs
                 ModContent.ProjectileType<LiveWireSpark>(), damage, 0f, projectile.owner, next.whoAmI);
         }
 
-        // Меченый враг изредка искрит ванильной электрической пылью
-        public override void DrawEffects(NPC npc, ref Color drawColor)
+        // Меченый враг изредка искрит ванильной электрической пылью. Раз в тик, а не на кадр отрисовки
+        public override void PostAI(NPC npc)
         {
-            if (!npc.HasBuff<LiveWireTag>() || !Main.rand.NextBool(TagSparkChance))
+            if (Main.dedServ || npc.hide || !npc.HasBuff<LiveWireTag>() || !Main.rand.NextBool(TagSparkChance))
                 return;
-            Dust spark = Dust.NewDustDirect(npc.position, npc.width, npc.height, DustID.Electric, 0f, 0f, 0, default, 0.5f);
+            Dust spark = Dust.NewDustDirect(npc.position + npc.netOffset, npc.width, npc.height, DustID.Electric, 0f, 0f, 0, default, 0.5f);
             spark.noGravity = true;
             spark.velocity *= 0.6f;
         }

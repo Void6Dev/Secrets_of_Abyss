@@ -75,6 +75,10 @@ namespace SoADev.Common.Systems.Fishing
                 }
             }
 
+            // Рыбу выдёргивают из воздуха, а водоём ванилла меряет от тайла поплавка: на время бросков он снова на воде
+            Vector2 inAir = bobber.position;
+            bobber.Center = new Vector2(bobber.Center.X, WaterLineAt(new Vector2(bobber.Center.X, PullAnchor.Y)) + 4f);
+
             if (Main.rand.NextFloat() < grade * fish.ByCatchChance)
             {
                 int byCatch = RollFromSameWater(bobber, player, crate: false);
@@ -97,6 +101,7 @@ namespace SoADev.Common.Systems.Fishing
                 }
             }
 
+            bobber.position = inAir;
             Mod.Logger.Debug($"Fishing fight grade {grade:0.00}, master {master}, extra catches: {string.Join(", ", _extraCatches)}");
         }
 

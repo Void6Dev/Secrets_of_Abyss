@@ -167,7 +167,7 @@ namespace SoADev.Common.Systems
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Growing aetherium";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.Aetherium");
             Point center = AetherGrottoSitePass.Center;
             if (center == Point.Zero)
             {

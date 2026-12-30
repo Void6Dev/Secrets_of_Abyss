@@ -96,6 +96,7 @@ float4 RupturePS(float2 uv : TEXCOORD0) : COLOR0
 
     // Тёплая полоса фронта у основания: эмиссия поверх, альфы не добавляет
     float glow = exp(-(behind - 4.0) * (behind - 4.0) / 260.0) * exp(-up / 20.0) * 1.25;
+    glow *= step(up, max(height, 4.0)); // только на шипах и у самой земли: в воздухе стоял столб света
 
     float fade = smoothstep(0.0, 0.08, uProgress) * (1.0 - smoothstep(0.8, 1.0, uProgress)) * uOpacity;
     float3 color = rock * alpha + float3(1.0, 0.6, 0.2) * glow;

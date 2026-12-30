@@ -34,7 +34,7 @@ namespace SoADev.Common.Systems.JungleLake
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Stilts rise from the shallows";
+            progress.Message = Terraria.Localization.Language.GetTextValue("Mods.SoADev.WorldGen.Village");
 
             Rectangle village = JungleLakePass.VillageArea;
             if (village.IsEmpty)

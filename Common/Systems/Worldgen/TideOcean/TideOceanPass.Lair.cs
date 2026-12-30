@@ -31,7 +31,6 @@ namespace SoADev.Common.Systems.TideOcean
         private const int MinLoftHeight = 16, MinLoftWidth = 50;
 
         private const int LairRibStep = 13;
-        private const int LairBubbleStep = 16;                   // мимо спящего плывут медленно: воздух нужен чаще
         private const float LairRibHeight = 9f, LairRibLean = 7f;
         private const int CrackHalf = 4, CrackClear = 14;        // полуширина; столько от неё до поваленного ствола
         private const float CrackWallShare = 0.6f;               // где над логовом глухо: доля высоты стены от зева до свода зала

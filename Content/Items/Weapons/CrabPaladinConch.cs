@@ -82,6 +82,9 @@ namespace SoADev.Content.Items.Weapons
         // ПКМ — только когда есть кого вести и рог готов
         public override bool CanUseItem(Player player)
         {
+            // altFunctionUse по сети не ходит, а зажатая ПКМ ходит: у остальных рог узнаём по ней
+            if (player.whoAmI != Main.myPlayer && player.controlUseTile)
+                player.altFunctionUse = 2;
             bool horn = player.altFunctionUse == 2;
             Item.useTime = Item.useAnimation = horn ? HornUseTicks : SummonUseTicks;
             FaceCursor(player);
@@ -214,6 +217,9 @@ namespace SoADev.Content.Items.Weapons
         {
             float blow = Blow(player);
             bool horn = BigBlow(player);
+            // Нажатие ПКМ живёт один тик, и ванилла не успевает его разослать: у остальных рог бы не начался
+            if (horn && player.ItemAnimationJustStarted && player.whoAmI == Main.myPlayer && Main.netMode == NetmodeID.MultiplayerClient)
+                NetMessage.SendData(MessageID.PlayerControls, number: player.whoAmI);
             bool blowStart = player.itemAnimation == player.itemAnimationMax - BlowDelay(player);
             if (blowStart && player.whoAmI == Main.myPlayer)
                 OnBlowStart(player, horn);
@@ -257,7 +263,7 @@ namespace SoADev.Content.Items.Weapons
         public static void BellAt(Player player, float lift, out Vector2 bell, out Vector2 axis)
         {
             CrabPaladinConchLayer.Placement(player, lift, out Vector2 mouth, out float rotation, out _);
-            Vector2 toBell = CrabPaladinConchLayer.TipToBell(player.direction).RotatedBy(rotation);
+            Vector2 toBell = CrabPaladinConchLayer.TipToBell(player.direction, player.gravDir).RotatedBy(rotation);
             axis = Vector2.Normalize(toBell);
             bell = player.MountedCenter + mouth + toBell;
         }
@@ -304,7 +310,7 @@ namespace SoADev.Content.Items.Weapons
         public static Texture2D HeldTexture(Item item) => ModContent.Request<Texture2D>(item.ModItem.Texture + "_Held").Value;
 
         // Вектор «верхушка → устье» без поворота, с учётом зеркала
-        public static Vector2 TipToBell(int dir) => (Bell - Tip) * new Vector2(dir, 1f);
+        public static Vector2 TipToBell(int dir, float gravDir) => (Bell - Tip) * new Vector2(dir, gravDir);
 
         // Точка рта (верхушки раковины) относительно центра героя, поворот спрайта и зеркало
         public static void Placement(Player player, float lift, out Vector2 mouth, out float rotation, out SpriteEffects effects)
@@ -320,8 +326,10 @@ namespace SoADev.Content.Items.Weapons
             // Раструб для эффектов (BellAt) считается здесь же, поэтому он там, где нарисован
             float lifted = player.HeldItem.ModItem is CrabPaladinConch conch ? conch.LiftedDown(player) : LiftedTilt;
             float down = lifted + MathHelper.Lerp(LowTilt, 0f, lift);
-            rotation = dir * down;
+            rotation = dir * down * player.gravDir;
             effects = dir == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+            if (player.gravDir == -1f)
+                effects |= SpriteEffects.FlipVertically;
         }
 
         // Раковина дрожит от напора: у боевого рога сильно и весь гудок, у призыва — в начале.
@@ -384,7 +392,11 @@ namespace SoADev.Content.Items.Weapons
             Vector2 world = drawInfo.Position + player.Size / 2f + mouth + Tremble(player);
             Vector2 screen = SoAVfx.OnPlayerGrid(world - Main.screenPosition, drawInfo.Position);
 
-            Vector2 origin = effects == SpriteEffects.FlipHorizontally ? new Vector2(tex.Width - Tip.X, Tip.Y) : Tip;
+            Vector2 origin = Tip;
+            if ((effects & SpriteEffects.FlipHorizontally) != 0)
+                origin.X = tex.Width - origin.X;
+            if ((effects & SpriteEffects.FlipVertically) != 0)
+                origin.Y = tex.Height - origin.Y;
             Color light = Lighting.GetColor((world / 16f).ToPoint());
             if (drawInfo.shadow > 0f)
                 light *= 1f - drawInfo.shadow;

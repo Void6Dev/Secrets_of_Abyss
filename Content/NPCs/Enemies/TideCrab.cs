@@ -29,7 +29,7 @@ namespace SoADev.Content.NPCs.Enemies
     // без запястья. Кадр 0 и клешни поз 5–8 — ручные; остальные кадры собраны из них
     // (ноги кадра 0 двигаются парами как целые спрайты). Старый генератор v3 —
     // Docs/art_refs/tidecrab/make_tidecrab.py. Наросты и глаза светятся (TideCrab_Glow)
-    internal class TideCrab : ModNPC, IStunReactive
+    internal class TideCrab : ModNPC, IStunReactive, IDrawsOwnBody, IHidesBody
     {
         private enum CrabState
         {
@@ -102,6 +102,7 @@ namespace SoADev.Content.NPCs.Enemies
         private const float EmergeVelocity = -7.5f;
         private const int EmergeTicks = 24;
         private const int EmergeDamageBonus = 8;
+        private const int RiseTicks = 5;              // на вылете тело ещё выходит из грунта
 
         // Контрщелчок из стойки
         private const float CounterReach = 110f;      // дальше — бьют издалека, отвечать нечем
@@ -205,6 +206,9 @@ namespace SoADev.Content.NPCs.Enemies
         private bool Grounded => NPC.velocity.Y == 0f || NPC.collideY && NPC.oldVelocity.Y > 0f;
 
         private CrabState _heardState;     // состояние прошлого тика: звук «заметил» на каждом клиенте
+        private bool _entered;             // первый тик состояния на этой машине: удар ставит его до ИИ, и Timer == 1 клиент не видит
+        private float _groundY;            // поверхность, из-под которой вылезает
+        private Vector2 _tremble;          // дрожь поз: новая на тик, а не на кадр рисования
 
         private void SetState(CrabState state, float duration = 0f)
         {
@@ -221,19 +225,22 @@ namespace SoADev.Content.NPCs.Enemies
             bool targetValid = target.active && !target.dead;
 
             NPC.defense = State == CrabState.Recover ? 0 : NPC.defDefense;
+            // От defDamage, а не константой: в нём уже масштаб Expert/Master
             NPC.damage = State switch
             {
-                CrabState.Lunge => ContactDamage + LungeDamageBonus,
-                CrabState.Emerge => ContactDamage + EmergeDamageBonus,
-                CrabState.Counter => ContactDamage + CounterDamageBonus,
-                CrabState.Leap => ContactDamage + LeapDamageBonus,
+                CrabState.Lunge => NPC.defDamage * (ContactDamage + LungeDamageBonus) / ContactDamage,
+                CrabState.Emerge => NPC.defDamage * (ContactDamage + EmergeDamageBonus) / ContactDamage,
+                CrabState.Counter => NPC.defDamage * (ContactDamage + CounterDamageBonus) / ContactDamage,
+                CrabState.Leap => NPC.defDamage * (ContactDamage + LeapDamageBonus) / ContactDamage,
                 CrabState.Burrow => 0,
-                _ => ContactDamage
+                _ => NPC.defDamage
             };
             NPC.knockBackResist = State is CrabState.Guard or CrabState.Windup or CrabState.Lunge
                 or CrabState.Counter or CrabState.Crouch or CrabState.Leap ? 0f : 0.5f;
 
             Timer++;
+            _tremble = Main.rand.NextVector2Circular(1f, 1f);
+            _entered = _heardState != State;
             if (_heardState != State)
             {
                 // Заметил игрока — щёлкнул клешнёй
@@ -453,6 +460,7 @@ namespace SoADev.Content.NPCs.Enemies
             NPC.noGravity = true;
             NPC.noTileCollide = true;
             NPC.dontTakeDamage = Timer > SinkTicks / 2;
+            _groundY = NPC.Bottom.Y;
 
             if (Timer <= SinkTicks)
             {
@@ -473,12 +481,16 @@ namespace SoADev.Content.NPCs.Enemies
             }
 
             float goalX = target.Center.X - target.direction * EmergeBehind;
+            // За спиной глухая стена — вылезает перед игроком, а не внутри блоков
+            if ((!FindSurface(goalX, NPC.Bottom.Y, out float goalTop) || goalTop > NPC.Bottom.Y)
+                && Collision.SolidCollision(new Vector2(goalX - NPC.width / 2f, NPC.position.Y), NPC.width, NPC.height - 2))
+                goalX = target.Center.X + target.direction * EmergeBehind;
             float dx = goalX - NPC.Center.X;
             NPC.velocity = new Vector2(Math.Sign(dx) * Math.Min(Math.Abs(dx), BurrowSpeed), 0f);
 
             // Держим низ хитбокса на поверхности грунта под новой точкой — след идёт по рельефу
             if (FindSurface(NPC.Center.X + NPC.velocity.X, NPC.Bottom.Y, out float surfaceY))
-                NPC.Bottom = new Vector2(NPC.Bottom.X, surfaceY);
+                NPC.Bottom = new Vector2(NPC.Bottom.X, _groundY = surfaceY);
 
             if (Main.netMode != NetmodeID.Server && Timer % 2 == 0)
                 SpawnGroundDust(NPC.Bottom, 1, 1.5f);
@@ -534,7 +546,7 @@ namespace SoADev.Content.NPCs.Enemies
             if (Timer < CounterTellTicks)
             {
                 NPC.velocity.X *= 0.6f;
-                if (Main.netMode != NetmodeID.Server && Timer == 1)
+                if (Main.netMode != NetmodeID.Server && _entered)
                 {
                     SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.7f, Pitch = 1f }, NPC.Center);
                     Vector2 claw = NPC.Center + new Vector2(NPC.direction * 26f, -6f);
@@ -739,6 +751,9 @@ namespace SoADev.Content.NPCs.Enemies
             NPC.frame.Y = frame * frameHeight;
         }
 
+        // Под землёй его не видно — только след пыли
+        public bool BodyHidden => State == CrabState.Burrow && Timer > SinkTicks;
+
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
             Texture2D texture = TextureAssets.Npc[Type].Value;
@@ -756,8 +771,7 @@ namespace SoADev.Content.NPCs.Enemies
                 return false;
             }
 
-            // Под землёй его не видно — только след пыли
-            if (State == CrabState.Burrow && Timer > SinkTicks)
+            if (BodyHidden)
                 return false;
 
             // Позы — в кадрах; здесь только движение поверх них
@@ -771,18 +785,18 @@ namespace SoADev.Content.NPCs.Enemies
                         scale = new Vector2(1.04f, 0.97f);
                     break;
                 case CrabState.Windup:
-                    at += Main.rand.NextVector2Circular(1f, 0.5f);
+                    at += _tremble * new Vector2(1f, 0.5f);
                     break;
                 case CrabState.Lunge:
                     rotation = NPC.velocity.X * 0.02f;
                     break;
                 case CrabState.Counter when Timer < CounterTellTicks:
-                    at += Main.rand.NextVector2Circular(1f, 0.5f);
+                    at += _tremble * new Vector2(1f, 0.5f);
                     break;
                 case CrabState.Crouch:
                     // сжимается и подрагивает всё сильнее
                     scale = new Vector2(1f + 0.06f * Timer / CrouchTicks, 1f - 0.08f * Timer / CrouchTicks);
-                    at += Main.rand.NextVector2Circular(Timer / CrouchTicks, 0f);
+                    at.X += _tremble.X * Timer / CrouchTicks;
                     break;
                 case CrabState.Leap:
                     // нос вверх на взлёте, вниз на спуске
@@ -796,19 +810,20 @@ namespace SoADev.Content.NPCs.Enemies
 
             Color color = NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(drawColor));
 
-            if (State == CrabState.Burrow)
+            bool rising = State == CrabState.Emerge && Timer < RiseTicks && _groundY > 0f;
+            if (State == CrabState.Burrow || rising)
             {
-                // Оседает в грунт: всё ниже поверхности обрезано
-                float sink = Math.Min(1f, Timer / SinkTicks) * NPC.frame.Height;
-                SoAVfx.BeginClippedAbove(spriteBatch, NPC.Bottom.Y + 2f);
-                spriteBatch.Draw(texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin, NPC.scale,
-                    flip, 0f);
+                // Оседает в грунт или вылетает из него: всё ниже поверхности обрезано
+                float sink = (rising ? 1f - (Timer + 1f) / (RiseTicks + 1f) : Math.Min(1f, Timer / SinkTicks)) * NPC.frame.Height;
+                SoAVfx.BeginClippedAbove(spriteBatch, (rising ? _groundY : NPC.Bottom.Y) + 2f);
+                BuffedBody.Draw(spriteBatch, NPC, texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin,
+                    new Vector2(NPC.scale), flip);
                 DrawGlow(spriteBatch, NPC, at + new Vector2(0f, sink), 0f, origin, new Vector2(NPC.scale), flip);
                 SoAVfx.EndClipped(spriteBatch);
                 return false;
             }
 
-            spriteBatch.Draw(texture, at, NPC.frame, color, rotation, origin, scale * NPC.scale, flip, 0f);
+            BuffedBody.Draw(spriteBatch, NPC, texture, at, NPC.frame, color, rotation, origin, scale * NPC.scale, flip);
             DrawGlow(spriteBatch, NPC, at, rotation, origin, scale * NPC.scale, flip, NPC.Opacity);
 
             // В стойке панцирь отсвечивает — видно, что спереди бить сейчас бесполезно

@@ -148,6 +148,13 @@ namespace SoADev.Common.Players
                 Lighting.AddLight(Eye, EyeLight.ToVector3() * 0.3f * EyeGlow);
         }
 
+        // Мёртвому PostUpdate не зовётся: глаз висел бы в воздухе до возрождения
+        public override void UpdateDead()
+        {
+            if (!Main.dedServ)
+                UpdateEyeTrail();
+        }
+
         private void UpdateEyeTrail()
         {
             bool on = _bonusTime > 0 && !Player.dead && (!Equipped || ShowVisual);
@@ -212,15 +219,21 @@ namespace SoADev.Common.Players
             if (DamageBonus <= 0f)
                 return;
             modifiers.FinalDamage *= 1f + DamageBonus;
-            modifiers.HideCombatText(); // цифру рисует OnHitNPC — фиолетовой
         }
 
-        // Вызывается на любой удар игрока раньше WithItem/WithProj — здесь только цифра урона
+        // Вызывается на любой удар игрока раньше WithItem/WithProj — здесь только цифра урона. Ванильную не прячем,
+        // а перекрашиваем: спрятанную не увидели бы и другие игроки. scale 0 — цифра создана в этом тике
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (DamageBonus <= 0f || !hit.HideCombatText || Main.dedServ)
+            if (DamageBonus <= 0f || hit.HideCombatText || Main.dedServ)
                 return;
-            CombatText.NewText(target.Hitbox, hit.Crit ? HitTextCrit : HitText, damageDone, dramatic: hit.Crit);
+            Color vanilla = hit.Crit ? CombatText.DamagedHostileCrit : CombatText.DamagedHostile;
+            string number = hit.Damage.ToString();
+            foreach (CombatText text in Main.combatText)
+            {
+                if (text.active && text.scale == 0f && text.color == vanilla && text.text == number)
+                    text.color = hit.Crit ? HitTextCrit : HitText;
+            }
         }
 
         public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone)
@@ -368,9 +381,8 @@ namespace SoADev.Common.Players
         public override bool PreKill(double damage, int hitDirection, bool pvp, ref bool playSound,
             ref bool genDust, ref PlayerDeathReason damageSource)
         {
-            // Умер от потери здоровья, пока ком в горле, — подавился
-            if (Lump > 0f && damageSource.SourceOtherIndex >= 0 && damageSource.SourceNPCIndex < 0
-                && damageSource.SourceProjectileType <= 0 && damageSource.SourcePlayerIndex < 0)
+            // Умер от потери здоровья (ByOther 8–10), пока ком в горле, — подавился. Падение и лава — своя смерть
+            if (Lump > 0f && damageSource.SourceOtherIndex is >= 8 and <= 10)
                 damageSource = PlayerDeathReason.ByCustomReason(
                     NetworkText.FromKey("Mods.SoADev.DeathMessages.Choked", Player.name));
             return true;

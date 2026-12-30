@@ -65,6 +65,22 @@ float Bayer4(float2 a)
     return Bayer2(0.5 * a) * 0.25 + Bayer2(a);
 }
 
+float ClumpHash(float2 v)
+{
+    return frac(sin(dot(v, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+// Комья в пару пикселей, 0..1: порог по ним рвёт форму кусками, а не сеткой
+float Clump(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n = lerp(lerp(ClumpHash(i), ClumpHash(i + float2(1.0, 0.0)), f.x),
+        lerp(ClumpHash(i + float2(0.0, 1.0)), ClumpHash(i + 1.0), f.x), f.y);
+    return saturate((n - 0.15) / 0.7);
+}
+
 float Noise(float x, float y)
 {
     return tex2D(uNoise, float2(x, y)).r;
@@ -634,7 +650,7 @@ float4 ForgePS(float4 tint : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 //   uA: x — радиус px, y — сплющивание (доля по оси x), z — вращение (обороты), w — заряд 0..1
 //       (руны загораются по кругу, на полном горит всё и бежит пунктир);
 //   uB: x — появление 0..1 (круг прочерчивается по ходу часовой от верха), y — вспышка 0..1
-//       (раскрывается шире, выгорает в пену и рассыпается пикселями), z — половина: 0 весь,
+//       (раскрывается шире, выгорает в пену и рвётся на штрихи), z — половина: 0 весь,
 //       1 только дальняя (верх в мире), 2 только ближняя (низ), w — 1: звезда внутри;
 //   uC: x — прозрачность.
 float SigilLine(float d, float th)
@@ -671,8 +687,8 @@ float4 SigilPS(float2 uv : TEXCOORD0) : COLOR0
 
     // Прочерчивание: от верха по часовой, вместе с вращением рисунок не «ездит»
     float traced = step(frac(a01 + 0.25), appear * 1.02);
-    float dither = Bayer4(cell);
-    float alive = step(dither, 1.0 - flare);
+    // Распад: линии рвутся на штрихи
+    float alive = step(Clump(cell / 3.0 + uSeed * 19.0), 1.0 - flare);
 
     // ---------- кольца ----------
     float outer = SigilLine(abs(r - 1.0), th);
@@ -742,7 +758,7 @@ float4 SigilPS(float2 uv : TEXCOORD0) : COLOR0
     float inside = step(r, 1.0) * 0.05 * (0.3 + charge);
     float3 glow = CCrest * (halo + inside) * traced * (1.0 - flare);
 
-    return float4(color + glow * step(dither, 0.5 + 0.5 * charge), alpha) * uOpacity * uC.x;
+    return float4(color + glow * (0.5 + 0.5 * charge), alpha) * uOpacity * uC.x;
 }
 
 technique Technique1

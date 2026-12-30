@@ -187,7 +187,7 @@ float4 PoolPS(float2 uv : TEXCOORD0) : COLOR0
     // ---------- рябь: гребешки бегут от горба наружу ----------
     bool ripple = false;
     float rippleTone = 0.0;
-    float speed = 0.7 + 1.3 * power;
+    float speed = 2.0;   // темп постоянный: время общее, при растущем заряде фаза скакала бы
     [unroll] for (int k = 0; k < 3; k++)
     {
         float ph = frac(t * speed + k / 3.0);
@@ -224,7 +224,7 @@ float4 PoolPS(float2 uv : TEXCOORD0) : COLOR0
     float edgeH = hw * sqrt(saturate(1.0 - (up / pk) * (up / pk))) - ax;
     float tone = depth < 4.0 ? 2.0 : 1.0;
     float swirl = up > surf * 0.5 ? 1.0 : -1.0;
-    float flow = Noise((x - swirl * t * (25.0 + 45.0 * power)) / 7.0 + swirl * 20.0, up / 3.0);
+    float flow = Noise((x - swirl * t * 70.0) / 7.0 + swirl * 20.0, up / 3.0);
     tone += flow > 0.7 ? 1.0 : 0.0;
     float hl = (s + 0.45) / 0.18;
     tone += (exp(-hl * hl) > 0.5 && depth < 8.0) ? 1.0 : 0.0;

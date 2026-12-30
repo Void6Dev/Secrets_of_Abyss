@@ -103,7 +103,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                 // Размеры и сдвиги обеих крон — из TileDrawing.DrawTrees
                 bool oasis = WorldGen.IsPalmOasisTree(x);
                 int width = oasis ? 114 : 80, height = oasis ? 98 : 80, left = oasis ? 48 : 32, down = oasis ? 2 : 0;
-                float wind = tile.WallType > 0 ? 0f : self.GetWindCycle(x, y, self._treeWindCounter);
+                float wind = tile.WallType > WallID.None ? 0f : self.GetWindCycle(x, y, self._treeWindCounter);
                 Vector2 position = new(
                     x * 16 - (int)Main.Camera.UnscaledPosition.X - left + tile.TileFrameY + width / 2 + wind * 2f,
                     y * 16 - (int)Main.Camera.UnscaledPosition.Y + 16 + down + Math.Abs(wind) * 2f);

@@ -50,7 +50,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (Main.dedServ)
                 return;
             Music = KingCrabMusic.Slot;
-            if (cue == Cue.Death && since >= 0f)
+            // Дальше 5000 px ваниль музыку босса не играет — и послесловие там ни к чему
+            if (cue == Cue.Death && since >= 0f && Main.LocalPlayer.DistanceSQ(NPC.Center) < 5000f * 5000f)
                 KingCrabMusic.KeepDeath((int)since);
         }
 

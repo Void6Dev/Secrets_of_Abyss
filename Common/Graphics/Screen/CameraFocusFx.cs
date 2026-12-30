@@ -100,6 +100,10 @@ namespace SoADev.Common.Graphics
             if (Main.dedServ)
                 return;
 
+            // Часы плана — по тикам: кадров на быстром экране больше, и на паузе они тоже идут
+            if (_duration > 0 && ++_timer >= _duration)
+                _duration = 0;
+
             // Кадра не было — точка встаёт сразу на место. Проверять до разгона веса: иначе камера
             // несколько тиков тянется к старой точке (прошлый бой или угол мира) — рывок на появлении
             bool fresh = _frameWeight < 0.01f;
@@ -164,13 +168,6 @@ namespace SoADev.Common.Graphics
                     _target = npc.Center;
                 else
                     _trackNpc = -1;
-            }
-
-            _timer++;
-            if (_timer >= _duration)
-            {
-                _duration = 0;
-                return;
             }
 
             float weight;

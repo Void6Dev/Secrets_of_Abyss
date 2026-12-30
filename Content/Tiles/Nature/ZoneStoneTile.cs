@@ -11,11 +11,13 @@ namespace SoADev.Content.Tiles.Nature
     public abstract class ZoneStoneTile : ModTile
     {
         protected const int PatternX = 8, PatternY = 4;
+        private const int StarterPickPower = 35;   // слабейшие кирки игры: медная, оловянная, кактусовая
 
         protected abstract Color MapColor { get; }
         protected abstract Color GapColor { get; }   // самый тёмный тон листа
         protected abstract int StoneDust { get; }
         protected abstract float Resist { get; }
+        protected abstract int PickPower { get; }    // слабее этой кирка породу не берёт
         protected abstract int StoneItem { get; }
 
         public override void SetStaticDefaults()
@@ -30,6 +32,7 @@ namespace SoADev.Content.Tiles.Nature
                 if (stone != Type)
                     Merge(stone);
 
+            MinPick = PickPower;
             MineResist = Resist;
             DustType = StoneDust;
             HitSound = SoundID.Tink;
@@ -43,6 +46,9 @@ namespace SoADev.Content.Tiles.Nature
             Main.tileMerge[Type][other] = true;
             Main.tileMerge[other][Type] = true;
         }
+
+        // Взрыв на силу кирки не смотрит: без запрета динамит прошёл бы и там, где нужна кирка получше
+        public override bool CanExplode(int i, int j) => PickPower <= StarterPickPower;
 
         public override void NumDust(int i, int j, bool fail, ref int num) => num = fail ? 1 : 3;
 

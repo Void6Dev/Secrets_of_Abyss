@@ -255,7 +255,7 @@ namespace SoADev.Content.NPCs.Enemies
                 EndThrow(swam ? AfterHaulCooldown / 2 : Main.rand.Next(FirstThrowMin, FirstThrowMax));
                 SetMode(_elder >= 0 ? Mode.Moor : Mode.Roam);
             }
-            if (Main.netMode != NetmodeID.Server)
+            if (Main.netMode != NetmodeID.Server && t == HopTicks)
             {
                 SoundEngine.PlaySound(SoundID.NPCHit18 with { Pitch = -0.5f, Volume = 0.5f }, NPC.Center);
                 SoundEngine.PlaySound(MoanSound with { Pitch = VoicePitch, Volume = 0.65f }, NPC.Top);  // выбрался — рык

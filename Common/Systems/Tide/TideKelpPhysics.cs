@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Common.Systems
@@ -40,6 +41,7 @@ namespace SoADev.Common.Systems
         private const float CurrentStrength = 0.00015f;
         private const float CurrentSlowSpeed = 0.011f;
         private const float CurrentFastSpeed = 0.027f;
+        private const float GiantWakeStrength = 0.0011f;    // вода, которую тащат за собой великаны (ForestGiants)
 
         // Пловец: зона влияния — хитбокс с запасом. Сегмент внутри неё разворачивается
         // так, чтобы его середина шла за пловцом
@@ -253,10 +255,11 @@ namespace SoADev.Common.Systems
             float[] spin = strand.Spin;
 
             // Плавучесть тянет сегмент к вертикали, вода гасит вращение, течение клонит
+            float wake = GiantWakeStrength * ForestGiants.WakeAt(strand.Points[0].X);
             for (int k = 0; k < strand.Height; k++)
             {
                 Vector2 middle = (strand.Points[k] + strand.Points[k + 1]) / 2f;
-                float current = CurrentAt(middle) * traits.CurrentResponse;
+                float current = (CurrentAt(middle) + wake) * traits.CurrentResponse;
                 spin[k] += -traits.Buoyancy * MathF.Sin(angle[k]) - WaterDrag * spin[k] + current;
             }
 

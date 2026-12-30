@@ -306,7 +306,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                     return true;
                 bool sinking = (State == CrabState.Burrow && SubState == BurrowSubSink)
                     || (State == CrabState.CourtDuel && SubState == CourtSubSink)
-                    || SandSubmerged; // подземный залп: выныривает и ныряет на виду
+                    || SandSubmerged // подземный залп: выныривает и ныряет на виду
+                    || _victorySinking;
                 if (!sinking || _burrowSurfaceY <= 0f)
                     return false;
                 // Туша скрылась целиком: верх панциря (с короной и клешнями) ушёл за кромку.
@@ -427,6 +428,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
         public override void AI()
         {
+            _stoppedByGround = !NPC.noTileCollide && NPC.velocity.Y == 0f && NPC.oldVelocity.Y > 0f;
             Sync.Tick(); // King_crab.Net.cs: стадия, которую прислал сервер
             ConductSong(); // King_crab.Song.cs
             if (!AcquireTarget())
@@ -544,6 +546,20 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 VictoryTick();
                 return false;
             }
+            if (_victorySinking)
+            {
+                // Кто-то ожил, пока он закапывался: бой идёт дальше, а без этого он провалился бы сквозь мир
+                _victorySinking = false;
+                if (_burrowSurfaceY > 0f && NPC.Bottom.Y > _burrowSurfaceY)
+                {
+                    NPC.Bottom = new Vector2(NPC.Center.X, _burrowSurfaceY);
+                    TriggerBurrowBurst(NPC.Bottom, 170f, 95f, 32f);
+                }
+                if (!_swimming)
+                    NPC.noTileCollide = false;
+                NPC.velocity = Vector2.Zero;
+                NPC.netUpdate = true;
+            }
             _victoryTicks = 0;
             return true;
         }
@@ -554,6 +570,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private const int VictoryStandTicks = 100;
         private const int VictoryRoarTick = 14;
         private int _victoryTicks;
+        private bool _victorySinking; // закапывается после торжества (из воды — сразу): кромка ямы уже выбрана
         private bool InVictory => _victoryTicks > 0;
         private bool VictoryStanding => InVictory && _victoryTicks < VictoryStandTicks;
 
@@ -563,9 +580,33 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             NPC.damage = 0;
             NPC.dontTakeDamage = true;
 
+            // Бой за корону кончился его победой: корона долетает и ложится, а не висит в воздухе
+            if (InCrownWar)
+            {
+                if (_warOwner >= 0 && Main.netMode != NetmodeID.MultiplayerClient)
+                    LoosenCrown(WarHeadPoint(Main.player[_warOwner]), new Vector2(0f, -4f), -1, 0);
+                if (_warOwner == CrownLoose)
+                    FlyWarCrown();
+            }
+            // Струя взлёта опадает и без самой атаки
+            if (!Main.dedServ && _ascentJetAge >= 0)
+            {
+                if (_ascentJetFadeFrom < 0)
+                    _ascentJetFadeFrom = _ascentJetAge;
+                AscentJetTick();
+            }
+
+            // В полёте (взлёт, вылет из песка) он не под землёй: пусть приземлится и торжествует
+            if (VictoryStanding && PassingThroughTiles && !BurrowHidden && !SandSubmerged
+                && !Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
+                NPC.noTileCollide = false;
+
             // Из-под земли и из воды — сразу вниз: стоять там не на чем
             if (VictoryStanding && !PassingThroughTiles && !_swimming)
             {
+                // Часы позы ждут приземления: иначе ревел бы и закапывался в воздухе
+                if (_victoryTicks == VictoryRoarTick - 1 && !Landed())
+                    _victoryTicks--;
                 ApplyGravity();
                 Brake();
                 if (_victoryTicks == VictoryRoarTick && !Main.dedServ)
@@ -583,11 +624,20 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
 
             // Закапывается и растворяется
+            if (!_victorySinking && !PassingThroughTiles) // до noTileCollide: PassingThroughTiles его читает
+            {
+                _victorySinking = true;
+                // Кромка — под ногами, а в воде — дно под ним: прошлая яма могла быть на другой высоте
+                float edge = _swimming ? FindGroundY(NPC.Center.X, NPC.Bottom.Y - 8f, 2400f, false) : NPC.Bottom.Y;
+                _burrowSurfaceY = float.IsNaN(edge) ? 0f : edge;
+            }
             NPC.noTileCollide = true;
             NPC.velocity.X *= 0.8f;
             NPC.velocity.Y = Math.Min(NPC.velocity.Y + 0.4f, 8f);
-            if (!Main.dedServ && Main.GameUpdateCount % 4 == 0 && !BurrowBuried)
-                SpawnSandBurst(NPC.Bottom - new Vector2(80f, 6f), 160, 10, 5, 3f, 1f, 5f);
+            // Песок летит с кромки ямы, а не оттуда, куда уже ушла туша
+            float rim = _victorySinking && _burrowSurfaceY > 0f ? _burrowSurfaceY : NPC.Bottom.Y;
+            if (!Main.dedServ && Main.GameUpdateCount % 4 == 0 && !BurrowBuried && NPC.Bottom.Y >= rim)
+                SpawnSandBurst(new Vector2(NPC.Center.X - 80f, rim - 6f), 160, 10, 5, 3f, 1f, 5f);
             NPC.EncourageDespawn(30);
         }
 
@@ -1331,7 +1381,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 float wantVx = MathHelper.Clamp((goalX - NPC.Center.X) / Math.Max(left, 8f), -JumpArcSpeed, JumpArcSpeed);
                 NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, wantVx, JumpSteerRate);
 
-                bool landed = NPC.velocity.Y >= 0f && (NPC.collideY || NPC.velocity.Y == 0f);
+                bool landed = Landed();
                 if (landed || Timer <= 0f)
                 {
                     JumpImpact();
@@ -1595,8 +1645,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             }
 
             NPC.velocity.Y += Gravity * EruptGravityShare;
-            if (NPC.velocity.Y > 0f)
-                NPC.noTileCollide = false; // на спуске снова ловим землю
+            CatchGround();
 
             EmergeSpray();
 
@@ -1605,6 +1654,16 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             LandFromEruption();
             ReturnToScuttle(heavyAttack: true); // вынырнул мимо игрока — оглушён
+        }
+
+        // На спуске снова ловим землю. Пока столкновения выключены, ваниль collideY не трогает: в нём остался ответ
+        // от стойки перед нырком, и король «приземлялся» прямо в верхней точке вылета
+        private void CatchGround()
+        {
+            if (NPC.velocity.Y <= 0f || !NPC.noTileCollide)
+                return;
+            NPC.noTileCollide = false;
+            NPC.collideY = false;
         }
 
         // Падает с большей высоты, чем в прыжке, — и приземление обязано быть тяжелее
@@ -1730,10 +1789,18 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         {
             if (SubState == 0f) // зарывается
             {
+                // Кат-сцена застала на плаву: сперва ложится на дно и роет яму уже в нём
+                if (NPC.noTileCollide)
+                {
+                    NPC.noTileCollide = false;
+                    NPC.collideY = false; // осталось от последней стойки: на плаву ваниль его не трогает
+                    UnstickFromTiles();
+                }
                 ApplyGravity();
                 Brake();
-                SpawnSandBurst(NPC.Bottom - new Vector2(80f, 6f), 160, 10, 6, 3f, 2f, 6f);
-                if (Timer <= 0f)
+                if (Landed())
+                    SpawnSandBurst(NPC.Bottom - new Vector2(80f, 6f), 160, 10, 6, 3f, 2f, 6f);
+                if (Timer <= 0f && Landed())
                 {
                     BeginSink();
                     EnterSubState(CourtSubSink, BurrowSinkTicks);
@@ -1808,8 +1875,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             // Возвращается в бой ударом о грунт
             EmergeSpray();
             NPC.velocity.Y += Gravity * EruptGravityShare;
-            if (NPC.velocity.Y > 0f)
-                NPC.noTileCollide = false;
+            CatchGround();
 
             if (Landed() || Timer <= 0f)
             {
@@ -2166,7 +2232,13 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 NPC.velocity.Y = -ObstacleHopSpeed;
         }
 
-        private bool Landed() => NPC.velocity.Y >= 0f && (NPC.collideY || NPC.velocity.Y == 0f);
+        // Удар о потолок ваниль тоже отмечает collideY. oldVelocity — скорость до столкновения: летел вверх — это не посадка
+        private bool Landed() => NPC.velocity.Y >= 0f && NPC.oldVelocity.Y >= 0f
+            && (NPC.collideY || NPC.velocity.Y == 0f || _stoppedByGround);
+
+        // Углом на скошенном блоке: ваниль гасит скорость, а collideY не ставит, и после гравитации этого тика
+        // стоящего уже не отличить от падающего. Поэтому запоминаем в начале AI
+        private bool _stoppedByGround;
 
         private void WalkToward(float targetX, float maxSpeed)
         {
