@@ -89,7 +89,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             EState.Arrive => Ramp(Timer, 70f, 112f),
             EState.Leave => _fleshWas * (1f - Ramp(Timer, 0f, 44f)),
-            EState.Ladder => 1f - Ramp(_farewell, FarewellGo, FarewellGo + 30),
+            EState.End => EndFlesh,
             EState.Pole => PoleFlesh,
             EState.Three => Dissolving ? 1f - Ramp(Timer, 0f, 12f) : Ramp(Timer, 48f, 63f),
             _ => 1f,
@@ -122,8 +122,8 @@ namespace SoADev.Content.NPCs.Bosses
                     return 1f - Ramp(Timer, SwallowSwap + 2f, SwallowSwap + HoldTicks + 16f);
                 if (State == EState.Release && !InCloak)
                     return Ramp(Timer, ReleaseSwap + 2f, ReleaseSwap + HoldTicks + 16f);
-                if (State == EState.Ladder && _farewell > 0)
-                    return 1f - Ramp(_farewell, FarewellOff + 4, FarewellOff + 14);     // мешок остаётся игроку
+                if (State == EState.End)
+                    return 1f - Ramp(Timer, EndOff + 4, EndOff + 14);       // мешок остаётся игроку
                 return InCloak ? 0f : 1f;
             }
         }
@@ -281,10 +281,12 @@ namespace SoADev.Content.NPCs.Bosses
             if (Main.dedServ && State == EState.Arrive && Timer <= 1f)
                 WandererMusic.Forget();
             bool inside = State == EState.Swallow || InCloak && State != EState.Release;
-            if (State == EState.Ladder && _farewell > 0)
-                WandererMusic.Play(WandererScore.Cue.Farewell, _farewell);
-            else if (_turnCalled)
-                WandererMusic.Play(State == EState.Ladder ? WandererScore.Cue.Farewell : Stage switch
+            if (State == EState.End)
+                WandererMusic.Play(WandererScore.Cue.Farewell, Timer);
+            else if (State == EState.Ladder && _slip >= SlipShut - TurnCall)
+                WandererMusic.Play(WandererScore.Cue.Road, _slip - SlipShut);       // врата захлопнулись — и сразу тема
+            else if (_turnCalled && State != EState.Ladder)
+                WandererMusic.Play(State == EState.Pole ? WandererScore.Cue.Farewell : Stage switch
                 {
                     EStage.Road => WandererScore.Cue.Sack,
                     EStage.Cloak => WandererScore.Cue.Road,
@@ -401,7 +403,9 @@ namespace SoADev.Content.NPCs.Bosses
                 DragSparks();
                 return;
             }
-            if (!InCloak && State != EState.Ladder)      // с лестницы он ушёл сам, рассыпаться нечему
+            if (State == EState.End)
+                SackGone();             // сам он уже погас, рассыпается мешок
+            else if (!InCloak)
                 Burst(_frame, _facing, CornerAt(NPC.Center, _facing), 9, 6f);
         }
 
@@ -576,11 +580,6 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void DrawConstellation(SpriteBatch sb, Vector2 corner, Color light)
         {
-            if (Homecoming)
-            {
-                DrawHomecoming(sb, corner, light);
-                return;
-            }
             Span<Vector2> at = stackalloc Vector2[StarCount];
             Span<float> here = stackalloc float[StarCount];     // звезда на своём месте и горит
             float fade = State == EState.Leave ? 1f - Ramp(Timer, 40f, LeaveTicks) : 1f;
@@ -615,6 +614,8 @@ namespace SoADev.Content.NPCs.Bosses
                     float grown = LinkGrowth((int)a, (int)b) * (here[(int)a] > 0f && here[(int)b] > 0f ? 1f : 0f);
                     if (State == EState.Leave)
                         grown = 1f - Ramp(Timer, 20f, 50f);
+                    if (State == EState.End)
+                        grown = Ramp(MathF.Min(OutAt((int)a), OutAt((int)b)) - Timer, 0f, 14f);     // звезда гаснет — и нить к ней втягивается
                     if (grown <= 0f)
                         continue;
                     // Поверх газа линии тише и только добавляют света, чтобы не читались скелетом; посох —
@@ -632,7 +633,8 @@ namespace SoADev.Content.NPCs.Bosses
 
             for (int i = 0; i < StarCount; i++)
             {
-                if (State == EState.Arrive && StarLit(i) <= 0f)
+                float left = StarLeft(i);
+                if (State == EState.Arrive && StarLit(i) <= 0f || left <= 0f)
                     continue;
                 float twinkle = 0.5f + 0.5f * MathF.Sin(time * (1.8f + i % 5 * 0.55f) + i * 2.4f);
                 float flare = State == EState.Arrive ? MathF.Max(0f, 1f - StarLit(i) / 12f) : 0f;
@@ -641,9 +643,9 @@ namespace SoADev.Content.NPCs.Bosses
                 else if (i == (int)Star.StaffTop)
                     flare = MathF.Max(flare, AttackFlare);
                 int size = StarSize[i] + (Flight(i) is > 0f and < 1f ? 1 : 0);      // в полёте ярче: видно, куда соберётся
-                DrawStar(sb, at[i], size, Warm(i), twinkle, flare, fade);
+                DrawStar(sb, at[i], size, Warm(i), twinkle, flare, fade * left);
             }
-            if (Cloak > 0.5f && Flesh >= 1f)
+            if (Cloak > 0.5f && Flesh >= 1f && State != EState.End)
                 DrawClasp(sb, PointIn(corner, _facing, StarAt(_frame, (int)Star.Clasp)));
         }
 

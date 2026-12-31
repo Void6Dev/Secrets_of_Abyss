@@ -8,23 +8,24 @@ using Cue = SoADev.Content.NPCs.Bosses.WandererScore.Cue;
 namespace SoADev.Content.NPCs.Bosses
 {
     // Музыка Пустотного скитальца: одна песня на весь бой, части сменяются вместе с ним.
-    //   Road     — дорога: ре минор, 168 ударов в минуту; после мешка возвращается сразу с темы;
+    //   Road     — дорога: ре минор, 168 ударов в минуту;
     //   Sack     — внутри мешка: его мотив в зеркале, 174 удара;
     //   Ascent   — вознесение: 160 ударов, доля — ровно ступень (StepTicks);
-    //   Farewell — прощание по тикам сцены (_farewell); доигрывает, когда его уже нет.
+    //   Road     — снова она, сразу с темы: врата захлопнулись, и до конца танца у полюса;
+    //   Farewell — конец по тикам сцены (.End.cs); доигрывает, когда его уже нет.
     // Как части переходят друг в друга — WandererScore. Здесь — что сейчас играть и громкость; общее с игрой — SongTrack.
     public class WandererMusic : ModSystem
     {
         private const int FramesPerTick = WandererScore.Rate / 60;
         private const string Path = "Assets/Music/WandererTheme";
-        private const int FarewellTicks = 1400;         // дальше в прощании тишина
+        private const int FarewellTicks = 1200;         // дальше в ней тишина
         private const float Quiet = 0.05f;              // совсем в ноль нельзя: замолчавший трек ваниль заводит с начала
 
-        private static int _afterglow;                  // тиков прощанию ещё звучать
+        private static int _afterglow;                  // тиков последней части ещё звучать
         private static float _duck;                     // 0 — в полный голос, 1 — почти тишина
         private static Cue _cue;                        // что играть
         private static uint _cueAt;                     // тик игры, на котором эта часть началась
-        private static bool _again;                     // дорога — уже после мешка
+        private static bool _again;                     // дорога — уже вторая, с темы
         private static WandererScore.Map _map;
 
         internal static int Slot { get; private set; }
@@ -60,7 +61,7 @@ namespace SoADev.Content.NPCs.Bosses
             return least + (int)Math.Round(left / (double)FramesPerTick);
         }
 
-        // Прощание дозвучит, даже когда босса уже нет. played — сколько тиков оно идёт
+        // Последняя часть дозвучит, даже когда босса уже нет. played — сколько тиков оно идёт
         internal static void KeepFarewell(int played) => _afterglow = FarewellTicks - played;
 
         public override void Load()

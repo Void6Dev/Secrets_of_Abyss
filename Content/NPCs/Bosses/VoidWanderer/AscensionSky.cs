@@ -24,12 +24,11 @@ namespace SoADev.Content.NPCs.Bosses
             public Vector2 Center, Gate;
             public float Rise;          // 0 — земля, 1 — у врат
             public float Open, Flash;   // врата
-            public float Sew;           // зашиты, 0..1
-            public float Seam;          // шов виден, 0..1
+            public float Shut;          // захлопнулись и погасли, 0..1
+            public float Seam;          // щель на их месте ещё видна, 0..1
             public float Rush;
             public float Disc;          // раскрыт круг
-            public float Speed;         // как быстро небо летит вниз, px/тик
-            public bool Landing;        // почти дома: пора показать настоящее небо
+            public float Speed;         // как быстро небо летит вниз, px/тик; меньше нуля — вверх: падаем
             public Vector3 RippleA, RippleB;    // кольца по кругу: x — где, y — радиус, z — сила
         }
 
@@ -76,7 +75,7 @@ namespace SoADev.Content.NPCs.Bosses
             if (Main.dedServ)
                 return;
             bool held = ++_since <= LostTicks;
-            _fade = MathHelper.Clamp(_fade + (held && !_now.Landing ? FadeIn : -FadeOut), 0f, 1f);
+            _fade = MathHelper.Clamp(_fade + (held ? FadeIn : -FadeOut), 0f, 1f);
             if (_fade <= 0f && !held && _now.Disc <= 0f)
                 return;
             _rise = MathHelper.Lerp(_rise, _now.Rise, 0.05f);
@@ -151,8 +150,8 @@ namespace SoADev.Content.NPCs.Bosses
             p["uRise"]?.SetValue(_rise);
             p["uRush"]?.SetValue(_now.Rush);
             p["uFade"]?.SetValue(fade);
-            p["uSew"]?.SetValue(_now.Sew);
-            p["uGate"]?.SetValue(new Vector4(_now.Gate - Main.screenPosition, _now.Open * (1f - _now.Sew), _now.Flash));
+            p["uShut"]?.SetValue(_now.Shut);
+            p["uGate"]?.SetValue(new Vector4(_now.Gate - Main.screenPosition, _now.Open * (1f - _now.Shut), _now.Flash));
             Quad(sb, "SkyPass", Main.screenPosition, size);
 
             if (_now.Open <= 0.01f || _now.Seam <= 0f)
@@ -167,7 +166,7 @@ namespace SoADev.Content.NPCs.Bosses
             p["uSize"]?.SetValue(size);
             p["uShift"]?.SetValue(new Vector2(MathHelper.Clamp(look.X * 0.03f, -14f, 14f), 0f));
             p["uFade"]?.SetValue(fade * _now.Seam);
-            p["uSew"]?.SetValue(_now.Sew);
+            p["uShut"]?.SetValue(_now.Shut);
             p["uGate"]?.SetValue(new Vector4(_now.Gate - corner, _now.Open, _now.Flash));
             Quad(sb, "GatePass", corner, size);
         }

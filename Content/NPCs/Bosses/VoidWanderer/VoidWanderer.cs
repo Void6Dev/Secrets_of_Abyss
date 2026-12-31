@@ -26,16 +26,18 @@ namespace SoADev.Content.NPCs.Bosses
     //   Swallow — на SwallowLife распахивает мешок и накрывает им всех, кто рядом: вокруг изнанка
     //             мешка с тем, что он унёс (CloakArenaSystem). Мешок теперь — арена, на нём его нет;
     //   Release — на ReleaseLife (или добит внутри) выпускает всех туда, где накрыл; мешок снова на нём;
-    //   Pole    — Полярная звезда: рассеялся в созвездие и неуязвим, ночь кружит узорами под музыку (.Pole.cs);
-    //   Ladder  — последнее: поднимается домой вместе с игроком. Добит — прощается у врат, уходит домой и оставляет мешок (.Ladder.cs, .Farewell.cs);
+    //   Ladder  — вознесение: поднимается к вратам в небе, а игрок с ним. Они захлопываются перед ним, и все летят вниз (.Ladder.cs, .Fall.cs);
+    //   Pole    — последнее, Полярная звезда: рассеялся в созвездие и неуязвим, ночь кружит узорами под музыку, а он догорает (.Pole.cs);
+    //   End     — падает на землю и гаснет звезда за звездой; мешок остаётся игроку (.End.cs);
     //   Leave   — некого ждать: гаснет, добычи нет.
     // Темп — передышки и связки — .Pace.cs, смена частей под музыку — .Turn.cs. Атаки: какие и когда — .Attacks.cs. Дорога до мешка — .Sack.cs, .Road.cs, .Comet.cs, .Cord.cs; внутри —
-    // .Three.cs, .Cloak.cs, .Sun.cs; после — .Pole.cs, .Ladder.cs и .LadderStops.cs. Чем он занят телом в каждый миг — .Acts.cs.
+    // .Three.cs, .Cloak.cs, .Sun.cs; после — .Ladder.cs и .LadderStops.cs, .Pole.cs. Чем он занят телом в каждый миг — .Acts.cs.
     // Вознесение: порядок шести атак — .LadderStops.cs, «Балласт» — .Ballast.cs, «Звери неба» — .Beasts.cs (рисует SkyBeast),
     // удары по кругу — .Blows.cs, небо и врата — AscensionSky. Полярная звезда: узоры — PoleDance, небо — PoleSky. Прорехи за ним — NightRifts, звезда фигуры — ConstellationStar.
     // Солнце — Projectiles/VoidWanderer/StolenSun*.cs (шейдеры StolenSun.fx, StarDeath.fx).
     // Игрока в атаке держит WandererHoldPlayer (клетка, петля, полюс, лестница).
-    // Призыв — поймать его созвездие в телескоп в полночь (Common/Systems/Telescope), рисунок на небе — .Sky.cs.
+    // Призыв — поймать его созвездие в телескоп в полночь (Common/Systems/Telescope), рисунок на небе — .Sky.cs. Бой один
+    // на мир: после победы созвездия на небе больше нет (TelescopeSummon.InSky).
     // Музыка — WandererMusic, одна песня на весь бой.
     // Ещё не сделано: созвездие на обычном небе, дыра в небе после победы. Призвать
     // сразу — /soavoid (сборка разработчика), любую атаку — /soavoid <имя>.
@@ -55,7 +57,7 @@ namespace SoADev.Content.NPCs.Bosses
             Arrive, Walk, Dash, Three, Swallow, Release, Leave, Dazed,
             Sack, Stars, Patches, Comet, Cord,          // дорога
             Flip, Sun, Cannons,                         // внутри мешка
-            Pole, Ladder                                // под конец
+            Ladder, Pole, End                           // под конец
         }
 
         // Где идёт бой: до мешка, внутри него, после
@@ -220,7 +222,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             Player target = FindTarget();
             NPC.hide = false;                       // под пустотой спрячет Cover
-            NPC.dontTakeDamage = TickIntroGuard() || State is EState.Arrive or EState.Swallow or EState.Release or EState.Pole || Scattered || Far > 0.3f;
+            NPC.dontTakeDamage = TickIntroGuard() || State is EState.Arrive or EState.Swallow or EState.Release or EState.Pole or EState.End || Scattered || Far > 0.3f;
             NPC.takenDamageMultiplier = State == EState.Dazed ? DazedDamage : 1f;
             Timer++;
             TickTurn();
@@ -256,6 +258,9 @@ namespace SoADev.Content.NPCs.Bosses
             UpdateVisuals();
         }
 
+        // Гаснет до конца, даже если все отошли
+        public override bool CheckActive() => State != EState.End;
+
         // Внутри мешка целью может быть только тот, кто тоже внутри
         private Player FindTarget()
         {
@@ -277,7 +282,7 @@ namespace SoADev.Content.NPCs.Bosses
             bool here = target.active && !target.dead
                 && (InCloak ? CloakArenaSystem.InRect(target.Center) : NPC.Distance(target.Center) < LoseRange);
             _lost = here ? 0 : _lost + 1;
-            if (_lost > LoseTicks && !(State == EState.Ladder && _farewell > 0) && State is not (EState.Arrive or EState.Swallow or EState.Release or EState.Leave))
+            if (_lost > LoseTicks && !(State == EState.Ladder && _slip > 0) && State is not (EState.Arrive or EState.Swallow or EState.Release or EState.Leave or EState.End))
                 Enter(EState.Leave);
             return target;
         }

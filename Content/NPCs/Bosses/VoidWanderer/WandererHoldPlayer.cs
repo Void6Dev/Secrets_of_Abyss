@@ -273,20 +273,37 @@ namespace SoADev.Content.NPCs.Bosses
 
         protected override void Draw(ref PlayerDrawSet drawInfo)
         {
-            Vector2 at = VoidWanderer.Snap(drawInfo.drawPlayer.Center) - Main.screenPosition;
+            Player player = drawInfo.drawPlayer;
             var cache = drawInfo.DrawDataCache;
             float beat = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 7f);
+            // Второе сердце — по ту сторону полюса, и до него тянется пунктир
+            if (VoidWanderer.Fighting(player) is { } boss && boss.Reflects(player, out Vector2 offset, out float power))
+            {
+                Vector2 mine = VoidWanderer.Snap(player.Center) - Main.screenPosition;
+                int dots = (int)(offset.Length() / 26f);
+                for (int i = 1; i < dots; i++)
+                {
+                    Vector2 dot = VoidWanderer.Snap(mine + offset * ((i + Main.GlobalTimeWrappedHourly % 1f) / dots));
+                    cache.Add(new DrawData(TextureAssets.MagicPixel.Value, new Rectangle((int)dot.X, (int)dot.Y, 2, 2), new Rectangle(0, 0, 1, 1), new Color(255, 150, 200) * (0.5f * power)));
+                }
+                Heart(VoidWanderer.Snap(player.Center + offset) - Main.screenPosition, power);
+            }
+            Heart(VoidWanderer.Snap(player.Center) - Main.screenPosition, 1f);
 
-            void Cell(int x, int y, int wide, int high, Color color)
-                => cache.Add(new DrawData(TextureAssets.MagicPixel.Value, new Rectangle((int)at.X + x, (int)at.Y + y, wide, high), new Rectangle(0, 0, 1, 1), color));
+            void Heart(Vector2 at, float alpha)
+            {
 
-            var night = new Color(16, 8, 40);
-            Cell(-6, -4, 14, 10, night);
-            Cell(-4, -6, 10, 14, night);
-            Color rim = Color.Lerp(new Color(255, 96, 150), new Color(255, 176, 208), beat);
-            Cell(-4, -2, 10, 6, rim);
-            Cell(-2, -4, 6, 10, rim);
-            Cell(-2, -2, 6, 6, Color.White);
+                var night = new Color(16, 8, 40);
+                Cell(-6, -4, 14, 10, night);
+                Cell(-4, -6, 10, 14, night);
+                Color rim = Color.Lerp(new Color(255, 96, 150), new Color(255, 176, 208), beat);
+                Cell(-4, -2, 10, 6, rim);
+                Cell(-2, -4, 6, 10, rim);
+                Cell(-2, -2, 6, 6, Color.White);
+
+                void Cell(int x, int y, int wide, int high, Color color)
+                    => cache.Add(new DrawData(TextureAssets.MagicPixel.Value, new Rectangle((int)at.X + x, (int)at.Y + y, wide, high), new Rectangle(0, 0, 1, 1), color * alpha));
+            }
         }
     }
 

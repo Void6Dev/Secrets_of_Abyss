@@ -29,11 +29,11 @@ namespace SoADev.Content.NPCs.Bosses
             }
         }
 
-        // Под Полярной звездой и на вознесении летают все и сколько угодно
+        // На вознесении и под Полярной звездой летают все и сколько угодно
         internal bool GivesFlight(Player player) => State == EState.Pole && Timer > 10f || Rides(player);
 
-        // Лестница ещё падает с неба: кого Полярная звезда оставила в вышине, тот опускается к кругу мягко
-        internal bool Lowers(Player player) => State == EState.Ladder && Timer <= LadderStart - 24 && NearLadder(player);
+        // Опускается мягко: к кругу, пока лестница ещё падает с неба, и на землю — из-под погасшей Полярной звезды
+        internal bool Lowers(Player player) => State == EState.Ladder && Timer <= LadderStart - 24 && NearLadder(player) || State == EState.End;
 
         // Едет вверх на звёздном круге: крюк за блоки внизу только стащил бы с него
         internal bool Rides(Player player) => State == EState.Ladder && Timer > LadderStart - 24 && OnLadder(player);

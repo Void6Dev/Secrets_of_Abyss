@@ -41,6 +41,7 @@ namespace SoADev.Content.NPCs.Bosses
             EState.Cannons => CannonsAct,
             EState.Pole => PoleAct,
             EState.Ladder => LadderAct,
+            EState.End => EndAct,
             _ => -1,
         };
 

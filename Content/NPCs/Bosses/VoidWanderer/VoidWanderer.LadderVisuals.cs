@@ -13,8 +13,8 @@ namespace SoADev.Content.NPCs.Bosses
 {
     // Вознесение: винтовая лестница, камера и звук (ход — .Ladder.cs, рисунок атак — .LadderStopsVisuals.cs, небо и
     // круг — AscensionSky). Ступень — плита, вырезанная из ночи и подшитая золотой ниткой (AscentStep.png: восемь
-    // размеров вдаль, столбцы — спит, горит, раскалена). Загорается под его ногой и звучит — вся дорога домой
-    // складывается в гамму; пройденные тают в искрах, не долетая до круга
+    // размеров вдаль, столбцы — спит, горит, раскалена). Загорается под его ногой и звучит — вся дорога
+    // складывается в гамму; пройденные тают в искрах, не долетая до круга. Срыв от врат — .Fall.cs
     public partial class VoidWanderer
     {
         private const int StepsAhead = 78, StepsBehind = 4;
@@ -23,14 +23,13 @@ namespace SoADev.Content.NPCs.Bosses
         private const int StepCellW = 62, StepCellH = 26;
         private static readonly int[] StepSizes = { 56, 48, 40, 32, 25, 19, 14, 10 };
 
-        private static Asset<Texture2D> _stepSheet, _sackSheet, _kinSheet, _anchorSheet, _chainSheet;
+        private static Asset<Texture2D> _stepSheet, _sackSheet, _anchorSheet, _chainSheet;
 
         private static void LoadAscent()
         {
             const string folder = "SoADev/Content/NPCs/Bosses/VoidWanderer/";
             _stepSheet = ModContent.Request<Texture2D>(folder + "AscentStep");
             _sackSheet = ModContent.Request<Texture2D>(folder + "AscentSack");
-            _kinSheet = ModContent.Request<Texture2D>(folder + "AscentKin");
             _anchorSheet = ModContent.Request<Texture2D>(folder + "AscentAnchor");
             _chainSheet = ModContent.Request<Texture2D>(folder + "AscentChain");
         }
@@ -42,46 +41,43 @@ namespace SoADev.Content.NPCs.Bosses
             Player me = Main.LocalPlayer;
             if (!OnLadder(me))
                 return;
-            float rush = Ramp(_farewell, FarewellRush, FarewellRush + 30) * (1f - Ramp(_farewell, FarewellGate - 40, FarewellGate));
-            float climbed = SkyWay * 0.86f;
-            bool down = _farewell >= FarewellDown;
+            float rush = Ramp(_slip, SlipRush, SlipRush + 30) * (1f - Ramp(_slip, SlipReach - 40, SlipReach));
+            float climbed = SkyWay * 0.86f, shut = Ramp(_slip, SlipShut - 5, SlipShut + 1);
+            bool down = _slip >= SlipDisc;
             Climbed(out LadderStop kind, out float since, out int n);
             AscensionSky.Show(new AscensionSky.View
             {
                 Center = SceneAt,
                 Gate = GateAt,
-                Rise = down ? _rise / MathF.Max(1f, _riseTop) : MathHelper.Lerp(climbed, 1f, Ease(Ramp(_farewell, FarewellRush, FarewellGate - 30))),
-                Open = (0.34f * climbed + (1f - 0.34f * climbed) * Ease(Ramp(_farewell, FarewellRush + 40, FarewellGate + 10))) * (1f - Ramp(_farewell, FarewellDown + 30, FarewellDown + 60)),
-                Flash = MathF.Max(0.6f * Pulse(Ramp(Timer, LadderCall, LadderCall + 26)), MathF.Max(Pulse(Ramp(_farewell, 1, 22)), 0.8f * Pulse(Ramp(_farewell, FarewellSewn - 8, FarewellSewn + 34)))),
-                Sew = Ramp(_farewell, FarewellSew, FarewellSewn),
-                Seam = 1f - Ramp(_farewell, FarewellSewn + 16, FarewellDown + 30),
+                Rise = MathHelper.Lerp(climbed, 1f, Ease(Ramp(_slip, SlipRush, SlipReach - 30))) - 0.25f * Ramp(_slip, SlipDisc, SlipDisc + 80),
+                Open = 0.34f * climbed + (1f - 0.34f * climbed) * Ease(Ramp(_slip, SlipRush + 40, SlipReach + 8)),
+                Flash = MathF.Max(0.6f * Pulse(Ramp(Timer, LadderCall, LadderCall + 26)), MathF.Max(Pulse(Ramp(_slip, 1, 22)), 0.9f * (1f - Ramp(_slip, SlipShut, SlipShut + 22)) * Ramp(_slip, SlipShut - 2, SlipShut))),
+                Shut = shut * shut,
+                Seam = 1f - Ramp(_slip, SlipShut + 14, SlipDisc),
                 Rush = rush,
-                Disc = Ease(Ramp(Timer, LadderUnroll + 14, LadderStart - 24)),
+                Disc = down ? 0f : Ease(Ramp(Timer, LadderUnroll + 14, LadderStart - 24)),
                 Speed = Timer < LadderStart - 20 ? 0.6f : down ? _riseSpeed * 1.6f : 3.2f + _riseSpeed * (Timer < LaunchFrom + LaunchTicks ? 1.15f : 1.6f) + rush * 26f,
-                Landing = down && _rise < 500f,
                 RippleA = BlowRipple(0),
                 RippleB = BlowRipple(1),
             });
             for (int i = 0; i < Keys; i++)
                 AscensionSky.Heat[i] = kind == LadderStop.Chime ? KeyHeat(i, n, since, seen: true) : MathF.Max(0f, AscensionSky.Heat[i] - 0.1f);
-            if (_farewell > 0)
-                WandererMusic.KeepFarewell(_farewell);
 
             if (me.dead)
                 return;
-            if (Timer < LadderStart + 10 || _farewell > 0 && !down)
+            if (Timer < LadderStart + 10 || _slip > 0)
                 CrabSummonFx.RequestLetterbox();
             // Сначала взгляд уходит в небо, откуда падает лестница; дальше в кадре круг, он и врата над ними
             float up = Timer < LadderStart ? MathHelper.Lerp(330f, 250f, Ease(Ramp(Timer, LadderUnroll + 20, LadderStart))) : 250f;
-            CameraFocusFx.Frame(SceneAt - new Vector2(0f, up), 0.75f * Ramp(Timer, 20f, 50f) * (1f - Ramp(_farewell, FarewellDown, FarewellDown + 60)), 0.27f);
+            CameraFocusFx.Frame(SceneAt - new Vector2(0f, up), 0.75f * Ramp(Timer, 20f, 50f), 0.27f);
 
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 5 && !down; i++)
                 Lighting.AddLight(SceneAt + new Vector2((i - 2) * 240f, -10f), 0.28f, 0.36f, 0.62f);
-            if (_farewell > FarewellGate - 30 && _farewell < FarewellSewn)
+            if (_slip > SlipReach - 40 && _slip < SlipShut)
                 Lighting.AddLight(SceneAt - new Vector2(0f, 60f), 0.9f, 0.7f, 0.5f);
             BlowLight();
             LaunchDust();
-            if (Timer > LadderStart - 20 && _home == 0 && Main.rand.NextBool(3))
+            if (Timer > LadderStart - 20 && !down && Main.rand.NextBool(3))
                 Spark(SceneAt + new Vector2(Main.rand.NextFloat(-DiscHalf, DiscHalf), 20f), new Vector2(0f, 3f + _riseSpeed), 1f);
             // врата вливают в него свет
             if (Timer > LadderCall && Timer < LadderStart - 10)
@@ -89,31 +85,36 @@ namespace SoADev.Content.NPCs.Bosses
                 Vector2 from = Vector2.Lerp(GateAt, NPC.Center, Main.rand.NextFloat(0.5f)) + Main.rand.NextVector2Circular(40f, 30f);
                 Spark(from, (NPC.Center - from) * 0.06f, 1.3f);
             }
-            if (_farewell > 0)
-                FarewellDust();
+            if (_slip > 0)
+                SlipDust();
             else if (kind != LadderStop.None)
                 StopDust(kind, n, since);
         }
 
-        // Насколько сильно несёт вверх, 0..1
-        private float Gale => Running < LaunchFrom + LaunchTicks ? Ramp(_riseSpeed, 3f, 12f) * Kept : 0f;
+        // Насколько сильно несёт: до 1 — вверх, до -1 — вниз
+        private float Gale => State == EState.Pole ? -Ramp(HubStep.Y, 3f, 12f)
+            : _slip >= SlipDisc ? -Ramp(-_riseSpeed, 3f, 12f)
+            : Running < LaunchFrom + LaunchTicks ? Ramp(_riseSpeed, 3f, 12f) * Kept : 0f;
 
-        // Полосы ветра летят вниз: depth 0 — за кругом, 1 — перед всеми
+        // Полосы ветра летят навстречу: depth 0 — за кругом, 1 — перед всеми
         private void DrawWind(SpriteBatch sb, int depth)
         {
             float gale = Gale;
-            if (gale <= 0f)
+            if (gale == 0f)
                 return;
+            bool down = gale < 0f;
+            gale = MathF.Abs(gale);
             int count = depth == 0 ? 34 : 9, long_ = depth == 0 ? 90 : 230;
             float high = Main.screenHeight + 2f * long_ + 200f, speed = depth == 0 ? 30f : 62f;
             for (int i = 0; i < count; i++)
             {
                 int id = i + depth * 100;
-                float x = Hash(id * 3) * Main.screenWidth, y = (Hash(id * 5 + 1) * high + Running * speed * (0.7f + 0.6f * Hash(id))) % high - long_ * 1.6f;
+                float x = Hash(id * 3) * Main.screenWidth, y = (Hash(id * 5 + 1) * high + Running * speed * (0.7f + 0.6f * Hash(id))) % high;
+                y = (down ? high - y : y) - long_ * 1.6f;
                 int tall = (int)(long_ * (0.6f + 0.8f * Hash(id + 7)) * gale) / 2 * 2, wide = depth == 0 || i % 3 > 0 ? 2 : 4;
                 Vector2 at = Snap(Main.screenPosition + new Vector2(x, y));
                 for (int k = 0; k < 4; k++)
-                    Pixels(sb, at + new Vector2(0f, tall / 8 * 2 * k), wide, tall / 8 * 2, RayColor * (gale * (depth == 0 ? 0.21f : 0.14f) * (k + 1)));
+                    Pixels(sb, at + new Vector2(0f, tall / 8 * 2 * k), wide, tall / 8 * 2, RayColor * (gale * (depth == 0 ? 0.21f : 0.14f) * (down ? 4 - k : k + 1)));
             }
         }
 
@@ -170,11 +171,12 @@ namespace SoADev.Content.NPCs.Bosses
             }
             else if (Timer == LadderStart + 8)
                 SoundEngine.PlaySound(SoundID.DD2_BookStaffCast with { Pitch = -0.8f, Volume = 0.9f }, SceneAt);
-            if (_farewell > 0)
+            if (_slip > 0)
             {
-                FarewellSounds();
+                SlipSounds();
                 return;
             }
+            _slipHeard = 0f;
             if (Timer < LadderStart)
                 return;
 
@@ -248,8 +250,6 @@ namespace SoADev.Content.NPCs.Bosses
                 DrawBeastsBehind(sb, n, since);
             }
             DrawWind(sb, 0);
-            if (_farewell > FarewellGate - 10 && _farewell < FarewellSew + 12)
-                DrawKin(sb);
             float step = StairStep;
             DrawStairs(sb, step, far: true);
             if (State == EState.Ladder)         // ушёл — круг дотаивает сам
@@ -260,15 +260,14 @@ namespace SoADev.Content.NPCs.Bosses
                 DrawGateRays(sb, n, since);
             else if (kind == LadderStop.Slam)
                 DrawSlamTrail(sb, n, since);
-            if (_farewell > FarewellOff)
-                DrawLeftSack(sb);
+            DrawDiscShards(sb);
         }
 
         // far — дальняя половина витка (за кругом) или ближняя. От врат к нему: ближние ложатся поверх
         private void DrawStairs(SpriteBatch sb, float step, bool far)
         {
             int at = (int)MathF.Floor(step);
-            float drop = Ramp(Running, LadderUnroll, LadderStart - 30), gone = State == EState.Leave ? Ramp(Timer, 0f, 36f) : Ramp(_farewell, FarewellRush + 40, FarewellGate - 30);
+            float drop = Ramp(Running, LadderUnroll, LadderStart - 30), gone = State == EState.Leave ? Ramp(Timer, 0f, 36f) : 0f;
             if (gone >= 1f)
                 return;
             Shown(out LadderStop kind, out float since, out int n);
@@ -291,7 +290,18 @@ namespace SoADev.Content.NPCs.Bosses
                 float land = Ramp(StepsAhead * drop - (StepsAhead - ahead), 0f, 5f);
                 if (drop < 1f && land < 1f)
                     spot.Y -= (1f - land) * (1f - land) * 60f * scale;
-                float hot = 0f;
+                float hot = 0f, loose = _slip - SlipBreak - ahead * 0.12f;
+                if (loose > 0f)
+                {
+                    // врата закрылись: сыплется вся, от него и до самого верха
+                    alpha *= 1f - Ramp(loose, 16f, 40f);
+                    spot += new Vector2((Hash(k + 3) - 0.5f) * 3f * loose, 0.4f * loose * loose) * scale;
+                }
+                else if (_slip > SlipShut)
+                {
+                    hot = Ramp(_slip, SlipShut, SlipShut + 14);
+                    spot.X += (_slip + k) / 2 % 2 * 4f - 2f;
+                }
                 if (kind == LadderStop.Crumble && StepShakes(k, at, n, since, out float ticks))
                 {
                     if (ticks >= CrumbleShake)
@@ -318,7 +328,7 @@ namespace SoADev.Content.NPCs.Bosses
                 float lit = Ramp(age, -0.6f, 0f) * (1f - Ramp(age, 0.4f, 3.5f));
                 if (drop < 1f)
                     lit = MathF.Max(lit, 1f - Ramp(StepsAhead * drop - (StepsAhead - ahead), 2f, 16f));
-                if (before != Vector2.Zero && age < 1.5f)
+                if (before != Vector2.Zero && age < 1.5f && loose <= 0f)
                     DrawLink(sb, Snap(spot), Snap(before), 1f, Thread * (0.34f * alpha * (0.55f + 0.45f * scale)), 0);
                 DrawStep(sb, k, Snap(spot), scale * (0.86f + 0.14f * depth), lit, hot, alpha * (far ? 0.72f : 1f));
             }

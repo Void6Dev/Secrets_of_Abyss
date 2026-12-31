@@ -12,7 +12,8 @@ namespace SoADev.Content.NPCs.Bosses
     // Порядок атак и всё общее для них. Между атаками — рывок или связка рывков (.Pace.cs), одно и то же подряд не повторяется.
     //   Дорога: мешок, созвездие, комета; с PatchLife — ещё заплатки и шнурок.
     //   Внутри мешка: три скитальца, созвездие, пушки, переворот; один раз на SunLife — солнце.
-    //   После: Полярная звезда — он неуязвим, надо продержаться (.Pole.cs), — а за ней вознесение до конца.
+    //   После: вознесение и срыв от врат (.Ladder.cs, .Fall.cs), а в самом конце — Полярная звезда: он неуязвим, надо
+    //   продержаться (.Pole.cs). За ней он гибнет (.End.cs).
     // Что опасно, видно по телу, вспышке и звуку; зон-рамок и текста нет. Убежать от атаки нельзя: её середина
     // идёт за игроком, пока не ударит, или держит его сама (.Hold.cs). Углы и места каждый раз другие.
     //
@@ -36,7 +37,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Нужны только серверу
         private bool _dashNext;
-        private bool _sunDone, _poleDone;
+        private bool _sunDone;
         private int _flips;
         private EState _last = EState.Walk;
         private EState _queued = EState.Walk;       // заказанная командой атака; Walk — нет
@@ -54,6 +55,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Cannons: SendGuns(writer); break;
                 case EState.Pole: SendPole(writer); break;
                 case EState.Ladder: SendAscent(writer); break;
+                case EState.End: SendEnd(writer); break;
             }
         }
 
@@ -69,6 +71,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Cannons: ReceiveGuns(reader); break;
                 case EState.Pole: ReceivePole(reader); break;
                 case EState.Ladder: ReceiveAscent(reader); break;
+                case EState.End: ReceiveEnd(reader); break;
             }
         }
 
@@ -81,11 +84,6 @@ namespace SoADev.Content.NPCs.Bosses
                 EState wanted = _queued;
                 _queued = EState.Walk;
                 return _last = wanted;
-            }
-            if (Stage == EStage.Spent && life <= ReleaseLife)
-            {
-                _poleDone = true;
-                return EState.Pole;
             }
             if (InCloak && life <= SunLife && !_sunDone)
             {
@@ -143,12 +141,15 @@ namespace SoADev.Content.NPCs.Bosses
                 "slam" => ("Ladder", LadderStop.Slam),
                 "crumble" => ("Ladder", LadderStop.Crumble),
                 "beasts" => ("Ladder", LadderStop.Beasts),
-                "farewell" => ("Ladder", LadderStop.None),
+                "fall" => ("Ladder", LadderStop.None),
+                ['p', 'o', 'l', 'e', >= '1' and <= '7'] => ("Pole", LadderStop.None),       // с этой части
                 _ => (name, LadderStop.None),
             };
             if (!Enum.TryParse(Name, ignoreCase: true, out EState wanted) || wanted < EState.Dash)
                 return false;
             _rehearse = Only;
+            _hurry = name.Equals("fall", StringComparison.OrdinalIgnoreCase);       // сразу срыв
+            _poleSkip = wanted == EState.Pole && char.IsAsciiDigit(name[^1]) ? name[^1] - '1' : 0;
             switch (wanted)
             {
                 case EState.Sack or EState.Patches or EState.Comet or EState.Cord when InCloak:
@@ -158,16 +159,10 @@ namespace SoADev.Content.NPCs.Bosses
                         return false;
                     NPC.life = Math.Min(NPC.life, (int)(NPC.lifeMax * SwallowLife));
                     break;
-                case EState.Pole or EState.Ladder:
+                case EState.Pole or EState.Ladder or EState.End:
                     NPC.life = Math.Min(NPC.life, (int)(NPC.lifeMax * ReleaseLife));
                     if (Stage == EStage.Road)
                         Stage = EStage.Spent;
-                    _poleDone = true;       // после заказанной — сразу лестница
-                    if (name.Equals("farewell", StringComparison.OrdinalIgnoreCase))
-                    {
-                        NPC.life = 1;       // сразу прощание
-                        _hurry = true;
-                    }
                     break;
                 case EState.Swallow or EState.Release or EState.Leave or EState.Dazed:
                     return false;
@@ -183,6 +178,7 @@ namespace SoADev.Content.NPCs.Bosses
         private void PlaceAttack()
         {
             Player target = Target;
+            Vector2 was = _anchor;
             if (State != EState.Leave)      // рисунок прошлой атаки ещё тает на своём месте
             {
                 _anchor = target.Center;
@@ -193,9 +189,11 @@ namespace SoADev.Content.NPCs.Bosses
             _caught = -1;
             Array.Clear(_cometFrom);
             if (State == EState.Pole)
-                FindPole(target);
+                FindPole(target, was);
             if (State == EState.Ladder)
                 FindLadder(target);
+            if (State == EState.End)
+                FindEnd();
             if (State == EState.Three)
                 _scatterFrom = NPC.Center;
         }
@@ -216,6 +214,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Cannons: Cannons(target); break;
                 case EState.Pole: Pole(target); break;
                 case EState.Ladder: Ladder(target); break;
+                case EState.End: End(target); break;
             }
         }
 

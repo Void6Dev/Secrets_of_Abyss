@@ -2,8 +2,8 @@
 // Вознесение Пустотного скитальца (AscensionSky.cs, VoidWanderer.Ladder*.cs). Всё на сетке арт-пикселя (2 px).
 //   SkyPass    — небо, сквозь которое поднимается бой: облака летят вниз, за ними сияние, звёзды, река света от врат
 //                и туманность, внизу остаётся край мира с атмосферой; от врат — зарево и лучи.
-//   GatePass   — сами врата: ночь здесь — ткань, она распорота и отвёрнута, внутри виден его дом (AscentHome.png).
-//                Закрываются снизу вверх золотой ниткой (uSew).
+//   GatePass   — сами врата: ночь здесь — ткань, она распорота и отвёрнута, внутри свет и дорога в него (AscentHome.png).
+//                Захлопываются разом (uShut): края сходятся, свет гаснет, остаётся тёмная щель.
 //   DiscPass   — звёздный круг под ногами: тёмное стекло, астролябия, подшитый борт, под ним бьёт свет.
 //   PillarPass — столб света над долей круга (Перезвон). Остальной огонь атак — AscentBlaze.fx.
 // Рисовать в Immediate + AlphaBlend (premultiplied). Без пре-шейдеров: FNA считает их неверно.
@@ -25,7 +25,7 @@ float4 uKeysA;     // восемь долей круга: 0 — спит, до 1
 float4 uKeysB;
 float4 uRippleA;   // DiscPass: x — середина кольца от середины круга (px), y — радиус (px), z — сила
 float4 uRippleB;
-float uSew;        // GatePass: зашито снизу вверх, 0..1
+float uShut;       // SkyPass, GatePass: врата захлопнулись, 0..1
 float4 uPillar;    // PillarPass: x — жар 0..2, y — ширина доли (px), z — зерно
 
 static const float PI = 3.14159;
@@ -128,7 +128,7 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float river = exp(-across * across * 1.6) * step(0.0, g.y);
     float grain = N(float2(g.x / (wide * 2.4), (q.y - uFlow * 0.5) / 210.0)) * 0.65 + N(float2(q.x / 60.0, (q.y - uFlow * 0.8) / 95.0)) * 0.35;
     float bed = floor(saturate(river * (grain * 1.7 - 0.28)) * 5.0 + Bayer4(px) * 0.8) / 5.0;
-    col += lerp(float3(0.34, 0.50, 1.0), float3(1.0, 0.86, 0.66), saturate(1.0 - fromGate * 1.8)) * bed * (0.16 + 0.30 * rise) * (1.0 - 0.8 * uSew);
+    col += lerp(float3(0.34, 0.50, 1.0), float3(1.0, 0.86, 0.66), saturate(1.0 - fromGate * 1.8)) * bed * (0.16 + 0.30 * rise) * (1.0 - uShut);
 
     // звёзды: чем ближе слой, тем быстрее летит вниз
     float starry = 0.45 + 0.55 * space;
@@ -170,11 +170,11 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float beams = saturate(fan * 2.6 - 0.95) * saturate(1.0 - dist / reach);
     float halo = saturate(1.0 - dist / (60.0 + 300.0 * open));
     float glow = halo * halo * (0.55 + 0.5 * uGate.w) + beams * (0.16 + 0.34 * open + 0.3 * uGate.w);
-    glow = floor(glow * 9.0 + Bayer4(px) * 0.9) / 9.0;
+    glow = floor(glow * (1.0 - uShut) * 9.0 + Bayer4(px) * 0.9) / 9.0;
     col += lerp(float3(1.0, 0.52, 0.30), float3(1.0, 0.90, 0.66), saturate(glow * 1.5)) * glow;
     // пока далеко — звезда с лучами
     float ray = max(step(abs(g.x), 1.0) * saturate(1.0 - abs(g.y) / 74.0), step(abs(g.y), 1.0) * saturate(1.0 - abs(g.x) / 46.0));
-    col += float3(1.0, 0.92, 0.74) * ray * (1.0 - open) * (0.8 + 0.2 * sin(uTime * 4.0));
+    col += float3(1.0, 0.92, 0.74) * ray * (1.0 - open) * (1.0 - uShut) * (0.8 + 0.2 * sin(uTime * 4.0));
     // вспышка — вокруг врат, а не пеленой на весь экран: по тёмной ночи тёплая пелена буреет
     float bloom = saturate(1.0 - dist / 560.0);
     col += uGate.w * uGate.w * floor(bloom * bloom * 9.0 + Bayer4(px) * 0.9) / 9.0 * float3(0.85, 0.62, 0.42);
@@ -190,13 +190,12 @@ float4 GatePS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float open = saturate(uGate.z);
     float2 half2 = float2(3.0 + 98.0 * open * open, 10.0 + 285.0 * open);
     float along = g.y / half2.y;
-    float sewn = lerp(half2.y + 90.0, -half2.y - 10.0, uSew) - g.y;       // сколько до нитки: ниже неё уже зашито
     float left = step(g.x, 0.0);
     float sway = N(float2(0.7, g.y / 230.0 + uTime * 0.03)) - 0.5;
     float tear = N(float2(0.21 + left * 0.5, g.y / 74.0)) - 0.5;
     float nick = Hash(float2(floor(g.y / 6.0), 3.0 + left * 5.0)) - 0.5;
     float shape = pow(saturate(1.0 - along * along), 1.15);
-    float pinch = smoothstep(0.0, 110.0, sewn);
+    float pinch = 1.0 - uShut;
     float wide = (half2.x * shape + (sway * 46.0 + tear * 40.0 + nick * 7.0) * open * saturate(1.0 - abs(along))) * pinch;
     float edge = wide - abs(g.x);
     float4 o = float4(0.0, 0.0, 0.0, 0.0);
@@ -228,19 +227,14 @@ float4 GatePS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
         col = -edge > ply - 2.0 ? float3(0.03, 0.02, 0.12) : col;
         o = float4(col, 1.0);
     }
-    if (sewn < 24.0 && uSew > 0.001)
+    if (uShut > 0.6)
     {
-        // шов: тёмная складка и золотые стежки накрест, свежие горят
-        float fresh = saturate(1.0 + (sewn - 24.0) / 150.0);
-        float wave = floor(sin(g.y * 0.045) * 2.0) * 2.0;
-        float x = g.x - wave;
-        float y = frac(g.y / 22.0) * 22.0;
-        float cross2 = step(abs(abs(x) - abs(y - 11.0) * 0.9), 1.4) * step(abs(x), 10.0);
-        float3 gold = lerp(float3(0.80, 0.56, 0.22), float3(1.0, 0.97, 0.82), fresh);
-        if (abs(x) < 2.5 || cross2 > 0.5)
-            o = float4(cross2 > 0.5 ? gold : float3(0.03, 0.02, 0.12), 1.0);
-        else if (abs(x) < 5.0)
-            o = float4(0.30, 0.26, 0.62, 1.0) * 0.8;
+        // сомкнулись: рваная тёмная щель, по краям догорает свет
+        float off = abs(g.x - floor(sway * 20.0) * 2.0 - floor(nick * 3.0) * 2.0);
+        if (off < 3.0)
+            o = float4(0.03, 0.02, 0.12, 1.0);
+        else if (off < 5.0)
+            o = float4(lerp(float3(0.30, 0.26, 0.62), float3(1.0, 0.95, 0.80), saturate(uGate.w)), 1.0);
     }
     return o * uFade * vertexColor.a;
 }

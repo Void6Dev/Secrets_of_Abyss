@@ -18,7 +18,7 @@ namespace SoADev.Content.Items.Consumables
         public override void SetStaticDefaults()
         {
             ItemID.Sets.BossBag[Type] = true;
-            Item.ResearchUnlockCount = 3;
+            Item.ResearchUnlockCount = 1;      // бой один на мир
         }
 
         public override void SetDefaults()

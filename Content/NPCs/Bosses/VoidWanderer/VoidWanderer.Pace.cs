@@ -19,7 +19,7 @@ namespace SoADev.Content.NPCs.Bosses
         private const float BreathCloak = 46f, BreathCloakHot = 26f;
         private const int BreathFirst = 12;         // только что появился, и имя уже ушло с экрана (.Intro.cs)
         private const int BreathRest = 64;          // после солнца: дух переводят оба
-        private const int BreathSpent = 20;         // под конец: полюс и лестница идут друг за другом
+        private const int BreathSpent = 20;         // вышел из мешка: дальше почти сразу вознесение
         private const int BreathNone = 6;           // с ходу
         private const int DashAgainStart = 10;      // повторный рывок: 12 тиков целится и 18 держит замах
         private const float DoubleDashLife = 0.85f; // с этой доли здоровья рывков бывает два

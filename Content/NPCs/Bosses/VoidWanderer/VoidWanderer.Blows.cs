@@ -71,8 +71,8 @@ namespace SoADev.Content.NPCs.Bosses
                     _blows[i] = blow with { Born = Timer };
             }
             _blows.RemoveAll(b => Timer - b.Born > BlowLife || Timer < b.Born);
-            // Прощается: удары уже не ранят, но догорают сами
-            if (_farewell > 0 || _blows.Count == 0 || !MeAlive || !OnLadder(Main.LocalPlayer))
+            // Рвётся к вратам: удары уже не ранят, но догорают сами
+            if (_slip > 0 || _blows.Count == 0 || !MeAlive || !OnLadder(Main.LocalPlayer))
                 return;
             Player me = Main.LocalPlayer;
             Rectangle body = me.Hitbox;

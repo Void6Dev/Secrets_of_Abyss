@@ -5,13 +5,14 @@ using Terraria.DataStructures;
 using Terraria.GameContent.Events;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Systems;
 using SoADev.Content.NPCs.Bosses;
 
 namespace SoADev.Common.Systems.Telescope
 {
     // Призыв Пустотного скитальца. Созвездие-путник всю ясную ночь идёт по небу и в полночь стоит на самом
     // верху. С начала хардмода он там останавливается, и если в это время поймать его в телескоп, он
-    // замечает смотрящего и сходит с неба.
+    // замечает смотрящего и сходит с неба. Он один: побеждённого на небе больше нет, и второй раз его не позвать.
     // Поймал — решает клиент, можно ли — сервер; от него всем уходит начало сцены (TelescopeView её играет
     // у тех, кто сейчас смотрит), а через SpawnTick тиков он же ставит босса рядом с телескопом.
     public class TelescopeSummon : ModSystem
@@ -31,8 +32,8 @@ namespace SoADev.Common.Systems.Telescope
 
         private static bool ClearNight => !Main.dayTime && !Main.bloodMoon && !Main.raining;
 
-        // Его звёзды на небе; погоду телескоп показывает сам
-        internal static bool InSky => !Main.dayTime && !Main.bloodMoon && !_gone;
+        // Его звёзды на небе: пока он жив. Погоду телескоп показывает сам
+        internal static bool InSky => !Main.dayTime && !Main.bloodMoon && !_gone && !DownedBossSystem.downedVoidWanderer;
 
         // Останавливается ли он сегодня в полночь
         internal static bool Waits => Main.hardMode && InSky && !Main.snowMoon && !Main.pumpkinMoon;
@@ -55,7 +56,7 @@ namespace SoADev.Common.Systems.Telescope
         // Для dev-команды: ясная ночь хардмода без пяти секунд полночь или одно из событий неба
         internal static void ForceSky(string what)
         {
-            _gone = false;
+            _gone = DownedBossSystem.downedVoidWanderer = false;
             Main.hardMode = true;
             Main.bloodMoon = Main.snowMoon = Main.pumpkinMoon = false;
             Main.dayTime = Main.eclipse = what == "eclipse";

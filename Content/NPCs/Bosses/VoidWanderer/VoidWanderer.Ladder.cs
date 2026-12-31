@@ -7,8 +7,8 @@ using Terraria.ModLoader;
 
 namespace SoADev.Content.NPCs.Bosses
 {
-    // Вознесение, последнее: с неба разматывается винтовая лестница из света, под игроком раскрывается звёздный
-    // круг — и всё вместе поднимается домой, к вратам. Скиталец идёт по ступеням вокруг, игрок — с ним, не за ним:
+    // Вознесение, сразу после мешка: с неба разматывается винтовая лестница из света, под игроком раскрывается звёздный
+    // круг — и всё вместе поднимается к вратам. Скиталец идёт по ступеням вокруг, игрок — с ним, не за ним:
     //   круг — пол, который едет вверх; упал с него — поток поднимет обратно, урона за это нет;
     //   летают все и сколько угодно, но под куполом (LadderHolds): выше и дальше него атаки не достают;
     //   скиталец всё время рядом, и достать его можно чем угодно. Едут все, кто в бою, где бы ни стояли.
@@ -18,8 +18,8 @@ namespace SoADev.Content.NPCs.Bosses
     // Высоту даёт его здоровье: чем меньше осталось, тем ближе врата. Таймера нет — уйти, пока с ним дерутся, он
     // не может. Но и проскочить дорогу нельзя: врата вливают в него свет (здоровье — не меньше AscendLife), а кто
     // бьёт быстрее, чем идёт первый круг, у того удары вязнут (ModifyIncomingHit). Обычное оружие этого не замечает.
-    // Здоровье кончилось — не падает, а прощается (.Farewell.cs): уходит он всегда красиво, смерть в любой момент
-    // боя ведёт сюда же (DiesNow).
+    // Здоровья осталось на DanceLife — рывок к вратам; дойти он не успевает: врата захлопываются, и он срывается
+    // вместе с кругом и игроком (.Fall.cs), а внизу его ждёт Полярная звезда. Смерть в любой миг боя до этого ведёт сюда же (DiesNow).
     // Рисунок и звук — .LadderVisuals.cs, атаки — .LadderStopsVisuals.cs, небо, врата и круг — AscensionSky.
     public partial class VoidWanderer
     {
@@ -46,13 +46,12 @@ namespace SoADev.Content.NPCs.Bosses
         private const float PaceLead = 0.12f, PaceGrip = 0.1f, PaceHit = 0.06f, PaceHitLeast = 0.0015f;
 
         private LadderStop _rehearse;   // команда разработчика: на всех остановках — эта атака
-        private bool _hurry;            // она же: сразу прощание
+        private bool _hurry;            // она же: сразу срыв
         private float _rise;            // сколько уже поднялись, px
         private float _riseSpeed;
         private float _riseTop;         // где были врата
         private int _startLife = 1;
-        private int _farewell;          // тики прощания; 0 — ещё дерётся
-        private int _home;              // тики на земле, когда круг вернулся
+        private int _slip;              // тики рывка к вратам и срыва (.Fall.cs); 0 — ещё дерётся
         private const int BoardTicks = 30;
         private bool _aboard;           // игрок этой машины едет: теперь его держит купол, как бы далеко он ни улетел
 
@@ -62,8 +61,7 @@ namespace SoADev.Content.NPCs.Bosses
             writer.Write(_riseSpeed);
             writer.Write(_riseTop);
             writer.Write(_startLife);
-            writer.Write((short)_farewell);
-            writer.Write((short)_home);
+            writer.Write((short)_slip);
             writer.Write((byte)_rehearse);
             foreach (float at in _slamAt)
                 writer.Write(at);
@@ -76,8 +74,7 @@ namespace SoADev.Content.NPCs.Bosses
             _riseSpeed = reader.ReadSingle();
             _riseTop = reader.ReadSingle();
             _startLife = reader.ReadInt32();
-            _farewell = reader.ReadInt16();
-            _home = reader.ReadInt16();
+            _slip = reader.ReadInt16();
             _rehearse = (LadderStop)reader.ReadByte();
             for (int i = 0; i < _slamAt.Length; i++)
                 _slamAt[i] = reader.ReadSingle();
@@ -87,13 +84,16 @@ namespace SoADev.Content.NPCs.Bosses
         // --- Где что ---
 
         internal Vector2 SceneAt => new(_anchor.X, _anchor.Y - _rise);
-        internal bool OnAscent => State == EState.Ladder && _farewell == 0;
+        internal bool OnAscent => State == EState.Ladder && _slip == 0;
         internal float SceneSpeed => State == EState.Ladder ? _riseSpeed : 0f;
         private float RiseTotal => MathHelper.Clamp(_anchor.Y - SkyRoom, 500f, 5200f);
         private int StairWay => _seed % 2 == 0 ? 1 : -1;
 
-        // Врата спускаются к нему на прощание; когда круг поехал домой, они остаются в небе
-        private Vector2 GateAt => SceneAt - new Vector2(0f, MathHelper.Lerp(GateHeight, GateLow, Ease(Ramp(_farewell, FarewellRush, FarewellGate))) + (_riseTop - _rise) * 0.22f * Ramp(_farewell, FarewellDown - 1, FarewellDown));
+        // Врата идут навстречу рывку; сорвались вниз все, а они остались
+        private Vector2 GateAt => SceneAt - new Vector2(0f, MathHelper.Lerp(GateHeight, GateLow, Ease(Ramp(_slip, SlipRush, SlipReach))) + _riseTop - _rise);
+
+        // Сколько здоровья осталось до срыва: 1 — начало вознесения, 0 — пора
+        private float LadderLeft => _startLife <= EndLife ? 0f : Ramp(NPC.life, EndLife, _startLife);
 
         internal bool OnLadder(Player player)
             => State == EState.Ladder && (_aboard && player.whoAmI == Main.myPlayer || NearLadder(player));
@@ -118,8 +118,8 @@ namespace SoADev.Content.NPCs.Bosses
             kind = LadderStop.None;
             since = 0f;
             n = 0;
-            if (_farewell > 0)
-                t = MathF.Min(t, Timer - _farewell - LadderStart);      // дальше счёт стоит: атаки оборвались
+            if (_slip > 0)
+                t = MathF.Min(t, Timer - _slip - LadderStart);      // дальше счёт стоит: атаки оборвались
             if (t <= 0f)
                 return 0f;
             for (; ; n++)
@@ -132,7 +132,7 @@ namespace SoADev.Content.NPCs.Bosses
                 int ticks = StopTicks(here, n);
                 if (t < ticks)
                 {
-                    if (_farewell == 0 || cut)
+                    if (_slip == 0 || cut)
                     {
                         kind = here;
                         since = t;
@@ -143,9 +143,9 @@ namespace SoADev.Content.NPCs.Bosses
             }
         }
 
-        // То же для рисунка: оборванная прощанием или уходом атака ещё CutTicks тиков тает там, где застало
+        // То же для рисунка: оборванная рывком к вратам или уходом атака ещё CutTicks тиков тает там, где застало
         private const int CutTicks = 18;
-        private float Kept => State == EState.Leave ? Melt(0f, CutTicks) : 1f - Ramp(_farewell, 1, CutTicks);
+        private float Kept => State == EState.Leave ? Melt(0f, CutTicks) : 1f - Ramp(_slip, 1, CutTicks);
 
         private void Shown(out LadderStop kind, out float since, out int n)
         {
@@ -170,7 +170,7 @@ namespace SoADev.Content.NPCs.Bosses
             return SceneAt + new Vector2(MathF.Cos(turn) * StairRadius * scale, StairFeet - up + depth * StairTilt * scale);
         }
 
-        // Земля под игроком: после Полярной звезды он ещё в небе, а круг должен лечь — и потом вернуться — на неё
+        // Земля под игроком: он может быть и в воздухе, а круг должен лечь на неё
         private static float GroundUnder(Player target)
         {
             const int deep = 90;        // блоков
@@ -205,9 +205,12 @@ namespace SoADev.Content.NPCs.Bosses
             }
             _anchor = new Vector2(MathF.Round(x / 2f) * 2f, MathF.Round(floor / 2f) * 2f);
             _rise = _riseSpeed = _riseTop = 0f;
-            _startLife = _hurry ? 1 : Math.Max(NPC.life, (int)(NPC.lifeMax * AscendLife));
+            if (_hurry)
+                _startLife = NPC.life = (int)EndLife;
+            else
+                _startLife = Math.Max(NPC.life, (int)(NPC.lifeMax * AscendLife));
             _hurry = false;
-            _farewell = _home = 0;
+            _slip = 0;
             Array.Clear(_slamAt);
             Array.Clear(_aim);
             _blows.Clear();
@@ -218,8 +221,8 @@ namespace SoADev.Content.NPCs.Bosses
         {
             get
             {
-                if (_farewell > 0)
-                    return FarewellAct;
+                if (_slip > 0)
+                    return SlipAct;
                 if (Timer < 22f)
                     return -1;
                 if (Timer < LadderStart - 14)
@@ -246,31 +249,31 @@ namespace SoADev.Content.NPCs.Bosses
             }
             if (Timer < LadderCall || kind != LadderStop.None)
                 FaceTarget(target);
-            else if (_farewell == 0)
+            else if (_slip == 0)
                 NPC.direction = -MathF.Sin(StairTurn(walked / StepTicks)) * StairWay < 0f ? -1 : 1;
 
-            // Здоровья почти нет, но прощается он только на лестнице и на сильной доле: её назначает .Turn.cs
-            if (_farewell > 0)
-                _farewell++;
+            // Пора, но к вратам он рвётся только с лестницы и на сильной доле: её назначает .Turn.cs
+            if (_slip > 0)
+                _slip++;
             else if (Server && Timer >= LadderStart)
             {
                 if (TurnDue)
                 {
-                    NPC.life = 1;
-                    _farewell = 1;
+                    NPC.life = Math.Min(NPC.life, (int)EndLife);
+                    _slip = 1;
                     ForgetTurn();
                     NPC.netUpdate = true;
                 }
-                else if (_turnIn == 0 && NPC.life <= Math.Max(1, (int)(_startLife * LastNear)))
+                else if (_turnIn == 0 && NPC.life <= EndLife + _startLife * LastNear)
                     PlanTurn();
             }
-            if (_farewell > 0 || NPC.life <= 1)
+            if (_slip > 0)
                 NPC.dontTakeDamage = true;
 
             Vector2 stair = StairPoint(StairStep, 0f, out _, out _) - new Vector2(0f, FeetBelow);
-            if (_farewell > 0)
+            if (_slip > 0)
             {
-                if (SayFarewell(target, stair))
+                if (Slip(stair))
                     return;
             }
             else if (kind == LadderStop.Slam)
@@ -323,21 +326,22 @@ namespace SoADev.Content.NPCs.Bosses
             if (Timer < LaunchFrom)
                 return;
             float total = RiseTotal, want;
-            if (_farewell >= FarewellDown)
+            if (_slip >= SlipDisc)
             {
-                Descend();
+                _riseSpeed = MathHelper.Lerp(_riseSpeed, -DropSpeed, 0.09f);
+                _rise += _riseSpeed;
                 return;
             }
-            if (_farewell > 0)
-                want = _farewell < FarewellRush ? 0.4f : _farewell < FarewellGate - 20 ? RiseRush : 0f;
+            if (_slip > 0)
+                want = _slip < SlipRush ? 0.4f : _slip < SlipReach - 20 ? RiseRush : 0f;
             else
             {
-                float hurt = 1f - NPC.life / (float)Math.Max(1, _startLife);
+                float hurt = 1f - LadderLeft;
                 want = MathHelper.Clamp((MathHelper.Lerp(Launch, total * 0.8f, hurt) - _rise) * 0.02f, RiseMin * Ramp(total * 0.84f - Launch, 0f, RoadLong), RiseMax);     // короткую дорогу не пробегать сразу
                 want *= 1f - Ramp(_rise, total * 0.74f, total * 0.84f);     // остаток пути — для рывка
             }
             want *= 1f - Ramp(_rise, total - 140f, total);
-            _riseSpeed = MathHelper.Lerp(_riseSpeed, want, _farewell > 0 ? 0.07f : 0.04f);
+            _riseSpeed = MathHelper.Lerp(_riseSpeed, want, _slip > 0 ? 0.07f : 0.04f);
             if (Timer < LaunchFrom + LaunchTicks)
                 _riseSpeed = MathF.Max(MathF.Max(_riseSpeed, RiseMin) * Ramp(Timer, LaunchFrom, LaunchFrom + 10), LaunchSpeed);
             _rise += _riseSpeed;
@@ -351,11 +355,11 @@ namespace SoADev.Content.NPCs.Bosses
         {
             get
             {
-                if (State != EState.Ladder || _rehearse != LadderStop.None || _farewell > 0)
+                if (State != EState.Ladder || _rehearse != LadderStop.None || _slip > 0)
                     return 0f;
                 // с запасом на PaceLead: и самый сильный кончит не раньше, чем пройден весь круг
-                float due = 1f - Ramp(Timer, LadderStart, LadderStart + LapTicks / (1f - PaceLead)), left = NPC.life / (float)Math.Max(1, _startLife);
-                return Ramp(due - left, 0f, PaceLead);
+                float due = 1f - Ramp(Timer, LadderStart, LadderStart + LapTicks / (1f - PaceLead));
+                return Ramp(due - LadderLeft, 0f, PaceLead);
             }
         }
 
@@ -390,6 +394,9 @@ namespace SoADev.Content.NPCs.Bosses
                 return;
             }
 
+            if (_slip >= SlipDisc)
+                return;             // круга больше нет: падают вместе
+
             feet = me.position.Y + me.height;
             float dx = me.Center.X - _anchor.X;
             bool over = MathF.Abs(dx) < DiscHalf;
@@ -398,7 +405,7 @@ namespace SoADev.Content.NPCs.Bosses
                 me.position.Y = floor - me.height;
                 me.velocity.Y = 0f;
             }
-            else if (feet > floor + 18f && _home == 0)
+            else if (feet > floor + 18f)
             {
                 // сорвался: поток подхватывает и несёт обратно
                 float deep = Ramp(feet - floor, 18f, 260f);
@@ -410,8 +417,6 @@ namespace SoADev.Content.NPCs.Bosses
                 if (feet > floor + 900f)
                     WandererHoldPlayer.Return(me, SceneAt - new Vector2(0f, 60f), SceneAt - new Vector2(0f, 260f));
             }
-            if (_home > 0)
-                return;
 
             // Купол: половина эллипса над кругом, ниже круга — отвесные стенки. Углов у него нет: в них не доставали лучи и клешни
             var spot = new Vector2(dx, MathF.Min(feet - floor, 0f));

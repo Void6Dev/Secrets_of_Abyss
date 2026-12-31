@@ -6,15 +6,15 @@ using SoADev.Common.Systems.CloakArena;
 
 namespace SoADev.Content.NPCs.Bosses
 {
-    // Смена частей боя под музыку: мешок накрывает, выпускает, лестница падает и прощание начинается
+    // Смена частей боя под музыку: мешок накрывает, выпускает, лестница падает, он рвётся к вратам и гибнет
     // ровно на первой доле музыкальной фразы.
     //   1) Здоровье подошло к концу части (EndSoft) — удары вязнут, а ниже EndLife оно не опускается.
     //   2) Доделав атаку, он узнаёт у песни, когда начнётся следующая фраза (PlanTurn), и до неё мечется
     //      рывками: сколько влезет, столько и будет (AwaitTurn). На лестнице просто дерётся дальше.
-    //      С Полярной звезды он уходит без рывков: её последняя доля и есть граница фразы (.Pole.cs).
+    //      Полярная звезда кончается сама: её последняя доля и есть граница фразы (.Pole.cs).
     //   3) За TurnCall тиков о смене узнаёт музыка (_turnCalled): у неё в очереди уже лежит 0,2 с звука,
     //      а подводка к новой части начинается за такт до смены.
-    // Фраза — PhraseBars такта, меньше шести секунд; перед прощанием — LastBars, меньше трёх.
+    // Фраза — PhraseBars такта, меньше шести секунд; после мешка — LastBars, меньше трёх: тянуть уже незачем.
     // Решает сервер. Одиночная игра слушает саму песню, сервер считает её по тикам (WandererMusic.ToPhrase).
     public partial class VoidWanderer
     {
@@ -26,19 +26,18 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Доли здоровья: сколько до конца части можно не добивать, где удары начинают вязнуть и что от них остаётся
         private const float EndNear = 0.015f, EndSoft = 0.03f, EndGrip = 0.1f;
-        private const float SpentEnd = 0.04f;       // под конец: до лестницы он доживёт
-        private const float LastEnd = 0.01f, LastNear = 0.02f, LastSoft = 0.06f;    // на лестнице — доли от _startLife
+        private const float DanceLife = 0.05f;      // с этим здоровьем он срывается от врат; остальное догорит под Полярной звездой
+        private const float LastNear = 0.02f, LastSoft = 0.06f;     // то же на лестнице — доли от _startLife
 
         private int _turnIn;                        // тиков до смены части; 0 — не назначена
         private bool _turnCalled;                   // музыка уже знает, назад дороги нет
 
         // Ниже этого здоровье в этой части боя не опускается
-        private float EndLife => State == EState.Ladder ? _startLife * LastEnd : NPC.lifeMax * Stage switch
+        private float EndLife => NPC.lifeMax * (State == EState.Ladder ? DanceLife : Stage switch
         {
             EStage.Road => SwallowLife,
-            EStage.Cloak => ReleaseLife,
-            _ => SpentEnd,
-        };
+            _ => ReleaseLife,
+        });
 
         // Какая часть боя на очереди; Walk — ещё рано. Только сервер
         private EState NextPart
@@ -50,16 +49,17 @@ namespace SoADev.Content.NPCs.Bosses
                 {
                     EStage.Road => life <= SwallowLife + EndNear ? EState.Swallow : EState.Walk,
                     EStage.Cloak => life <= ReleaseLife + EndNear ? EState.Release : EState.Walk,
-                    _ => _poleDone && life <= ReleaseLife ? EState.Ladder : EState.Walk,      // мимо Полярной звезды не пройти
+                    _ => life <= ReleaseLife + EndNear ? EState.Ladder : EState.Walk,
                 };
             }
         }
 
         private bool TurnDue => _turnCalled && _turnIn <= 0;
+        private int TurnBars => Stage == EStage.Spent ? LastBars : PhraseBars;
 
         private void PlanTurn()
         {
-            _turnIn = WandererMusic.ToPhrase(State == EState.Ladder ? LastBars : PhraseBars, TurnCall);
+            _turnIn = WandererMusic.ToPhrase(TurnBars, TurnCall);
             NPC.netUpdate = true;
         }
 
@@ -77,16 +77,15 @@ namespace SoADev.Content.NPCs.Bosses
             _turnIn--;
             if (!Server || _turnCalled)
                 return;
-            int bars = State == EState.Ladder ? LastBars : PhraseBars;
             if (_turnIn > TurnCall)
-                _turnIn = WandererMusic.ToPhrase(bars, Math.Max(TurnLeast, _turnIn - TurnShift));
+                _turnIn = WandererMusic.ToPhrase(TurnBars, Math.Max(TurnLeast, _turnIn - TurnShift));
             if (_turnIn > TurnCall)
                 return;
 
             NPC.netUpdate = true;
             if (State == EState.Dash && (_chain > 0 || DashEnd - Timer >= _turnIn))
-                _turnIn = WandererMusic.ToPhrase(bars, _turnIn + TurnCall);     // не добежит: следующая фраза
-            else if (State != EState.Ladder && Stage == EStage.Road && !CloakArenaSystem.TryOpen(Target.Center))
+                _turnIn = WandererMusic.ToPhrase(TurnBars, _turnIn + TurnCall);     // не добежит: следующая фраза
+            else if (Stage == EStage.Road && !CloakArenaSystem.TryOpen(Target.Center))
                 NoArena();
             else
                 _turnCalled = true;
@@ -124,8 +123,7 @@ namespace SoADev.Content.NPCs.Bosses
                 NoArena();
                 return;
             }
-            if (part != EState.Ladder)
-                NPC.life = Math.Min(NPC.life, (int)EndLife);
+            NPC.life = Math.Min(NPC.life, (int)EndLife);
             Enter(part);
         }
 

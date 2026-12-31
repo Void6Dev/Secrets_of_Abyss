@@ -219,7 +219,7 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Летит сверху: касание ранит
-        private bool SlamDiving => State == EState.Ladder && _farewell == 0 && Climbed(out LadderStop kind, out float since, out int n) >= 0f && kind == LadderStop.Slam
+        private bool SlamDiving => State == EState.Ladder && _slip == 0 && Climbed(out LadderStop kind, out float since, out int n) >= 0f && kind == LadderStop.Slam
             && SlamClock(since, n, out int jump) is >= SlamHang and <= SlamHit + 1 && jump >= 0 && jump < SlamCount(n);
 
         private void SlamMove(Player target, int n, float since, Vector2 stair)

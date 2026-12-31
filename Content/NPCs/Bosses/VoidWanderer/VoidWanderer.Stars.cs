@@ -7,14 +7,14 @@ namespace SoADev.Content.NPCs.Bosses
     // она же для сверки. Поменял позу в кадре — поправь здесь точки этого кадра.
     public partial class VoidWanderer
     {
-        private enum Star
+        internal enum Star
         {
             Face, ShoulderNear, ShoulderFar, ElbowNear, HandNear, ElbowFar, HandFar, Hip, KneeNear, FootNear, KneeFar, FootFar,
             BrimBack, CrownBack, CrownFront, BrimFront, StaffTop, StaffFoot,
             Clasp   // блик на пряжке мешка: в линии не входит
         }
 
-        private const int StarCount = 18;       // без пряжки
+        internal const int StarCount = 18;       // без пряжки
         private const int StarStride = 19;
 
         // Длина лучей в арт-пикселях
@@ -22,6 +22,8 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Две тёплые звезды — пояс и дальняя ступня
         private static bool Warm(int star) => star is (int)Star.Hip or (int)Star.FootFar;
+
+        internal static int LinkCount => Links.Length;
 
         private static readonly (Star A, Star B)[] Links =
         {
@@ -37,7 +39,7 @@ namespace SoADev.Content.NPCs.Bosses
             or >= ClimbFirst and < HangFirst or >= HangFirst + 2 and < BraceFirst;
 
         // Линия i в этом кадре; false — в нём её нет
-        private static bool LinkIn(int frame, int i, out Star a, out Star b)
+        internal static bool LinkIn(int frame, int i, out Star a, out Star b)
         {
             (a, b) = Links[i];
             if (!Slung(frame) || a != Star.StaffFoot && b != Star.StaffTop)
@@ -51,7 +53,7 @@ namespace SoADev.Content.NPCs.Bosses
         // Какой по счёту звезда загорается при появлении: от посоха через плечи вниз, шляпа, последним — лицо
         private static readonly byte[] StarOrder = { 17, 5, 4, 6, 7, 3, 1, 8, 9, 11, 10, 12, 13, 14, 15, 16, 2, 0 };
 
-        private static Vector2 StarAt(int frame, int star)
+        internal static Vector2 StarAt(int frame, int star)
         {
             int i = (frame * StarStride + star) * 2;
             return new Vector2(StarTable[i], StarTable[i + 1]);
