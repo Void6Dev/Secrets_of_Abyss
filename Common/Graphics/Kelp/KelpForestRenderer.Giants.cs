@@ -6,6 +6,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.BlackForest;
 using SoADev.Common.Utils;
 
 namespace SoADev.Common.Graphics.Kelp
@@ -42,6 +43,8 @@ namespace SoADev.Common.Graphics.Kelp
         private const float FlukeFlex = 17f, FlukePitch = 9f;    // на сколько отстают от взмаха края и задняя кромка
         private static readonly Vector2 LipCover = new(0f, 22f), CornerCover = new(-16f, 22f);
         private const float AnkleHeight = 96f;              // выше низа стопы на столько кончается ствол: из-под корней он не торчит
+        private const float AnkleJoint = 124f;              // а сгибается она тут: посередине нахлёста ствола и стопы
+        private const int LegSteps = 32;                    // отрезков в дуге ноги
         private const float LidRest = 0.36f;                // глаз полуприкрыт
         private const float PupilReach = 9f;
         private const float MouthDepth = 0.45f;             // докуда в пасти темно, доля её длины
@@ -51,6 +54,8 @@ namespace SoADev.Common.Graphics.Kelp
         private static readonly Vector3 SiltTint = new(0.46f, 0.66f, 0.74f);
 
         private static Asset<Texture2D> _giantFar, _giantMid, _giantNear, _giantBits, _forestGlow;
+        private static readonly Vector2[] _legCurve = new Vector2[LegSteps + 1];
+        private static readonly float[] _legRun = new float[LegSteps + 1];
         private static readonly HashSet<int> _goneTrunks = new();   // ушедшие стволы: вернутся, когда скроются из вида
 
         #region Для ForestGiants
@@ -121,6 +126,9 @@ namespace SoADev.Common.Graphics.Kelp
                 if (!HasTrunk(i))
                     continue;
                 float at = TrunkPoint(i, NearSeed, TrunkX(i), Main.screenHeight * 0.6f).X;
+                // В Большой воде таких стволов нет
+                if (BlackForestSystem.GreatWaterShare((Main.screenPosition.X + at - from) / 16f, (Main.screenPosition.Y + Main.screenHeight * 0.6f) / 16f) > 0.2f)
+                    continue;
                 float share = 0.5f + ((at - from) / Main.screenWidth - 0.5f) * Main.GameViewMatrix.Zoom.X;     // доля видимой части кадра
                 float off = Math.Abs(Math.Abs(share - 0.5f) - 0.22f);       // лучше всего — в стороне от игрока
                 if (share is < 0.12f or > 0.88f || off >= best)
@@ -368,10 +376,12 @@ namespace SoADev.Common.Graphics.Kelp
             {
                 if (!leg.Shown)
                     continue;
+                MeasureLeg(leg);
                 AddKnee(leg, shift, tone);
-                Vector2 foot = shift + leg.Foot / Pixel, down = (LegPoint(leg, 0f) - LegPoint(leg, 60f)).SafeNormalize(Vector2.UnitY);
-                down = Vector2.Lerp(Vector2.UnitY, down, 0.6f).SafeNormalize(Vector2.UnitY);
-                Vector2 across = new Vector2(down.Y, -down.X) * (FootRect.Width / 2f), up = foot - down * FootRect.Height;
+                // Стопа поворачивается на щиколотке: стоит ровно, а на весу идёт за голенью
+                Vector2 ankle = LegPoint(AnkleJoint), shin = (ankle - LegPoint(AnkleJoint + 60f)).SafeNormalize(Vector2.UnitY);
+                Vector2 down = Vector2.Lerp(Vector2.UnitY, shin, Math.Clamp(0.5f + (1f - shin.Y) * 1.5f, 0f, 0.95f)).SafeNormalize(Vector2.UnitY);
+                Vector2 foot = shift + (ankle + down * AnkleJoint) / Pixel, up = foot - down * FootRect.Height, across = new Vector2(down.Y, -down.X) * (FootRect.Width / 2f);
                 AddSprite(up - across, up + across, foot + across, foot - across, FootRect, Lit(foot, LegColor(leg, tone)));
             }
             FlushScenery(device);
@@ -379,14 +389,26 @@ namespace SoADev.Common.Graphics.Kelp
 
         private static Color LegColor(in ForestGiants.Leg leg, Vector3 tone) => new Color(tone * MathHelper.Lerp(NearShade, LegShade, leg.Awake)) * ForestGiants.Fade;
 
-        // Точка ноги в height px от стопы вверх: дуга стопа — колено — бедро, выше бедра прямо
-        private static Vector2 LegPoint(in ForestGiants.Leg leg, float height)
+        // Дуга стопа — колено — бедро. Поднятая нога сложена, и дуга много длиннее прямой от стопы до бедра, поэтому
+        // высота на ноге меряется по самой дуге: иначе ствол растягивался и кончался далеко от стопы
+        private static void MeasureLeg(in ForestGiants.Leg leg)
         {
-            float length = Math.Max(Vector2.Distance(leg.Foot, leg.Hip), 1f), u = height / length;
             Vector2 knee = (leg.Foot + leg.Hip) / 2f + new Vector2(leg.Bow * 2f, 0f);
-            if (u > 1f)
-                return leg.Hip + (leg.Hip - knee).SafeNormalize(-Vector2.UnitY) * (height - length);
-            return Vector2.Lerp(Vector2.Lerp(leg.Foot, knee, u), Vector2.Lerp(knee, leg.Hip, u), u);
+            for (int i = 0; i <= LegSteps; i++)
+            {
+                float u = i / (float)LegSteps;
+                _legCurve[i] = Vector2.Lerp(Vector2.Lerp(leg.Foot, knee, u), Vector2.Lerp(knee, leg.Hip, u), u);
+                _legRun[i] = i == 0 ? 0f : _legRun[i - 1] + Vector2.Distance(_legCurve[i - 1], _legCurve[i]);
+            }
+        }
+
+        // Точка измеренной ноги в height px от стопы вверх. Выше бедра — прямо
+        private static Vector2 LegPoint(float height)
+        {
+            int i = 1;
+            while (i < LegSteps && _legRun[i] < height)
+                i++;
+            return Vector2.Lerp(_legCurve[i - 1], _legCurve[i], (height - _legRun[i - 1]) / Math.Max(_legRun[i] - _legRun[i - 1], 0.01f));
         }
 
         private static void AddLeg(int slot, in ForestGiants.Leg leg, Vector2 shift, Vector3 tone)
@@ -394,10 +416,11 @@ namespace SoADev.Common.Graphics.Kelp
             const int Points = 44;
             Rectangle strip = TrunkStripOf(ForestGiants.Trunk, NearSeed);
             Color color = LegColor(leg, tone);
+            MeasureLeg(leg);
             float rest = ForestGiants.FootRest, trunkX = TrunkX(slot), top = rest - Main.screenHeight * 2.2f, step = (rest - AnkleHeight * leg.Awake - top) / (Points - 1);
             Vector2 At(in ForestGiants.Leg of, float y)
             {
-                Vector2 walking = LegPoint(of, rest - y);
+                Vector2 walking = LegPoint(rest - y);
                 return shift + (of.Awake >= 1f ? walking : Vector2.Lerp(TrunkPoint(slot, NearSeed, trunkX, y), walking, of.Awake)) / Pixel;
             }
 
@@ -420,8 +443,8 @@ namespace SoADev.Common.Graphics.Kelp
         // Колено — узел перехлёстнутых жгутов коры. Пока нога притворяется стволом, его нет
         private static void AddKnee(in ForestGiants.Leg leg, Vector2 shift, Vector3 tone)
         {
-            float middle = Vector2.Distance(leg.Foot, leg.Hip) / 2f;
-            Vector2 center = shift + LegPoint(leg, middle) / Pixel, down = (LegPoint(leg, middle - 40f) - LegPoint(leg, middle + 40f)).SafeNormalize(Vector2.UnitY);
+            float middle = _legRun[LegSteps] / 2f;
+            Vector2 center = shift + LegPoint(middle) / Pixel, down = (LegPoint(middle - 40f) - LegPoint(middle + 40f)).SafeNormalize(Vector2.UnitY);
             Vector2 across = new Vector2(down.Y, -down.X) * (KneeRect.Width / 2f), half = down * (KneeRect.Height / 2f);
             AddSprite(center - half - across, center - half + across, center + half + across, center + half - across, KneeRect, Lit(center, LegColor(leg, tone)) * (leg.Awake * leg.Awake));
         }

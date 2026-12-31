@@ -637,6 +637,12 @@ namespace SoADev.Content.Projectiles.LiveBait
                     _ghost = Projectile.Center;
                     _ghostOut = true;
                 }
+                else if (stage == Stage.Return && _shown == Stage.Held)
+                {
+                    // Сорвалась: леска щёлкнула и провисла
+                    SoundEngine.PlaySound(SoundID.DD2_BallistaTowerShot with { Pitch = 0.6f, Volume = 0.4f }, Projectile.Center);
+                    _line.Twang(4f);
+                }
                 else if (stage == Stage.Return && Projectile.ai[2] > 0f)
                 {
                     // Не взять: крючок звякнул и отскочил
@@ -672,7 +678,11 @@ namespace SoADev.Content.Projectiles.LiveBait
 
             bool taut = stage == Stage.Held;
             if (taut && Ticks > HoldLimit / MathF.Sqrt(Math.Max(1f, Captive?.GetGlobalNPC<HookedCaptive>().Weight ?? 1f)) - StruggleTicks && _age % 8 == 0)
+            {
                 _line.Twang(2.5f);
+                if (_age % 24 == 0) // скоро сорвётся: леска поскрипывает
+                    SoundEngine.PlaySound(SoundID.Item7 with { Pitch = 0.5f, Volume = 0.35f }, Projectile.Center);
+            }
             float slack = stage switch
             {
                 Stage.Held => 1f,

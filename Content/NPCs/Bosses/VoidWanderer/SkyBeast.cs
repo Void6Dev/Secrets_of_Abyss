@@ -39,6 +39,7 @@ namespace SoADev.Content.NPCs.Bosses
             public Vector2 At, Scale;
             public float Turn, Flip, Bend, Seed;
             public float Half, Along;       // ломтик: взять из клетки полосу ±Half вокруг места Along
+            public float Calm;              // доля жара, которой у этой части нет
         }
 
         private static Asset<Effect> _effect;
@@ -70,11 +71,11 @@ namespace SoADev.Content.NPCs.Bosses
         // Тело змея — лента без концов: узор в клетке повторяется, а рисуется он ломтиками вдоль изгиба
         internal const float BodyPeriod = 49.2f;
 
-        internal static void PutSlice(Vector2 at, float turn, float flip, Vector2 scale, float half, float along, float seed)
-            => _pieces.Add(new Piece { Part = Part.Body, At = at, Turn = turn, Flip = flip, Scale = scale, Half = half, Along = along, Seed = seed });
+        internal static void PutSlice(Vector2 at, float turn, float flip, Vector2 scale, float half, float along, float seed, float heat = 1f)
+            => _pieces.Add(new Piece { Part = Part.Body, At = at, Turn = turn, Flip = flip, Scale = scale, Half = half, Along = along, Seed = seed, Calm = 1f - heat });
 
-        internal static void PutEnd(Part part, Vector2 at, float turn, float flip, Vector2 scale, float along, float seed)
-            => _pieces.Add(new Piece { Part = part, At = at, Turn = turn, Flip = flip, Scale = scale, Along = along, Seed = seed });
+        internal static void PutEnd(Part part, Vector2 at, float turn, float flip, Vector2 scale, float along, float seed, float heat = 1f)
+            => _pieces.Add(new Piece { Part = part, At = at, Turn = turn, Flip = flip, Scale = scale, Along = along, Seed = seed, Calm = 1f - heat });
 
         // Батч закрыт и закрытым остаётся
         internal static void Draw(SpriteBatch sb, in Look look)
@@ -88,11 +89,14 @@ namespace SoADev.Content.NPCs.Bosses
                 EffectParameterCollection p = _effect.Value.Parameters;
                 p["uTime"]?.SetValue(Main.GlobalTimeWrappedHourly);
                 p["uAtlasSize"]?.SetValue(_atlas.Value.Size());
-                p["uLook"]?.SetValue(new Vector4(look.Heat, look.Gather, look.Fade, look.Flash));
                 foreach (string pass in Passes)
                 {
                     foreach (Piece piece in _pieces)
+                    {
+                        float heat = 1f - piece.Calm;
+                        p["uLook"]?.SetValue(new Vector4(look.Heat * heat, look.Gather, look.Fade, look.Flash * heat));
                         Quad(sb, p, _effect.Value.CurrentTechnique.Passes[pass], piece, look.CutY);
+                    }
                 }
                 sb.End();
             }

@@ -129,6 +129,8 @@ namespace SoADev.Common.Players
             _growth++;
             if (_growth == GrowTicks / 2 - MoltTicks || _growth == GrowTicks - MoltTicks)
                 _fxSeed = Main.rand.Next(1000);
+            if (_growth == GrowTicks / 2) // треснувший слинял до полузажившего
+                SoundEngine.PlaySound(CrabSounds.KingHit with { Pitch = 0.7f, Volume = 0.2f }, Player.Center);
             if (_growth == GrowTicks && !Main.dedServ)
                 GrownFx();
         }

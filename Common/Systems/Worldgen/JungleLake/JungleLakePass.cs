@@ -33,22 +33,29 @@ namespace SoADev.Common.Systems.JungleLake
         private const int CaveFillReach = 11;      // и на столько наружу засыпаются срезанные пещеры
         private const int SpringDepth = 10;        // глубина жерла родника ниже дна
         private const int SpringLining = 2;
+        private const int StoneNoise = 1553;
+        private const float StoneFrom = 0.66f;     // выше этого шума в толще подсыпки камень: в джунглях его около десятой части
         private const float MinJungleShare = 0.75f;
-        private const float PoorJungleShare = 0.5f;   // последняя попытка: край джунглей лучше, чем мир без деревни
+        private const float PoorJungleShare = 0.5f;   // край джунглей лучше, чем мир без деревни, но ценится ниже
+        private const float PoorShareCost = 200f;
         private const float CenterPullPerTile = 0.06f;
         private const int TreePadHalfWidth = 2;    // ванильному дереву нужна ровная площадка 5 тайлов
+        private const int TreePadDepth = 8;        // на крутом склоне нижний край площадки повис бы
         private const int MinTreeSpacing = 6;
         private const int MaxTreeSpacing = 10;
-        private const int SearchRadius = 700;
+        private const int SearchMargin = 120;      // столько от края мира деревню не ставим
         private const int CanopyGap = 6;           // столько неба оставляем над верхушкой дерева деревни
         private const int SearchStep = 6;
         // Разброс высот в 18 тайлов джунгли не выдерживают: на 150 столбцов холмов
         // его не бывает, и участок не находился вообще. Ровность теперь предпочтение,
         // а не пропуск: берег всё равно выравнивается под один уровень
         private const int MaxSurfaceSpread = 44;
+        private const float RoughSpreadCost = 3f;  // цена каждого тайла разброса сверх него
+        private const float SteepBankCost = 2f;    // и каждого тайла обрыва, который не уложить в пологий склон
         // За краями постройки снимаем вверх с запасом: берег ровняется по медиане, и холм
         // над ней может подниматься на весь допустимый разброс высот
         private const int ClearAboveHeight = 64;
+        private const int TreeHeight = 40;         // выше этого над землёй ничего не растёт
 
         private static bool[] _anyTile;
 
@@ -88,14 +95,14 @@ namespace SoADev.Common.Systems.JungleLake
                 return;
             }
 
-            // Сначала ровный участок в самих джунглях, потом любой в джунглях, потом хотя бы на краю
-            if (!TryChooseSite(village, MaxSurfaceSpread, MinJungleShare, out int leftX, out int waterTopY)
-                && !TryChooseSite(village, int.MaxValue, MinJungleShare, out leftX, out waterTopY)
-                && !TryChooseSite(village, int.MaxValue, PoorJungleShare, out leftX, out waterTopY))
+            int[] ground = MeasureSurface(out bool[] jungle, out int jungleCenter);
+            if (jungleCenter < 0)
             {
-                SoALog.Info("JungleLake", $"участок не найден: центр джунглей x={GenVars.jungleOriginX}");
+                SoALog.Info("JungleLake", "джунглей на поверхности нет");
                 return;
             }
+            if (!TryChooseSite(village, ground, jungle, jungleCenter, out int leftX, out int waterTopY))
+                return;
 
             int length = village.Width;
             int rightX = leftX + length - 1;
@@ -103,13 +110,14 @@ namespace SoADev.Common.Systems.JungleLake
 
             // Постройка не прямоугольная: холм, оставшийся вне её маски, повис бы между домами
             for (int x = leftX; x <= rightX; x++)
-                ClearAbove(x, waterTopY, village.WaterRow + CanopyGap);
+                ClearAbove(x, waterTopY, Math.Max(village.WaterRow + CanopyGap, waterTopY - ground[x] + TreeHeight));
 
             VillageArea = new Rectangle(leftX, topY, length, village.Data.Height);
             ushort[] before = NaturalRockIn(VillageArea);
             StructureIO.Place(village.Data, leftX, topY);
 
             var cuts = new Queue<CaveCut>();
+            FillBeneath(VillageArea, ground, cuts);
             int leftReach = BlendBank(leftX, -1, topY + village.LeftBankRow, cuts);
             int rightReach = BlendBank(rightX, 1, topY + village.RightBankRow, cuts);
             SoftenUndergroundEdges(VillageArea, before);
@@ -121,7 +129,10 @@ namespace SoADev.Common.Systems.JungleLake
             PlantShoreTrees(rightX, 1, rightReach);
             // После деревьев: площадки под них тоже кладут траву
             int left = leftX - leftReach - MaxTreeSpacing, right = rightX + rightReach + MaxTreeSpacing;
-            MuddyBuriedGrass(left, right, topY, VillageArea.Bottom + CaveFillReach);
+            int bottom = VillageArea.Bottom + CaveFillReach;
+            for (int x = left; x <= right; x++)
+                bottom = Math.Max(bottom, ground[x] + BankCrust);
+            MuddyBuriedGrass(left, right, topY, bottom);
 
             JungleLakeWorldData.LeftX = waterLeft;
             JungleLakeWorldData.RightX = waterRight;
@@ -130,36 +141,50 @@ namespace SoADev.Common.Systems.JungleLake
             JungleLakeWorldData.SpringX = springX;
             JungleLakeWorldData.SpringY = springBottomY;
 
-            WorldGen.RangeFrame(left, topY - CanopyGap, right, VillageArea.Bottom + CaveFillReach + 2);
+            WorldGen.RangeFrame(left, topY - CanopyGap, right, bottom + 2);
             SoALog.Info("JungleLake",
                 $"озеро: x={waterLeft}..{waterRight}, зеркало y={waterTopY}, дно y={deepestY}, родник=({springX}, {springBottomY}), "
                 + $"склоны {leftReach} и {rightReach}");
         }
 
+        // Верх земли и джунгли ли на нём — по всем столбцам мира. Середину джунглей меряем сами:
+        // GenVars.jungleOriginX — только начало ванильной лепки, на большом мире она уводит
+        // джунгли от него на тысячу столбцов, и поиск рядом с ним находил один обрывистый край
+        private static int[] MeasureSurface(out bool[] jungle, out int jungleCenter)
+        {
+            var ground = new int[Main.maxTilesX];
+            jungle = new bool[Main.maxTilesX];
+            var columns = new List<int>();
+            for (int x = 0; x < ground.Length; x++)
+            {
+                ground[x] = GenTiles.FindGroundTop(x);
+                if (ground[x] == -1 || Main.tile[x, ground[x]].TileType is not (TileID.Mud or TileID.JungleGrass))
+                    continue;
+                jungle[x] = true;
+                columns.Add(x);
+            }
+            jungleCenter = columns.Count == 0 ? -1 : columns[columns.Count / 2];
+            return ground;
+        }
+
         // Ищем ровный участок джунглей: чем меньше разброс высот, тем меньше
         // придётся ломать под ровное зеркало воды
-        private static bool TryChooseSite(VillageBlueprint village, int maxSpread, float jungleShare,
+        private static bool TryChooseSite(VillageBlueprint village, int[] ground, bool[] jungle, int jungleCenter,
             out int leftX, out int waterTopY)
         {
             leftX = -1;
             waterTopY = 0;
 
             int length = village.Width;
-            int origin = GenVars.jungleOriginX;
             float bestScore = float.MaxValue;
 
             // Счётчики отказов: без них причина неудачи не видна, а каждый прогон
             // стоит генерации мира
             var rejects = new Dictionary<RejectReason, int>();
-            int windows = 0;
 
-            for (int left = origin - SearchRadius; left <= origin + SearchRadius - length; left += SearchStep)
+            for (int left = SearchMargin; left + length < Main.maxTilesX - SearchMargin; left += SearchStep)
             {
-                if (left < 120 || left + length >= Main.maxTilesX - 120)
-                    continue;
-
-                windows++;
-                if (!MeasureWindow(village, left, jungleShare, out int windowWaterY, out int spread, out RejectReason reject))
+                if (!MeasureWindow(village, ground, jungle, left, out int windowWaterY, out float cost, out RejectReason reject))
                 {
                     rejects[reject] = rejects.GetValueOrDefault(reject) + 1;
                     continue;
@@ -167,8 +192,8 @@ namespace SoADev.Common.Systems.JungleLake
 
                 // К центру джунглей тянемся заметно: на слабой тяге выигрывал
                 // ровный край джунглей, и полозера оказывалось на обычной земле
-                float score = spread + Math.Abs(left + length / 2 - origin) * CenterPullPerTile;
-                if (spread > maxSpread || score >= bestScore)
+                float score = cost + Math.Abs(left + length / 2 - jungleCenter) * CenterPullPerTile;
+                if (score >= bestScore)
                     continue;
 
                 bestScore = score;
@@ -176,20 +201,18 @@ namespace SoADev.Common.Systems.JungleLake
                 waterTopY = windowWaterY;
             }
 
-            if (leftX != -1)
-                return true;
-
             string reasons = string.Join(", ", rejects.Select(pair => $"{pair.Key}={pair.Value}"));
-            SoALog.Info("JungleLake", $"при разбросе до {maxSpread} и доле джунглей {jungleShare} места нет: "
-                + $"окон={windows}, отказы: {reasons}, rockLayer={(int)Main.rockLayer}");
-            return false;
+            SoALog.Info("JungleLake", (leftX == -1 ? "участок не найден" : $"участок x={leftX}, оценка {bestScore:0}")
+                + $": середина джунглей {jungleCenter}, отказы: {reasons}, rockLayer={(int)Main.rockLayer}");
+            return leftX != -1;
         }
 
-        private static bool MeasureWindow(VillageBlueprint village, int left, float jungleShare,
-            out int waterTopY, out int spread, out RejectReason reject)
+        // cost — насколько участок плох: разброс высот, обрывы за краями и нехватка джунглей
+        private static bool MeasureWindow(VillageBlueprint village, int[] ground, bool[] jungle, int left,
+            out int waterTopY, out float cost, out RejectReason reject)
         {
             waterTopY = 0;
-            spread = 0;
+            cost = 0f;
             reject = RejectReason.None;
 
             int length = village.Width;
@@ -198,21 +221,28 @@ namespace SoADev.Common.Systems.JungleLake
 
             for (int i = 0; i < length; i++)
             {
-                int x = left + i;
-                int groundY = GenTiles.FindGroundTop(x);
+                int groundY = ground[left + i];
                 if (groundY == -1)
                 {
                     reject = RejectReason.NoGround;
                     return false;
                 }
 
-                Tile ground = Main.tile[x, groundY];
-                if (ground.TileType == TileID.Mud || ground.TileType == TileID.JungleGrass)
+                if (jungle[left + i])
                     jungleColumns++;
 
                 heights[i] = groundY;
                 min = Math.Min(min, groundY);
                 max = Math.Max(max, groundY);
+            }
+
+            // Джунглями считаем участок, где грязи большинство: на поверхности
+            // хватает камня и проплешин, но половины мало — озеро вставало на границе
+            float share = jungleColumns / (float)length;
+            if (share < PoorJungleShare)
+            {
+                reject = RejectReason.NotJungle;
+                return false;
             }
 
             // Поверхность гарантирует сам FindGroundTop, а от подземелья достаточно того,
@@ -223,23 +253,17 @@ namespace SoADev.Common.Systems.JungleLake
                 return false;
             }
 
-            // Джунглями считаем участок, где грязи большинство: на поверхности
-            // хватает камня и проплешин, но половины мало — озеро вставало на границе
-            if (jungleColumns < length * jungleShare)
-            {
-                reject = RejectReason.NotJungle;
-                return false;
-            }
-
-            // Порог ровности проверяет вызывающий: ему нужен разброс и у тех участков,
-            // которые в порог не влезли, иначе запасной вариант выбрать не из чего
-            spread = max - min;
-
             // Медиана, а не среднее: пара глубоких провалов не должна утаскивать
             // берег вниз, иначе озеро вкапывается в склон
             Array.Sort(heights);
             waterTopY = heights[length / 2] + 1;
-            int top = waterTopY - village.WaterRow - CanopyGap;
+            int topY = waterTopY - village.WaterRow, spread = max - min;
+            cost = spread + Math.Max(0, spread - MaxSurfaceSpread) * RoughSpreadCost
+                + Math.Max(0f, MinJungleShare - share) * PoorShareCost
+                + (BankDrop(ground, left, -1, topY + village.LeftBankRow)
+                    + BankDrop(ground, left + length - 1, 1, topY + village.RightBankRow)) * SteepBankCost;
+
+            int top = topY - CanopyGap;
             int bottom = waterTopY + village.RowsBelowWater;
             if (!GenTiles.InBounds(left - BankBlendColumns, top)
                 || !GenTiles.InBounds(left + length + BankBlendColumns, bottom))
@@ -275,6 +299,20 @@ namespace SoADev.Common.Systems.JungleLake
                 }
             }
             return true;
+        }
+
+        // Сколько тайлов перепада за краем участка не уложить в пологий склон, как его ни тяни
+        private static float BankDrop(int[] ground, int edgeX, int direction, int bankY)
+        {
+            float best = float.MaxValue;
+            for (int step = BankBlendColumns; step <= MaxBankBlend; step++)
+            {
+                int x = edgeX + direction * step;
+                if (x < 0 || x >= ground.Length || ground[x] == -1)
+                    break;
+                best = Math.Min(best, Math.Max(0f, Math.Abs(ground[x] - bankY) - step * BankSlope));
+            }
+            return best == float.MaxValue ? 0f : best;
         }
 
         // Постройки, занявшие место в общей карте генерации (мастерская белок из Fargo's Souls):
@@ -371,7 +409,7 @@ namespace SoADev.Common.Systems.JungleLake
                 if (targetY == naturalY)
                     continue;
 
-                ClearAbove(x, Math.Max(naturalY, targetY), ClearAboveHeight);
+                ClearAbove(x, Math.Max(naturalY, targetY), Math.Max(ClearAboveHeight, targetY - naturalY + TreeHeight));
 
                 // Подсыпаем низину до нового уровня. Срезанному холму тоже нужна
                 // корка: срез мог вскрыть пещеру, и склон остался бы с дырой
@@ -379,16 +417,54 @@ namespace SoADev.Common.Systems.JungleLake
                 {
                     if (GenTiles.IsSolid(x, y))
                         continue;
-                    ushort body = BankSoil(cover, step, x, y, y - targetY).Body;
-                    GenTiles.PlaceSolid(x, y, body);
+                    int depth = y - targetY;
+                    ushort body = BankSoil(cover, step, x, y, step + depth * 1.5f).Body;
+                    PlaceFill(x, y, body, depth);
                     cuts.Enqueue(new CaveCut(x, y, 0, body));
                 }
 
-                (ushort surfaceBody, ushort top) = BankSoil(cover, step, x, targetY, 0);
+                (ushort surfaceBody, ushort top) = BankSoil(cover, step, x, targetY, step);
                 if (Main.tile[x, targetY].TileType == surfaceBody)
                     GenTiles.PlaceSolid(x, targetY, top);
             }
             return reach;
+        }
+
+        // Под дном постройки, вставшей над низиной, осталась бы пустота, а сама она висела бы в воздухе
+        // отрезанным куском. Досыпаем холм до старой поверхности
+        private static void FillBeneath(Rectangle area, int[] ground, Queue<CaveCut> cuts)
+        {
+            var cover = new ushort[area.Width];
+            for (int i = 0; i < cover.Length; i++)
+            {
+                int groundY = ground[area.Left + i];
+                cover[i] = groundY >= area.Bottom ? Main.tile[area.Left + i, groundY].TileType : TileID.Mud;
+            }
+
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                // Низ постройки неровный, в её рамке под ним бывают пустые клетки
+                int bottomY = area.Bottom;
+                while (bottomY > area.Top && !GenTiles.IsSolid(x, bottomY - 1))
+                    bottomY--;
+                for (int y = bottomY; y < ground[x]; y++)
+                {
+                    ushort body = BankSoil(cover, x - area.Left, x, y, y - bottomY).Body;
+                    PlaceFill(x, y, body, y - bottomY + BankCrust);
+                    cuts.Enqueue(new CaveCut(x, y, 0, body));
+                }
+            }
+        }
+
+        // Клетка подсыпки как в нетронутой земле рядом: в толще пятна камня и природная стена,
+        // иначе в прокопанном холме просвечивало бы небо
+        private static void PlaceFill(int x, int y, ushort body, int depth)
+        {
+            bool soil = body is TileID.Mud or TileID.Dirt;
+            bool stone = soil && depth > BankCrust && TideNoise.Fbm(x * 0.09f, y * 0.13f, StoneNoise, 3) > StoneFrom;
+            GenTiles.PlaceSolid(x, y, stone ? TileID.Stone : body);
+            if (soil && depth >= BankCrust)
+                GenTiles.SetWall(x, y, body == TileID.Mud ? WallID.MudUnsafe : WallID.DirtUnsafe);
         }
 
         // Верх земли по столбцам от края постройки и что на нём лежит. Обрывается там, где дальше трогать нельзя:
@@ -439,10 +515,13 @@ namespace SoADev.Common.Systems.JungleLake
             return best;
         }
 
-        // Высоты склона: от берега к сглаженной земле, к концу — к настоящей, без шагов выше одного тайла
+        // Высоты склона: от берега к сглаженной земле, к концу — к настоящей. Шаг в один тайл, а если на таком
+        // перепад не набрать, то круче по всей длине: недобранное вставало у самой деревни отвесной стеной
         private static int[] BankProfile(int[] ground, int reach, int bankY)
         {
             const int Average = 6;
+            int end = ground[Math.Min(reach + 1, ground.Length - 1)];
+            int climb = Math.Max(1, (int)MathF.Ceiling(Math.Abs(end - bankY) / (float)(reach + 1)));
             var target = new int[reach + 1];
             target[0] = bankY;
             for (int step = 1; step <= reach; step++)
@@ -456,25 +535,28 @@ namespace SoADev.Common.Systems.JungleLake
                 float t = step / (float)reach;
                 float wave = TideNoise.Signed((ground[1] + step) * 0.08f, BankNoise, 2) * BankWave * MathF.Sin(MathF.PI * t);
                 int wanted = (int)MathF.Round(TideNoise.Lerp(bankY, land, TideNoise.SmoothStep(0f, 1f, t)) + wave);
-                target[step] = Math.Clamp(wanted, target[step - 1] - 1, target[step - 1] + 1);
+                target[step] = Math.Clamp(wanted, target[step - 1] - climb, target[step - 1] + climb);
             }
 
-            int next = ground[Math.Min(reach + 1, ground.Length - 1)];
+            int next = end;
             for (int step = reach; step > 0; step--)
-                next = target[step] = Math.Clamp(target[step], next - 1, next + 1);
+                next = target[step] = Math.Clamp(target[step], next - climb, next + climb);
             return target;
         }
 
         // Склон той же породы, что и земля вокруг: за краем джунглей грязь лежала бы заплатой.
-        // У самой деревни на поверхности всегда грязь, дальше и глубже породы сменяют друг друга пятнами
-        private static (ushort Body, ushort Top) BankSoil(ushort[] cover, int step, int x, int y, int depth)
+        // У самой деревни всегда грязь, дальше от неё (away) породы сменяют друг друга пятнами. Столбец cover
+        // берём со сдвигом по высоте, иначе в высокой подсыпке породы стоят ровными вертикальными полосами
+        private static (ushort Body, ushort Top) BankSoil(ushort[] cover, int column, int x, int y, float away)
         {
-            const int SoilSearch = 10, MudFrom = 4, MudTo = 22;
+            const int SoilSearch = 10, MudFrom = 4, MudTo = 22, Sway = 14;
             var mud = GenTiles.SoilUnder(TileID.Mud);
             float patches = TideNoise.Fbm(x * 0.11f, y * 0.11f, BankNoise + 7, 3);
-            if (patches > TideNoise.SmoothStep(MudFrom, MudTo, step + depth * 1.5f))
+            if (patches > TideNoise.SmoothStep(MudFrom, MudTo, away))
                 return mud;
-            for (int near = step; near < Math.Min(cover.Length, step + SoilSearch); near++)
+            float sway = (TideNoise.Fbm(x * 0.05f, y * 0.12f, BankNoise + 29, 3) * 2f - 1f) * Sway;
+            int from = Math.Clamp(column + (int)sway, 0, cover.Length - 1);
+            for (int near = from; near < Math.Min(cover.Length, from + SoilSearch); near++)
             {
                 ushort type = cover[near];
                 if (type is TileID.Grass or TileID.CorruptGrass or TileID.CrimsonGrass or TileID.HallowedGrass or TileID.Dirt
@@ -640,8 +722,8 @@ namespace SoADev.Common.Systems.JungleLake
                 int x = centerX + dx;
                 ClearAbove(x, groundY, ClearAboveHeight);
                 GenTiles.PlaceSolid(x, groundY, top);
-                if (!GenTiles.IsSolid(x, groundY + 1))
-                    GenTiles.PlaceSolid(x, groundY + 1, body);
+                for (int y = groundY + 1; y <= groundY + TreePadDepth && !GenTiles.IsSolid(x, y); y++)
+                    GenTiles.PlaceSolid(x, y, body);
             }
             return true;
         }

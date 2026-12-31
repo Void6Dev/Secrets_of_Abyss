@@ -17,7 +17,8 @@ namespace SoADev.Common.Graphics.Atmosphere
     // камерой каждая со своей скоростью, ближние быстрее, — плоскость уходит вдаль. Всё, что стоит в лаве,
     // едет ровно со строкой под своим подножием, а по высоте картина ходит за камерой вся разом: предмет
     // со своим ходом скользил бы по морю и дёргался. Глубина поэтому задаётся только строкой подножия (Foot).
-    // Свет в рисунке идёт снизу, от лавы. Небо и море нарочно темнее настоящей лавы и червя: бой читается.
+    // Свет в рисунке идёт снизу, от лавы. Небо и море нарочно тёмные: бой читается. Лава самого озера
+    // перекрашивается в тон этому морю, пока виден задник, — .Lake.cs.
     // Картина собирается в цель до кадра, поэтому и проступает целиком, а не слоями друг сквозь друга.
     // Места — в арт-пикселях с шагом в половину, то есть в 1 px экрана: с целым шагом медленный ход рвётся.
     // На снимок камерой (flat) рисуется прямо в кадр, без параллакса.
@@ -85,13 +86,17 @@ namespace SoADev.Common.Graphics.Atmosphere
         private const int NearTiles = 20, LeaveTiles = 8;   // от берегов озера; уходит чуть дальше, чем приходит
         private const float FadeStep = 1f / 50f;
 
-        private static readonly string[] SheetNames = { "Sea", "SeaFlow", "Lavafall", "FallBase", "Bubbles", "Fountain", "FarLight", "Leap" };
-        private const int Sea = 0, SeaFlow = 1, Falls = 2, FallBase = 3, Bubbles = 4, Fountain = 5, FarLight = 6, Leap = 7;
+        private static readonly string[] SheetNames = { "Sea", "SeaFlow", "Lavafall", "FallBase", "Bubbles", "Fountain", "FarLight", "Leap", "Lake" };
+        private const int Sea = 0, SeaFlow = 1, Falls = 2, FallBase = 3, Bubbles = 4, Fountain = 5, FarLight = 6, Leap = 7, Lake = 8;
 
         private static Asset<Texture2D>[] _layers, _glows, _foams, _sheets;
         private static RenderTarget2D _target;
         private static float _presence;
         private static bool _near, _snap = true, _drawn, _broken;
+        private static float _time, _lastTime;      // свои часы: на паузе картина и лава стоят вместе с миром
+
+        // Местный игрок у озера: задник здесь уже свой
+        internal static bool PlayerNear => _near;
 
         public override void Load()
         {
@@ -103,6 +108,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             _foams = Array.ConvertAll(Layers, l => Optional(l.Name + "_Foam"));
             On_Main.CheckMonoliths += RenderBeforeFrame;
             On_Main.DrawUnderworldBackgroudLayer += DrawInstead;
+            LoadLake();
         }
 
         private static Asset<Texture2D> Optional(string name)
@@ -113,6 +119,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             RenderTarget2D target = _target;
             _target = null;
             _layers = _glows = _foams = _sheets = null;
+            UnloadLake();
             if (target != null)
                 Main.QueueMainThreadAction(target.Dispose);
         }
@@ -148,7 +155,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static Vector2 Camera => Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) / 2f;
 
         private static bool Loaded()
-            => _layers != null && AllLoaded(_layers) && AllLoaded(_glows) && AllLoaded(_foams) && AllLoaded(_sheets);
+            => _layers != null && AllLoaded(_layers) && AllLoaded(_glows) && AllLoaded(_foams) && AllLoaded(_sheets) && _lakeEffect is not { IsLoaded: false };
 
         private static bool AllLoaded(Asset<Texture2D>[] assets) => Array.TrueForAll(assets, a => a is not { IsLoaded: false });
 
@@ -157,6 +164,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void RenderBeforeFrame(On_Main.orig_CheckMonoliths orig)
         {
             orig();
+            TickClock();
             _drawn = false;
             if (_broken || Main.gameMenu || _presence <= 0f || !Main.BackgroundEnabled || !Loaded())
                 return;
@@ -202,6 +210,15 @@ namespace SoADev.Common.Graphics.Atmosphere
                 else
                     device.SetRenderTarget(null);
             }
+        }
+
+        // Часы игры идут и на паузе, и пока окно не в фокусе, а жидкости и существа замирают
+        private static void TickClock()
+        {
+            float now = Main.GlobalTimeWrappedHourly, passed = now - _lastTime;
+            _lastTime = now;
+            if (!Main.gamePaused && passed > 0f)
+                _time = (_time + Math.Min(passed, 1f)) % 3600f;
         }
 
         // Ванильные слои идут от 4 (дальний) к 0. Наш ложится поверх последнего; проступил целиком — их не рисуем.
@@ -266,7 +283,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void Paint(SpriteBatch sb, int width, int height, Vector2 camera, float zoom, bool flat)
         {
             var view = new View(width, height, camera - LavaLairSystem.LakeMiddle, zoom, flat);
-            float time = Main.GlobalTimeWrappedHourly;
+            float time = _time;
             float ceiling = view.Horizon - CeilingHeight - _layers[Ceiling].Value.Height;
             if (ceiling > 0f)
                 sb.Draw(TextureAssets.MagicPixel.Value, Vector2.Zero, new Rectangle(0, 0, 1, 1), Deep, 0f, Vector2.Zero,

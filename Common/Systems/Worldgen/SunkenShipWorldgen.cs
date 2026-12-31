@@ -12,6 +12,7 @@ using SoADev.Common.Utils;
 using SoADev.Content.Items.Accessories;
 using SoADev.Content.Items.Consumables;
 using SoADev.Content.Items.Materials.MonsterDrops;
+using SoADev.Content.Tiles.Furniture.Sets;
 using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Common.Systems
@@ -255,7 +256,7 @@ namespace SoADev.Common.Systems
 
         // Структура хранит только тайлы сундуков — регистрируем их заново и наполняем.
         // Роль сундука — по его виду (рамка не зависит от отражения постройки):
-        // красное дерево — капитанский в сухой каюте, бореальные — рундуки кубрика,
+        // красное дерево — капитанский в сухой каюте (в мире на его месте свой сундук), бореальные — рундуки кубрика,
         // бочки — припасы трюма, остальные — трюмные. Капитанский наполняется первым:
         // приманка Короля-краба лежит в нём, а если его нет — в первом трюмном.
         private static void PopulateChests(Rectangle area)
@@ -263,6 +264,7 @@ namespace SoADev.Common.Systems
             int captainStyle = ChestStyle(ItemID.RichMahoganyChest);
             int lockerStyle = ChestStyle(ItemID.BorealWoodChest);
             int barrelStyle = ChestStyle(ItemID.Barrel);
+            int captainTile = FurnitureSets.Captain.TileType(FurnitureKind.Chest);
 
             var found = new List<(Chest chest, int style)>();
             for (int x = area.Left; x < area.Right; x++)
@@ -273,17 +275,21 @@ namespace SoADev.Common.Systems
                     // Комод тоже хранилище, но добычи в нём нет
                     if (tile.HasTile && TileID.Sets.BasicDresser[tile.TileType] && tile.TileFrameX % 54 == 0 && tile.TileFrameY % 36 == 0)
                         Chest.CreateChest(x, y);
-                    if (!tile.HasTile || tile.TileType != TileID.Containers)
+                    if (!tile.HasTile || tile.TileType != TileID.Containers && tile.TileType != captainTile)
                         continue;
                     // Только левый-верхний угол сундука
                     if (tile.TileFrameX % 36 != 0 || tile.TileFrameY % 36 != 0)
                         continue;
 
+                    int style = tile.TileType == captainTile ? captainStyle : tile.TileFrameX / 36;
+                    if (style == captainStyle)
+                        ChestTiles.Retype(x, y, captainTile);
+
                     int idx = Chest.CreateChest(x, y);
                     if (idx == -1)
                         idx = Chest.FindChest(x, y);
                     if (idx >= 0)
-                        found.Add((Main.chest[idx], tile.TileFrameX / 36));
+                        found.Add((Main.chest[idx], style));
                 }
             }
 

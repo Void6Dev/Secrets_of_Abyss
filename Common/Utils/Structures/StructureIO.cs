@@ -436,6 +436,9 @@ namespace SoADev.Common.Utils
         // блок стиля. Одно-тайловые и merge-тайлы кадр не меняют — их переставит RangeFrame
         private static short MirrorFrameX(int type, short frameX)
         {
+            if (TileLoader.GetTile(type) is IMirroredTile sided)
+                return sided.MirrorFrameX(frameX);
+
             TileObjectData data = TileObjectData.GetTileData(type, 0);
             if (data == null || data.Width <= 1)
                 return frameX;

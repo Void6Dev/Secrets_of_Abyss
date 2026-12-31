@@ -663,7 +663,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         #endregion
 
         private static bool IsSolid(Tile tile)
-            => tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
+            => tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
 
         private static bool IsOpenWater(Vector2 worldPosition)
             => SoACombat.IsInWater(worldPosition) && !IsSolid(Framing.GetTileSafely(worldPosition.ToTileCoordinates()));

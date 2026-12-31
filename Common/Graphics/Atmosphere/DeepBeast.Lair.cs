@@ -7,13 +7,15 @@ using Terraria.Audio;
 using SoADev.Common.Players;
 using SoADev.Common.Systems.BlackForest;
 using SoADev.Common.Systems.Verses;
+using SoADev.Content.Items.Weapons;
 
 namespace SoADev.Common.Graphics.Atmosphere
 {
     // Чудовище у себя в логове (BlackForestSystem, TideOceanPass.Lair). Спит, лёжа вдоль всей пещеры, головой
-    // у раковины тишины, и слышит то же, что она: быстрое движение (SilenceTrial.Loudness).
+    // на остове добычи, и слышит то же, что раковина тишины: быстрое движение (SilenceTrial.Loudness).
     // Проснулось — та же охота, что в порту, но в стенах логова и без проходов за край кадра: кругами, пока
-    // не найдёт. Затаился надолго или ушёл из логова — плывёт обратно и ложится той же петлёй.
+    // не найдёт. Затаился надолго или ушёл незамеченным — плывёт обратно и ложится той же петлёй. А если оно тебя уже
+    // заметило, стены логова не спасут: выплывет следом в лес (DeepBeast.Woods, погоня).
     // В счёт встреч это не идёт. Глаз уже вырван (DeepBeastPlayer.TookEye) — логово пустое
     public sealed partial class DeepBeast
     {
@@ -29,6 +31,9 @@ namespace SoADev.Common.Graphics.Atmosphere
         private const float SleepEarPx = 34f * 16f, SleepFarHearing = 0.35f;     // от головы
         private const float SkinPx = 8f * 16f, SkinHearing = 0.5f;               // от любой части тела
         private const float StirDecay = 0.007f;
+        // Оружие и инструмент слышит куда дальше, чем пловца, и не вполуха: у головы будит пара взмахов
+        private const float ClatterPx = 90f * 16f;
+        private const float ClatterNear = 1f / 34f, ClatterFar = 1f / 110f;      // за тик, пока предмет в деле
         private const float StirMurmur = 0.45f;         // заворочалось: предупреждение
         private const int WakeTicks = 74;
         private const int BoredTicks = 18 * 60;         // столько ни шума, ни следа — ложится, даже если игрок ещё здесь: дольше не высидеть без воздуха
@@ -40,9 +45,9 @@ namespace SoADev.Common.Graphics.Atmosphere
         private const int SettleTicks = 90;
         private const float BreathRate = 0.021f, BreathPx = 5f;
 
-        // Лёжка: доля пути от дальнего торца к зеву, высота над дном (px мира), глубина. Доли сняты с логова,
-        // где раковина на ShellShare; в другом они растянуты так, чтобы петля осталась вокруг неё. Хвост ближе к зеву,
-        // тело огибает раковину, голова лежит перед ней на остове добычи — мимо пасти к раковине и плывут
+        // Лёжка: доля пути от дальнего торца к зеву, высота над дном (px мира), глубина. Хвост ближе к зеву, тело
+        // петлёй ложится в торце, голова — перед ней, на остове добычи. В старых мирах внутри петли стояла раковина
+        // тишины: там доли растянуты так, чтобы петля осталась вокруг неё (на ShellShare)
         private static readonly Vector3[] BedShape =
         [
             new(0.70f, 84f, 340f), new(0.57f, 58f, 300f), new(0.44f, 118f, 360f), new(0.31f, 74f, 430f),
@@ -164,7 +169,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         {
             foreach (VerseShell shell in VerseSystem.Shells)
             {
-                if (shell.Trial == VerseTrial.Silence)
+                if (shell.Trial == VerseTrial.Silence && BlackForestSystem.InLair(shell.Center))
                     return Math.Clamp((shell.Center.X - BlackForestSystem.DeepEndX) / (BlackForestSystem.MouthX - BlackForestSystem.DeepEndX), 0.05f, 0.5f);
             }
             return ShellShare;
@@ -223,6 +228,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             _exposure = 0f;
             _spat = false;
             _settled = _lying.Length > 0 ? 0f : 1f;
+            _spotted = false;
         }
 
         private static void UpdateSleep(Player player)
@@ -239,7 +245,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             _jaw = MathHelper.Lerp(_jaw, 0.05f + 0.03f * MathF.Sin(_age * BreathRate) + 0.08f * _stir, 0.05f);
             Pose();
 
-            float loudness = player.dead ? 0f : SilenceTrial.Loudness(player) * SleepHearing * HearingAt(player.Center);
+            float loudness = player.dead ? 0f : SilenceTrial.Loudness(player) * SleepHearing * HearingAt(player.Center) + Clatter(player);
             _stir = loudness > 0f ? _stir + loudness : Math.Max(0f, _stir - StirDecay);
             if (_stir > StirMurmur && !_murmured)
             {
@@ -282,6 +288,21 @@ namespace SoADev.Common.Graphics.Atmosphere
                     hearing = SkinHearing;
             }
             return hearing;
+        }
+
+        private static float Clatter(Player player)
+        {
+            if (player.itemAnimation <= 0 || player.HeldItem.damage <= 0 || player.HeldItem.ModItem is Slingshot || !InsideLair(player))
+                return 0f;
+            float away = Vector2.Distance(Apparent(_head), player.Center) / ClatterPx;
+            return away >= 1f ? 0f : MathHelper.Lerp(ClatterNear, ClatterFar, away);
+        }
+
+        // Взрыв в логове будит сразу
+        private static void HearBlast(Vector2 at)
+        {
+            if (BlackForestSystem.InLair(at, LairSlackPx))
+                _stir = 1f;
         }
 
         private static float SleepDanger => 0.10f + 0.45f * _stir;
@@ -347,6 +368,11 @@ namespace SoADev.Common.Graphics.Atmosphere
             bool traced = _noise >= HeardNoise || _exposure > TracedExposure;
             _bored = traced ? 0 : _bored + 1;
             _rounds = traced ? 0 : _rounds;
+            if (_outside > LairOutTicks && Chases(player))
+            {
+                GiveChase(player);
+                return;
+            }
             if (_stage != Stage.Search && _stage != Stage.Wake)
                 return;
             if (player.dead || _outside > LairOutTicks || _bored > BoredTicks || Main.CurrentFrameFlags.AnyActiveBossNPC)
@@ -355,7 +381,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         private static bool InsideLair(Player player) => BlackForestSystem.InLair(player.Center, LairSlackPx);
 
-        // Бросок за пределы логова не достаёт: у зева отстаёт
+        // Уплыл туда, куда погони нет (в порт или в город), — отстаёт у зева
         private static bool OutOfReach(Player player) => _lair && _outside > LairOutTicks;
 
         private static void GoToBed()

@@ -5,30 +5,36 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.GameContent.Liquid;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Content.Biomes;
 
 namespace SoADev.Common.Graphics.Atmosphere
 {
-    // Подводный задник I зоны Ничьего берега — Затопленный порт. Виден сквозь воду, под ней и за ней: ровная
-    // вода и в ней три слоя на параллаксе — вдали силуэты города, скал и арки Врат, ближе галеон,
-    // пирс и колонны среди скал, у самого дна тёмные скалы, рёбра корпусов, якоря и водоросли.
-    // Глубину держит яркость: вода > даль > середина > ближний план, в ч/б слои не сливаются.
-    // Вся картина — 24 цвета (palettes.py генератора): тона плоские, без градиентов и дымки.
-    // Главный предмет — галеон: он один тёплый и стоит в пятне света. Глаз ведут 3–5 светящихся
-    // акцентов на экран (друзы, трубчатые кораллы, светильные водоросли), трава растёт группами.
+    // Подводный задник I зоны Ничьего берега — Затопленный порт. Виден сквозь воду, под ней и за ней. От дальнего
+    // к ближнему: толща воды со светом у горизонта, город-призрак (Deep), улицы, скалы и арка Врат (Far), галеон,
+    // пирс и храм среди скал (Mid), у самого дна тёмные скалы, рёбра корпусов, якоря и кораллы (Near).
+    // Глубину держат три вещи: чем дальше, тем светлее и голубее; между слоями лежит дымка (Mist), подножия в ней
+    // тают; сзади светит ореол (SunGlow), и силуэты рисуются на нём. Столбы света идут между слоями, по песку
+    // бежит сетка бликов. Тона плоские, ступенями, без шума. Живность и пузыри — SunkenPortBackdrop.Life.cs.
+    // Гамма одна, холодная: синее, бирюзовое, васильковое. Тёплых, розовых и чёрных пятен нет — галеон той же
+    // краски, что пирс, выделяют его только размер и слабое пятно света. Глаз ведут 3–5 светящихся
+    // акцентов на экран (друзы, трубчатые кораллы, светильные водоросли), трава и кораллы растут группами.
     // От берега к краю мира вид меняется по концепту зоны: обломки → корабли → доки → каменный
     // порт (доля моря в Prop.From..To).
     // Слои собираются в цель вполразмера (1 пиксель цели = арт-пиксель) до кадра, а в кадр картина
     // попадает по клеткам с водой: их даёт OceanBackdrop.DrawMurk (Add, AddRim), он же зовёт Draw.
+    // Ванильная вода поверх кадра забирала больше половины света, и порт был серым. Пока он виден, передняя
+    // вода прозрачнее (FrontOpacity); непрозрачность воды спрашивать здесь, а не у LiquidRenderer.
     // Клетки воды без капли света ваниль закрашивает чёрным поверх задника — там картина
     // дорисовывается после стен (DrawDark), иначе в глубине она обрывалась бы по сетке тайлов.
     // Чудовище рядом (DeepBeast.Dread) — порт тонет в прежней тёмной толще: охоту он не освещает.
     // «Фон: выкл.» убирает его, как и остальные задники.
-    // Картинки — Common/Backgrounds/SunkenPort, 1 px = арт-пиксель, цвета как в полдень, светящееся —
-    // отдельно (*_Glow). Исходники — Docs/art_sources/SunkenPort, генератор — Docs/art_refs/sunken_port
-    public class SunkenPortBackdrop : ModSystem
+    // Картинки — Common/Backgrounds/SunkenPort/Sea, 1 px = арт-пиксель, цвета как в полдень, светящееся — отдельно
+    // (*_Glow), свет и дымка — белые с умноженной альфой. Генератор — Docs/art_refs/sunken_port/sea. Прежние картинки
+    // папкой выше держит фон главного меню (MenuPanorama); общие у них только кромка воды и ореолы
+    public partial class SunkenPortBackdrop : ModSystem
     {
         private enum Kind
         {
@@ -102,7 +108,10 @@ namespace SoADev.Common.Graphics.Atmosphere
             public float Phase;
         }
 
-        // От дальнего к ближнему
+        private const int Far = 0, Mid = 1, Near = 2, Deep = 3;
+        private static readonly int[] DrawOrder = { Deep, Far, Mid, Near };
+
+        // Номер слоя входит в жребий, поэтому город-призрак дописан в конец: порядок рисования — DrawOrder
         private static readonly Layer[] Layers =
         {
             new("FarGround", 0.12f, 0.08f, 190f, new(10f, 70f), default, default, new Prop[]
@@ -129,6 +138,10 @@ namespace SoADev.Common.Graphics.Atmosphere
                 Flora("MidGrassB", 1, 3f, 2f),
                 Flora("MidFanA", 2, 2f, 1f),
                 Flora("MidFanB", 2, 3f, 1f),
+                Flora("MidCoralA", 3, 2f, 0f),
+                Flora("MidSponge", 3, 3f, 0f),
+                Flora("MidCoralB", 3, 3f, 0f),
+                Flora("MidCoralC", 3, 3f, 0f),
                 Accent("MidCrystal", 4f, 8),
                 Accent("MidLantern", 3f, 7, 4f),
                 Accent("MidTubes", 3f, 7),
@@ -146,13 +159,26 @@ namespace SoADev.Common.Graphics.Atmosphere
                 Flora("NearGrassB", 1, 3f, 3f),
                 Flora("NearFanA", 2, 2f, 1f),
                 Flora("NearFanB", 2, 3f, 1f),
+                Flora("NearCoralA", 3, 2f, 0f),
+                Flora("NearSponge", 3, 3f, 0f),
+                Flora("NearCoralB", 3, 3f, 0f),
+                Flora("NearCoralC", 3, 3f, 0f),
                 Accent("NearCrystal", 4f, 10),
                 Accent("NearLantern", 3f, 8, 5f),
                 Accent("NearTubes", 3f, 9),
             }),
+            // Своего дна у города нет: подножия прячет полоса дальнего дна, по высоте он едет вместе с ней
+            new(null, 0.07f, 0f, 0f, new(20f, 120f), default, default, new Prop[]
+            {
+                new("DeepCity", 0.00f, 1.01f, 4f, 40),
+                new("DeepBridge", 0.00f, 1.01f, 3f, 40),
+                new("DeepSpires", 0.00f, 1.01f, 4f, 40),
+            }),
         };
 
         private const string Folder = "SoADev/Common/Backgrounds/SunkenPort/";
+        private const string SeaFolder = Folder + "Sea/";
+        private static readonly HashSet<string> SharedWithMenu = new() { "HazeEdge", "Halo", "HaloWide" };
         private const int Pixel = 2;                    // мировых px в арт-пикселе
         private const int Padding = 8;                  // запас цели за краем кадра, арт-пиксели
         private const int SwayRows = 3;                 // водоросли гнутся полосами такой высоты
@@ -165,25 +191,51 @@ namespace SoADev.Common.Graphics.Atmosphere
         private const int NoRepeat = 2;                 // столько соседей подряд не повторяются
         private const float LeaveDepth = 0.12f;         // во II зоне порт гаснет за такую долю её глубины
 
-        // Вода за портом — пять ровных тонов от поверхности к горизонту, граница тонов волнистая (HazeEdge).
-        // Ярче, чем видно в игре: поверх ляжет вода и оставит от задника меньше половины света
+        // Вода за портом: у поверхности светлая, в толще самая синяя, к горизонту снова светлеет — там город.
+        // Ровные тона, граница каждого волнистая (HazeEdge)
         private static readonly Color[] WaterTones =
         {
-            new(38, 106, 214), new(30, 120, 216), new(26, 134, 216), new(28, 150, 218), new(40, 172, 224),
+            new(70, 172, 236), new(54, 152, 228), new(42, 134, 218), new(33, 117, 207), new(27, 103, 196), new(25, 97, 190),
+            new(28, 108, 198), new(34, 122, 206), new(43, 139, 214), new(54, 157, 220), new(67, 176, 226), new(82, 194, 231),
         };
         // Каждый следующий тон начинается на такой доле глубины зоны или за столько арт-пикселей до горизонта
-        private static readonly float[] ToneDepth = { 0.10f, 0.32f, 9f, 9f };
-        private static readonly int[] ToneAboveHorizon = { 270, 200, 130, 58 };
+        private static readonly float[] ToneDepth = { 0.05f, 0.11f, 0.18f, 0.27f, 0.38f, 9f, 9f, 9f, 9f, 9f, 9f };
+        private static readonly int[] ToneAboveHorizon = { 372, 346, 320, 294, 268, 226, 186, 150, 116, 82, 50 };
+        private const int ToneShift = 131;              // волны соседних границ не идут след в след
         private const int HorizonLine = 34;             // горизонт — на столько ниже верха полосы дальнего дна
+
+        // Ночью порт не гаснет до черноты: сквозь воду доходит луна
+        private static readonly Color MoonLight = new(44, 58, 104);
+
+        // Дымка перед каждым слоем и у его подножия: цвет воды за ним, вдали гуще
+        private static readonly Color FarMist = new(92, 200, 234), MidMist = new(48, 150, 212), NearMist = new(22, 88, 158);
+        private const float FarMistAlpha = 0.62f, MidMistAlpha = 0.50f, NearMistAlpha = 0.42f;
+
+        // Ореол солнца за городом: стоит в слое города через каждые SunStep арт-пикселей
+        private const float SunStep = 900f, SunLift = 96f;
+        private static readonly Color SunColor = new(64, 118, 122, 0);     // сложением: альфа 0
+
+        // Столбы света между слоями: медленно плывут и дышат, у каждого свой ритм. Наклон — как у лучей TideUnderwater.fx
+        private const int RayKinds = 3, RaysBehind = 5, RaysBetween = 4;
+        private const float RayDrift = 2.2f, RayBreath = 0.31f, RayLift = 372f;
+        private static readonly Color RayColor = new(70, 108, 114, 0);
+
+        // Блики на песке: кадры листа сменяются плавно
+        private const int CausticFrames = 8;
+        private const float CausticSpeed = 3.2f;
+        private static readonly Color CausticColor = new(58, 104, 94, 0);
+
+        private const float ClearWater = 0.26f;         // непрозрачность передней воды, пока порт виден целиком (ванильная 0.6)
 
         // Свет акцентов: свой, от часа и глубины не зависит; медленно дышит, каждый в своём ритме
         private const float GlowLight = 0.92f, GlowBreath = 0.08f, GlowSpeed = 0.9f;
         private static readonly Color AccentHalo = new(10, 112, 138, 0);   // сложением: альфа 0
-        private static readonly Color LitHalo = new(40, 92, 88, 0);
+        private static readonly Color LitHalo = new(20, 50, 60, 0);
 
         private static Asset<Texture2D>[] _grounds, _groundGlows;
         private static Asset<Texture2D>[][] _props, _propGlows;   // светящееся есть не у каждой картинки
-        private static Asset<Texture2D> _edge, _halo, _haloWide;
+        private static Asset<Texture2D> _edge, _halo, _haloWide, _sun, _ray, _mist;
+        private static Asset<Texture2D>[] _caustics;    // по слоям, есть не у каждого
         private static int[][] _groundTop;              // верх дна по столбцам полосы
         private static List<Placed>[] _placed;
         private static (int, int, int) _placedFor;
@@ -204,6 +256,10 @@ namespace SoADev.Common.Graphics.Atmosphere
         internal static Rectangle DarkArea => _drawn && !DeepBeast.WantsWindows ? _zone : Rectangle.Empty;
         internal static float Strength { get; private set; }
 
+        // Непрозрачность воды, нарисованной поверх кадра
+        internal static float FrontOpacity
+            => MathHelper.Lerp(LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water], ClearWater, _drawn ? Strength * OceanBackdrop.Presence : 0f);
+
         public override void Load()
         {
             if (Main.dedServ)
@@ -213,21 +269,54 @@ namespace SoADev.Common.Graphics.Atmosphere
             _props = new Asset<Texture2D>[Layers.Length][];
             _groundGlows = new Asset<Texture2D>[Layers.Length];
             _propGlows = new Asset<Texture2D>[Layers.Length][];
+            _caustics = new Asset<Texture2D>[Layers.Length];
             for (int i = 0; i < Layers.Length; i++)
             {
-                _grounds[i] = ModContent.Request<Texture2D>(Folder + Layers[i].Ground);
-                _props[i] = Array.ConvertAll(Layers[i].Props, p => ModContent.Request<Texture2D>(Folder + p.Texture));
-                _groundGlows[i] = RequestGlow(Layers[i].Ground);
-                _propGlows[i] = Array.ConvertAll(Layers[i].Props, p => RequestGlow(p.Texture));
+                _props[i] = Array.ConvertAll(Layers[i].Props, p => ModContent.Request<Texture2D>(PathOf(p.Texture)));
+                if (Layers[i].Ground is { } ground)
+                {
+                    _grounds[i] = ModContent.Request<Texture2D>(PathOf(ground));
+                    _groundGlows[i] = RequestIfDrawn(ground + "_Glow");
+                    _caustics[i] = RequestIfDrawn(ground + "_Light");
+                }
+                _propGlows[i] = Array.ConvertAll(Layers[i].Props, p => RequestIfDrawn(p.Texture + "_Glow"));
             }
-            _edge = ModContent.Request<Texture2D>(Folder + "HazeEdge");
-            _halo = ModContent.Request<Texture2D>(Folder + "Halo");
-            _haloWide = ModContent.Request<Texture2D>(Folder + "HaloWide");
+            _edge = ModContent.Request<Texture2D>(PathOf("HazeEdge"));
+            _halo = ModContent.Request<Texture2D>(PathOf("Halo"));
+            _haloWide = ModContent.Request<Texture2D>(PathOf("HaloWide"));
+            _sun = ModContent.Request<Texture2D>(PathOf("SunGlow"));
+            _ray = ModContent.Request<Texture2D>(PathOf("Ray"));
+            _mist = ModContent.Request<Texture2D>(PathOf("Mist"));
+            LoadLife();
             On_Main.CheckMonoliths += RenderBeforeFrame;
+            On_Main.DrawWaters += ClearFrontWater;
         }
 
-        private static Asset<Texture2D> RequestGlow(string name)
-            => ModContent.RequestIfExists(Folder + name + "_Glow", out Asset<Texture2D> glow) ? glow : null;
+        private static string PathOf(string name) => (SharedWithMenu.Contains(name) ? Folder : SeaFolder) + name;
+
+        // Светящаяся часть и лист бликов есть не у каждой картинки
+        private static Asset<Texture2D> RequestIfDrawn(string name)
+            => ModContent.RequestIfExists(SeaFolder + name, out Asset<Texture2D> found) ? found : null;
+
+        // Подмена вокруг DrawWaters, а не на самой воде: DrawNormalLiquids вшит в вызывающий код (см. SwampWater)
+        private static void ClearFrontWater(On_Main.orig_DrawWaters orig, Main self, bool isBackground)
+        {
+            float vanilla = LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water], clear = FrontOpacity;
+            if (isBackground || clear >= vanilla)
+            {
+                orig(self, isBackground);
+                return;
+            }
+            LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water] = clear;
+            try
+            {
+                orig(self, isBackground);
+            }
+            finally
+            {
+                LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water] = vanilla;
+            }
+        }
 
         public override void Unload()
         {
@@ -237,7 +326,9 @@ namespace SoADev.Common.Graphics.Atmosphere
             _props = null;
             _groundGlows = null;
             _propGlows = null;
-            _edge = _halo = _haloWide = null;
+            _edge = _halo = _haloWide = _sun = _ray = _mist = null;
+            _caustics = null;
+            UnloadLife();
             _groundTop = null;
             _placed = null;
             if (target != null)
@@ -330,15 +421,16 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         private static bool Loaded()
         {
-            if (_grounds == null || !_edge.IsLoaded || !_halo.IsLoaded || !_haloWide.IsLoaded)
+            if (_grounds == null || !_edge.IsLoaded || !_halo.IsLoaded || !_haloWide.IsLoaded || !_sun.IsLoaded || !_ray.IsLoaded
+                || !_mist.IsLoaded || !LifeLoaded())
                 return false;
             for (int i = 0; i < Layers.Length; i++)
             {
-                if (!_grounds[i].IsLoaded || _groundGlows[i] is { IsLoaded: false } || Array.Exists(_props[i], p => !p.IsLoaded)
+                if (_grounds[i] is { IsLoaded: false } || _groundGlows[i] is { IsLoaded: false } || _caustics[i] is { IsLoaded: false } || Array.Exists(_props[i], p => !p.IsLoaded)
                     || Array.Exists(_propGlows[i], p => p is { IsLoaded: false }))
                     return false;
             }
-            _groundTop ??= Array.ConvertAll(_grounds, g => MeasureTop(g.Value));
+            _groundTop ??= Array.ConvertAll(_grounds, g => g == null ? null : MeasureTop(g.Value));
             var bounds = (NobodysShoreWorldData.EdgeX, NobodysShoreWorldData.WaterTopY, NobodysShoreWorldData.ZoneWidth[0]);
             if (_placed == null || _placedFor != bounds)
             {
@@ -377,7 +469,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             return (float)(Math.Abs(Math.Sin((slot * 127.1 + salt * 311.7 + seed * 0.0137) % 6283.0) * 43758.5453) % 1.0);
         }
 
-        private const int FloraSpecies = 3;
+        private const int FloraSpecies = 4;          // водоросли, трава, веера, кораллы
         private const int SameInGroup = 2, TallBush = 100;   // высокая — одна на группу, иначе встают частоколом
         private const float Slack = 1400f;   // слой продолжается за край мира и за берег, арт-пиксели
 
@@ -433,10 +525,16 @@ namespace SoADev.Common.Graphics.Atmosphere
             if (layer.FloraGap == default)
                 return;
             float length = LayerLength(index), x = -Slack;
+            int before = -1;
             for (int group = 0; x < length + Slack; group++)
             {
                 bool Grows(int p, int species) => layer.Props[p].Kind == Kind.Flora && layer.Props[p].Species == species;
-                int main = (int)(Roll(index, group, 11) * FloraSpecies), second = (main + 1 + (int)(Roll(index, group, 19) * (FloraSpecies - 1))) % FloraSpecies;
+                // Соседние группы разные: один и тот же куст подряд сразу бросается в глаза
+                int main = (int)(Roll(index, group, 11) * FloraSpecies);
+                if (main == before)
+                    main = (main + 1) % FloraSpecies;
+                before = main;
+                int second = (main + 1 + (int)(Roll(index, group, 19) * (FloraSpecies - 1))) % FloraSpecies;
                 int count = 3 + (int)(Roll(index, group, 12) * 5f);
                 var bushes = new List<Placed>();
                 for (int i = 0; i < count; i++)
@@ -501,72 +599,176 @@ namespace SoADev.Common.Graphics.Atmosphere
             return -1;
         }
 
+        // Дневной свет в порту: ночью не темнее луны
+        private static Color PortLight()
+        {
+            Color sky = Main.ColorOfTheSkies;
+            return new Color(Math.Max(sky.R, MoonLight.R), Math.Max(sky.G, MoonLight.G), Math.Max(sky.B, MoonLight.B));
+        }
+
+        // Где стоят слои в этом кадре, арт-пиксели цели
+        private readonly struct Stage
+        {
+            public readonly int Width, Height;
+            public readonly Color Sky;
+            private readonly Vector2 _camera;
+            private readonly float _eyeY, _bottomY, _edgeX;
+
+            public Stage(int width, int height)
+            {
+                Width = width;
+                Height = height;
+                Sky = PortLight();
+                _camera = Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) / 2f;
+                _bottomY = NobodysShoreWorldData.ZoneBottomY[0] * 16f;
+                _edgeX = NobodysShoreWorldData.EdgeX * 16f;
+                float diveY = NobodysShoreWorldData.WaterTopY * 16f + DiveDepthPx, dive = _camera.Y - diveY;
+                _eyeY = diveY + (dive + MathF.Sqrt(dive * dive + DiveBlendPx * DiveBlendPx)) / 2f;
+            }
+
+            // Точка слоя, что стоит у края мира
+            public int ZeroX(float closeness) => (int)MathF.Floor((_camera.X + (_edgeX - _camera.X) * closeness - _origin.X) / Pixel);
+
+            // Верх картинки дна слоя
+            public int GroundTop(int layer)
+                => (int)MathF.Floor((_eyeY + Layers[layer].BottomPx + (_bottomY - _eyeY) * Layers[layer].ClosenessY - _origin.Y) / Pixel) - _grounds[layer].Value.Height;
+        }
+
         private static void DrawPort(SpriteBatch sb, int width, int height)
         {
-            Texture2D white = TextureAssets.MagicPixel.Value;
-            var one = new Rectangle(0, 0, 1, 1);
-            Color sky = Main.ColorOfTheSkies;
+            var stage = new Stage(width, height);
+            int horizon = stage.GroundTop(Far) + HorizonLine;
+            DrawWater(sb, stage.ZeroX(Layers[Far].Closeness), horizon, stage);
+            DrawSun(sb, horizon, stage);
 
-            Vector2 camera = Main.screenPosition + new Vector2(Main.screenWidth, Main.screenHeight) / 2f;
-            float bottomY = NobodysShoreWorldData.ZoneBottomY[0] * 16f;
-            int dir = NobodysShoreWorldData.InlandDir;
-            float edgeX = NobodysShoreWorldData.EdgeX * 16f;
-            float diveY = NobodysShoreWorldData.WaterTopY * 16f + DiveDepthPx, dive = camera.Y - diveY;
-            float eyeY = diveY + (dive + MathF.Sqrt(dive * dive + DiveBlendPx * DiveBlendPx)) / 2f;
-
-            for (int i = 0; i < Layers.Length; i++)
+            foreach (int i in DrawOrder)
             {
-                Layer layer = Layers[i];
-                Texture2D ground = _grounds[i].Value;
-                // Точка слоя, что стоит у края мира, и подножие полосы дна — в арт-пикселях цели
-                int zeroX = (int)MathF.Floor((camera.X + (edgeX - camera.X) * layer.Closeness - _origin.X) / Pixel);
-                int footY = (int)MathF.Floor((eyeY + layer.BottomPx + (bottomY - eyeY) * layer.ClosenessY - _origin.Y) / Pixel);
-                int groundTop = footY - ground.Height;
-                if (i == 0)
-                    DrawWater(sb, white, one, zeroX, groundTop + HorizonLine, width, height, sky);
-
+                int zeroX = stage.ZeroX(Layers[i].Closeness);
+                int groundTop = stage.GroundTop(i == Deep ? Far : i);
                 foreach (Placed placed in _placed[i])
-                {
-                    Prop prop = layer.Props[placed.Prop];
-                    Texture2D texture = _props[i][placed.Prop].Value;
-                    int left = zeroX + (int)(dir > 0 ? placed.X : -placed.X - texture.Width);
-                    if (left > width || left + texture.Width < 0)
-                        continue;
-                    // Дно под постройкой неровное: стоит на самом низком месте, так она нигде не висит
-                    int low = 0;
-                    for (int x = 0; x < texture.Width; x += 4)
-                        low = Math.Max(low, GroundTop(i, left + x - zeroX, ground.Width));
-                    int bottom = groundTop + low + prop.Sink;
-                    if (bottom < 0 || bottom - texture.Height > height)
-                        continue;
-                    int top = bottom - texture.Height;
-                    float light = GlowLight + GlowBreath * MathF.Sin(Main.GlobalTimeWrappedHourly * GlowSpeed + placed.Phase);
-                    if (prop.Lit)
-                        DrawHalo(sb, _haloWide.Value, left + texture.Width / 2, top + texture.Height / 2, LitHalo, light);
-                    DrawProp(sb, texture, left, top, placed, prop.Sway, sky, height);
-                    if (_propGlows[i][placed.Prop] is { } glow)
-                    {
-                        DrawProp(sb, glow.Value, left, top, placed, prop.Sway, Color.White * light, height);
-                        if (prop.Kind == Kind.Accent)
-                            DrawHalo(sb, _halo.Value, left + texture.Width / 2, top + texture.Height * 2 / 5, AccentHalo, light);
-                    }
-                }
-
-                if (groundTop < height)
-                {
-                    DrawGround(sb, ground, zeroX, groundTop, width, height, sky, true);
-                    if (_groundGlows[i] is { } glow)
-                        DrawGround(sb, glow.Value, zeroX, groundTop, width, height, Color.White * GlowLight, false);
-                }
+                    DrawPlaced(sb, i, placed, zeroX, groundTop, stage);
+                if (i != Deep)
+                    DrawSeabed(sb, i, zeroX, groundTop, stage);
+                DrawBetween(sb, i, zeroX, groundTop, horizon, stage);
             }
         }
 
-        // Каждая вторая плитка дна зеркальная: шва нет, рисунок повторяется вдвое реже
-        private static int GroundTop(int index, int x, int width)
+        private static void DrawPlaced(SpriteBatch sb, int layer, Placed placed, int zeroX, int groundTop, in Stage stage)
         {
-            int tile = (int)MathF.Floor(x / (float)width), inside = x - tile * width;
-            return _groundTop[index][(tile & 1) == 0 ? inside : width - 1 - inside];
+            Prop prop = Layers[layer].Props[placed.Prop];
+            Texture2D texture = _props[layer][placed.Prop].Value;
+            int left = zeroX + (int)(NobodysShoreWorldData.InlandDir > 0 ? placed.X : -placed.X - texture.Width);
+            if (left > stage.Width || left + texture.Width < 0)
+                return;
+            // Дно под постройкой неровное: стоит на самом низком месте, так она нигде не висит
+            int low = 0;
+            for (int x = 0; layer != Deep && x < texture.Width; x += 4)
+                low = Math.Max(low, GroundTop(layer, left + x - zeroX, _grounds[layer].Value.Width));
+            int bottom = groundTop + low + prop.Sink, top = bottom - texture.Height;
+            if (bottom < 0 || top > stage.Height)
+                return;
+
+            float light = GlowLight + GlowBreath * MathF.Sin(Main.GlobalTimeWrappedHourly * GlowSpeed + placed.Phase);
+            if (prop.Lit)
+                DrawHalo(sb, _haloWide.Value, left + texture.Width / 2, top + texture.Height / 2, LitHalo, light);
+            DrawProp(sb, texture, left, top, placed, prop.Sway, stage.Sky, stage.Height);
+            if (_propGlows[layer][placed.Prop] is not { } glow)
+                return;
+            DrawProp(sb, glow.Value, left, top, placed, prop.Sway, Color.White * light, stage.Height);
+            if (prop.Kind == Kind.Accent)
+                DrawHalo(sb, _halo.Value, left + texture.Width / 2, top + texture.Height * 2 / 5, AccentHalo, light);
         }
+
+        private static void DrawSeabed(SpriteBatch sb, int layer, int zeroX, int groundTop, in Stage stage)
+        {
+            if (groundTop >= stage.Height)
+                return;
+            DrawGround(sb, _grounds[layer].Value, zeroX, groundTop, stage.Width, stage.Height, stage.Sky, true);
+            if (_caustics[layer] is { } caustics)
+                DrawCaustics(sb, caustics.Value, zeroX, groundTop, stage);
+            if (_groundGlows[layer] is { } glow)
+                DrawGround(sb, glow.Value, zeroX, groundTop, stage.Width, stage.Height, Color.White * GlowLight, false);
+        }
+
+        // Воздух между слоями: дымка у подножия, столбы света и те, кто здесь плавает
+        private static void DrawBetween(SpriteBatch sb, int layer, int zeroX, int groundTop, int horizon, in Stage stage)
+        {
+            switch (layer)
+            {
+                case Deep:
+                    DrawFog(sb, zeroX, horizon + 6, FarMist, FarMistAlpha, stage);
+                    DrawRays(sb, RaysBehind, Layers[Deep].Closeness, horizon, 0.95f, stage);
+                    break;
+                case Far:
+                    DrawShoals(sb, horizon, stage);
+                    DrawFog(sb, zeroX, stage.GroundTop(Mid) + 26, MidMist, MidMistAlpha, stage);
+                    DrawRays(sb, RaysBetween, Layers[Far].Closeness, horizon + 24, 0.62f, stage);
+                    break;
+                case Mid:
+                    DrawBubbles(sb, zeroX, groundTop, stage);
+                    DrawJellies(sb, horizon, stage);
+                    DrawFog(sb, zeroX, stage.GroundTop(Near) + 34, NearMist, NearMistAlpha, stage);
+                    break;
+            }
+        }
+
+        // Полоса дымки: внизу плотная, кверху сходит на нет; foot — её нижний край
+        private static void DrawFog(SpriteBatch sb, int zeroX, int foot, Color color, float alpha, in Stage stage)
+        {
+            Texture2D mist = _mist.Value;
+            int top = foot - mist.Height;
+            if (top >= stage.Height)
+                return;
+            Color tint = color.MultiplyRGB(stage.Sky) * alpha;
+            for (int x = (int)PositiveMod(zeroX, mist.Width) - mist.Width; x < stage.Width; x += mist.Width)
+                sb.Draw(mist, new Vector2(x, top), tint);
+            if (foot < stage.Height)
+                sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, foot, stage.Width, stage.Height - foot), new Rectangle(0, 0, 1, 1), tint);
+        }
+
+        private static void DrawSun(SpriteBatch sb, int horizon, in Stage stage)
+        {
+            Texture2D sun = _sun.Value;
+            Color color = SunColor.MultiplyRGB(stage.Sky);
+            color.A = 0;
+            float first = PositiveMod(stage.ZeroX(Layers[Deep].Closeness) + SunStep * 0.37f, SunStep) - SunStep;
+            for (float x = first; x < stage.Width + sun.Width / 2; x += SunStep)
+                sb.Draw(sun, new Vector2((int)x - sun.Width / 2, (int)(horizon - SunLift) - sun.Height / 2), color);
+        }
+
+        private static void DrawRays(SpriteBatch sb, int count, float closeness, int horizon, float strength, in Stage stage)
+        {
+            Texture2D ray = _ray.Value;
+            int kindWidth = ray.Width / RayKinds;
+            float time = Main.GlobalTimeWrappedHourly, span = stage.Width + kindWidth * 2f;
+            for (int i = 0; i < count; i++)
+            {
+                float seed = Hash(i * 7 + (int)(closeness * 1000f));
+                float breath = 0.5f + 0.5f * MathF.Sin(time * RayBreath * (0.7f + seed) + seed * MathF.Tau * 3f);
+                float x = PositiveMod(stage.ZeroX(closeness) + (i + 0.6f * seed) * span / count + time * RayDrift * (seed - 0.4f), span) - kindWidth;
+                Color color = RayColor.MultiplyRGB(stage.Sky) * (strength * (0.25f + 0.75f * breath));
+                color.A = 0;
+                sb.Draw(ray, new Vector2((int)x, (int)(horizon - RayLift)), new Rectangle((i + (int)(seed * 9f)) % RayKinds * kindWidth, 0, kindWidth, ray.Height), color);
+            }
+        }
+
+        // Лист бликов повторяет очертание своего дна и лежит с ним верх в верх
+        private static void DrawCaustics(SpriteBatch sb, Texture2D sheet, int zeroX, int groundTop, in Stage stage)
+        {
+            int rows = sheet.Height / CausticFrames;
+            float clock = Main.GlobalTimeWrappedHourly * CausticSpeed, blend = clock - MathF.Floor(clock);
+            Color color = CausticColor.MultiplyRGB(stage.Sky);
+            color.A = 0;
+            for (int step = 0; step < 2; step++)
+            {
+                var frame = new Rectangle(0, (int)PositiveMod(MathF.Floor(clock) + step, CausticFrames) * rows, sheet.Width, rows);
+                for (int x = (int)PositiveMod(zeroX, sheet.Width) - sheet.Width; x < stage.Width; x += sheet.Width)
+                    sb.Draw(sheet, new Vector2(x, groundTop), frame, color * (step == 0 ? 1f - blend : blend));
+            }
+        }
+
+        // Края картинок дна сходятся, поэтому плитки кладутся подряд, без отражения
+        private static int GroundTop(int index, int x, int width) => _groundTop[index][(int)PositiveMod(x, width)];
 
         // Водоросли гнутся течением — рисуются полосами со сдвигом, остальное одним куском
         private static void DrawProp(SpriteBatch sb, Texture2D texture, int x, int y, Placed placed, float sway, Color color, int height)
@@ -594,38 +796,35 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         private static void DrawGround(SpriteBatch sb, Texture2D ground, int zeroX, int top, int width, int height, Color color, bool solid)
         {
-            int tile = (int)MathF.Floor(-zeroX / (float)ground.Width);
-            for (int x = zeroX + tile * ground.Width; x < width; x += ground.Width, tile++)
+            for (int x = (int)PositiveMod(zeroX, ground.Width) - ground.Width; x < width; x += ground.Width)
             {
-                SpriteEffects flip = (tile & 1) == 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
-                sb.Draw(ground, new Vector2(x, top), null, color, 0f, Vector2.Zero, 1f, flip, 0f);
+                sb.Draw(ground, new Vector2(x, top), color);
                 // Ниже картинки дно продолжает её последняя строка
                 int below = top + ground.Height;
                 if (solid && below < height)
-                    sb.Draw(ground, new Rectangle(x, below, ground.Width, height - below), new Rectangle(0, ground.Height - 1, ground.Width, 1),
-                        color, 0f, Vector2.Zero, flip, 0f);
+                    sb.Draw(ground, new Rectangle(x, below, ground.Width, height - below), new Rectangle(0, ground.Height - 1, ground.Width, 1), color);
             }
         }
 
         // Ровные тона сверху вниз; каждую границу прикрывает волнистая кромка верхнего тона
-        private static void DrawWater(SpriteBatch sb, Texture2D white, Rectangle one, int zeroX, int horizon, int width, int height, Color sky)
+        private static void DrawWater(SpriteBatch sb, int zeroX, int horizon, in Stage stage)
         {
+            Texture2D white = TextureAssets.MagicPixel.Value, edge = _edge.Value;
+            var one = new Rectangle(0, 0, 1, 1);
             float surface = NobodysShoreWorldData.WaterTopY * 16f, depth = NobodysShoreWorldData.ZoneBottomY[0] * 16f - surface;
-            Texture2D edge = _edge.Value;
             int from = int.MinValue;
             for (int i = 0; i < WaterTones.Length; i++)
             {
-                int to = height;
+                int to = stage.Height;
                 if (i < ToneDepth.Length)
                     to = Math.Max((int)Math.Min((surface + depth * ToneDepth[i] - _origin.Y) / Pixel, horizon - ToneAboveHorizon[i]), from == int.MinValue ? from : from + edge.Height);
-                Color tone = WaterTones[i].MultiplyRGB(sky);
                 int top = Math.Max(from, 0);
                 if (to > top)
-                    sb.Draw(white, new Rectangle(0, top, width, Math.Min(to, height) - top), one, tone);
-                if (i > 0 && from > -edge.Height && from < height)
+                    sb.Draw(white, new Rectangle(0, top, stage.Width, Math.Min(to, stage.Height) - top), one, WaterTones[i].MultiplyRGB(stage.Sky));
+                if (i > 0 && from > -edge.Height && from < stage.Height)
                 {
-                    Color above = WaterTones[i - 1].MultiplyRGB(sky);
-                    for (int x = (int)PositiveMod(zeroX, edge.Width) - edge.Width; x < width; x += edge.Width)
+                    Color above = WaterTones[i - 1].MultiplyRGB(stage.Sky);
+                    for (int x = (int)PositiveMod(zeroX + i * ToneShift, edge.Width) - edge.Width; x < stage.Width; x += edge.Width)
                         sb.Draw(edge, new Vector2(x, from), above);
                 }
                 from = to;

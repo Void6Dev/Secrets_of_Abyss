@@ -6,6 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
 using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 using SoADev.Content.NPCs.Enemies;
 
 namespace SoADev.Content.Projectiles
@@ -24,10 +25,9 @@ namespace SoADev.Content.Projectiles
         private const int FadeTicks = 12;        // в конце поле гаснет, а не обрывается
         private const int StateSyncGraceTicks = 10;
         private const int ArcCount = 7;
-        private const int ArcSegments = 5;
-        private const float ArcJitter = 14f;
 
         private static readonly Color FlashColor = new(150, 90, 255);
+        private static readonly Color CoreColor = new(245, 240, 255);
         private static readonly Color ArcColor = new(200, 185, 255);
         // Цвет телеграфа, сдвинутый к красному: та же зона, но теперь она опасна
         private static readonly Color ActiveColor = new(235, 120, 170);
@@ -84,26 +84,12 @@ namespace SoADev.Content.Projectiles
             if (Main.netMode == NetmodeID.Server)
                 return;
 
-            if (Projectile.localAI[0] == 0f)
-            {
-                Projectile.localAI[0] = 1f;
-                for (int i = 0; i < 36; i++)
-                {
-                    Vector2 direction = (MathHelper.TwoPi * i / 36f).ToRotationVector2();
-                    Dust ring = Dust.NewDustPerfect(Projectile.Center + direction * 10f,
-                        i % 3 == 0 ? DustID.Electric : DustID.PurpleTorch, direction * Main.rand.NextFloat(5f, 8f));
-                    ring.noGravity = true;
-                    ring.scale = i % 3 == 0 ? 0.7f : 1.3f;
-                }
-            }
-
             // Пока поле стоит — искры по нему
             if (Main.rand.NextBool(3))
             {
                 Vector2 at = Projectile.Center + Main.rand.NextVector2Circular(Radius * 0.9f, Radius * 0.9f);
-                Dust spark = Dust.NewDustPerfect(at, DustID.Electric, Main.rand.NextVector2Circular(1.5f, 1.5f));
-                spark.noGravity = true;
-                spark.scale = 0.6f;
+                SoAParticles.SpawnStreak(at, Main.rand.NextVector2Circular(2f, 2f), Color.Lerp(ArcColor, ActiveColor, Main.rand.NextFloat()), 2f,
+                    gravity: 0f, life: 10, lengthPerSpeed: 3f);
             }
         }
 
@@ -129,38 +115,30 @@ namespace SoADev.Content.Projectiles
                 float flash = Radius * 2f * MathHelper.Lerp(0.5f, 1.15f, (float)Math.Sqrt(grow));
                 Main.EntitySpriteDraw(soft, at, null, SoAVfx.Additive(FlashColor * (0.55f * burst)), 0f, soft.Size() / 2f,
                     flash / soft.Width, SpriteEffects.None, 0);
-                DrawArcs(Radius * MathHelper.Lerp(0.6f, 1f, Math.Min(1f, grow * 3f)), SoAVfx.Additive(ArcColor * burst), ArcCount);
+                DrawArcs(Radius * MathHelper.Lerp(0.6f, 1f, Math.Min(1f, grow * 3f)), ArcColor, burst, ArcCount);
             }
             // Дальше — редкие одиночные молнии, излом меняется каждые 3 тика
             else if (Projectile.timeLeft / 3 % 3 == 0)
             {
-                DrawArcs(Radius * 0.95f, SoAVfx.Additive(Color.Lerp(ArcColor, ActiveColor, 0.5f) * (0.8f * Fade)), 2);
+                DrawArcs(Radius * 0.95f, Color.Lerp(ArcColor, ActiveColor, 0.5f), 0.8f * Fade, 2);
             }
 
             return false;
         }
 
-        // Молнии: ломаные от центра к краю. Излом от тика — разряд трещит, а не плывёт
-        private void DrawArcs(float reach, Color color, int count)
+        // Молнии от центра к краю. Излом от тика — разряд трещит, а не плывёт
+        private void DrawArcs(float reach, Color edge, float opacity, int count)
         {
-            var rand = new UnifiedRandom(Projectile.identity * 31 + Projectile.timeLeft / 3);
+            int seed = Projectile.identity * 31 + Projectile.timeLeft / 3;
+            var rand = new UnifiedRandom(seed);
+            SoAVfx.BeginPixelDeferred(Main.spriteBatch);
             for (int i = 0; i < count; i++)
             {
-                float angle = MathHelper.TwoPi * (i + rand.NextFloat(0.8f)) / count;
-                Vector2 direction = angle.ToRotationVector2();
-                Vector2 normal = direction.RotatedBy(MathHelper.PiOver2);
-                Vector2 previous = Projectile.Center;
-                for (int s = 1; s <= ArcSegments; s++)
-                {
-                    float along = reach * s / ArcSegments;
-                    float jitter = s == ArcSegments ? 0f : rand.NextFloat(-ArcJitter, ArcJitter);
-                    Vector2 point = Projectile.Center + direction * along + normal * jitter;
-                    Vector2 segment = point - previous;
-                    SoAVfx.DrawTintedQuad(null, (previous + point) / 2f, new Vector2(segment.Length() + 4f, 4f),
-                        segment.ToRotation(), color);
-                    previous = point;
-                }
+                Vector2 direction = (MathHelper.TwoPi * (i + rand.NextFloat(0.8f)) / count).ToRotationVector2();
+                PixelLightning.Draw(Projectile.Center + direction * 10f, Projectile.Center + direction * (reach * rand.NextFloat(0.85f, 1f)), seed + i * 53,
+                    CoreColor * opacity, edge * opacity, segment: 18f, jag: 11f, forkChance: 0.35f, width: 1, halo: FlashColor * (0.35f * opacity));
             }
+            SoAVfx.EndPixelBatch(Main.spriteBatch);
         }
     }
 }

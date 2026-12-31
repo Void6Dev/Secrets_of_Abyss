@@ -3,7 +3,7 @@ using Terraria.Audio;
 namespace SoADev.Content.NPCs.Bosses
 {
     // Звуки Шлакоеда: камень снаружи, лава внутри. Собраны из заготовок sfxgen
-    // (~/Programs/sfxgen/out/bosses_v1, sounds.py — рецепт каждого)
+    // (~/Programs/sfxgen/out/bosses_v1, sounds.py — рецепт каждого). Крик — замедленный пчелиный рой (slag_v2, вариант ground)
     internal static class LavaWormSounds
     {
         private const string Path = "SoADev/Assets/Sounds/LavaWorm/";
@@ -17,7 +17,8 @@ namespace SoADev.Content.NPCs.Bosses
         public static readonly SoundStyle Splat = new(Path + "Splat") { Volume = 0.75f, PitchVariance = 0.15f, MaxInstances = 4 };
 
         // ---------- ГОЛОС И КРЮЧЬЯ ----------
-        public static readonly SoundStyle Roar = new(Path + "Roar") { Volume = 0.85f, PitchVariance = 0.05f, MaxInstances = 1 };
+        // Набухает: вершина через 0,7–0,8 с, поэтому звать его надо раньше движения. Два сразу — чтобы второй крик не обрывал первый
+        public static readonly SoundStyle Roar = new(Path + "Roar", 3) { Volume = 0.85f, PitchVariance = 0.05f, MaxInstances = 2 };
         public static readonly SoundStyle Inhale = new(Path + "Inhale") { PitchVariance = 0.05f, MaxInstances = 1 };
         public static readonly SoundStyle Lunge = new(Path + "Lunge") { PitchVariance = 0.05f, MaxInstances = 2 };
         public static readonly SoundStyle Grab = new(Path + "Grab") { MaxInstances = 2 };

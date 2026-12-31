@@ -175,6 +175,8 @@ namespace SoADev.Content.Projectiles
                     DriveEffects();
                 else if (State == PostState.Pulled)
                     GeyserEffects();
+                else if (State == PostState.Sinking)
+                    SoundEngine.PlaySound(SoundID.WormDigQuiet with { Volume = 0.7f, Pitch = -0.4f }, Ground);
             }
             _timer++;
             _sinceRing++;

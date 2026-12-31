@@ -22,6 +22,12 @@ namespace SoADev.Content.Tiles.Furniture.Sets
     // исходник и выгрузка — ~/.cache/soa-art/furniture (tide.py, rift.py, install.py)
     public sealed class FurnitureSets : ILoadable
     {
+        // Сундуки из построек: набор из одного предмета, без рецепта. Каждый стоит только на своём месте —
+        // в каюте капитана, в беседке эфириевого грота, в лагерях и логове Чёрного леса
+        public static readonly FurnitureSet Captain = LoneChest("Captain", new Color(125, 50, 41), DustID.RichMahogany);
+        public static readonly FurnitureSet Aetherium = LoneChest("Aetherium", new Color(122, 109, 181), DustID.PurpleCrystalShard);
+        public static readonly FurnitureSet Abyss = LoneChest("Abyss", new Color(107, 95, 61), DustID.WoodFurniture);
+
         private static readonly FurnitureSet[] All =
         [
             new("Tidestone")
@@ -38,7 +44,11 @@ namespace SoADev.Content.Tiles.Furniture.Sets
                 MapColor = new Color(98, 66, 78),
                 Dust = DustID.Obsidian,
             },
+            Captain, Aetherium, Abyss,
         ];
+
+        private static FurnitureSet LoneChest(string name, Color mapColor, int dust)
+            => new(name) { Kinds = [FurnitureKind.Chest], Folder = "Chests", MapColor = mapColor, Dust = dust };
 
         public void Load(Mod mod)
         {
@@ -54,9 +64,11 @@ namespace SoADev.Content.Tiles.Furniture.Sets
         private readonly Dictionary<FurnitureKind, FurnitureTile> _tiles = new();
         private readonly Dictionary<FurnitureKind, FurnitureItem> _items = new();
 
-        public string Name => name;
-        public required Func<int> Block { get; init; }   // предмет-блок, из которого набор собирается
-        public required Vector3 Light { get; init; }
+        public string Name { get; } = name;
+        public string Folder { get; init; } = name;
+        public FurnitureKind[] Kinds { get; init; } = Enum.GetValues<FurnitureKind>();
+        public Func<int> Block { get; init; }   // предмет-блок, из которого набор собирается; null — не собирается
+        public Vector3 Light { get; init; }
         public required Color MapColor { get; init; }
         public required int Dust { get; init; }
 
@@ -66,7 +78,7 @@ namespace SoADev.Content.Tiles.Furniture.Sets
 
         internal void Register(Mod mod)
         {
-            foreach (FurnitureKind kind in Enum.GetValues<FurnitureKind>())
+            foreach (FurnitureKind kind in Kinds)
             {
                 mod.AddContent(_tiles[kind] = CreateTile(kind));
                 if (kind != FurnitureKind.DoorOpen)

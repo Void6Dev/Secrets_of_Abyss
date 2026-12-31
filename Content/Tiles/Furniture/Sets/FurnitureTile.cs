@@ -28,7 +28,7 @@ namespace SoADev.Content.Tiles.Furniture.Sets
         private FurnitureShape Shape { get; } = FurnitureShape.Of(kind);
 
         public override string Name => set.Name + kind + "_tile";
-        public override string Texture => Folder + set.Name + "/" + Name;
+        public override string Texture => Folder + set.Folder + "/" + Name;
 
         public override void SetStaticDefaults()
         {

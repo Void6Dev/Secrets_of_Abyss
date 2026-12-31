@@ -28,11 +28,15 @@ namespace SoADev.Content.NPCs.Enemies
     //   выстрел: известковая пробка по дуге (BarnaclePlug), в воде медленнее;
     //   перезарядка: раскрыт, урон полный — окно.
     // Колония 2–4 на одной поверхности стреляет по очереди: пока сосед замахивается, остальные ждут.
+    // Впустую не стреляет: пока дуга не достаёт до игрока, ждёт. Через раз бьёт с упреждением, через раз —
+    // прямо в игрока, так что не спасает ни стоять, ни бежать ровно. Ударили приоткрытого — захлопывается,
+    // но один раз за выстрел. Обстреляли издали — вся колония просыпается и бьёт дальше обычного.
     // «Поддеть»: удар ближним оружием вплотную, пока он раскрыт (замах, выстрел, перезарядка), —
     // его оглушает, и закрывается он криво: створка не сходится (урон проходит наполовину),
     // следующая перезарядка дольше. Поддеть видит только клиент того, кто бил, — пакет BarnaclePry.
-    // Спрайт — заглушка Docs/art_refs/barnacle/make_barnacle.py, нарисован отверстием вверх
-    internal class BarnacleCannoneer : ModNPC, IStunReactive, IDrawsOwnBody
+    // Спрайт — заглушка Docs/art_refs/barnacle/make_barnacle.py, нарисован отверстием вверх.
+    // Эффекты — BarnacleCannoneer.Fx.cs
+    internal partial class BarnacleCannoneer : ModNPC, IStunReactive, IDrawsOwnBody
     {
         internal enum BState
         {
@@ -72,6 +76,12 @@ namespace SoADev.Content.NPCs.Enemies
 
         // Ритм
         private const float NoticeRange = 400f;
+        private const float AlarmRange = 680f;
+        private const int AlarmTicks = 360;
+        private const int SnapTicks = 45;          // захлопнулся от удара
+        private const int NoShotRetryTicks = 25;   // дуга не достаёт — проверит снова
+        private const float ShotMissLimit = 40f;
+        private const float LeadLimit = 150f;
         private const int LoseTicks = 90;
         private const int PeekMinTicks = 30;
         private const int PeekRandomTicks = 40;
@@ -116,7 +126,10 @@ namespace SoADev.Content.NPCs.Enemies
         private bool _member;        // только сервер: появился в чужой колонии, свою не заводит
         private bool _attachTried;   // только сервер
         private int _lostTicks;
-        private BState _shownState;  // состояние прошлого тика на этой машине
+        private int _alarm;          // только сервер
+        private bool _snapped;       // только сервер: уже захлопывался перед этим выстрелом
+        private bool _leadShot;      // только сервер
+        private float _plugSpeed;    // только сервер
 
         public override void SetStaticDefaults()
         {
@@ -372,12 +385,11 @@ namespace SoADev.Content.NPCs.Enemies
 
             NPC.TargetClosest(faceTarget: false);
             Player target = Main.player[NPC.target];
-            bool sees = target.active && !target.dead && Vector2.Distance(target.Center, NPC.Center) < NoticeRange
+            bool sees = target.active && !target.dead && Vector2.Distance(target.Center, NPC.Center) < (_alarm > 0 ? AlarmRange : NoticeRange)
                 && Collision.CanHitLine(Mouth - new Vector2(2f), 4, 4, target.position, target.width, target.height);
 
             Timer++;
-            bool entered = State != _shownState;
-            _shownState = State;
+            UpdateAlarm();
             NPC.damage = State is BState.Peek or BState.Windup or BState.Fire or BState.Reload ? NPC.defDamage : 0;
 
             if (State == BState.Loose || Side == Surface.None)
@@ -399,7 +411,7 @@ namespace SoADev.Content.NPCs.Enemies
             switch (State)
             {
                 case BState.Closed:
-                    if (Server && sees)
+                    if (Server && sees && Timer >= Param)
                         SetState(BState.Peek, PeekMinTicks + Main.rand.Next(PeekRandomTicks));
                     break;
                 case BState.Peek:
@@ -409,8 +421,6 @@ namespace SoADev.Content.NPCs.Enemies
                     UpdateWindup(target);
                     break;
                 case BState.Fire:
-                    if (Timer == 1 && Main.netMode != NetmodeID.Server)
-                        FireEffects();
                     if (Server && Timer >= FireTicks)
                         SetState(BState.Reload);
                     break;
@@ -425,9 +435,6 @@ namespace SoADev.Content.NPCs.Enemies
                     }
                     break;
                 case BState.Pried:
-                    // «Поддеть» приходит от сервера уже со вторым тиком: одного Timer == 1 клиенту мало
-                    if ((entered || Timer == 1) && Main.netMode != NetmodeID.Server)
-                        PryEffects();
                     if (Server && Timer >= Param)
                         SetState(BState.Closed);
                     break;
@@ -444,8 +451,39 @@ namespace SoADev.Content.NPCs.Enemies
                 SetState(BState.Closed);
                 return;
             }
-            if (sees && Timer >= Param && ColonyLetsFire())
+            if (NPC.justHit && !_snapped)
+            {
+                _snapped = true;
+                SetState(BState.Closed, SnapTicks);
+                return;
+            }
+            if (!sees || Timer < Param || !ColonyLetsFire())
+                return;
+            _plugSpeed = BarnaclePlug.PlugSpeed;
+            bool reach = BarnaclePlug.CanReach(Mouth, target.Center, Normal, _plugSpeed, ShotMissLimit);
+            if (!reach && _alarm > 0)
+            {
+                _plugSpeed = BarnaclePlug.AngrySpeed;
+                reach = BarnaclePlug.CanReach(Mouth, target.Center, Normal, _plugSpeed, ShotMissLimit);
+            }
+            if (reach)
                 SetState(BState.Windup);
+            else
+                Param = Timer + NoShotRetryTicks;
+        }
+
+        // Удар по одному слышит вся колония: издали безнаказанно не перестрелять
+        private void UpdateAlarm()
+        {
+            if (_alarm > 0)
+                _alarm--;
+            if (!NPC.justHit || !Server)
+                return;
+            foreach (NPC other in Main.ActiveNPCs)
+            {
+                if (other.ModNPC is BarnacleCannoneer b && other.Distance(NPC.Center) < ColonyRadius)
+                    b._alarm = AlarmTicks;
+            }
         }
 
         // Очередь в колонии: пока сосед замахивается или только что выстрелил — ждём
@@ -467,48 +505,21 @@ namespace SoADev.Content.NPCs.Enemies
 
         private void UpdateWindup(Player target)
         {
-            // Пузыри из щели — телеграф выстрела
-            if (Main.netMode != NetmodeID.Server)
-            {
-                if (Timer == 1)
-                    SoundEngine.PlaySound(SoundID.Item85 with { Pitch = -0.4f, Volume = 0.6f }, NPC.Center);
-                if (Main.rand.NextBool(NPC.wet ? 2 : 4))
-                {
-                    Dust d = Dust.NewDustPerfect(Mouth, NPC.wet ? DustID.BreatheBubble : DustID.Water,
-                        Normal.RotatedByRandom(0.6f) * Main.rand.NextFloat(0.6f, 1.6f), 0, default, Main.rand.NextFloat(0.8f, 1.1f));
-                    d.noGravity = NPC.wet;
-                }
-            }
-
             if (!Server || Timer < WindupTicks)
                 return;
 
             if (target.active && !target.dead)
             {
-                Vector2 velocity = BarnaclePlug.Aim(Mouth, target.Center, Normal);
+                _snapped = false;
+                _leadShot = !_leadShot;
+                Vector2 velocity = BarnaclePlug.Aim(Mouth, target.Center, Normal, _plugSpeed, out int flight);
+                if (_leadShot)
+                    velocity = BarnaclePlug.Aim(Mouth, SeaHunting.Lead(target, flight, LeadLimit), Normal, _plugSpeed, out _);
                 int damage = NPC.GetAttackDamage_ForProjectiles(PlugDamage, PlugDamageExpert);
                 Projectile.NewProjectile(NPC.GetSource_FromAI(), Mouth, velocity, ModContent.ProjectileType<BarnaclePlug>(),
                     damage, 1f, Main.myPlayer);
             }
             SetState(BState.Fire);
-        }
-
-        private void FireEffects()
-        {
-            SoundEngine.PlaySound(SoundID.Item17 with { Pitch = -0.5f }, NPC.Center);
-            for (int i = 0; i < 6; i++)
-            {
-                Dust d = Dust.NewDustPerfect(Mouth, NPC.wet ? DustID.BreatheBubble : DustID.Smoke,
-                    Normal.RotatedByRandom(0.7f) * Main.rand.NextFloat(1f, 2.5f), 80, default, Main.rand.NextFloat(0.8f, 1.2f));
-                d.noGravity = true;
-            }
-        }
-
-        private void PryEffects()
-        {
-            SoundEngine.PlaySound(SoundID.Shatter with { Pitch = 0.5f, Volume = 0.6f }, NPC.Center);
-            for (int i = 0; i < 6; i++)
-                Dust.NewDust(Mouth - new Vector2(6f), 12, 12, DustID.Pearlsand, Normal.X * 2f, Normal.Y * 2f);
         }
 
         private void UpdateLoose()
@@ -595,40 +606,6 @@ namespace SoADev.Content.NPCs.Enemies
             modifiers.Knockback *= 0f;
         }
 
-        public override void HitEffect(NPC.HitInfo hit)
-        {
-            if (Main.netMode == NetmodeID.Server)
-                return;
-
-            bool shut = State is BState.Closed or BState.Loose or BState.Peek;
-            if (NPC.life > 0)
-            {
-                if (shut)
-                    SoundEngine.PlaySound(SoundID.Tink with { Pitch = _crooked ? -0.2f : 0.2f }, NPC.Center);
-                else
-                    SoundEngine.PlaySound(SoundID.NPCHit1 with { Pitch = 0.3f }, NPC.Center);
-            }
-
-            int count = NPC.life <= 0 ? 14 : 3;
-            for (int i = 0; i < count; i++)
-                Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Pearlsand, hit.HitDirection, -1f);
-            if (!shut || NPC.life <= 0)
-            {
-                for (int i = 0; i < (NPC.life <= 0 ? 6 : 2); i++)
-                    Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Blood, hit.HitDirection, -1f);
-            }
-
-            // Раковина раскалывается надвое, крышка отлетает — от той же точки и под тем же углом, что в PreDraw
-            if (NPC.life <= 0)
-            {
-                bool onWall = Side != Surface.None;
-                Vector2 at = onWall ? NPC.Center - Normal * CenterOffset : NPC.Bottom + new Vector2(0f, BaseInset);
-                float rotation = onWall ? Normal.ToRotation() + MathHelper.PiOver2 : 0f;
-                BodyGores.Burst(NPC, "BarnacleCannoneer", BodyGores.BarnacleCannoneer, at, new Vector2(14f, 32f - BaseInset), 28,
-                    NPC.whoAmI % 2 != 0, hit, rotation);
-            }
-        }
-
         // ---------- отрисовка ----------
 
         public override void FindFrame(int frameHeight)
@@ -677,14 +654,17 @@ namespace SoADev.Content.NPCs.Enemies
                 rotation = Normal.ToRotation() + MathHelper.PiOver2;
             }
 
-            // Замах: раздувается толчками; поддели — дрожит
+            // Замах: раздувается толчками и клонится к цели; выстрел — оседает; поддели — дрожит
             Vector2 scale = Vector2.One;
+            rotation += _lean;
             if (State == BState.Windup)
             {
                 float t = Timer / WindupTicks;
                 float pulse = 1f + t * 0.1f + (float)Math.Sin(Timer * 0.7f) * 0.03f * t;
                 scale = new Vector2(pulse, 1f + (pulse - 1f) * 0.4f);   // пухнет вширь
             }
+            float squash = Squash;
+            scale *= new Vector2(1f + squash * 0.6f, 1f - squash);
             if (State == BState.Pried)
                 rotation += (float)Math.Sin(Timer * 0.9f) * 0.06f * Math.Max(0f, 1f - Timer / Math.Max(1f, Param));
 

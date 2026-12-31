@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
@@ -84,6 +85,8 @@ namespace SoADev.Content.Buffs
 
             // Новое оглушение или продлённое повторным ударом — поза заново на весь срок
             int time = npc.buffTime[index];
+            if (_lastStunTime == 0)
+                SoundEngine.PlaySound(SoundID.Item35 with { Volume = 0.3f, Pitch = 0.5f, PitchVariance = 0.1f, MaxInstances = 2 }, npc.Top);
             if (time > _lastStunTime)
                 _ownPose = !TideStunDebuff.BossLike(npc) && npc.ModNPC is IStunReactive reactive && reactive.TryEnterStun(time);
             _lastStunTime = time;

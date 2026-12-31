@@ -4,6 +4,8 @@
 //   SkyPass — что видно в окуляре: ночь с Млечным Путём, день, облака, луна с фазой, солнце и затмение,
 //             падающий метеорит, холмы внизу.
 //             Звёзды и созвездия рисует код поверх.
+//   PlanetPass — одна планета в своём квадрате: шар с тенью, у Сатурна и Урана кольца.
+//   CometPass — комета: голова, прямой голубой хвост и загнутый пыльный. Складывается с небом.
 //   RimPass — стекло и всё вокруг него: тень у края линзы, латунный обод с делениями, чернота трубы.
 // В обоих пассах uHole — дыра, которой раскрытый мешок скитальца съедает картинку: внутри прозрачно, и виден
 // экран под ней (его к этому времени закрыла пустота, CloakArenaView).
@@ -15,7 +17,8 @@ sampler uNoise : register(s2);    // SwampNoise: R, G — облака, B — п
 float2 uGrid;      // размер экрана в арт-пикселях
 float4 uLens;      // xy — середина линзы, z — её радиус, w — толщина обода
 float3 uShow;      // x — радиус, дальше которого чернота, y — закрыт ли мир внутри линзы, z — яркость неба; обод — по y
-float2 uAim;       // точка неба в середине линзы
+float2 uAim;       // точка неба в середине линзы, умноженная на uZoom
+float uZoom;       // приближение: во столько раз небо крупнее
 float2 uPole;      // вокруг чего поворачивается небо
 float2 uTurn;      // cos и sin поворота
 float uTime;
@@ -32,6 +35,11 @@ float2 uFlash;     // x — где упал, y — сила зарева за х
 float uGlare;      // солнце в самой середине стекла
 float4 uHole;      // xy — середина дыры на экране, z — радиус (0 — нет)
 
+float4 uBody;      // планета: xy — середина на экране, z — радиус, w — которая (0 Меркурий … 6 Нептун). Комета: z — приближение, w — длина хвоста
+float4 uBodyBox;   // xy — угол её квадрата, zw — размер
+float3 uBodyLight; // откуда на планету светит солнце
+float3 uBodyLean;  // планета: cos и sin наклона, доля оборота. Комета: xy — куда хвост, z — в какую сторону загнут
+
 static const float CellPx = 8.0;
 
 float Bayer2(float2 a)
@@ -42,6 +50,7 @@ float Bayer2(float2 a)
 
 float Bayer4(float2 a)
 {
+    a = frac(floor(a) * 0.25) * 4.0;    // узор с шагом 4; в приближении координаты в тысячах, и квадрату в Bayer2 не хватает точности
     return Bayer2(0.5 * a) * 0.25 + Bayer2(a);
 }
 
@@ -82,6 +91,27 @@ float2 Hole(float2 p)
     return float2(open, rim);
 }
 
+float2 Hash2(float2 c)
+{
+    float3 h = frac(float3(c.xyx) * float3(0.1031, 0.1030, 0.0973));
+    h += dot(h, h.yzx + 33.33);
+    return frac((h.xx + h.yz) * h.zy);
+}
+
+// Кратеры, по одному в клетке: дно темнее, стенка против солнца светлая, под солнцем — в тени. -1..1
+float Craters(float2 u, float2 sun)
+{
+    float2 c = floor(u);
+    float2 h = Hash2(c), h2 = Hash2(c + 57.0);
+    float r = 0.12 + 0.26 * h2.x * h2.x;
+    float2 d = (u - c - 0.5 - (h - 0.5) * (0.96 - 2.0 * r)) / r;
+    float far = length(d);
+    float wall = dot(d / max(far, 0.01), sun);
+    float inside = -0.30 - wall * smoothstep(0.35, 0.95, far);
+    float rim = 0.55 + wall * 0.35;
+    return step(0.35, h2.y) * (far < 1.0 ? inside : far < 1.22 ? rim : 0.0);
+}
+
 float3 Night(float2 q, float2 v, float bay)
 {
     float low = saturate((q.y + 420.0) / 900.0);
@@ -110,8 +140,8 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float2 hole = Hole(p);
     if (length(rel) > uLens.z + 1.0 || hole.x > 0.5)
         return float4(0.0, 0.0, 0.0, 0.0);
-    float2 q = rel + uAim;
-    float bay = Bayer4(q);
+    float2 q = (rel + uAim) / uZoom;
+    float bay = Bayer4(rel + floor(uAim));
     float2 d = q - uPole;
     float2 v = float2(d.x * uTurn.x + d.y * uTurn.y, d.y * uTurn.x - d.x * uTurn.y);
 
@@ -157,6 +187,12 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
             float sea = tex2D(uNoise, sp + float2(0.31, 0.72)).r;
             float pits = tex2D(uNoise, sp * 2.6 + float2(0.62, 0.14)).b;
             float tone = 0.96 - Steps(saturate((sea - 0.42) * 3.2), 3.0, bay) * 0.30 - step(0.60, pits) * 0.13;
+            // Ближе видны кратеры, чем сильнее приближено, тем мельче
+            float2 sun = float2(sin(uMoon.w), -0.5);
+            float2 cp = m * (1.0 + 0.30 * r2);
+            float dents = Craters(cp * 3.1 + 7.3, sun) * saturate(uZoom - 1.2) + Craters(cp * 7.7 + 31.7, sun) * saturate((uZoom - 1.6) * 0.8)
+                + Craters(cp * 19.0 + 3.1, sun) * saturate((uZoom - 3.0) * 0.5);
+            tone = saturate(tone + floor(dents * 4.0 + 0.5 + (bay - 0.5) * 0.5) / 4.0 * 0.26);
             float shade = Steps(lit * 2.4 + 0.10, 4.0, bay);
             float3 dark = float3(0.050, 0.056, 0.125);
             col = lerp(col, lerp(dark + uMoonTint * 0.03 * tone, uMoonTint * tone, shade), uMoonShow);
@@ -213,6 +249,169 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     return float4(saturate(col) * uShow.z, 1.0) * uShow.y * vertexColor.a;
 }
 
+// Ступени без дизеринга: у планет ровные плоские пятна
+float Flat(float v, float n)
+{
+    return floor(saturate(v) * n + 0.5) / n;
+}
+
+float4 PlanetPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    float2 p = floor(uv * uBodyBox.zw) + uBodyBox.xy;
+    float2 rel = p - uLens.xy;
+    float kind = uBody.w, size = uBody.z;
+    float bay = Bayer4(p - uBody.xy + 1024.0);
+    float2 m = (p - uBody.xy) / (size + 0.25);
+    float2 b = float2(m.x * uBodyLean.x + m.y * uBodyLean.y, m.y * uBodyLean.x - m.x * uBodyLean.y);
+    float r2 = dot(m, m);
+    float z = sqrt(max(1.0 - r2, 0.0));
+
+    // Широта и долгота: ось чуть наклонена к нам, y вниз
+    float tip = kind == 4.0 ? 0.32 : kind == 2.0 ? 0.26 : 0.10;
+    float lat = clamp(b.y * sqrt(1.0 - tip * tip) - z * tip, -1.0, 1.0);
+    float turn = frac(atan2(b.x, z * sqrt(1.0 - tip * tip) + b.y * tip + 0.0001) / 6.2831853 + 0.5 - uBodyLean.z);
+    float2 g = float2(turn, lat * 0.5);
+    float n1 = tex2D(uNoise, g * float2(1.0, 0.62) + float2(0.13, 0.37)).r;
+    float n2 = tex2D(uNoise, g * float2(2.0, 1.30) + float2(0.51, 0.22)).b;
+    float n3 = tex2D(uNoise, g * float2(1.0, 2.80) + float2(0.71, 0.05)).g;
+    float close = saturate((size - 5.0) / 9.0);
+
+    float3 col = float3(0.0, 0.0, 0.0);
+    if (kind < 0.5)
+    {
+        float t = Flat((n1 - 0.36) * 2.6, 3.0);
+        col = lerp(float3(0.78, 0.70, 0.62), float3(0.47, 0.41, 0.41), t);
+        col += Craters(float2(turn * 14.0, lat * 4.6) + 5.0, uBodyLight.xy) * 0.13 * close;
+    }
+    else if (kind < 1.5)
+    {
+        float t = Flat(0.5 + 0.5 * sin(lat * 7.0 + abs(b.x) * 1.6 + n3 * 5.0), 3.0);
+        col = lerp(float3(1.00, 0.93, 0.74), float3(0.87, 0.68, 0.43), t * 0.85);
+    }
+    else if (kind < 2.5)
+    {
+        float t = Flat((n1 * 0.85 + n2 * 0.25 - 0.44) * 4.2, 3.0);
+        col = lerp(float3(0.82, 0.44, 0.27), float3(0.42, 0.21, 0.21), t);
+        col = lerp(col, float3(0.92, 0.62, 0.40), step(0.34, lat) * step(n1, 0.46) * 0.7);
+        col = lat < -0.88 + n2 * 0.12 || lat > 0.95 - n1 * 0.05 ? float3(0.95, 0.95, 1.00) : col;
+    }
+    else if (kind < 3.5)
+    {
+        float wave = lat + (n3 - 0.5) * 0.10 * close;
+        float t = Flat(0.5 + 0.42 * sin(wave * 13.0 + 0.9) + 0.22 * sin(wave * 29.0), 4.0);
+        col = lerp(float3(0.98, 0.90, 0.75), float3(0.66, 0.38, 0.27), t);
+        col = lerp(col, float3(0.60, 0.47, 0.45), smoothstep(0.62, 0.86, abs(lat)) * 0.7);
+        float2 eye = float2((frac(turn - 0.30 + 0.5) - 0.5) * 6.2831853 * sqrt(1.0 - lat * lat) / 0.40, (lat - 0.36) / 0.17);
+        float far = dot(eye, eye);
+        col = far < 1.75 ? float3(0.99, 0.90, 0.78) : col;
+        col = far < 1.0 ? float3(0.84, 0.36, 0.22) : col;
+        col = far < 0.28 ? float3(0.68, 0.24, 0.19) : col;
+    }
+    else if (kind < 4.5)
+    {
+        float t = Flat(0.5 + 0.45 * sin(lat * 11.0 + 0.4) + (n3 - 0.5) * 0.25 * close, 3.0);
+        col = lerp(float3(0.99, 0.86, 0.60), float3(0.80, 0.58, 0.37), t);
+        col = lerp(col, float3(0.62, 0.54, 0.46), smoothstep(0.66, 0.90, abs(lat)) * 0.6);
+    }
+    else if (kind < 5.5)
+    {
+        float t = Flat(0.5 - lat * 0.55 + (n3 - 0.5) * 0.3, 3.0);
+        col = lerp(float3(0.52, 0.82, 0.86), float3(0.80, 0.97, 0.95), t);
+    }
+    else
+    {
+        float t = Flat(0.5 + 0.40 * sin(lat * 6.0 + 1.0) + (n3 - 0.5) * 0.9, 3.0);
+        col = lerp(float3(0.36, 0.55, 1.00), float3(0.17, 0.27, 0.78), t);
+        float2 eye = float2((frac(turn - 0.62 + 0.5) - 0.5) * 6.2831853 / 0.42, (lat - 0.30) / 0.17);
+        float far = dot(eye, eye);
+        col = far < 1.0 ? float3(0.10, 0.15, 0.50) : col;
+        // перистые облака: редкие длинные штрихи вдоль широты
+        float wisp = tex2D(uNoise, float2(turn + 0.2, lat * 1.9 + 0.6)).r;
+        col = close > 0.3 && wisp > 0.69 && abs(lat) < 0.75 ? float3(0.80, 0.89, 1.00) : col;
+    }
+
+    // Пока шар мал, он просто светится: тень и полосы на трёх пикселях — грязь
+    float lit = dot(float3(m, z), uBodyLight);
+    float shade = Steps(lit * 1.9 + 0.10, 5.0, bay);
+    float3 dark = col * float3(0.10, 0.10, 0.20) + float3(0.012, 0.014, 0.045);
+    float far_ = 1.0 - saturate((size - 2.5) / 3.5);
+    float phased = kind > 0.5 && kind < 1.5 ? far_ * 0.4 : far_;
+    col = lerp(dark, col * lerp(float3(0.82, 0.76, 0.86), float3(1.06, 1.04, 1.0), shade), saturate(max(shade * 1.25, phased)));
+    float alpha = r2 <= 1.0 ? 1.0 : 0.0;
+
+    // Кольца: ближняя половина закрывает шар, дальнюю он закрывает и затеняет
+    if (kind > 3.5 && kind < 5.5)
+    {
+        float open = kind < 4.5 ? 0.34 : 0.26;
+        float2 rb = float2(b.x, b.y / open);
+        float rr = length(rb);
+        float ring = 0.0;
+        float3 ice = float3(0.0, 0.0, 0.0);
+        if (kind < 4.5)
+        {
+            ring = rr > 1.24 && rr < 2.28 ? 1.0 : 0.0;
+            float groove = tex2D(uNoise, float2(rr * 0.55, 0.40)).r;
+            ice = rr < 1.50 ? float3(0.50, 0.40, 0.33) : rr < 1.94 ? lerp(float3(0.99, 0.88, 0.67), float3(0.82, 0.68, 0.50), Flat((groove - 0.35) * 2.4 * close, 3.0)) : float3(0.76, 0.66, 0.55);
+            ring *= rr < 1.50 ? step(bay, 0.55) : 1.0;
+            ring *= size > 9.0 && abs(rr - 1.98) < 0.045 ? 0.12 : 1.0;
+        }
+        else
+        {
+            ring = abs(rr - 1.92) < max(0.035, 0.7 / size) ? 0.55 * saturate((size - 7.0) / 8.0) : 0.0;
+            ice = float3(0.60, 0.74, 0.78);
+        }
+        float front = step(0.0, b.y);
+        // шар бросает тень назад, в плоскости колец
+        float2 cast = normalize(-uBodyLight.xz);
+        ice *= dot(rb, cast) > 0.0 && abs(rb.x * cast.y - rb.y * cast.x) < 0.97 ? 0.16 : 1.0;
+        // тень самого кольца на шаре
+        if (kind < 4.5 && alpha > 0.5)
+            col *= b.y < 0.0 && b.y > -open * 0.34 && size > 7.0 ? 0.55 : 1.0;
+        float over = ring * (front > 0.5 ? 1.0 : 1.0 - alpha);
+        col = lerp(col, ice, over);
+        alpha = max(alpha, over);
+    }
+    alpha *= step(length(rel), uLens.z + 1.0);
+    return float4(saturate(col) * alpha, alpha) * vertexColor.a;
+}
+
+float4 CometPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
+{
+    float2 p = floor(uv * uBodyBox.zw) + uBodyBox.xy;
+    float2 rel = p - uLens.xy;
+    float bay = Bayer4(rel + floor(uAim));
+    float2 d = (p - uBody.xy) / uBody.z;
+    float along = dot(d, uBodyLean.xy);
+    float side = dot(d, float2(-uBodyLean.y, uBodyLean.x)) * uBodyLean.z;
+    float far = length(d);
+
+    // Прямой хвост: газ, течёт жилками
+    float t = saturate(along / uBody.w);
+    float wide = 0.9 + t * 7.0;
+    float vein = tex2D(uNoise, float2(side / wide * 0.16 + 0.31, along / 210.0 - uTime * 0.035)).r;
+    float fine = tex2D(uNoise, float2(side / wide * 0.42 + 0.77, along / 120.0 - uTime * 0.070)).b;
+    float gas = exp(-side * side / (wide * wide) * 1.7) * pow(1.0 - t, 1.6) * saturate(vein * 1.3 + fine * 0.8 - 0.32) * step(0.0, along) * 1.40;
+
+    // Пыль отстаёт и загибается
+    float t2 = saturate(along / (uBody.w * 0.74));
+    float bend = side - t2 * t2 * 27.0;
+    float wide2 = 1.3 + t2 * 15.0;
+    float dust = exp(-bend * bend / (wide2 * wide2) * 1.5) * pow(1.0 - t2, 1.35) * step(0.0, along) * 1.10;
+    dust *= 0.75 + 0.5 * tex2D(uNoise, float2(bend / 60.0, along / 150.0 - uTime * 0.012)).g;
+
+    // Голова: зеленоватое облако, в нём, если приблизить, — ядро со струями
+    float coma = exp(-far / 3.1) * 1.25;
+    float ang = atan2(d.y, d.x) / 6.2831853;
+    float jet = tex2D(uNoise, float2(ang * 2.0, far * 0.05 - uTime * 0.05)).b;
+    coma *= lerp(1.0, 0.62 + jet * 0.9, saturate(uBody.z / 4.0 - 0.4));
+
+    float3 col = float3(0.33, 0.60, 1.00) * Steps(gas, 7.0, bay) + float3(1.00, 0.86, 0.62) * Steps(dust, 7.0, bay) * 0.62;
+    col += float3(0.56, 1.00, 0.84) * Steps(coma, 8.0, bay);
+    col = far < max(0.42, 0.75 / uBody.z) ? float3(1.0, 1.0, 1.0) : col;
+    col *= step(length(rel), uLens.z + 1.0);
+    return float4(saturate(col), 0.0) * vertexColor.a;
+}
+
 float4 RimPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
 {
     float2 p = floor(uv * uGrid);
@@ -264,6 +463,14 @@ technique Technique1
     pass SkyPass
     {
         PixelShader = compile ps_3_0 SkyPS();
+    }
+    pass PlanetPass
+    {
+        PixelShader = compile ps_3_0 PlanetPS();
+    }
+    pass CometPass
+    {
+        PixelShader = compile ps_3_0 CometPS();
     }
     pass RimPass
     {

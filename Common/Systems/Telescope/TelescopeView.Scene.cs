@@ -63,7 +63,7 @@ namespace SoADev.Common.Systems.Telescope
                 WandererEntry.Sight();
 
             bool caught = _open && _show >= 1f && StarsShown > 0.5f && TelescopeSummon.CanCall()
-                && Vector2.Distance(WandererAt, _aim) < CatchRange;
+                && Vector2.Distance(WandererAt, _aim) < MathF.Min(CatchRange, _lens * 0.8f / _zoom);
             _caught = caught ? _caught + 1 : 0;
             if (_caught != CatchTicks)
                 return;
@@ -74,6 +74,9 @@ namespace SoADev.Common.Systems.Telescope
         private static void UpdateScene()
         {
             int t = ++_scene;
+            _power = 0;                                 // шагает он к стеклу уже без приближения
+            _base = Vector2.Zero;
+            EaseZoom();
             _aim = Vector2.Lerp(_aim, WandererAt, 0.07f);
             SceneSounds(t);
 

@@ -735,6 +735,10 @@ namespace SoADev.Content.NPCs.Enemies
                     SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.75f, Pitch = 0.45f }, NPC.Center);
                     SoundEngine.PlaySound(SoundID.Item2 with { Volume = 0.5f, Pitch = -0.3f }, NPC.Center);
                     break;
+                case Phase.Recover when was == Phase.Latch: // стряхнули
+                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.45f, Pitch = 0.9f }, NPC.Center);
+                    SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.45f, Pitch = 0.3f, PitchVariance = 0.1f }, NPC.Center);
+                    break;
                 case Phase.Recover when was == Phase.Lunge:
                     SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Volume = 0.35f, Pitch = 0.85f }, NPC.Center);
                     break;

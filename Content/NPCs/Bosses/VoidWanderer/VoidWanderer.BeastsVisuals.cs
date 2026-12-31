@@ -68,7 +68,8 @@ namespace SoADev.Content.NPCs.Bosses
         private static float ClawFlip(int side) => side > 0 ? 1f : -1f;
 
         // Змей — одно тело: голова, хвост, а между ними лента тонкими ломтиками. spot — точка на расстоянии от головы, px
-        private static void PutSerpent(Func<float, Vector2> spot, float headTurn, float length, float size, float gape)
+        // hot — до этого расстояния от головы он бьёт и потому горит, дальше остаётся голубым
+        private static void PutSerpent(Func<float, Vector2> spot, float headTurn, float length, float size, float gape, float hot = 0f)
         {
             const float seed = 0.3f, slice = 3f;
             int n = (int)(length / (slice * size));
@@ -84,7 +85,7 @@ namespace SoADev.Content.NPCs.Bosses
             float whole = length / size, shift = far[n] - MathF.Round(whole / SkyBeast.BodyPeriod) * SkyBeast.BodyPeriod;
             const float tailFat = 0.7f;
             float last = Way(n);
-            SkyBeast.PutEnd(SkyBeast.Part.Tail, at[n], last, FlipOf(last), new Vector2(size, size * tailFat * Roll(last)), shift - far[n], seed);
+            SkyBeast.PutEnd(SkyBeast.Part.Tail, at[n], last, FlipOf(last), new Vector2(size, size * tailFat * Roll(last)), shift - far[n], seed, 0f);
             for (int i = n; i > 0; i--)
             {
                 if (far[i] < 14f)
@@ -93,7 +94,7 @@ namespace SoADev.Content.NPCs.Bosses
                 last = turn;
                 // к хвосту тоньше; перекатываясь на другой бок, тело сужается
                 float fat = (1f + 0.06f * Ramp(u, 0.14f, 0.3f)) * MathHelper.Lerp(1f, tailFat / 1.06f, Ramp(u, 0.52f, 1f)) * Roll(turn);
-                SkyBeast.PutSlice(at[i], turn, FlipOf(turn), new Vector2(size, size * fat), MathF.Min((far[i] - far[i - 1]) / 2f + 2.5f + 26f * sharp, 14f), shift - far[i], seed);
+                SkyBeast.PutSlice(at[i], turn, FlipOf(turn), new Vector2(size, size * fat), MathF.Min((far[i] - far[i - 1]) / 2f + 2.5f + 26f * sharp, 14f), shift - far[i], seed, hot > 0f ? 1f - Ramp(far[i] * size, hot, hot + 130f) : 1f);
             }
             float flip = FlipOf(headTurn);
             SkyBeast.Put(SkyBeast.Part.Jaw, PartPoint(at[0], headTurn, flip, size, new Vector2(6f, 6f)), headTurn + (0.10f + 0.62f * gape) * flip, flip, new Vector2(size), 0f, seed);
@@ -314,7 +315,7 @@ namespace SoADev.Content.NPCs.Bosses
             for (int k = 0; k < CrabSlams; k++)
             {
                 if ((k % 2 == 0 ? first : -first) == side)
-                    busy = MathF.Max(busy, Ramp(SlamAt(k) - t, CrabGap, CrabLock) * (1f - Ramp(t - SlamAt(k), 10f, 24f)));
+                    busy = MathF.Max(busy, Ramp(SlamAt(k) - t, CrabReach, CrabLock) * (1f - Ramp(t - SlamAt(k), 10f, 24f)));
             }
             return busy;
         }
@@ -341,8 +342,8 @@ namespace SoADev.Content.NPCs.Bosses
                 for (int k = 0; k < CrabSlams; k++)
                 {
                     float left = SlamAt(k) - t;
-                    if (left is > 0f and < CrabGap - 4f)
-                        AscentBlaze.Mark(sb, SceneAt + new Vector2(_aim[2 + k], 0f), 78f, Ramp(left, CrabLock, 0f), Ramp(left, CrabGap - 4f, CrabGap - 12f) * Kept, 220f);
+                    if (left is > 0f and < CrabReach - 4f)
+                        AscentBlaze.Mark(sb, SceneAt + new Vector2(_aim[2 + k], 0f), 78f, Ramp(left, CrabLock, 0f), Ramp(left, CrabReach - 4f, CrabReach - 14f) * (left > CrabLock ? 0.6f : 1f) * Kept, 220f);
                     // бьёт: воздух под клешнёй вспыхивает
                     if (left is > -4f and < CrabDrop + 3f)
                         AscentBlaze.Tail(sb, SceneAt + ClawPose(k % 2 == 0 ? first : -first, first, t).At + new Vector2(0f, ClawReach - 60f), Vector2.UnitY, 420f, 96f, Ramp(left, CrabDrop + 3f, 1f) * Ramp(left, -4f, 0f) * Kept, 0.2f * k, shock: 1f, floor: SceneAt.Y + 20f);
@@ -374,13 +375,13 @@ namespace SoADev.Content.NPCs.Bosses
         {
             float seen = Ramp(t, 0f, 8f) * (1f - Ramp(t, BeastTicks[2] - 10, BeastTicks[2])) * Kept;
             float bite = BiteClock(t), gape = bite < 0f ? 0.15f : bite < BiteWarn ? Ramp(bite, 0f, 8f) : 1f - Ramp(bite, BiteWarn + BiteRun - 4, BiteWarn + BiteRun + 4) * 0.85f;
-            float aim = bite is >= 0f and < BiteWarn ? Ramp(bite, 0f, BiteWarn) : 0f, run = bite is >= BiteWarn and < BiteWarn + BiteRun ? 1f : 0f;
+            float aim = bite is >= 0f and < BiteWarn ? 0.5f * Ramp(bite, 0f, BiteAim) + 0.5f * Ramp(bite, BiteAim, BiteAim + 7) : 0f, run = bite is >= BiteWarn and < BiteWarn + BiteRun ? 1f : 0f;
             Vector2 head = SceneAt + _serpent, way = _serpentTurn.ToRotationVector2();
             if (aim > 0f || run > 0f)
             {
                 AscentBlaze.Fire(sb, () =>
                 {
-                    // целится: жар бежит от пасти туда, куда бросится; бросился — горит сам
+                    // целится: жар бежит от пасти туда, куда бросится; застыл — полоса встала во всю длину; бросился — горит сам
                     if (aim > 0f)
                         AscentBlaze.Tail(sb, head + way * (190f + 760f * Ease(aim)), way, 760f * Ease(aim), 20f + 10f * aim, (0.42f + 0.40f * aim) * Kept, 0.3f);
                     AscentBlaze.Tail(sb, head + way * 80f, way, 560f, 104f, run * Ramp(bite, BiteWarn - 1, BiteWarn + 4) * (1f - Ramp(bite, BiteWarn + BiteRun - 5, BiteWarn + BiteRun)) * Kept, 0.8f, shock: 1f);
@@ -388,8 +389,8 @@ namespace SoADev.Content.NPCs.Bosses
             }
             Shaded(sb, () =>
             {
-                PutSerpent(far => SceneAt + SerpentPoint(far, out _), _serpentTurn, SerpentLinks * SerpentStep, SerpentSize, gape);
-                SkyBeast.Draw(sb, new SkyBeast.Look(0.55f + 0.45f * MathF.Max(aim, run), seen, 0.5f * Pulse(aim * 0.9f) + 0.2f * run));
+                PutSerpent(far => SceneAt + SerpentPoint(far, out _), _serpentTurn, SerpentLinks * SerpentStep, SerpentSize, gape, BiteLinks * SerpentStep);
+                SkyBeast.Draw(sb, new SkyBeast.Look(MathF.Max(aim, run), seen, 0.5f * Pulse(aim * 0.9f) + 0.2f * run));
             });
             for (int link = 2; link < SerpentLinks; link += 3)
                 DrawStar(sb, Snap(SceneAt + SerpentPoint(link * SerpentStep, out _)), 3, link % 2 == 0, 0.5f + 0.5f * MathF.Sin(t * 0.2f + link), 0f, 0.9f * seen);
@@ -440,6 +441,8 @@ namespace SoADev.Content.NPCs.Bosses
                     float bite = BiteClock(t);
                     if (bite == 0f)
                         SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.2f, Volume = 0.6f, MaxInstances = 2 }, SceneAt + _serpent);
+                    else if (bite == BiteAim)
+                        SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.6f, Volume = 0.7f, MaxInstances = 2 }, SceneAt + _serpent);
                     else if (bite == BiteWarn)
                         SoundEngine.PlaySound(SoundID.DD2_WyvernScream with { Pitch = 0.2f, Volume = 0.8f, MaxInstances = 2 }, SceneAt + _serpent);
                     Vector2 at = SceneAt + SerpentPoint(Main.rand.NextFloat(SerpentLinks * SerpentStep), out _);

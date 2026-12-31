@@ -12,9 +12,10 @@ namespace SoADev.Content.NPCs.Bosses
     // тик, дальше всё считается от него; урон — по своему игроку
     public partial class VoidWanderer
     {
-        private const int CrestLife = 58, CrestFrom = 3, BlowLife = 112;
+        private const int CrestLife = 66, CrestFrom = 3, BlowLife = 112;
         private const int BurstLife = 40;
-        private const float CrestSpeed = 10.5f, CrestHigh = 118f, CrestHalf = 22f;
+        private const float CrestSlow = 2f, CrestFast = 9f, CrestSpurt = 24f;       // px/тик у самого удара и потом; тики разгона
+        private const float CrestHigh = 62f, CrestLow = 50f, CrestHalf = 22f;       // рост вала; Low — от клешни: перепрыгнуть с места
         private const float ShardPull = 0.34f, ShardHalf = 12f;
 
         private struct Blow
@@ -24,14 +25,15 @@ namespace SoADev.Content.NPCs.Bosses
             public bool Crest, Splash;
             public int Shards, Id;
             public float Reach;     // размах взрыва, px
+            public float High;      // рост валов, px
         }
 
         private readonly List<Blow> _blows = new();
         private int _landedStop = -1, _landed;
 
         // splash — вслед за жаром встаёт звёздная волна, холодная: она для красоты
-        internal void Hit(float x, int shards, bool crest, float reach = 120f, bool splash = false)
-            => _blows.Add(new Blow { X = x, Born = Timer, Shards = shards, Crest = crest, Reach = reach, Splash = splash, Id = (int)(Timer * 13f + x) & 0xffff });
+        internal void Hit(float x, int shards, bool crest, float reach = 120f, bool splash = false, float high = CrestHigh)
+            => _blows.Add(new Blow { X = x, Born = Timer, Shards = shards, Crest = crest, Reach = reach, High = high, Splash = splash, Id = (int)(Timer * 13f + x) & 0xffff });
 
         // Один раз за остановку в тик at; пакет сервера может перескочить сам тик, поэтому с запасом
         private bool Due(int n, float since, int id, float at)
@@ -47,7 +49,12 @@ namespace SoADev.Content.NPCs.Bosses
             return true;
         }
 
-        private static float CrestX(float age) => 40f + age * CrestSpeed;
+        // Валы расходятся сначала медленно: кто только что ушёл из-под удара, успевает подняться над ними
+        private static float CrestX(float age)
+        {
+            float spurt = MathF.Min(age, CrestSpurt);
+            return 40f + CrestSlow * spurt + (CrestFast - CrestSlow) * spurt * spurt / (2f * CrestSpurt) + CrestFast * (age - spurt);
+        }
         private static float CrestPower(float age) => Ramp(age, 0f, 6f) * (1f - Ramp(age, CrestLife - 14, CrestLife));
 
         // Осколок круга: взлетает от удара и падает обратно. От середины круга, px
@@ -80,7 +87,7 @@ namespace SoADev.Content.NPCs.Bosses
             foreach (Blow blow in _blows)
             {
                 float age = Timer - blow.Born, power = CrestPower(age);
-                if (blow.Crest && age >= CrestFrom && power > 0.5f && me.Bottom.Y > SceneAt.Y - CrestHigh * power && me.Bottom.Y < SceneAt.Y + 60f)
+                if (blow.Crest && age >= CrestFrom && power > 0.5f && me.Bottom.Y > SceneAt.Y - blow.High * power && me.Bottom.Y < SceneAt.Y + 60f)
                 {
                     for (int way = -1; way <= 1; way += 2)
                     {
@@ -159,7 +166,7 @@ namespace SoADev.Content.NPCs.Bosses
                     {
                         float x = blow.X + way * CrestX(age);
                         if (MathF.Abs(x) < DiscHalf + 10f)
-                            AscentBlaze.Wave(sb, SceneAt + new Vector2(x + way * 24f, 6f), way, CrestPower(age) * (1f - Ramp(MathF.Abs(x), DiscHalf - 50f, DiscHalf + 10f)), CrestHigh * 1.12f, seed + way * 0.2f);
+                            AscentBlaze.Wave(sb, SceneAt + new Vector2(x + way * 24f, 6f), way, CrestPower(age) * (1f - Ramp(MathF.Abs(x), DiscHalf - 50f, DiscHalf + 10f)), blow.High * 1.12f, seed + way * 0.2f);
                     }
                     for (int i = 0; i < blow.Shards && age >= 1f; i++)
                     {

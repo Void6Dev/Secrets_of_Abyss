@@ -29,7 +29,7 @@ namespace SoADev.Common.Systems.Telescope
         private static int _px;
         private static Vector2 _grid, _middle;
         private static float _lens;
-        private static Vector2 _look;           // _aim на сетке
+        private static Vector2 _look;           // _aim в точках стекла, то есть с приближением
 
         public override void Load()
         {
@@ -44,7 +44,7 @@ namespace SoADev.Common.Systems.Telescope
         {
             _effect = null;
             _noise = _lanternSheet = null;
-            _stars = null;
+            _stars = _polarStars = null;
             _lanterns = null;
         }
 
@@ -55,10 +55,14 @@ namespace SoADev.Common.Systems.Telescope
             _grid = new Vector2(MathF.Ceiling(width / (float)_px), MathF.Ceiling(height / (float)_px));
             _middle = new Vector2(MathF.Floor(_grid.X / 2f), MathF.Floor(_grid.Y / 2f));
             _lens = MathF.Floor(MathF.Min(_grid.X, _grid.Y) / 2f) - RimWidth - RimMargin;
-            _look = new Vector2(MathF.Round(_aim.X), MathF.Round(_aim.Y));
+            _look = _zoom > 1f ? _aim * _zoom : Snapped(_aim);
         }
 
-        private static Vector2 ToScreen(Vector2 sky) => new Vector2(MathF.Round(sky.X), MathF.Round(sky.Y)) - _look + _middle;
+        // В приближении труба идёт за небом, поэтому округляется разность: иначе каждая звезда дрожит на пиксель
+        private static Vector2 ToScreen(Vector2 sky) => (_zoom > 1f ? Snapped(sky * _zoom - _look) : Snapped(sky) - _look) + _middle;
+
+        // Та же точка неба, но ровно на сетке стекла
+        private static Vector2 OnGrid(Vector2 sky) => (ToScreen(sky) - _middle + _look) / _zoom;
 
         // Точка, вокруг которой растёт дыра, и её радиус
         private static Vector4 Hole
@@ -92,6 +96,12 @@ namespace SoADev.Common.Systems.Telescope
             if (hole.Z <= 0f)
                 DrawStars(sb, picture * StarsShown);
             sb.End();
+            if (hole.Z <= 0f)
+                DrawBodies(sb, picture * StarsShown, arts);
+            sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None,
+                RasterizerState.CullCounterClockwise, null, arts);
+            WandererHole.DrawInTelescope(sb, ToScreen(HoleAt) * 2f, _zoom, picture * StarsShown);
+            sb.End();
 
             // Из раскрытого мешка он уже стоит перед картинкой, а не в ней
             if (hole.Z <= 0f)
@@ -115,6 +125,7 @@ namespace SoADev.Common.Systems.Telescope
             }
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None,
                 RasterizerState.CullCounterClockwise, null, Matrix.Identity);
+            DrawCaption(sb, picture);
         }
 
         // ---------- шейдер ----------
@@ -128,6 +139,7 @@ namespace SoADev.Common.Systems.Telescope
             p["uLens"]?.SetValue(new Vector4(_middle, _lens, RimWidth));
             p["uShow"]?.SetValue(new Vector3(iris, Ease(Ramp(_show, 0.42f, 0.62f)), picture));
             p["uAim"]?.SetValue(_look);
+            p["uZoom"]?.SetValue(_zoom);
             p["uPole"]?.SetValue(Pole);
             p["uTurn"]?.SetValue(new Vector2(MathF.Cos(turn), MathF.Sin(turn)));
             p["uTime"]?.SetValue(Main.GlobalTimeWrappedHourly);
@@ -137,13 +149,13 @@ namespace SoADev.Common.Systems.Telescope
 
             float day = (float)(Main.time / Main.dayLength);
             Vector2 sun = SunAt;
-            p["uSun"]?.SetValue(new Vector4(Snapped(sun), SunRadius, Main.dayTime ? Ramp(MathF.Min(day, 1f - day), 0f, 0.03f) : 0f));
+            p["uSun"]?.SetValue(new Vector4(OnGrid(sun), SunRadius, Main.dayTime ? Ramp(MathF.Min(day, 1f - day), 0f, 0.03f) : 0f));
             p["uEclipse"]?.SetValue(Ease(_eclipse));
             SetMeteor(p);
             float glare = Main.dayTime ? Ramp(95f - Vector2.Distance(sun, _aim), 0f, 80f) * (1f - _overcast) * (1f - _eclipse) : 0f;
             p["uGlare"]?.SetValue(glare * glare * 0.92f);
 
-            p["uMoon"]?.SetValue(new Vector4(Snapped(MoonAt), Main.dayTime ? 0f : MoonRadius, -Main.moonPhase * MathHelper.PiOver4));
+            p["uMoon"]?.SetValue(new Vector4(OnGrid(MoonAt), Main.dayTime ? 0f : MoonRadius, -Main.moonPhase * MathHelper.PiOver4));
             p["uMoonShow"]?.SetValue(Ramp(460f - MoonAt.Y, 0f, 18f) * (1f - BloodMoonEye.Share));
             p["uMoonTint"]?.SetValue(_moonNow);
         }
@@ -188,11 +200,11 @@ namespace SoADev.Common.Systems.Telescope
             // Глаз рисуется поверх холмов, поэтому проступает, только поднявшись над ними
             float eye = BloodMoonEye.Share * Ramp(400f - MoonAt.Y, 0f, 90f);
             if (eye > 0f)
-                BloodMoonEye.DrawInTelescope(sb, ToScreen(MoonAt) * 2f, 2f, eye * Ease(Ramp(_show, 0.6f, 1f)));
+                BloodMoonEye.DrawInTelescope(sb, ToScreen(MoonAt) * 2f, 2f * _zoom, eye * Ease(Ramp(_show, 0.6f, 1f)));
             if (alpha <= 0.01f)
                 return;
 
-            float time = Main.GlobalTimeWrappedHourly, turn = Turn;
+            float turn = Turn;
             float edge = _lens * _lens;
             Vector2 disc = Main.dayTime ? SunAt : MoonAt;
             float hides = (Main.dayTime ? SunRadius : MoonRadius) + 3f;
@@ -202,27 +214,36 @@ namespace SoADev.Common.Systems.Telescope
                 Vector2 at = ToScreen(sky);
                 if (Vector2.DistanceSquared(at, _middle) > edge || Vector2.DistanceSquared(sky, disc) < hides * hides || sky.Y > 330f)
                     continue;
-                float alive = Alive(sky, star.Phase);
-                if (alive <= 0f)
-                    continue;
-                float twinkle = 0.5f + 0.5f * MathF.Sin(time * star.Rate + star.Phase);
-                Color color = star.Tint * (alpha * alive * (0.62f + 0.38f * twinkle));
-                if (star.Size == 2)
-                    Cross(sb, at, twinkle > 0.35f ? 2 : 1, color * 0.5f);
-                if (star.Size == 1)
-                    Cross(sb, at, 1, color * (0.35f * twinkle));
-                Pixel(sb, at, 1, 1, color);
+                DrawStar(sb, star, sky, alpha * Alive(sky, star.Phase) * (1f - PolarShare(sky)));
             }
+            DrawFaint(sb, alpha, turn, polar: false);
+            DrawFaint(sb, alpha, turn, polar: true);
+            DrawPolar(sb, alpha, turn);
 
             foreach (Figure figure in Figures)
                 DrawFigure(sb, figure, alpha, turn);
+            DrawStill(sb, alpha);
             DrawMeteor(sb, alpha);
+        }
+
+        private static void DrawStar(SpriteBatch sb, in SkyStar star, Vector2 sky, float shown)
+        {
+            Vector2 at = ToScreen(sky);
+            if (shown <= 0f || Vector2.DistanceSquared(at, _middle) > _lens * _lens)
+                return;
+            float twinkle = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * star.Rate + star.Phase);
+            Color color = star.Tint * (shown * (0.62f + 0.38f * twinkle));
+            if (star.Size == 2)
+                Cross(sb, at, twinkle > 0.35f ? 2 : 1, color * 0.5f);
+            if (star.Size == 1)
+                Cross(sb, at, 1, color * (0.35f * twinkle));
+            Pixel(sb, at, 1, 1, color);
         }
 
         private static void DrawFigure(SpriteBatch sb, Figure figure, float alpha, float turn)
         {
-            Vector2 center = OnArc(figure.Angle + turn, figure.Arc);
-            if (Vector2.Distance(center, _look) > _lens + 130f)
+            Vector2 center = figure.At;
+            if (Vector2.Distance(center, _aim) * _zoom > _lens + 130f * _zoom)
                 return;
             float angle = figure.Angle + turn, cos = MathF.Cos(angle), sin = MathF.Sin(angle);
             Span<Vector2> sky = stackalloc Vector2[figure.Stars.Length];
@@ -238,7 +259,7 @@ namespace SoADev.Common.Systems.Telescope
                     DrawLine(sb, ToScreen(sky[a]), ToScreen(sky[b]), lines, LinkColor * (0.55f * alpha * lines));
             }
             float time = Main.GlobalTimeWrappedHourly;
-            for (int i = 0; i < sky.Length; i++)
+            for (int i = figure.Polar ? 1 : 0; i < sky.Length; i++)     // саму Полярную рисует DrawStill
             {
                 Vector2 at = ToScreen(sky[i]);
                 float shown = alpha * Alive(sky[i], i);
@@ -257,12 +278,14 @@ namespace SoADev.Common.Systems.Telescope
             if (_meteor.Age <= 0)
                 return;
             float life = _meteor.Age / 34f;
-            for (int k = 0; k < 22; k++)
+            int steps = (int)(22f * _zoom);
+            for (int k = 0; k < steps; k++)
             {
-                Vector2 sky = _meteor.At + _meteor.Way * (_meteor.Age - k * 0.32f);
-                if (_meteor.Age - k * 0.32f < 0f || Vector2.Distance(sky, _look) > _lens)
+                float back = k * 0.32f / _zoom;
+                Vector2 sky = _meteor.At + _meteor.Way * (_meteor.Age - back);
+                if (_meteor.Age < back || Vector2.Distance(sky, _aim) * _zoom > _lens)
                     continue;
-                Pixel(sb, ToScreen(sky), 1, 1, new Color(206, 224, 255) * (alpha * MathF.Sin(life * MathHelper.Pi) * (1f - k / 22f)));
+                Pixel(sb, ToScreen(sky), 1, 1, new Color(206, 224, 255) * (alpha * MathF.Sin(life * MathHelper.Pi) * (1f - k / (float)steps)));
             }
         }
 
@@ -300,14 +323,14 @@ namespace SoADev.Common.Systems.Telescope
                 if (WandererShown <= 0f)
                     return;
                 float wait = WandererStands && Main.hardMode ? 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.2f) : 0f;
-                pose = new VoidWanderer.SkyPose { Alpha = StarsShown * WandererShown, Frame = WandererFrame, Lines = Ease(_near), Lit = -99f, Face = wait * 0.45f };
+                pose = new VoidWanderer.SkyPose { Alpha = StarsShown * WandererShown, Frame = WandererFrame, Lines = Ease(_near), Lit = -99f, Face = wait * 0.45f, Bare = Spared, Spread = _zoom };
             }
             pose.Alpha *= picture;
             Vector2 at = ToScreen(WandererAt);
-            if (pose.Alpha <= 0f || Vector2.Distance(at, _middle) > _lens + 110f)
+            if (pose.Alpha <= 0f || Vector2.Distance(at, _middle) > _lens + 110f * _zoom)
                 return;
             // Вокруг середины фигуры, чтобы шаг навстречу не уводил её вбок
-            Matrix place = Matrix.CreateTranslation(new Vector3(-VoidWanderer.SkyAnchor * 2f, 0f)) * Matrix.CreateScale(_px / 2f * scale)
+            Matrix place = Matrix.CreateTranslation(new Vector3(-VoidWanderer.SkyAnchor * 2f * MathF.Max(pose.Spread, 1f), 0f)) * Matrix.CreateScale(_px / 2f * scale)
                 * Matrix.CreateTranslation(new Vector3(at * _px, 0f));
             VoidWanderer.DrawInSky(sb, Vector2.Zero, pose, place);
         }
@@ -334,6 +357,31 @@ namespace SoADev.Common.Systems.Telescope
             Pixel(sb, bead - new Vector2(2f, 1f), 5, 3, new Color(214, 92, 58) * alpha);
             Pixel(sb, bead - new Vector2(1f, 2f), 3, 5, new Color(214, 92, 58) * alpha);
             Pixel(sb, bead - Vector2.One, 2, 2, BeadLight * alpha);
+            DrawSlider(sb, alpha);
+        }
+
+        // Приближение: прорезь в ободе под шестью часами, засечка на каждую ступень и ползунок
+        private static void DrawSlider(SpriteBatch sb, float alpha)
+        {
+            const float half = 0.30f;                   // рад в каждую сторону
+            float ring = _lens + RimWidth * 0.54f;
+            Vector2 On(float share, float far)
+            {
+                float angle = MathHelper.Lerp(half, -half, share);
+                return Snapped(_middle + new Vector2(MathF.Sin(-angle), MathF.Cos(angle)) * far);
+            }
+
+            int steps = (int)(ring * half * 2f);
+            for (int i = 0; i <= steps; i++)
+                Pixel(sb, On(i / (float)steps, ring) - Vector2.One, 3, 3, BeadDark * alpha);
+            float log = MathF.Log(Powers[^1]);
+            foreach (float power in Powers)
+                Pixel(sb, On(MathF.Log(power) / log, ring), 1, 1, new Color(214, 158, 62) * alpha);
+            Vector2 knob = On(MathF.Log(_zoom) / log, ring);
+            Pixel(sb, knob - new Vector2(3f, 4f), 7, 9, BeadDark * alpha);
+            Pixel(sb, knob - new Vector2(2f, 3f), 5, 7, new Color(196, 142, 62) * alpha);
+            Pixel(sb, knob - new Vector2(2f, 3f), 4, 2, new Color(250, 214, 128) * alpha);
+            Pixel(sb, knob - new Vector2(0f, 1f), 1, 4, BeadDark * alpha);
         }
     }
 }

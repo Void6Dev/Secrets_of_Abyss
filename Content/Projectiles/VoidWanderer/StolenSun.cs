@@ -17,10 +17,12 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
     // и на глазах у игрока она проживает всю жизнь. По тикам от рывка:
     //   полдень   — огромное, кипящее, идёт по дальнему плану, поднимается и опускается, и жжёт всякого, кого видит. Спасает тень построек,
     //               но она движется, а сами постройки на свету сгорают: из тени в тень приходится перебегать;
-    //   затмение  — он заводит на солнце луну. Светить нечем, но из-за её края бьют лучи и метут арену туда и обратно, прожигая остатки;
+    //   затмение  — он заводит на солнце луну. Светить нечем, но из-за её края бьют лучи и метут арену туда и обратно: весь жар собран
+    //               в них, и постройки они режут за считаные тики;
     //   гигант    — луна лопается, осколки летят сквозь арену (MoonShard), звезда раздувается и краснеет. Не жжёт, но уже стоит
     //               на месте, и вокруг загорается граница будущего взрыва: пора бежать за неё;
-    //   дыра      — схлопнулась. Срывает уцелевшие постройки и тянет к себе всё: подкладку мешка, пыль, осколки, игрока. Музыка глохнет;
+    //   дыра      — схлопнулась. Срывает уцелевшие постройки и тянет к себе всё: подкладку мешка, пыль, осколки, игрока. Чем больше
+    //               проглотила, тем шире она сама и тем сильнее и дальше тянет (Hunger). Музыка глохнет;
     //   сверхновая — бьёт всех, кого дыра удержала внутри границы. На её месте до конца боя в мешке остаётся туманность (StarRemnant).
     // Дорога, место гибели и лучи — из ai[0], каждый раз другие; ai[1] — босс. Все машины считают одно и то же,
     // ожоги каждый клиент проверяет по своему игроку. Рисунок — StolenSun.Draw.cs, свет и тень — StolenSun.Light.cs,
@@ -32,7 +34,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         private const int BeamsAt = TotalAt + 22, BeamsFire = BeamsAt + 42, BeamsEnd = BeamsFire + 184;
         private const int CrackAt = BeamsEnd - 34;
         internal const int BurstAt = BeamsEnd + 22;
-        private const int GiantTicks = 78, FallTicks = 20, HoleTicks = 150, NovaTicks = 14, FadeTicks = 56;
+        private const int GiantTicks = 78, FallTicks = 20, HoleTicks = 180, NovaTicks = 14, FadeTicks = 56;
         internal const int FallAt = BurstAt + GiantTicks, HoleAt = FallAt + FallTicks, NovaAt = HoleAt + HoleTicks;
         internal const int LifeTicks = NovaAt + NovaTicks + FadeTicks;
 
@@ -41,7 +43,8 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         private const int BurnDamage = 34, NovaDamage = 78, HoleDamage = 60, ShardDamage = 22;
         private const float BodyRadius = 264f;              // радиус диска в полный рост, px
         private const float GiantSize = 1.75f;
-        internal const float HoleRadius = 92f;
+        internal const float HoleRadius = 92f;              // только раскрылась
+        private const float HoleFull = 1.7f;                // во столько раз разрастается к взрыву
         internal const float NovaReach = 660f;              // докуда достаёт взрыв, px
         private const int CollapseSound = 74;               // последний вдох дыры перед взрывом
         private const int Frames = 4;
@@ -231,7 +234,13 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         // Насколько сильна дыра: и пока солнце падает в неё
         internal float Grip => Age < FallAt || Age >= NovaAt ? 0f : Ramp(Age, FallAt, HoleAt + 10);
 
-        // Размер дыры: раскрылась, а перед ударом съёживается в точку
+        // Сколько дыра уже проглотила: 0 — только раскрылась, 1 — вот-вот взрыв. От этого её размер и сила
+        private float Hunger => Ramp(Age, HoleAt + 6, NovaAt - 30);
+
+        // Горизонт сейчас, px
+        private float HoleNow => HoleRadius * MathHelper.Lerp(1f, HoleFull, SoAEasing.SmoothStep(Hunger));
+
+        // Доля от HoleNow: раскрылась, а перед ударом съёживается в точку
         private float HoleSize => Alight * SoAEasing.CubicOut(Ramp(Age, HoleAt - 7, HoleAt + 12)) * (1f - SoAEasing.SmoothStep(Ramp(Age, NovaAt - 18, NovaAt - 6)));
 
         // Лучи затмения: сперва нить, потом удар
@@ -285,6 +294,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             FlyTorn();
             Sounds(t);
             Debris(t);
+            BeamSparks();
             if (t == NovaAt)
                 StarRemnant.Begin(Projectile.Center);
             Scorch(Main.LocalPlayer);
@@ -373,7 +383,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             }
             // Дыра гудит под ногами и стихает: последние тики — тишина
             if (t > HoleAt && t < NovaAt - 14 && t % 10f == 0f)
-                Punch(2.5f, 10);
+                Punch(2.5f + 3.5f * Hunger, 10);
             if (t > HoleAt && t < NovaAt - CollapseSound && (t - HoleAt) % 26f == 6f)
                 Play(SoundID.Item17, -0.8f, 0.35f);         // срывает постройки
         }
@@ -399,16 +409,16 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             }
             if (Grip <= 0f || t > NovaAt - 10)
                 return;
-            // Вокруг игрока всё мелкое поднимается и летит к дыре по дуге
-            for (int i = 0; i < 5; i++)
+            // Вокруг игрока всё мелкое поднимается и летит к дыре по дуге, чем дальше, тем гуще и быстрее
+            for (int i = 0; i < 5 + (int)(8f * Hunger); i++)
             {
                 Vector2 at = Main.LocalPlayer.Center + new Vector2(Main.rand.NextFloat(-900f, 900f), Main.rand.NextFloat(-520f, 520f));
                 Vector2 way = sun - at;
                 float far = way.Length();
-                if (far < 420f || Collision.SolidCollision(at, 2, 2))
+                if (far < 420f || !CloakArenaSystem.Inside(at) || Collision.SolidCollision(at, 2, 2))
                     continue;
                 way /= far;
-                Dust dust = Dust.NewDustPerfect(at, Main.rand.NextBool(3) ? DustID.SolarFlare : DustID.ShimmerSpark, (way + new Vector2(-way.Y, way.X) * 0.35f) * (7f + 12f * Grip), 0, default, Main.rand.NextFloat(0.7f, 1.2f));
+                Dust dust = Dust.NewDustPerfect(at, Main.rand.NextBool(3) ? DustID.SolarFlare : DustID.ShimmerSpark, (way + new Vector2(-way.Y, way.X) * 0.35f) * (7f + 12f * Grip + 9f * Hunger), 0, default, Main.rand.NextFloat(0.7f, 1.2f + 0.5f * Hunger));
                 dust.noGravity = true;
             }
         }

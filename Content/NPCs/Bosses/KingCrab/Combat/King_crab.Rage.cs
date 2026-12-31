@@ -325,6 +325,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             TriggerImpactRing(NPC.Bottom, 280f, 24f, 1f);
             SpawnSandBurst(NPC.Bottom - new Vector2(90f, 8f), 180, 12, 22, 4f, 2f, 8f);
             ScreenPunch(5f, 16);
+            SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.05f }, NPC.Bottom);
             EnterSubState(RageSubHunt, RageHuntMaxTicks);
         }
 
@@ -369,6 +370,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 Vector2 at = NPC.Center + new Vector2(NPC.spriteDirection * NPC.width * 0.5f, 0f);
                 Feel(Tier.Heavy, new Vector2(-NPC.spriteDirection, 0f));
                 SandImpact(at, Tier.Heavy, -NPC.spriteDirection);
+                SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.3f }, at);
+                SoundEngine.PlaySound(CrabSounds.ShellEmerge, at);
                 ShockBody(new Vector2(-NPC.spriteDirection * 10f, 0f), 2.5f);
                 NPC.velocity.X = 0f;
             }

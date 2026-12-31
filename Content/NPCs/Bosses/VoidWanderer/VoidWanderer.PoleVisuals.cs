@@ -16,6 +16,10 @@ namespace SoADev.Content.NPCs.Bosses
         // Доля: 1 на ударе, к следующему гаснет
         private float PolePulse => PoleClock < 0f || PoleLeft < PoleDance.Beat ? 0f : MathF.Pow(1f - PoleClock / PoleDance.Beat % 1f, 2f);
 
+        // Небо не стоит на одном цвете: за танец проходит круг, а накал растёт до самой отмотки
+        private float PoleHue => MathF.Max(0f, PoleClock) / (PoleDance.Length * PoleDance.Beat) * 1.1f;
+        private float PoleHeat => Ease(Ramp(PoleClock, 0f, PoleDance.StartOf(PoleDance.Part.Rewind)));
+
         private void PoleFx()
         {
             Vector2 hub = Hub;
@@ -34,6 +38,8 @@ namespace SoADev.Content.NPCs.Bosses
                 Trail = MathHelper.Lerp(0.02f + 0.62f * open, 0.02f, back * back),
                 Pulse = PolePulse,
                 Still = still,
+                Hue = PoleHue,
+                Heat = PoleHeat,
                 Fade = Ramp(s, -PoleClose, -PoleShut),
             });
             // Небо вознесения уносится вверх и гаснет само, как только его перестали звать
@@ -175,7 +181,7 @@ namespace SoADev.Content.NPCs.Bosses
             if (opened < 1f)
             {
                 float whole = power * (1f - opened);
-                DrawArc(sb, hub, edge, 0f, MathHelper.TwoPi, RayTip * ((0.3f + 0.3f * pulse) * whole), 4);
+                DrawArc(sb, hub, edge, 0f, MathHelper.TwoPi, Color.Lerp(RayTip, IrisColor(PoleHue + 0.25f), 0.45f) * ((0.3f + 0.3f * pulse) * whole), 4);
                 DrawArc(sb, hub, edge, 0f, MathHelper.TwoPi, RayColor * (0.9f * whole), 0);
                 DrawArc(sb, hub, edge + 8f, 0f, MathHelper.TwoPi, IrisColor(Running * 0.004f) * (0.5f * whole), 0);
             }
@@ -270,17 +276,17 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Отрезок в арт-пикселях, без просветов у концов
-        private static void DrawStreak(SpriteBatch sb, Vector2 a, Vector2 b, Color color)
+        private static void DrawStreak(SpriteBatch sb, Vector2 a, Vector2 b, Color color, int edge = 0)
         {
             Vector2 d = (b - a) / 2f;
             int steps = (int)MathF.Max(1f, MathF.Max(MathF.Abs(d.X), MathF.Abs(d.Y)));
-            var pen = new Pen(sb, color, 0);
+            var pen = new Pen(sb, color, edge);
             for (int i = 0; i <= steps; i++)
                 pen.Put((int)MathF.Floor(a.X / 2f + d.X * i / steps), (int)MathF.Floor(a.Y / 2f + d.Y * i / steps));
             pen.Lift();
         }
 
-        private const int StreakParts = 3;
+        private const int StreakParts = 5;
         private const float StreakTicks = 5f;
 
         // У каждой части свой цвет, у встречных рукавов — разный: видно, кто куда кружит. Созвездие самого скитальца остаётся белым
@@ -341,7 +347,11 @@ namespace SoADev.Content.NPCs.Bosses
                         {
                             if (!dance.Place(shot, s - k * StreakTicks, out Vector2 was, out _) || Vector2.DistanceSquared(was, last) > 90f * 90f)
                                 break;          // родилась или перескочила через границу
-                            DrawStreak(sb, hub + last, hub + was, tone * (power * (0.85f - k * 0.22f)));
+                            // У самой звезды след широкий и светлый, дальше сходит в нить
+                            float left = 1f - (k - 1f) / StreakParts;
+                            if (k <= 3)
+                                DrawStreak(sb, hub + last, hub + was, tone * (0.34f * left * power), k == 1 ? 4 : 2);
+                            DrawStreak(sb, hub + last, hub + was, Color.Lerp(tone, Color.White, 0.5f * left * left) * (0.95f * left * power));
                             last = was;
                         }
                     }

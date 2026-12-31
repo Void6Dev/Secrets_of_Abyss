@@ -426,7 +426,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static Vector3 MurkLight(float worldY)
         {
             Vector3 murk = OceanBackdrop.MurkColor(worldY);
-            return Vector3.Max(murk * 1.5f + new Vector3(murk.Z * 0.35f), HeadFloor);
+            return Vector3.Max(murk * 1.5f + new Vector3(murk.Z * 0.35f), HeadFloor) * (BelowPort ? ForestGloom.Light : 1f);
         }
 
         private struct HeadPose

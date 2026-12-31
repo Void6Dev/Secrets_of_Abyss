@@ -13,6 +13,11 @@ namespace SoADev.Common.Players
     // Прыжок под водой — один невысокий гребок до следующего касания дна.
     // Зажатый прыжок копит давление: экран подрагивает, вокруг вскипают пузыри, и когда
     // давление набрано — игрока выстреливает вверх, сквозь толщу воды и в воздух.
+    //
+    // На глубине Ничьего берега сапоги принимают на себя и её давление: три секунды держат то, что без костюма
+    // разорвало бы тело (TidePressurePlayer). Набранное не пропадает: струя бьёт с первого нажатия и сильнее.
+    // Выдохшиеся сапоги отходят только там, где не давит, — иначе от струи до струи на глубине жили бы без костюма.
+    // С костюмом ныряльщика (DivingSuitPlayer) плавает костюм, а от сапог остаётся струя.
     // Скорость правит только владелец персонажа: у чужих клиентов расчёт разошёлся бы
     // с их собственной симуляцией. Эффекты видят все — по синхронизированному controlJump.
     public class KunkasBootsPlayer : AccessoryPlayer
@@ -41,6 +46,12 @@ namespace SoADev.Common.Players
         private const int LaunchGraceTicks = 120;       // столько после вылета не копим падение
         private const float MaxShake = 2.5f;            // px, тряска экрана на полном давлении
 
+        // ---------- Давление глубины ----------
+        private const int LoadTicks = 180;              // столько сапоги держат давление
+        private const float VentPerTick = 0.6f;         // стравливается оно медленнее, чем набиралось
+        private const float ReadyLoad = 0.25f;          // с такого запаса струя бьёт сразу
+        private const float LoadedJetBoost = 6f;        // прибавка к скорости струи и вылета на полном запасе
+
         private static readonly Color BubbleColor = new(190, 230, 255);
         private static readonly Color WaterStreak = new(150, 215, 255);
         private static readonly Color PressureGlow = new(90, 180, 255);
@@ -55,18 +66,53 @@ namespace SoADev.Common.Players
         private float _lastY;
         private int _launchGrace;
         private float _velocityBeforeJump;
+        private float _load;            // набранное давление глубины, тики: им бьёт струя
+        private float _spent;           // сколько сапоги уже продержали, тики
+        private bool _loading;
+        private float _jetBoost;
 
         // 0..1 — насколько набрано давление (для отрисовки)
-        public float Pressure => MathHelper.Clamp((_holdTicks - ChargeDelayTicks) / (float)ChargeTicks, 0f, 1f);
+        public float Pressure => Math.Max(LoadShare, MathHelper.Clamp((_holdTicks - ChargeDelayTicks) / (float)ChargeTicks, 0f, 1f));
+        private float LoadShare => _load / LoadTicks;
         public bool Jetting => _jetting;
+
+        // Сапоги сами ведут игрока по вертикали: копят струю или уже бьют ею
+        public bool Drives => Equipped && (_jetting || _holdTicks > ChargeDelayTicks);
+
+        private bool SuitSwims => Player.GetModPlayer<DivingSuitPlayer>().Swims;
 
         private bool IsLocalPlayer => Player.whoAmI == Main.myPlayer;
 
         private bool Submerged => Player.wet && !Player.lavaWet && !Player.honeyWet && !Player.shimmerWet;
 
+        // Игрок на глубине без костюма: false — держать больше нечем
+        public bool TakePressure()
+        {
+            _loading = Equipped;
+            if (!Equipped || _spent >= LoadTicks)
+                return false;
+            if (_spent <= 0f && !Main.dedServ)
+                SoundEngine.PlaySound(SoundID.Item85 with { Volume = 0.6f, Pitch = -0.6f }, Player.Center);
+            _spent++;
+            _load++;
+            if (!Main.dedServ)
+                PressureFx(LoadShare);
+            return true;
+        }
+
+        public override void PostUpdate()
+        {
+            if (!_loading)
+            {
+                _load = Equipped ? Math.Max(0f, _load - VentPerTick) : 0f;
+                _spent = Math.Max(0f, _spent - VentPerTick);
+            }
+            _loading = false;
+        }
+
         public override void PostUpdateRunSpeeds()
         {
-            if (!Equipped || !Submerged)
+            if (!Equipped || !Submerged || SuitSwims)
                 return;
 
             // ignoreWater уводит игрока на DryCollision — вода перестаёт резать скорость вдвое
@@ -113,6 +159,7 @@ namespace SoADev.Common.Players
         // экран дрожал бы до возрождения, а выстрел доигрывал бы после него
         public override void UpdateDead()
         {
+            _load = _spent = 0f;
             ResetDive();
             _launchGrace = 0;
             _wasSubmerged = false;
@@ -146,7 +193,7 @@ namespace SoADev.Common.Players
             if (Player.jump > 0)
             {
                 Player.jump = 0;
-                if (IsLocalPlayer && !_jetting)
+                if (IsLocalPlayer && !_jetting && !SuitSwims)
                     Player.velocity.Y = _velocityBeforeJump;
             }
 
@@ -165,7 +212,13 @@ namespace SoADev.Common.Players
                 return;
             }
 
-            if (pressed && !_ignoreHeldJump && _hopReady)
+            if (pressed && !_ignoreHeldJump && LoadShare >= ReadyLoad)
+            {
+                StartJet();
+                return;
+            }
+
+            if (pressed && !_ignoreHeldJump && _hopReady && !SuitSwims)
             {
                 _hopReady = false;
                 if (IsLocalPlayer)
@@ -185,7 +238,7 @@ namespace SoADev.Common.Players
             else
             {
                 _holdTicks = 0;
-                if (IsLocalPlayer && Player.controlDown)
+                if (IsLocalPlayer && Player.controlDown && !SuitSwims)
                     Player.velocity.Y = MathHelper.Lerp(Player.velocity.Y, SinkUrgeSpeed, SinkUrgeResponse);
             }
 
@@ -202,7 +255,6 @@ namespace SoADev.Common.Players
         // Давление: игрока придерживает, пузыри вскипают всё гуще, у ног разгорается свечение
         private void UpdateCharge()
         {
-            float pressure = Pressure;
             if (IsLocalPlayer)
                 Player.velocity *= ChargeHoverDrag;
 
@@ -211,7 +263,11 @@ namespace SoADev.Common.Players
 
             if (_holdTicks == ChargeDelayTicks + 1)
                 SoundEngine.PlaySound(SoundID.Item85 with { Volume = 0.5f, Pitch = -0.4f }, Player.Center);
+            PressureFx(Pressure);
+        }
 
+        private void PressureFx(float pressure)
+        {
             if (Main.rand.NextFloat() < 0.35f + 0.65f * pressure)
             {
                 Vector2 offset = new(Main.rand.NextFloat(-18f, 18f), Main.rand.NextFloat(-6f, 22f));
@@ -230,6 +286,8 @@ namespace SoADev.Common.Players
             _jetTicks = 0;
             _holdTicks = 0;
             _hopReady = false;
+            _jetBoost = LoadedJetBoost * LoadShare;
+            _load = 0f;
 
             if (Main.dedServ)
                 return;
@@ -252,12 +310,13 @@ namespace SoADev.Common.Players
             if (_jetTicks > JetMaxTicks || stalled)
             {
                 _jetting = false;
+                SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.55f, Pitch = -0.2f }, Player.Bottom);
                 return;
             }
 
             if (IsLocalPlayer)
             {
-                float speed = Math.Min(JetStartSpeed + _jetTicks * JetAcceleration, JetMaxSpeed);
+                float speed = Math.Min(JetStartSpeed + _jetTicks * JetAcceleration, JetMaxSpeed) + _jetBoost;
                 Player.velocity.Y = -speed;
                 float steer = (Player.controlRight ? 1f : 0f) - (Player.controlLeft ? 1f : 0f);
                 Player.velocity.X = MathHelper.Lerp(Player.velocity.X, steer * JetSteer, 0.15f);
@@ -282,7 +341,7 @@ namespace SoADev.Common.Players
             if (_jetting)
             {
                 if (IsLocalPlayer)
-                    Player.velocity.Y = -BreachSpeed;
+                    Player.velocity.Y = -BreachSpeed - _jetBoost;
                 _launchGrace = LaunchGraceTicks;
 
                 if (!Main.dedServ)

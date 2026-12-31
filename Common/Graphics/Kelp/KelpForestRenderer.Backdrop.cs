@@ -16,8 +16,9 @@ namespace SoADev.Common.Graphics.Kelp
     // Дальний лес вместо стен II зоны (Чёрный лес). Вся вода зала заложена стенами биома;
     // там, где они стоят, вместо камня видна толща воды, а в ней слой за слоем: подводный хребет у горизонта,
     // две рощи силуэтов на грядах дна (атлас-дымка KelpAtlas_Haze), между ними муть, у самой камеры тёмные
-    // стволы — всё на своём параллаксе (KelpForestRenderer.Scenery). Позади коротких настилов стоит тёмная скала
-    // (KelpForestRenderer.Slabs и .Rock), а в логове змея вместо леса своя (KelpForestRenderer.Lair).
+    // стволы — всё на своём параллаксе (KelpForestRenderer.Scenery, складывает их KelpForestRenderer.Scene). Позади коротких настилов стоит тёмная скала
+    // (KelpForestRenderer.Slabs и .Rock), а в логове змея вместо леса своя (KelpForestRenderer.Lair). У Большой воды
+    // свой лес, с настоящей перспективой (KelpForestRenderer.GreatWater).
     // Ведёт себя как стена: освещается светом мира (но не темнее своего тления), лежит под блоками,
     // в клетках с блоками и без стен его нет, на границе зоны плавно переходит в обычную стену.
     // Стены игрока и построек не трогает — только стены биома
@@ -57,11 +58,12 @@ namespace SoADev.Common.Graphics.Kelp
         // Свет не ниже этого: в Чёрном лесу мир почти не освещён, и честная стена была бы
         // чёрной — лес за ней тлеет сам, как и живой лес (SelfLight)
         private const float BackdropLightFloor = 0.46f;
+        private static float LightFloor => BackdropLightFloor * ForestGloom.Light;
         private const float BackdropEdgeFade = 0.12f;      // доля зоны по глубине на переход в стены
 
         private const float LairFadeTiles = 24f;           // от зева логова наружу
 
-        private static RenderTarget2D _backTarget;
+        private static RenderTarget2D _backTarget;         // скала и змей: они стоят в мире, их холст — на сетке мира
         private static bool _hasBackdrop;
         private static readonly Dictionary<long, Strand> _backdropStrands = new();
 
@@ -130,71 +132,6 @@ namespace SoADev.Common.Graphics.Kelp
             return dead ? 1f : TideAtmosphere.Presence;
         }
 
-        // Цель уже выбрана и очищена. false — на экране нет ни одной клетки дальнего леса
-        private static bool RenderBackdrop(GraphicsDevice device)
-        {
-            Texture2D white = TextureAssets.MagicPixel.Value;
-            Vector3 tone = BackdropTone();
-            Vector2 shift = -_origin / Pixel;
-            RefreshCells(white);
-            if (!_cellAny)
-                return false;
-
-            // 1. Хребет у горизонта. Рисуем на весь кадр: лишнее сотрёт последний проход
-            BeginScenery(_deep.Value);
-            AddDeepRange();
-            FlushScenery(device);
-            DrawGiantsBehind(device);
-            BeginScenery();
-            AddFog(0.45f, 1f, 0.20f, 0.25f, BackdropLayers[0].ParallaxY);
-            FlushScenery(device);
-
-            // 2. Рощи: меши в пространстве слоя, слой сдвигается матрицей. За каждой — своя гряда и муть
-            for (int index = 0; index < BackdropLayers.Length; index++)
-            {
-                BackdropLayer layer = BackdropLayers[index];
-                _layerShift[index] = LayerShift(layer.Parallax, layer.ParallaxY);
-                CollectBackdropLayer(index, tone);
-                DrawMeshes(device, _layerMeshes[index], _atlasHaze.Value, BlendState.AlphaBlend, _layerShift[index], false);
-
-                BeginScenery();
-                if (index > 0)
-                    AddLianas(layer, tone);
-                AddRidge(layer, tone);
-                if (index == 0)
-                    AddFog(0.60f, 1.10f, 0.18f, 0.45f, layer.ParallaxY);
-                FlushScenery(device);
-                if (index == 0)
-                {
-                    DrawGiantsBetween(device);
-                    DeepBeast.DrawInForest(_origin, behindKelp: true);
-                }
-            }
-
-            // 3. Свет мира — как на стене
-            DrawPass(device, white, _lightCells.Vertices, _lightCells.Quads, MultiplyBlend, shift);
-
-            // 4. Далёкие плоды тлеют сами, свет им не нужен
-            for (int index = 0; index < BackdropLayers.Length; index++)
-                DrawMeshes(device, _layerMeshes[index], _atlasGlow.Value, EmissiveBlend, _layerShift[index], true);
-
-            // 5. То, что стоит ближе плодов: тёмные стволы у камеры и ноги среди них. Свет берут по вершинам
-            BeginScenery();
-            AddNearTrunks(tone);
-            FlushScenery(device);
-            DrawLegs(device, tone);
-
-            // 6. Скала: в логове — вместо леса, под настилами и валом у зева — перед ним. Змей ближе неё и светит сам
-            RefreshRock();
-            DrawLairRock(device);
-            DrawRock(device);
-            DeepBeast.DrawInForest(_origin, behindKelp: false);
-
-            // 7. Где дальнего леса нет — стираем: там видна настоящая стена или блок
-            DrawPass(device, white, _eraseCells.Vertices, _eraseCells.Quads, EraseBlend, shift);
-            return true;
-        }
-
         private static void RefreshCells(Texture2D white)
         {
             int left = (int)MathF.Floor(_origin.X / (16f * CellSnap)) * CellSnap;
@@ -211,6 +148,7 @@ namespace SoADev.Common.Graphics.Kelp
                 return;
             BuildCells(_lightCells, area, CellPass.Light, white);
             BuildCells(_eraseCells, area, CellPass.Erase, white);
+            MeasureGreat(area);
         }
 
         private static void BuildCells(CellMesh into, Rectangle area, CellPass pass, Texture2D white)
@@ -260,7 +198,7 @@ namespace SoADev.Common.Graphics.Kelp
                     _tileLight[y * stride + x] = Lighting.GetColor(left + x, top + y).ToVector3();
             }
 
-            var floor = new Vector3(BackdropLightFloor);
+            var floor = new Vector3(LightFloor);
             for (int y = 0; y <= rows; y++)
             {
                 for (int x = 0; x <= columns; x++)
@@ -281,7 +219,7 @@ namespace SoADev.Common.Graphics.Kelp
             Tile tile = Main.tile[x, y];
             if (tile.WallType != stoneWall && tile.WallType != sandWall && tile.WallType != shellWall)
                 return 0f;
-            if (tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType])
+            if (tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType])
                 return 0f;
 
             float depth = NobodysShoreWorldData.DepthLevelAt(x, y);
@@ -486,15 +424,16 @@ namespace SoADev.Common.Graphics.Kelp
         private static void DrawBackdropBehindWalls(On_Main.orig_DoDraw_WallsAndBlacks orig, Main self)
         {
             orig(self);
-            if (!_hasBackdrop || _backTarget == null)
+            if (!_hasBackdrop || _sceneTarget == null)
                 return;
 
             SpriteBatch sb = Main.spriteBatch;
             sb.End();
+            if (_greatShown)
+                LayGreat(Main.graphics.GraphicsDevice);
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, Main.Rasterizer, null, Main.Transform);
-            sb.Draw(_backTarget, _origin - Main.screenPosition, null, Color.White, 0f, Vector2.Zero, Pixel,
-                SpriteEffects.None, 0f);
+            sb.Draw(_sceneTarget, _corner - Main.screenPosition, Color.White);
             sb.End();
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, Main.Rasterizer, null, Main.Transform);

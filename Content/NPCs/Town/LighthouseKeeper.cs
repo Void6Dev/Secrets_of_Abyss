@@ -228,8 +228,10 @@ namespace SoADev.Content.NPCs.Town
                 Occasion(chat, "SealOpened", 1.5);
             if (DownedBossSystem.downedDrownedElder)
                 Occasion(chat, "AfterElder", 1.5);
-            if (DownedBossSystem.downedVoidWanderer)
+            if (DownedBossSystem.slainVoidWanderer)
                 Occasion(chat, "AfterWanderer", 1.5);
+            else if (DownedBossSystem.downedVoidWanderer)
+                Occasion(chat, "SparedWanderer", 1.5);      // пока строк нет, молчит
 
             if (chat.elements.Count > 1)
                 chat.elements.RemoveAll(line => line.Item1 == _lastLine);
@@ -283,8 +285,8 @@ namespace SoADev.Content.NPCs.Town
             });
         }
 
-        // Зелья, в серебре: везут их издалека, а ниже первой печати без глубокого вдоха не обойтись
-        private const int FishingPotionSilver = 50, SonarPotionSilver = 75, CratePotionSilver = 150, DeepBreathSilver = 300;
+        // Зелья, в серебре: везут их издалека, а ниже первой печати лишний воздух дорог
+        private const int FishingPotionSilver = 50, SonarPotionSilver = 75, CratePotionSilver = 150, DeepBreathingSilver = 300;
 
         private static Item Priced(int type, int silver) => new(type) { shopCustomPrice = Item.buyPrice(silver: silver) };
 
@@ -308,7 +310,7 @@ namespace SoADev.Content.NPCs.Town
                 .Add(Priced(ItemID.CratePotion, CratePotionSilver), Condition.Hardmode)
                 // здешнюю воду пить нельзя, поэтому пресная у неё своя
                 .Add(ItemID.BottledWater)
-                .Add(Priced(ModContent.ItemType<DeepBreathPotion>(), DeepBreathSilver), SealOpened)
+                .Add(Priced(ModContent.ItemType<DeepBreathingTechniquePotion>(), DeepBreathingSilver), SealOpened)
                 // для себя: ночью она смотрит на звёзды, играет на флейте и носит бабушкину шляпу
                 .Add(ModContent.ItemType<Telescope>(), Condition.TimeNight)
                 .Add(ModContent.ItemType<ReedFlute>())

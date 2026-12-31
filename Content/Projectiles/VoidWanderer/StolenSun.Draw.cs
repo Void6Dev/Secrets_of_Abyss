@@ -79,8 +79,8 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                     mood.Light *= 1f - Ramp(t, NovaAt - 12, NovaAt - 2);
                     mood.Shade = MathHelper.Lerp(0.30f, 0.78f, fall) + 0.2f * Ramp(t, NovaAt - 14, NovaAt - 4);
                     mood.Reach = MathHelper.Lerp(820f, 300f, fall);
-                    mood.Pull = 170f * Ramp(t, FallAt, HoleAt) + 330f * SoAEasing.CubicIn(Ramp(t, HoleAt - 8, NovaAt));
-                    mood.Swirl = 0.5f * fall + 2.4f * Ramp(t, HoleAt, NovaAt);
+                    mood.Pull = 170f * Ramp(t, FallAt, HoleAt) + 150f * Hunger + 330f * SoAEasing.CubicIn(Ramp(t, HoleAt - 8, NovaAt));
+                    mood.Swirl = 0.5f * fall + 3f * Ramp(t, HoleAt, NovaAt);
                 }
                 else
                 {
@@ -224,12 +224,53 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             float flash = Alight * MathF.Sin(MathHelper.Pi * Ramp(t, HoleAt - 8, HoleAt + 10));
             if (flash > 0f)
                 Halo(sb, at, 700f * flash, new Color(255, 190, 150) * (0.8f * flash));
-            StarShader.DrawRound(sb, "HolePass", BlendState.AlphaBlend, at, HoleRadius * HoleSize, 4.6f, t / 60f, 1f);
+            StarShader.DrawRound(sb, "HolePass", BlendState.AlphaBlend, at, HoleNow * HoleSize, 4.6f, t / 60f, 1f);
             if (t < NovaAt - 13)
                 return;
             OpenPixels(sb, BlendState.AlphaBlend);
             VoidWanderer.DrawStar(sb, at, 4, true, 1f, Ramp(t, NovaAt - 8, NovaAt), Alight * Ramp(t, NovaAt - 11, NovaAt - 6));
             sb.End();
+        }
+
+        // Всё, что она тянет, видно как падающий свет: нити по спирали, ближе к горизонту — быстрее и горячее.
+        // Поверх мира: откуда и как сильно тянет, видно и там, где самой дыры в кадре нет
+        private void DrawInfall(SpriteBatch sb)
+        {
+            float power = Alight * Grip * (1f - Ramp(Age, NovaAt - 18, NovaAt - 6));
+            if (power <= 0f)
+                return;
+            const int streams = 84, links = 6;
+            float hunger = Hunger, late = MathF.Max(0f, Age - HoleAt), clock = Age - FallAt + late * late / HoleTicks;     // к концу втрое быстрее
+            float horizon = MathF.Max(HoleNow * HoleSize, 20f), reach = MathHelper.Lerp(PullReach, PullFar, hunger);
+            var seen = new Rectangle((int)Main.screenPosition.X - 160, (int)Main.screenPosition.Y - 160, Main.screenWidth + 320, Main.screenHeight + 320);
+            SoAVfx.BeginPixelDeferred(sb);
+            for (int i = 0; i < streams * (0.45f + 0.55f * hunger); i++)
+            {
+                float run = clock / MathHelper.Lerp(70f, 120f, VoidWanderer.HashOf(i, 1)) + VoidWanderer.HashOf(i, 2), u = run % 1f;
+                int lap = (int)run;
+                float angle = VoidWanderer.HashOf(i, 10 + lap) * MathHelper.TwoPi, from = reach * MathHelper.Lerp(0.45f, 1f, VoidWanderer.HashOf(i, 40 + lap));
+                Vector2 At(float w) => Projectile.Center + (angle + 1.5f * w * w).ToRotationVector2() * MathHelper.Lerp(from, horizon, w * w);
+                Vector2 last = At(u);
+                if (!seen.Contains((int)last.X, (int)last.Y) || !CloakArenaSystem.Inside(last))
+                    continue;
+                float shown = power * MathF.Min(1f, u * 5f) * (0.35f + 0.65f * u);
+                for (int k = 1; k <= links; k++)
+                {
+                    float w = u - k * 0.022f;
+                    if (w <= 0f)
+                        break;
+                    Vector2 was = At(w);
+                    if (!CloakArenaSystem.Inside(was))
+                        break;          // за стенкой мешка тянуть нечего
+                    float left = 1f - (k - 1f) / links;
+                    Color tone = Color.Lerp(new Color(140, 104, 230), new Color(255, 176, 96), u * u);
+                    if (k <= 2 && u > 0.5f)
+                        VoidWanderer.Stroke(sb, last, was, tone * (0.35f * left * shown), 2);
+                    VoidWanderer.Stroke(sb, last, was, Color.Lerp(tone, Color.White, 0.6f * left * u) * (left * shown), 0);
+                    last = was;
+                }
+            }
+            SoAVfx.EndPixelBatch(sb);
         }
 
         private void DrawNova(SpriteBatch sb, Vector2 at, float t, float nova)

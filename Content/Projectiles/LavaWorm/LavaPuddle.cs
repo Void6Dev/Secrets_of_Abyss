@@ -90,9 +90,9 @@ namespace SoADev.Content.Projectiles.LavaWorm
                 var middle = new Vector2(Projectile.Center.X, ground - 2f);
                 LavaWormFx.Flames(Main.spriteBatch, [middle - new Vector2(half, 0f), middle, middle + new Vector2(half, 0f)], [3f, 5f, 3f],
                     0.55f * Spread, (Small ? 20f : 30f) * Spread, 0.8f, -Vector2.UnitY, 1f, ground + SpriteFoot, Projectile.whoAmI * 0.31f);
+                LavaWormFx.Piece(Main.spriteBatch, texture, texture, frame, new Vector2(frame.Width / 2f, frame.Height), at.Floor(), 0f, false, Color.White, new LavaWormFx.Look(0f, 0f, 0f, 0f), Vector2.Zero);
                 LavaWormFx.Close(Main.spriteBatch);
             }
-            Main.EntitySpriteDraw(texture, at.Floor(), frame, Color.White, 0f, new Vector2(frame.Width / 2f, frame.Height), 1f, SpriteEffects.None);
             return false;
         }
     }

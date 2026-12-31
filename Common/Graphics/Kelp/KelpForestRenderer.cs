@@ -6,6 +6,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Atmosphere;
+using SoADev.Common.Systems.BlackForest;
 using SoADev.Common.Systems;
 using SoADev.Content.Tiles.Nature;
 using Strand = SoADev.Common.Systems.TideKelpPhysics.Strand;
@@ -34,7 +35,8 @@ namespace SoADev.Common.Graphics.Kelp
         // Пока атлас не загружен, леса не видно — у тайла своего рисунка нет
         public static bool Active => !_failed && _atlas is { IsLoaded: true } && _atlasGlow is { IsLoaded: true }
             && _atlasHaze is { IsLoaded: true } && _scenery is { IsLoaded: true } && _deep is { IsLoaded: true } && _lairRock is { IsLoaded: true }
-            && _rock is { IsLoaded: true } && _rockEdge is { IsLoaded: true };
+            && _rock is { IsLoaded: true } && _rockEdge is { IsLoaded: true } && _great is { IsLoaded: true } && _greatFloor is { IsLoaded: true }
+            && _greatWater is { IsLoaded: true };
 
         private const int Pixel = 2;                // пикселей мира в пикселе цели
         private const int TargetPadding = 40;       // пикселей цели за краем экрана
@@ -57,6 +59,7 @@ namespace SoADev.Common.Graphics.Kelp
         };
 
         private const float SelfLightDark = 0.16f;
+        private const float GreatLift = 1.45f;          // во сколько раз ткань светлее в Большой воде
 
         // По плану глубины: яркость, примесь цвета воды, тлеет ли свечение стебля и листьев
         private static readonly float[] PlanBrightness = { 0.42f, 0.72f, 1f };
@@ -176,6 +179,8 @@ namespace SoADev.Common.Graphics.Kelp
         private static float _flatAlpha = 1f;
         private static float _glowScale = 1f;
         private static float _selfScale = 1f;       // то же для собственного тления ткани
+        private static float _lift = 1f;
+        private static float _ambient = 1f;         // сколько ничейного света оставила темнота леса (ForestGloom)
         private static readonly List<Strand> _visible = new();
         private static readonly Dictionary<long, KelpLayout> _layouts = new();
         private static readonly List<long> _staleLayouts = new();
@@ -195,6 +200,9 @@ namespace SoADev.Common.Graphics.Kelp
             _lairRock = ModContent.Request<Texture2D>(LairRockPath);
             _rock = ModContent.Request<Texture2D>(RockPath);
             _rockEdge = ModContent.Request<Texture2D>(RockPath + "_Edge");
+            _great = ModContent.Request<Texture2D>(GreatPath);
+            _greatFloor = ModContent.Request<Texture2D>(GreatPath + "_Floor");
+            _greatWater = ModContent.Request<Texture2D>(GreatPath + "_Water");
             On_Main.CheckMonoliths += RenderBeforeFrame;
             On_Main.DoDraw_Tiles_NonSolid += DrawAfterNonSolidTiles;
             On_Main.DoDraw_WallsAndBlacks += DrawBackdropBehindWalls;
@@ -202,22 +210,28 @@ namespace SoADev.Common.Graphics.Kelp
 
         public override void Unload()
         {
-            RenderTarget2D target = _target, backTarget = _backTarget;
+            RenderTarget2D target = _target, backTarget = _backTarget, greatTarget = _greatTarget;
+            RenderTarget2D scene = _sceneTarget;
+            RenderTarget2D[] canvases = _sceneCanvases, whales = _whales;
+            GreatRow[] greatRows = _greatRows;
             BasicEffect effect = _effect;
             IndexBuffer indexBuffer = _indexBuffer;
-            if (target != null || backTarget != null || effect != null || indexBuffer != null)
+            if (target != null || backTarget != null || scene != null || greatTarget != null || effect != null || indexBuffer != null)
             {
                 // Ресурсы видеокарты освобождаем в главном потоке
                 Main.QueueMainThreadAction(() =>
                 {
                     target?.Dispose();
                     backTarget?.Dispose();
+                    DisposeScene(scene, canvases, whales);
+                    DisposeGreat(greatTarget, greatRows);
                     effect?.Dispose();
                     indexBuffer?.Dispose();
                 });
             }
             _target = null;
             _backTarget = null;
+            _greatTarget = null;
             _effect = null;
             _indexBuffer = null;
             _atlas = null;
@@ -230,6 +244,13 @@ namespace SoADev.Common.Graphics.Kelp
             _lairRock = null;
             _rock = null;
             _rockEdge = null;
+            _great = null;
+            _greatFloor = null;
+            _greatWater = null;
+            _greatRows = null;
+            _sceneTarget = null;
+            _sceneCanvases = new RenderTarget2D[SceneCanvases];
+            _whales = new RenderTarget2D[2];
             _edgeWaves = null;
             _edgeSlopes = null;
             _backdropStrands.Clear();
@@ -243,6 +264,12 @@ namespace SoADev.Common.Graphics.Kelp
         {
             _cellArea = Rectangle.Empty;
             ForgetRock();
+            if (!Main.dedServ)
+                Main.QueueMainThreadAction(() =>
+                {
+                    DropGreat();
+                    DropScene();
+                });
             _goneTrunks.Clear();
             ClearMeshes();
             _layouts.Clear();
@@ -251,11 +278,15 @@ namespace SoADev.Common.Graphics.Kelp
             _hasBackdrop = false;
         }
 
+        private static readonly Vector2 BunchHang = new(13f, 20f);     // середина спелой грозди от стебля
+        private const float BunchGlow = 1.5f;
+
         // Плоды светят в мир: соседние листья подсвечиваются их циановым светом
         public override void PostUpdateEverything()
         {
             if (Main.dedServ || !Active)
                 return;
+            VineBerries.Forget();
 
             TideKelpPhysics.CollectVisible(_visible);
             // Свет за краем экрана никто не увидит — плоды там пропускаем
@@ -280,6 +311,15 @@ namespace SoADev.Common.Graphics.Kelp
                     Lighting.AddLight(position + new Vector2(fruit.Side * 6f, fruit.Stalk + 6f),
                         FruitLight * (strength * size * GlowOf(strand)));
                 }
+                foreach (KelpBunch bunch in layout.Bunches)
+                {
+                    if (bunch.S > length || !Tidekelp_tile.IsRipe(strand.X, bunch.CellY))
+                        continue;
+                    Curve(strand.Points, bunch.S, out Vector2 position, out _);
+                    position += new Vector2(bunch.Fruits[0].Side * BunchHang.X, BunchHang.Y);
+                    Lighting.AddLight(position, FruitLight * BunchGlow);
+                    VineBerries.Show(new Point(strand.X, bunch.CellY), position);
+                }
             }
         }
 
@@ -290,6 +330,13 @@ namespace SoADev.Common.Graphics.Kelp
             return Tidekelp_tile.GlowAt(root.X, root.Y - 1) * (1f - ForestGiants.ShadeAt(strand.Points[0].X));
         }
 
+        // В Большой воде ткань светлее: за ней светлый задник, чёрной лозе там не место. Под великаном гаснет и она
+        private static float GreatShareOf(Strand strand)
+        {
+            Vector2 root = strand.Points[0];
+            return BlackForestSystem.GreatWaterShare(root.X / 16f, root.Y / 16f - 1f) * (1f - ForestGiants.ShadeAt(root.X));
+        }
+
         #region Кадр в цель
 
         private static void RenderBeforeFrame(On_Main.orig_CheckMonoliths orig)
@@ -297,7 +344,13 @@ namespace SoADev.Common.Graphics.Kelp
             orig();
             _hasFrame = false;
             _hasBackdrop = false;
-            if (Main.dedServ || Main.gameMenu || !Active)
+            if (Main.dedServ || Main.gameMenu)
+                return;
+            if (_greatTarget != null && Main.GameUpdateCount - _greatFrame > CanvasKept)
+                DropGreat();
+            if (_sceneTarget != null && Main.GameUpdateCount - _sceneFrame > CanvasKept)
+                DropScene();
+            if (!Active)
                 return;
 
             TideKelpPhysics.CollectVisible(_visible);
@@ -329,12 +382,7 @@ namespace SoADev.Common.Graphics.Kelp
                 previousTargets = device.GetRenderTargets();
 
                 if (backdrop > 0f)
-                {
-                    EnsureTarget(device, ref _backTarget);
-                    device.SetRenderTarget(_backTarget);
-                    device.Clear(Color.Transparent);
                     _hasBackdrop = RenderBackdrop(device);
-                }
 
                 if (_visible.Count > 0)
                 {
@@ -381,9 +429,10 @@ namespace SoADev.Common.Graphics.Kelp
             _perfFrames = 0;
         }
 
-        private static void EnsureTarget(GraphicsDevice device, ref RenderTarget2D target)
+        private static void EnsureTarget(GraphicsDevice device, ref RenderTarget2D target) => EnsureTarget(device, ref target, TargetWidth, TargetHeight);
+
+        private static void EnsureTarget(GraphicsDevice device, ref RenderTarget2D target, int width, int height)
         {
-            int width = TargetWidth, height = TargetHeight;
             if (target != null && target.Width == width && target.Height == height && !target.IsDisposed)
                 return;
 
@@ -391,6 +440,9 @@ namespace SoADev.Common.Graphics.Kelp
             target = new RenderTarget2D(device, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0,
                 RenderTargetUsage.PreserveContents);
         }
+
+        // Какой кусок цели занимает холст, в её пикселях. Ноль — всю. Своё место у сцены и у холстов Большой воды
+        private static Vector2 _canvasFrom, _canvasSize;
 
         private static int TargetWidth => Main.screenWidth / Pixel + TargetPadding * 2 + 2;
 
@@ -403,7 +455,8 @@ namespace SoADev.Common.Graphics.Kelp
             _effect ??= new BasicEffect(device) { TextureEnabled = true, VertexColorEnabled = true };
             _effect.World = Matrix.CreateTranslation(shift.X, shift.Y, 0f);
             _effect.View = Matrix.Identity;
-            _effect.Projection = Matrix.CreateOrthographicOffCenter(0, TargetWidth, TargetHeight, 0, -1, 1);
+            Vector2 size = _canvasSize == Vector2.Zero ? new Vector2(TargetWidth, TargetHeight) : _canvasSize;
+            _effect.Projection = Matrix.CreateOrthographicOffCenter(_canvasFrom.X, _canvasFrom.X + size.X, _canvasFrom.Y + size.Y, _canvasFrom.Y, -1, 1);
             _effect.Texture = texture;
 
             device.BlendState = blend;
@@ -562,9 +615,14 @@ namespace SoADev.Common.Graphics.Kelp
                 if (mesh.Layout != layout || mesh.Due(interval) || IsDisturbed(strand))
                 {
                     BeginMesh(mesh);
-                    _glowScale = _selfScale = GlowOf(strand);
+                    _glowScale = GlowOf(strand);
+                    float great = GreatShareOf(strand);
+                    _selfScale = Math.Max(_glowScale, great);
+                    _lift = MathHelper.Lerp(1f, GreatLift, great);
+                    Point root = strand.Points[0].ToTileCoordinates();
+                    _ambient = ForestGloom.LightAt(root.X, root.Y - 1);
                     BuildStrand(strand, layout, view);
-                    _glowScale = _selfScale = 1f;
+                    _glowScale = _selfScale = _lift = _ambient = 1f;
                     EndMesh(mesh, layout);
                 }
                 mesh.UsedFrame = _frame;
@@ -760,6 +818,14 @@ namespace SoADev.Common.Graphics.Kelp
             foreach (KelpFruit fruit in layout.Fruits)
             {
                 if (fruit.S >= visibleFrom - FruitReach && fruit.S <= visibleTo + FruitReach)
+                    BuildFruit(strand, layout, fruit, stemHalfWidth, length, viewTop, viewBottom);
+            }
+
+            foreach (KelpBunch bunch in layout.Bunches)
+            {
+                if (bunch.S < visibleFrom - FruitReach || bunch.S > visibleTo + FruitReach || !Tidekelp_tile.IsRipe(strand.X, bunch.CellY))
+                    continue;
+                foreach (KelpFruit fruit in bunch.Fruits)
                     BuildFruit(strand, layout, fruit, stemHalfWidth, length, viewTop, viewBottom);
             }
 
@@ -1030,6 +1096,17 @@ namespace SoADev.Common.Graphics.Kelp
                 new Vector2(rect.Right, rect.Bottom), new Vector2(rect.Left, rect.Bottom), color, color, color, color);
         }
 
+        // Свет на том, кто прячется среди лоз (AirHog, RagCloakPlayer): не темнее, чем тлеет лоза рядом
+        internal static Color ClothLight(Vector2 world, Color light)
+        {
+            Point tile = world.ToTileCoordinates();
+            float great = BlackForestSystem.GreatWaterShare(tile.X, tile.Y), glow = Math.Max(Tidekelp_tile.GlowAt(tile.X, tile.Y), great);
+            float own = MathHelper.Lerp(SelfLightDark, 1f, glow) * ForestGloom.LightAt(tile.X, tile.Y);
+            float brightness = MathHelper.Lerp(PlanBrightnessDark[KelpLayout.PlanFront], PlanBrightness[KelpLayout.PlanFront], glow);
+            Vector3 color = Vector3.Max(light.ToVector3(), SelfLight[Tidekelp_tile.SpeciesSpruce] * own * brightness);
+            return new Color(Vector3.Min(color, Vector3.One)) { A = light.A };
+        }
+
         // Свет точки: мир, но не темнее собственного тления ткани; дальние планы тонут в воде
         private static Color Shade(Vector2 world, KelpLayout layout, float shade)
         {
@@ -1037,11 +1114,11 @@ namespace SoADev.Common.Graphics.Kelp
                 return new Color(Vector3.Min(_flatColor * shade, Vector3.One)) * _flatAlpha;
 
             Vector3 light = Lighting.GetColor((int)(world.X / 16f), (int)(world.Y / 16f)).ToVector3();
-            light = Vector3.Max(light, SelfLight[layout.Species] * MathHelper.Lerp(SelfLightDark, 1f, _selfScale)) * layout.Tint;
+            light = Vector3.Max(light, SelfLight[layout.Species] * (MathHelper.Lerp(SelfLightDark, 1f, _selfScale) * _ambient)) * layout.Tint;
             int plan = layout.Plan;
             float fog = PlanFog[plan];
             float brightness = MathHelper.Lerp(PlanBrightnessDark[plan], PlanBrightness[plan], _selfScale);
-            Vector3 color = light * (brightness * shade * (1f - fog)) + _fog * (fog * 2.2f);
+            Vector3 color = light * (brightness * _lift * shade * (1f - fog)) + _fog * (fog * 2.2f * _ambient);
             return new Color(Vector3.Min(color, Vector3.One));
         }
 

@@ -81,7 +81,6 @@ namespace SoADev.Content.Projectiles
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             target.AddBuff(ModContent.BuffType<HellFireDebuff>(), HellFireTicks);
-            InfernoEmberGlobalNPC.Mark(target, Projectile.owner, HellFireTicks);
         }
 
         // Огонь светится сам; гаснет, опускаясь в землю — без масштабирования пикселей

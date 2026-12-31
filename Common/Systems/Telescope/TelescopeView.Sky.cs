@@ -34,11 +34,15 @@ namespace SoADev.Common.Systems.Telescope
         }
 
         // Созвездие: место в полночь, точки от середины, яркость точки — буквой size, линии парами
-        private sealed class Figure
+        internal sealed class Figure
         {
+            public string Key;                          // подпись: Telescope в Localization
             public float Angle, Arc, Near;
+            public bool Polar;                          // стоит на Полярной и кружит вокруг неё
             public (float X, float Y, byte Size)[] Stars;
             public (int A, int B)[] Links;
+
+            public Vector2 At => Polar ? Still : OnArc(Angle + Turn, Arc);
         }
 
         private static SkyStar[] _stars;
@@ -46,27 +50,31 @@ namespace SoADev.Common.Systems.Telescope
         private static (Vector2 At, Vector2 Way, int Age) _meteor;
         private static int _toMeteor = 200;
 
-        // То, что видят с этого берега: рыба, краб, якорь, маяк, крючок и кто-то длинный
-        private static readonly Figure[] Figures =
+        // То, что видят с этого берега: рыба, краб, якорь, маяк, крючок, кто-то длинный и ковш, что висит на Полярной.
+        // Новые — в конец: по номеру их берёт ночь боя (WandererNight)
+        internal static readonly Figure[] Figures =
         {
-            new() { Angle = -0.36f, Arc = 1010f,
+            new() { Key = "Fish", Angle = -0.36f, Arc = 1010f,
                 Stars = new (float, float, byte)[] { (-38, -2, 1), (-12, -17, 1), (16, -12, 2), (38, 1, 2), (14, 12, 1), (-12, 10, 1), (-58, -18, 1), (-56, 16, 1) },
                 Links = new[] { (0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 6), (6, 7), (7, 0) } },
-            new() { Angle = 0.40f, Arc = 1000f,
+            new() { Key = "Anchor", Angle = 0.40f, Arc = 1000f,
                 Stars = new (float, float, byte)[] { (0, -46, 2), (0, -30, 1), (-18, -26, 1), (18, -26, 1), (0, 34, 2), (-30, 12, 1), (30, 12, 1), (-18, 28, 0), (18, 28, 0) },
                 Links = new[] { (0, 1), (2, 1), (1, 3), (1, 4), (4, 7), (7, 5), (4, 8), (8, 6) } },
-            new() { Angle = -0.78f, Arc = 1150f,
+            new() { Key = "Lighthouse", Angle = -0.78f, Arc = 1150f,
                 Stars = new (float, float, byte)[] { (-16, 44, 1), (16, 44, 1), (-9, -12, 1), (9, -12, 1), (0, -30, 2), (58, -44, 0), (62, -16, 0) },
                 Links = new[] { (0, 2), (1, 3), (0, 1), (2, 3), (2, 4), (3, 4), (4, 5), (4, 6) } },
-            new() { Angle = 0.84f, Arc = 1130f,
+            new() { Key = "Crab", Angle = 0.84f, Arc = 1130f,
                 Stars = new (float, float, byte)[] { (-20, 2, 1), (20, 2, 1), (0, 16, 1), (0, -9, 2), (-38, -20, 1), (-30, -46, 2), (-50, -38, 1), (38, -20, 1), (30, -46, 2), (50, -38, 1), (-36, 24, 0), (36, 24, 0) },
                 Links = new[] { (0, 2), (2, 1), (1, 3), (3, 0), (0, 4), (4, 5), (4, 6), (1, 7), (7, 8), (7, 9), (0, 10), (1, 11) } },
-            new() { Angle = -1.25f, Arc = 1040f,
+            new() { Key = "Hook", Angle = -1.25f, Arc = 1040f,
                 Stars = new (float, float, byte)[] { (8, -52, 2), (8, -14, 1), (8, 18, 1), (-4, 36, 1), (-24, 34, 1), (-32, 16, 2), (-20, 14, 0) },
                 Links = new[] { (0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6) } },
-            new() { Angle = 1.28f, Arc = 1060f,
+            new() { Key = "Eel", Angle = 1.28f, Arc = 1060f,
                 Stars = new (float, float, byte)[] { (-92, 22, 0), (-64, 4, 1), (-34, 16, 1), (-4, 0, 1), (28, 8, 1), (58, -12, 1), (80, -2, 2), (98, -20, 1), (100, 6, 1) },
                 Links = new[] { (0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (5, 7), (6, 8) } },
+            new() { Key = "PoleStar", Angle = 0.70f, Polar = true,
+                Stars = new (float, float, byte)[] { (0, 0, 0), (17, -8, 0), (32, -11, 1), (45, -21, 1), (49, -39, 2), (68, -43, 2), (66, -25, 1) },
+                Links = new[] { (0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 3) } },
         };
 
         private static float Ramp(float t, float from, float to) => MathHelper.Clamp((t - from) / (to - from), 0f, 1f);
@@ -108,6 +116,14 @@ namespace SoADev.Common.Systems.Telescope
 
         private static Vector2 WandererAt => OnArc(_way * NightSpan, WandererArc);
 
+        private const int NodTicks = 86;
+        private static int _nod;
+
+        private static bool Spared => DownedBossSystem.downedVoidWanderer && !DownedBossSystem.slainVoidWanderer;
+
+        // Разлом висит там, где он останавливался; днём его не видно, как и звёзд
+        private static Vector2 HoleAt => OnArc(0f, WandererArc);
+
         private static float WandererShown => Main.dayTime ? 0f
             : _his * Ease(Ramp(MathF.Min((float)Main.time, (float)(Main.nightLength - Main.time)), 0f, WandererFades));
 
@@ -118,6 +134,8 @@ namespace SoADev.Common.Systems.Telescope
             {
                 if (WandererStands)
                     return 0;
+                if (_nod is > 0 and < NodTicks)
+                    return _nod is < 12 or > 74 ? VoidWanderer.SkyHat : VoidWanderer.SkyBow;
                 int step = (int)MathF.Floor(_way * NightSpan * WandererArc / 9f) % VoidWanderer.SkyWalkFrames;
                 return step < 0 ? step + VoidWanderer.SkyWalkFrames : step;
             }
@@ -135,9 +153,15 @@ namespace SoADev.Common.Systems.Telescope
 
             foreach (Figure figure in Figures)
             {
-                bool near = _scene < 0 && Vector2.Distance(OnArc(figure.Angle + Turn, figure.Arc), _aim) < 120f;
+                bool near = _scene < 0 && Vector2.Distance(figure.At, _aim) < (figure.Polar ? 70f : 120f);
                 figure.Near = MathHelper.Clamp(figure.Near + (near ? 0.025f : -0.04f), 0f, 1f);
             }
+            _north = Vector2.Distance(Still, _aim) < 40f ? Math.Min(_north + 1, TrailTo) : Math.Max(_north - 9, 0);
+            // Пощажённый узнал: один раз за взгляд снимает шляпу
+            if (_age <= 1)
+                _nod = 0;
+            if (_nod > 0 || Spared && _near >= 1f && StarsShown > 0.5f)
+                _nod++;
             bool his = _scene >= 0 || Vector2.Distance(WandererAt, _aim) < 130f;
             _near = MathHelper.Clamp(_near + (his ? 0.025f : -0.04f), 0f, 1f);
 
@@ -160,23 +184,26 @@ namespace SoADev.Common.Systems.Telescope
                 var rand = new UnifiedRandom(20261215);
                 var stars = new SkyStar[StarTotal];
                 for (int i = 0; i < StarTotal; i++)
-                {
-                    float roll = rand.NextFloat(), hue = rand.NextFloat();
-                    Color tint = hue < 0.55f ? new Color(176, 196, 255) : hue < 0.8f ? new Color(236, 240, 255) : hue < 0.92f ? new Color(255, 222, 170) : new Color(255, 178, 160);
-                    float light = roll > 0.99f ? 1f : roll > 0.93f ? 0.95f : 0.24f + 0.56f * rand.NextFloat();
-                    stars[i] = new SkyStar
-                    {
-                        Angle = (rand.NextFloat() * 2f - 1f) * StarSpread,
-                        // по площади, а не по радиусу: иначе у полюса гуще
-                        Arc = MathF.Sqrt(MathHelper.Lerp(StarNear * StarNear, StarFar * StarFar, rand.NextFloat())),
-                        Phase = rand.NextFloat(MathHelper.TwoPi),
-                        Rate = rand.NextFloat(0.8f, 3.4f),
-                        Tint = tint * light,
-                        Size = (byte)(roll > 0.99f ? 2 : roll > 0.93f ? 1 : 0),
-                    };
-                }
+                    stars[i] = RandomStar(rand, StarNear, StarFar);
                 return _stars = stars;
             }
+        }
+
+        private static SkyStar RandomStar(UnifiedRandom rand, float near, float far)
+        {
+            float roll = rand.NextFloat(), hue = rand.NextFloat();
+            Color tint = hue < 0.55f ? new Color(176, 196, 255) : hue < 0.8f ? new Color(236, 240, 255) : hue < 0.92f ? new Color(255, 222, 170) : new Color(255, 178, 160);
+            float light = roll > 0.99f ? 1f : roll > 0.93f ? 0.95f : 0.24f + 0.56f * rand.NextFloat();
+            return new SkyStar
+            {
+                Angle = (rand.NextFloat() * 2f - 1f) * StarSpread,
+                // по площади, а не по радиусу: иначе у полюса гуще
+                Arc = MathF.Sqrt(MathHelper.Lerp(near * near, far * far, rand.NextFloat())),
+                Phase = rand.NextFloat(MathHelper.TwoPi),
+                Rate = rand.NextFloat(0.8f, 3.4f),
+                Tint = tint * light,
+                Size = (byte)(roll > 0.99f ? 2 : roll > 0.93f ? 1 : 0),
+            };
         }
 
         // Цвет луны этого мира: средний по её картинке, чтобы и у модовой был свой

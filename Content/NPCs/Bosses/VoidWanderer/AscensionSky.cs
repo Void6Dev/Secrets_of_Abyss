@@ -30,6 +30,7 @@ namespace SoADev.Content.NPCs.Bosses
             public float Disc;          // раскрыт круг
             public float Speed;         // как быстро небо летит вниз, px/тик; меньше нуля — вверх: падаем
             public Vector3 RippleA, RippleB;    // кольца по кругу: x — где, y — радиус, z — сила
+            public bool Hidden;         // экран закрыт пустотой: проявляться незачем, небо уже на месте
         }
 
         private static Asset<Effect> _effect;
@@ -68,6 +69,8 @@ namespace SoADev.Content.NPCs.Bosses
                 _rise = view.Rise;
             _now = view;
             _since = 0;
+            if (view.Hidden)
+                _fade = 1f;
         }
 
         public override void PostUpdateEverything()

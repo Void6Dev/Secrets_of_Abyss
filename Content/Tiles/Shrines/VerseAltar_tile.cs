@@ -14,7 +14,7 @@ using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Content.Tiles.Shrines
 {
-    // Алтарь Проплешины. Над ним четыре огня по числу раковин: горит тот, чья раковина проснулась. Горят все —
+    // Алтарь Проплешины. Над ним четыре огня по числу раковин: горит тот, чья раковина проснулась и чья песня доплыла (VerseGuide). Горят все —
     // между ними проступает флейта: пора играть куплет (VerseSong.NextAltarNote), и огни разгораются
     // по мере того, как он звучит. Спел — алтарь светится сам
     public class VerseAltar_tile : ForestPropTile
@@ -74,7 +74,7 @@ namespace SoADev.Content.Tiles.Shrines
             {
                 float side = k - (count - 1) * 0.5f;
                 Vector2 at = center + new Vector2(side * LampSpacing, -LampHeight + side * side / count * LampArc + MathF.Sin(time * 1.8f + k) * 1.5f);
-                bool lit = VerseSystem.IsAwake(k);
+                bool lit = VerseSystem.IsAwake(k) && !VerseGuide.OnTheWay(k);
                 if (lit)
                     VerseShell_tile.Glow(spriteBatch, at, progress * count > k ? SungLampHalo : LampHalo, VerseSong.SongColor * LampHaloGain);
                 DrawLamp(spriteBatch, at, lit ? VerseSong.SongColor : LampDark);

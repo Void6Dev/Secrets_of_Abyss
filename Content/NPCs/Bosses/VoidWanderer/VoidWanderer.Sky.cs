@@ -16,6 +16,7 @@ namespace SoADev.Content.NPCs.Bosses
     {
         internal const int SkyWalkFrames = WalkFrames;
         internal const int SkyTurnFirst = OpenFirst, SkyFaceUs = OpenTurn, SkyOpenWide = WideFirst;
+        internal const int SkyHat = SkidFirst + 1, SkyBow = BowFirst;
         // Свойства, а не поля: порядок инициализации статических полей между файлами класса не определён
         internal static Vector2 SkyAnchor => Anchor;
         internal static Vector2 SkyMouth => CloakMouth;
@@ -34,9 +35,24 @@ namespace SoADev.Content.NPCs.Bosses
             public float Fall;          // звёзды сорвались вниз, 0..1
             public bool Bare;           // без мешка: внутри арены мешок — всё вокруг
             public float Flare;         // вспышка звезды на посохе
+            public float Spread;        // приближение телескопа: созвездие шире, а звёзды того же размера; тело так не растянуть
         }
 
         internal static int SkyStars => StarCount;
+
+        // Всё, что нарисует draw (звёзды, линии, точки), встанет в точках экрана, а не мира
+        internal static void OnScreen(Action draw)
+        {
+            _inSky = true;
+            try
+            {
+                draw();
+            }
+            finally
+            {
+                _inSky = false;
+            }
+        }
 
         // corner — угол кадра. Батч вызывающего должен быть закрыт; закрытым и останется
         internal static void DrawInSky(SpriteBatch sb, Vector2 corner, in SkyPose pose, Matrix transform)
@@ -102,7 +118,7 @@ namespace SoADev.Content.NPCs.Bosses
         private static Vector2 SkyPoint(Vector2 corner, in SkyPose pose, int star)
         {
             float fall = SkyFall(pose, star);
-            return Snap(corner + StarAt(pose.Frame, star) * 2f + new Vector2((Hash(star + 5) - 0.5f) * -60f, 900f) * fall * fall);
+            return Snap(corner + StarAt(pose.Frame, star) * 2f * MathF.Max(pose.Spread, 1f) + new Vector2((Hash(star + 5) - 0.5f) * -60f, 900f) * fall * fall);
         }
 
         private static void DrawSkyBody(SpriteBatch sb, Vector2 corner, in SkyPose pose, Matrix transform)

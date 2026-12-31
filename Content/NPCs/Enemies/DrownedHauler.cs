@@ -191,6 +191,8 @@ namespace SoADev.Content.NPCs.Enemies
                     UpdateMoor();
                     return false;
                 case Mode.Dazed:
+                    if (_modeTimer == 1 && Main.netMode != NetmodeID.Server) // отбили добычу: охнул и шатается
+                        SoundEngine.PlaySound(MoanSound with { Pitch = VoicePitch + 0.2f, Volume = 0.55f }, NPC.Top);
                     NPC.velocity.X *= 0.85f;
                     if (Server && _modeTimer >= DazeTicks)
                         SetMode(Mode.Roam);

@@ -12,8 +12,9 @@ using SoADev.Common.Systems;
 namespace SoADev.Common.Graphics
 {
     // Зрение в зонах (SightZoneSystem). Клетки зоны темны всегда, кроме тех, что игрок видит
-    // по прямой: снаружи в дом заглянуть можно только через дверь или окно. Пока голова
-    // игрока сама в зоне, так же темнеет и всё остальное вне взгляда — даже освещённое.
+    // по прямой: снаружи в дом заглянуть можно только через дверь или окно, изнутри так же
+    // темны соседние комнаты. Улица не темнеет никогда, и из помещения тоже: чёрное море вокруг
+    // каюты днём читалось как поломка света.
     // Видимость считается shadowcasting'ом от головы
     // по сетке тайлов видимой области, сглаживается по клеткам и уходит в экранный фильтр
     // SightFog.fx маской «тексель на тайл». Чисто клиентское, сеть не нужна.
@@ -30,8 +31,6 @@ namespace SoADev.Common.Graphics
         // не мгновенно, и без запаса дом на краю экрана на миг показал бы нутро
         private const int WakeMarginTiles = 24;
         private const int RecastEveryTicks = 4;
-        private const float FadeInPerTick = 1f / 20f;   // вход в зону: тьма за треть секунды
-        private const float FadeOutPerTick = 1f / 15f;
         private const float RevealRate = 0.45f;     // клетка проявляется быстро...
         private const float HideRate = 0.2f;        // ...а гаснет мягче, без мигания на шаге
         private const int EyeOffsetPx = 10;         // глаза ниже макушки
@@ -54,9 +53,6 @@ namespace SoADev.Common.Graphics
 
         // Для CastLight: глаз и радиус текущего пересчёта
         private static int _eyeX, _eyeY, _radius;
-
-        // Голова в зоне: 0 — снаружи (темны только клетки зон), 1 — внутри (темно всё вне взгляда)
-        public static float Inside { get; private set; }
 
         public static bool Active { get; private set; }
 
@@ -89,7 +85,6 @@ namespace SoADev.Common.Graphics
         {
             if (!Main.dedServ && Filters.Scene[FilterKey]?.IsActive() == true)
                 Filters.Scene.Deactivate(FilterKey);
-            Inside = 0f;
             Active = false;
             _lastEye = new Point(-1, -1);
         }
@@ -102,14 +97,9 @@ namespace SoADev.Common.Graphics
             Player player = Main.LocalPlayer;
             Point eye = EyeTile(player);
             bool alive = player.active && !player.dead && !player.ghost;
-            bool inZone = alive && SightZoneSystem.Contains(eye.X, eye.Y);
-
-            Inside = inZone
-                ? Math.Min(1f, Inside + FadeInPerTick)
-                : Math.Max(0f, Inside - FadeOutPerTick);
 
             bool wasActive = Active;
-            Active = alive && (Inside > 0f || SightZoneSystem.AnyNear(WakeArea()));
+            Active = alive && SightZoneSystem.AnyNear(WakeArea());
 
             Filter filter = Filters.Scene[FilterKey];
             if (!Active)
@@ -127,7 +117,7 @@ namespace SoADev.Common.Graphics
             if (!filter.IsActive())
                 Filters.Scene.Activate(FilterKey);
             // Ванилла проявляет фильтр около секунды — нутро зоны успело бы мелькнуть.
-            // Плавность даёт сама маска (Inside и сглаживание клеток), фильтр включаем сразу
+            // Плавность даёт сама маска (сглаживание клеток), фильтр включаем сразу
             filter.Opacity = 1f;
             filter.GetShader().UseOpacity(1f);
 
@@ -192,15 +182,11 @@ namespace SoADev.Common.Graphics
                 _recastTimer = RecastEveryTicks;
             }
 
-            // Клетка зоны вне взгляда темна всегда; прочая — только пока игрок сам внутри.
-            // Оболочка постройки (её блоки, что смотрят на улицу) видна снаружи как силуэт
-            float outsideLight = 1f - Inside;
+            // Темна только клетка зоны вне взгляда. Оболочка постройки (её блоки, что смотрят
+            // на улицу) видна всегда: по ней постройка читается силуэтом, а не дырой в мире
             for (int i = 0; i < Smoothed.Length; i++)
             {
-                float target = _visible[i] ? 1f
-                    : !_inZone[i] ? outsideLight
-                    : _shell[i] ? outsideLight
-                    : 0f;
+                float target = _visible[i] || !_inZone[i] || _shell[i] ? 1f : 0f;
                 if (_snap || float.IsNaN(Smoothed[i]))
                 {
                     Smoothed[i] = target;

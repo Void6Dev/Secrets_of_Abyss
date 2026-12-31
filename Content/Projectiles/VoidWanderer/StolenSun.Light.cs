@@ -139,6 +139,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                 DrawLight(sb, 1f, 0f, new Color(255, 190, 96), beams: true);
             else if (Power > 0.02f)
                 DrawLight(sb, Power * (1f + 0.06f * MathF.Sin(t * 0.13f)), 0f, new Color(255, 172, 74));
+            DrawInfall(sb);
             DrawEdge(sb);
             return false;
         }
@@ -166,7 +167,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             device.SamplerStates[1] = SamplerState.PointWrap;
             EffectParameterCollection p = StarShader.Parameters;
             bool hole = Age >= HoleAt && white <= 0f;
-            p["uRadius"]?.SetValue(beams ? MathF.Max(MoonRadius, 1f) : hole ? MathF.Max(HoleRadius * 1.3f * HoleSize, 1f) : MathF.Max(Radius, 1f));
+            p["uRadius"]?.SetValue(beams ? MathF.Max(MoonRadius, 1f) : hole ? MathF.Max(HoleNow * 1.3f * HoleSize, 1f) : MathF.Max(Radius, 1f));
             p["uInner"]?.SetValue(hole ? 0f : white > 0f ? 1f : 0.22f);
             p["uGain"]?.SetValue(gain);
             p["uWhite"]?.SetValue(white);

@@ -10,17 +10,16 @@ using SoADev.Content.Walls;
 
 namespace SoADev.Common.Systems.TideOcean
 {
-    // Полые деревья Чёрного леса: ламинария, одеревеневшая за века. Стоят на дне ярусов, вершины обломаны,
+    // Полые деревья Чёрного леса: ламинария, одеревеневшая за века. Стоят на дне этажей, вершины обломаны,
     // сучья торчат в толщу. Ствол пуст: понизу дерево проплывают насквозь, внутри поднимаются до вершины и
     // выбираются в дупла. Это дорога наверх и место, где не достаёт свет змея, — больше внутри ничего нет.
+    // Стоят в одних и тех же местах во всех мирах: на обоих этажах перед клыком Большой воды и на дальнем балконе.
     //
     // Ставятся прямо в мир, после сглаживания сетки: стенки в два тайла оно бы съело
     public partial class TideOceanPass
     {
-        private const int MinTrees = 2, MaxTrees = 7;
-        private const int TreeColumns = 260;           // столбцов всех ярусов на одно дерево
-        private const int TreeTries = 400;
-        private const int TreeGap = 48;                // между стволами
+        private const int TreeReach = 40;              // не встало на своё место — ищем рядом, не дальше
+        private const int TreeFromRim = 41, TreeFromEnd = 40;
         private const int TreeMinHall = 36;
         private const float TreeLowest = 0.5f, TreeHighest = 0.8f;    // высота, доля просвета
         private const int TreeMaxHeight = 78, TreeMinHeight = 26;
@@ -44,22 +43,28 @@ namespace SoADev.Common.Systems.TideOcean
 
         private readonly List<HollowTree> _trees = new();
 
-        // По дереву на ярус — заранее: в тесном лесу раковины, корни и лагеря заняли бы всё ровное место
+        // Места — заранее: иначе раковины, корни и лагеря заняли бы всё ровное
         private void PlanHollowTrees()
         {
-            for (int level = FirstLevel; level < _levels; level++)
+            PlanTree(0, _rimWestGx - TreeFromRim);
+            PlanTree(BottomLevel, _rimWestGx - TreeFromRim);
+            PlanTree(0, _forestLimit - TreeFromEnd);
+        }
+
+        private void PlanTree(int level, int gx)
+        {
+            gx += PlaceShift();
+            for (int step = 0; step <= TreeReach * 2; step++)
             {
-                for (int tries = 0; tries < TreeTries; tries++)
-                {
-                    if (!TryPickTree(level, out int gx))
-                        continue;
-                    _forestSites.Add(new ForestSite { Tree = true, Level = level, Gx = gx, HalfWidth = (int)TreeFootHalf, Headroom = TreeFromGround + 2 });
-                    break;
-                }
+                int column = gx + (step % 2 == 0 ? step / 2 : -(step + 1) / 2);
+                if (!TreeFits(column, level))
+                    continue;
+                _forestSites.Add(new ForestSite { Tree = true, Level = level, Gx = column, HalfWidth = (int)TreeFootHalf, Headroom = TreeFromGround + 2 });
+                return;
             }
         }
 
-        private int PlantHollowTrees()
+        private void PlantHollowTrees()
         {
             _trees.Clear();
             foreach (ForestSite site in _forestSites)
@@ -67,33 +72,18 @@ namespace SoADev.Common.Systems.TideOcean
                 if (site.Tree)
                     TryGrowTree(site.Gx, site.Level);
             }
-
-            int columns = 0;
-            for (int level = FirstLevel; level < _levels; level++)
-                columns += LevelEndGx(level) - LevelStartGx(level);
-            int wanted = Math.Clamp(columns / TreeColumns, MinTrees, MaxTrees);
-
-            for (int tries = 0; tries < TreeTries && _trees.Count < wanted; tries++)
-            {
-                int level = WorldGen.genRand.Next(FirstLevel, _levels);
-                if (TryPickTree(level, out int gx) && !_trees.Exists(other => other.Level == level && Math.Abs(other.Gx - gx) < TreeGap))
-                    TryGrowTree(gx, level);
-            }
             Log($"полых деревьев {_trees.Count}: {string.Join("; ", _trees.ConvertAll(tree => $"{_grid.ToWorldX(tree.Gx)},{_grid.ToWorldY(tree.GroundGy)} высотой {tree.Height}"))}");
-            return _trees.Count;
         }
 
         private bool NearTree(int gx, int level)
             => _trees.Exists(tree => tree.Level == level && Math.Abs(tree.Gx - gx) <= TreeFootHalf + TreeKelpGap);
 
-        private bool TryPickTree(int level, out int gx)
+        private bool TreeFits(int gx, int level)
         {
-            int from = LevelStartGx(level) + RootFromEnds, to = LevelEndGx(level) - RootFromEnds;
-            gx = to > from ? WorldGen.genRand.Next(from, to) : 0;
             int half = (int)(TreeFootHalf + TreeFlare) + 2;
-            return to > from && !NearForestSite(gx, level, TreeFromSites)
-                && !(level < BottomLevel && NearDeckGap(gx, level, half + 4))
-                && !(level == 0 && Math.Abs(gx - _forestEntryGx) < EntryClear + half)
+            return gx > LevelStartGx(level) + RootFromEnds && gx < _forestLimit - RootFromEnds && !NearForestSite(gx, level, TreeFromSites)
+                && !InGreatWater(gx, half + 2)
+                && !(level == 0 && (NearDeckGap(gx, half + 4) || Math.Abs(gx - _forestEntryGx) < EntryClear + half))
                 && !(level == BottomLevel && DellMask(gx) > RootDellMask)
                 && LevelFloorGyAt(gx, level) - LevelRoofGyAt(gx, level) >= TreeMinHall;
         }
@@ -235,11 +225,11 @@ namespace SoADev.Common.Systems.TideOcean
             }
         }
 
-        // Дерево растёт только в чистую воду: чужого не задевает
+        // Дерево растёт только в чистую воду: чужого не задевает и к дверям храма не тянется
         private void GrowWood(int gx, int gy, ushort wood)
         {
             int x = _grid.ToWorldX(gx), y = _grid.ToWorldY(gy);
-            if (GenTiles.InBounds(x, y) && !Main.tile[x, y].HasTile && Main.tile[x, y].LiquidAmount > 200)
+            if (GenTiles.InBounds(x, y) && !InPearlTempleYard(gx, gy) && !Main.tile[x, y].HasTile && Main.tile[x, y].LiquidAmount > 200)
                 GenTiles.PlaceSolid(x, y, wood);
         }
     }

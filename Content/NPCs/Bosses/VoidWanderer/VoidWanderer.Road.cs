@@ -247,7 +247,7 @@ namespace SoADev.Content.NPCs.Bosses
                 return;         // догорела: иначе ещё тик рисуется как заряжающаяся
             float charge = Ramp(Timer, FigureOpen, FigureStrike);
             float strike = Timer >= FigureStrike ? 1f - Ramp(Timer, FigureStrike + FigureHold - 2, FigureGone) : 0f;
-            if (FigureWhole && charge > 0f)
+            if (FigureWhole && charge > 0f && !FillNight(sb, charge, strike))
                 FillFigure(sb, charge, strike);
 
             bool shut = Timer >= FigureLock && Timer < FigureOpen;
@@ -260,6 +260,8 @@ namespace SoADev.Content.NPCs.Bosses
                 b = Snap(b);
                 if (strike > 0f)
                 {
+                    if (WandererNight.DrawCord(sb, a, b, 0f, 5f + 6f * strike, strike, 0f, 1f - strike, i * 0.29f))
+                        continue;
                     DrawLink(sb, a, b, 1f, RayTip * (0.7f * strike), 6);
                     DrawLink(sb, a, b, 1f, RayColor * strike, 2);
                     DrawLink(sb, a, b, 1f, Color.White * strike, 0);
@@ -272,6 +274,8 @@ namespace SoADev.Content.NPCs.Bosses
                     bool blink = ring > ChordWarn - 10 && ring < ChordWarn && (int)ring / 2 % 2 == 0;
                     float burn = ring < ChordWarn ? 0f : 1f - Ramp(ring, ChordWarn + ChordBurn - 2, ChordWarn + ChordBurn + 8);
                     float wave = MathF.Sin(Timer * 1.1f) * _twang[i] * 22f;
+                    if (WandererNight.DrawCord(sb, a, b, wave, 8f + 4f * burn, MathF.Max(_twang[i], burn), blink ? 1f : 0f, 0f, i * 0.29f))
+                        continue;
                     DrawString(sb, a, b, wave, RayTip * (0.45f + 0.4f * MathF.Max(_twang[i], burn)), 4 + (int)(burn * 2f) * 2);
                     DrawString(sb, a, b, wave, blink ? Color.White : Color.Lerp(RayColor, Color.White, 0.3f + 0.7f * MathF.Max(_twang[i], burn)), blink || burn > 0.3f ? 2 : 1);
                     continue;
@@ -309,6 +313,8 @@ namespace SoADev.Content.NPCs.Bosses
                     }
                     float left = 1f - Ramp(t, ChordWarn + ChordBurn - 2, ChordWarn + ChordBurn + 10);
                     float shake = MathF.Sin(t * 1.9f + k) * 10f * left;
+                    if (WandererNight.DrawCord(sb, a, b, shake, 5f + 9f * left, left, 0f, 1f - left, beat * 0.31f + k * 0.17f + 0.4f))
+                        continue;
                     DrawString(sb, a, b, shake, RayTip * (0.6f * left), 8);
                     DrawString(sb, a, b, shake, RayColor * left, 4);
                     DrawString(sb, a, b, shake, Color.White * left, 1);

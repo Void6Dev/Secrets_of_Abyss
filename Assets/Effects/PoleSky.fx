@@ -1,6 +1,7 @@
 // fxc: /Op
 // Небо Полярной звезды (PoleSky.cs): туманность и звёзды кружат вокруг полюса, каждая тянет дугу. Всё на сетке
-// арт-пикселя (2 px). Рисовать в Immediate + AlphaBlend (premultiplied). Без пре-шейдера: FNA считает его неверно.
+// арт-пикселя (2 px). За границей по небу ходит сияние, и на каждую долю от границы наружу бежит волна; внутри тихо.
+// Рисовать в Immediate + AlphaBlend (premultiplied). Без пре-шейдера: FNA считает его неверно.
 
 sampler uImage0 : register(s0);
 sampler uNoise : register(s1);    // шум (линейно, повтор)
@@ -9,6 +10,7 @@ float2 uSize;      // размер квада, px
 float uTime;
 float4 uPole;      // xy — полюс в кваде (px), z — радиус границы (px), w — проявлено 0..1
 float4 uTurn;      // x — поворот (рад), y — длина дуг (рад), z — удар доли 0..1, w — ночь стоит 0..1
+float2 uMood;      // x — сдвиг цвета, y — накал 0..1: чем ближе конец, тем ярче небо
 
 static const float TAU = 6.28318;
 
@@ -78,7 +80,26 @@ float4 SkyPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float fil = N(q * 2.4 + bend + 0.57);
     float dens = saturate((n - 0.38) * 2.4) * (0.4 + 0.8 * fil);
     float lvl = floor(dens * 5.0 + Bayer4(px) * 0.7) / 5.0;
-    col += Iris(n * 1.4 + r / 900.0) * lvl * lerp(0.36, 0.13, inside);
+    float hue = n * 1.4 + r / 900.0 + uMood.x;
+    col += Iris(hue) * lvl * lerp(0.40 + 0.22 * uMood.y, 0.13, inside);
+    // гребни туманности горят
+    float crest = floor(saturate((dens - 0.55) * 2.2) * saturate(fil * 1.6 - 0.35) * 4.0 + Bayer4(px) * 0.7) / 4.0;
+    col += lerp(Iris(hue + 0.2), float3(1.0, 0.94, 1.0), 0.35) * crest * 0.42 * (1.0 - inside) * (0.6 + 0.6 * uMood.y);
+
+    // Сияние: завесы лучей от границы наружу, медленно ходят и вздрагивают на долю
+    float past = max(r - edge, 0.0);
+    float fold = N(float2((angle - uTurn.x * 0.4) / TAU * 3.0 + uTime * 0.006, 0.13 + uTime * 0.010));
+    float pleat = N(float2((angle - uTurn.x * 0.4) / TAU * 14.0 - uTime * 0.012, 0.71 + past / 1500.0));
+    float tall = 60.0 + 210.0 * fold;
+    float veil = saturate((fold - 0.36) * 3.2) * saturate(pleat * 1.7 - 0.35) * exp(-past / tall) * step(edge, r);
+    veil = floor(saturate(veil * (0.75 + 0.45 * uTurn.z + 0.45 * uMood.y)) * 7.0 + Bayer4(px) * 0.8) / 7.0;
+    col += lerp(Iris(uMood.x + 0.30 + fold * 0.7), Iris(uMood.x + 0.55 + fold * 0.7), saturate(past / tall)) * veil * 0.62;
+
+    // Волна: удар доли гаснет как (1 - доля)^2, по нему и видно, сколько она уже пробежала
+    float ran = 1.0 - sqrt(saturate(uTurn.z));
+    float wave = saturate(1.0 - abs(r - edge - 10.0 - ran * 230.0) / (5.0 + 16.0 * ran)) * step(0.02, uTurn.z);
+    wave = floor(wave * 4.0 + Bayer4(px) * 0.8) / 4.0;
+    col += Iris(uMood.x + 0.25 + angle / TAU * 2.0) * wave * uTurn.z * (0.30 + 0.30 * uMood.y);
 
     float3 stars = Trails(r, angle, 5.0, 1.0, 0.50, 1.7, 1.0) * 0.75
         + Trails(r, angle, 9.0, 0.7, 0.55, 5.3, 1.0)

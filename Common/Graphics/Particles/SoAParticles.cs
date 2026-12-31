@@ -62,6 +62,12 @@ namespace SoADev.Common.Graphics.Particles
             new(255, 248, 214), new(255, 217, 102), new(249, 163, 27), new(250, 106, 10),
             new(232, 28, 13), new(180, 32, 42), new(115, 23, 45),
         };
+        // То же у озера Шлакоеда: капли в цветах его лавы
+        private static readonly Color[] LakeCooling =
+        {
+            new(255, 240, 176), new(255, 210, 124), new(249, 160, 72), new(224, 110, 50),
+            new(168, 58, 14), new(112, 34, 8), new(70, 20, 6),
+        };
 
         public enum Kind : byte { Debris, Smoke, Streak, Glow, Bubble, Flake, Ember, Molten, Clod, Grain, Puff, Droplet, Shard, Glint, TileCrack, TileChunk, Heave, BloodDrop }
 
@@ -738,7 +744,7 @@ namespace SoADev.Common.Graphics.Particles
 
             Tile tile = Framing.GetTileSafely(p.Position.ToTileCoordinates());
             bool inWater = tile.LiquidAmount > 0 && tile.LiquidType == Terraria.ID.LiquidID.Water;
-            bool blocked = tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
+            bool blocked = tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
             if (inWater && !blocked)
                 return true;
 
@@ -867,7 +873,7 @@ namespace SoADev.Common.Graphics.Particles
         {
             float age = Age(p);
             int step = Math.Min((int)(age * MoltenCooling.Length), MoltenCooling.Length - 1);
-            Color color = MoltenCooling[step] * Math.Min((1f - age) / 0.2f, 1f);
+            Color color = Color.Lerp(MoltenCooling[step], LakeCooling[step], Atmosphere.LavaLairBackdrop.LakeShown) * Math.Min((1f - age) / 0.2f, 1f);
             bool stuck = p.Rotation >= MoltenStuck;
 
             Texture2D glow = SoAVfx.SoftGlow;

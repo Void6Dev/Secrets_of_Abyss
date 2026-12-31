@@ -6,7 +6,10 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
+using SoADev.Common.Graphics.Kelp;
+using SoADev.Common.Systems.BlackForest;
 using SoADev.Content.Biomes;
+using SoADev.Content.Items.Materials;
 
 namespace SoADev.Content.Tiles.Nature
 {
@@ -98,7 +101,7 @@ namespace SoADev.Content.Tiles.Nature
         {
             // Лоза: несущий вид Чёрного леса, тянется от пола до свода — косичка из двух лент.
             // Пловец отводит её сдержанно, и она неторопливо встаёт обратно
-            new(12, 110, 0.004f, 0.50f, 0.45f, 1.0f, new Vector3(0.015f, 0.045f, 0.035f),
+            new(12, 150, 0.004f, 0.50f, 0.45f, 1.0f, new Vector3(0.015f, 0.045f, 0.035f),
                 new Vector3(0.100f, 0.300f, 0.420f), new Vector3(0.40f, 0.48f, 0.46f), new Color(26, 80, 50)),
             // Папоротник: подлесок по пояс, одна волнистая лента, гибкий — легко увлекается
             // следом и сильнее колышется
@@ -203,12 +206,49 @@ namespace SoADev.Content.Tiles.Nature
             return h % LimeSprigRarity == 0;
         }
 
+        #region Спелая гроздь
+
+        // Синеглазка (BlueEyedBerry): редкая тяжёлая гроздь на лозе Чёрного леса. Срывают её рукой (VineBerries), лоза цела.
+        // Место задаёт хеш координат, поэтому грозди есть и в старых мирах; сорвана ли — рамка: у пустого места она голая
+        // (VariantStem). Отрастает случайным тиком
+        private const uint BerryRarity = 40;
+        private const int BerryRegrowth = 2;       // 1 из N случайных тиков
+
+        public static bool IsBerryCell(int x, int y)
+        {
+            uint h = unchecked((uint)x * 2246822519u ^ (uint)y * 3266489917u);
+            h ^= h >> 15;
+            h = unchecked(h * 2654435761u);
+            h ^= h >> 13;
+            return h % BerryRarity == 0 && KelpLayout.PlanOf(x) != KelpLayout.PlanBack && NobodysShoreWorldData.BelowPort(x, y);
+        }
+
+        public static bool IsRipe(int x, int y)
+        {
+            if (!WorldGen.InWorld(x, y, 2))
+                return false;
+            Tile tile = Main.tile[x, y];
+            return tile.HasTile && tile.TileType == ModContent.TileType<Tidekelp_tile>() && SpeciesAt(tile) == SpeciesSpruce
+                && VariantOf(tile) is not (VariantBase or VariantStem or VariantCrown) && IsBerryCell(x, y);
+        }
+
+        internal static void SetRipe(int x, int y, bool ripe)
+        {
+            Main.tile[x, y].TileFrameX = (short)((ripe ? VariantCluster : VariantStem) * FrameStepX);
+            if (Main.netMode != NetmodeID.SinglePlayer)
+                NetMessage.SendTileSquare(-1, x, y);
+        }
+
+        #endregion
+
         public override bool CanExplode(int i, int j) => false;
 
         public override IEnumerable<Item> GetItemDrops(int i, int j)
         {
             if (HasLimeSprig(i, j))
                 yield return new Item(ItemID.LimeKelp);
+            if (IsRipe(i, j))
+                yield return new Item(ModContent.ItemType<BlueEyedBerry>(), Main.rand.Next(VineBerries.PickMin, VineBerries.PickMax + 1));
         }
 
         public override ushort GetMapOption(int i, int j) => (ushort)SpeciesAt(Main.tile[i, j]);
@@ -257,16 +297,32 @@ namespace SoADev.Content.Tiles.Nature
         public override void RandomUpdate(int i, int j)
         {
             Tile tile = Main.tile[i, j];
-            if (tile.LiquidAmount >= 100 && HasSupport(i, j))
-                return;
+            if (tile.LiquidAmount < 100 || !HasSupport(i, j))
+                Uproot(i, j);
+            else if (VariantOf(tile) == VariantStem && SpeciesAt(tile) == SpeciesSpruce && IsBerryCell(i, j) && Main.rand.NextBool(BerryRegrowth))
+                SetRipe(i, j, true);
+        }
 
+        // Выбили грунт — стебель падает сразу, случайного тика не ждёт. Клиент сервера сам не решает:
+        // соседняя секция мира могла ещё не прийти, и опоры в ней не видно
+        public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak)
+        {
+            if (noBreak || WorldGen.generatingWorld || Main.netMode == NetmodeID.MultiplayerClient || HasSupport(i, j))
+                return true;
+
+            Uproot(i, j);
+            return false;
+        }
+
+        private static void Uproot(int i, int j)
+        {
             WorldGen.KillTile(i, j);
-            // Случайный тик идёт на сервере, а KillTile сам никому не сообщает
+            // Решает сервер, а KillTile сам никому не сообщает
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.TileManipulation, -1, -1, null, 0, i, j);
         }
 
-        private bool HasSupport(int i, int j)
+        private static bool HasSupport(int i, int j)
         {
             if (j + 1 >= Main.maxTilesY)
                 return false;
@@ -274,7 +330,28 @@ namespace SoADev.Content.Tiles.Nature
             Tile below = Main.tile[i, j + 1];
             if (!below.HasTile)
                 return false;
-            return below.TileType == Type || Main.tileSolid[below.TileType];
+            return below.TileType == ModContent.TileType<Tidekelp_tile>() || Main.tileSolid[below.TileType];
+        }
+
+        // Стебли, под которыми генерация срезала грунт (устье камеры с мерцанием, корабль): убирает
+        // без пыли и предметов, вода в клетках остаётся. Возвращает число снятых клеток
+        internal static int ClearUprooted(Rectangle area)
+        {
+            int type = ModContent.TileType<Tidekelp_tile>();
+            int removed = 0;
+            for (int x = Math.Max(area.Left, 1); x < Math.Min(area.Right, Main.maxTilesX - 1); x++)
+            {
+                // Снизу вверх: снятый сегмент сам лишает опоры следующий
+                for (int y = Math.Min(area.Bottom, Main.maxTilesY - 1) - 1; y >= Math.Max(area.Top, 1); y--)
+                {
+                    Tile tile = Main.tile[x, y];
+                    if (!tile.HasTile || tile.TileType != type || HasSupport(x, y))
+                        continue;
+                    tile.HasTile = false;
+                    removed++;
+                }
+            }
+            return removed;
         }
 
         // Весь лес рисует KelpForestRenderer: стебель целиком одной лентой вдоль физической

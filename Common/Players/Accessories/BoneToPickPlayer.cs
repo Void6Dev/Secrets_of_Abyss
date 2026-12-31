@@ -73,6 +73,8 @@ namespace SoADev.Common.Players
         public Vector2 EyeTrailAt(int age) => _eyeTrail[age];
         public float EyeGlow { get; private set; }   // 0..1: след разгорается и гаснет плавно
         private int _coughTimer;
+        private int _quietCoughs;   // столько следующих приступов — без голоса: крошки летят чаще, чем уместно кашлять вслух
+        private static readonly SoundStyle Cough = new("SoADev/Assets/Sounds/BoneToPick/BoneCough") { Volume = 0.5f, PitchVariance = 0.12f, MaxInstances = 2 };
         private int _hitFxTimer;
 
         // 0..1: насколько густы эффекты кома
@@ -113,6 +115,7 @@ namespace SoADev.Common.Players
             _bonus = _bonusTime > 0 ? Math.Max(_bonus, bonus) : bonus;
             _bonusTime = BonusTicks;
             _coughTimer = 20;
+            _quietCoughs = 0;
 
             if (!Main.dedServ)
                 SwallowFx(Math.Min(1f, stuck / Player.statLifeMax2 / LumpFullShare), info.HitDirection);
@@ -313,6 +316,11 @@ namespace SoADev.Common.Players
                 return;
             _coughTimer = (int)MathHelper.Lerp(44f, 16f, k) + Main.rand.Next(10);
             Vector2 mouth = Mouth;
+            if (--_quietCoughs < 0)
+            {
+                _quietCoughs = Main.rand.Next(1, 3);
+                SoundEngine.PlaySound(Cough, mouth);
+            }
             int crumbs = 1 + (int)(2.5f * k) + Main.rand.Next(2);
             for (int i = 0; i < crumbs; i++)
             {

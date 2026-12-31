@@ -69,7 +69,7 @@ namespace SoADev.Common.Systems.Telescope
             float radius = MathHelper.Lerp(MathHelper.Lerp(1.6f, 3.4f, grown), 17f, share);
             float tail = MathHelper.Lerp(MathHelper.Lerp(5f, 20f, grown), 150f, MathF.Sqrt(share));
             float seen = _meteorShare * MathHelper.Lerp(StarsShown, 1f, Ease(FallShare));     // под конец он уже ниже туч
-            p["uMeteor"]?.SetValue(new Vector4(Snapped(Vector2.Lerp(MeteorHangs, MeteorLands, share)), flies ? radius : 0f, seen));
+            p["uMeteor"]?.SetValue(new Vector4(OnGrid(Vector2.Lerp(MeteorHangs, MeteorLands, share)), flies ? radius : 0f, seen));
             p["uFall"]?.SetValue(new Vector3(way, tail));
 
             float since = (float)(Main.time - Lands), flash = 0f;
@@ -128,13 +128,13 @@ namespace SoADev.Common.Systems.Telescope
                 float y = LanternLow - (lantern.Up + _rise * lantern.Speed) % (LanternLow - LanternTop);
                 float x = lantern.X + _windDrift * lantern.Speed * 3f + MathF.Sin(_rise * 0.006f + lantern.Phase) * (12f - lantern.Size * 4f);
                 x = (x % (LanternWide * 2f) + LanternWide * 2f) % (LanternWide * 2f) - LanternWide;
-                Vector2 at = Snapped(new Vector2(x, y) - new Vector2(_look.X, _look.Y) * near) + _middle;
-                if (Vector2.Distance(at, _middle) > _lens + 24f)
+                Vector2 at = Snapped((new Vector2(x, y) - _look / _zoom * near) * _zoom) + _middle;
+                if (Vector2.Distance(at, _middle) > _lens + 24f * _zoom)
                     continue;
                 float flicker = 0.90f + 0.10f * MathF.Sin(time * (3.1f + lantern.Phase * 0.3f) + lantern.Phase * 5f);
                 var source = new Rectangle(lantern.Size * LanternCellW, lantern.Color * LanternCellH, LanternCellW, LanternCellH);
                 Color color = new Color(flicker, flicker, flicker, 1f) * (alpha * (lantern.Size == 2 ? 0.8f : 1f));
-                sb.Draw(_lanternSheet.Value, at * 2f, source, color, 0f, new Vector2(LanternCellW, LanternCellH) / 2f, 1f, SpriteEffects.None, 0f);
+                sb.Draw(_lanternSheet.Value, at * 2f, source, color, 0f, new Vector2(LanternCellW, LanternCellH) / 2f, _zoom, SpriteEffects.None, 0f);
             }
         }
 

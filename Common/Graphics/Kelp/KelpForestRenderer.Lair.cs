@@ -193,21 +193,22 @@ namespace SoADev.Common.Graphics.Kelp
             Texture2D sheet = _lairRock.Value;
             float height = sheet.Height / (float)LairLayers.Length;
             Vector2 camera = Main.screenPosition + Main.ScreenSize.ToVector2() / 2f;
+            Vector2 start = _origin / Pixel;
             float above = camera.Y - LairMiddle(camera.X);
             VertexPositionColorTexture[] vertices = _lairMesh.Vertices;
             for (int layer = 0; layer < LairLayers.Length; layer++)
             {
-                // Слой отстаёт от камеры и вбок, и по высоте
-                float left = MathF.Round(camera.X * (1f - LairLayers[layer].Parallax) / Pixel);
+                // Слой отстаёт от камеры и вбок, и по высоте. Куски скалы стоят в мире, а рисунок на них — по точкам экрана
+                float left = SnapX(camera.X * (1f - LairLayers[layer].Parallax) / Pixel - start.X) + start.X;
                 float middle = above * (1f - LairLayers[layer].ParallaxY) / Pixel - height * (layer + 0.5f);
                 float top = layer * height + LairSheetEdge, bottom = (layer + 1) * height - LairSheetEdge;
                 for (int i = 0; i < _lairMesh.Count * 4; i++)
                 {
                     Vector3 at = vertices[i].Position;
-                    float row = Math.Clamp(at.Y - MathF.Round(_lairMiddle[i] + middle), top, bottom);
+                    float row = Math.Clamp(at.Y - SnapY(_lairMiddle[i] + middle - start.Y) - start.Y, top, bottom);
                     vertices[i].TextureCoordinate = new Vector2((at.X - left) / sheet.Width, row / sheet.Height);
                 }
-                ApplyEffect(device, sheet, BlendState.AlphaBlend, -_origin / Pixel);
+                ApplyEffect(device, sheet, BlendState.AlphaBlend, -start);
                 DrawWrapped(device, _lairMesh);
             }
         }

@@ -5,7 +5,7 @@ using SoADev.Common.Players;
 
 namespace SoADev.Content.Items.Accessories
 {
-    // Венок Русалки: в большом глубоком водоёме воздух тратится втрое медленнее,
+    // Венок Русалки: везде, кроме глубины под первой печатью, под водой дышится без конца,
     // вокруг носителя — мягкий свет. Плавать не учит. Логика — в MermaidsWreathPlayer
     public class MermaidsWreath : ModItem
     {

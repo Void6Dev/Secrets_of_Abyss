@@ -15,17 +15,19 @@ using SoADev.Content.NPCs.Bosses;
 namespace SoADev.Content.Projectiles.VoidWandererFight
 {
     // Что звезда делает с постройками. В полдень всё, до чего достаёт свет, загорается (CloakArenaBurn): за одной стеной
-    // не отсидеться, она исчезает прямо перед игроком. Лучи затмения прожигают остатки насквозь, а дыра срывает
-    // уцелевшее и уносит в себя. К взрыву прятаться не за чем: спасает только расстояние (NovaReach).
+    // не отсидеться, она исчезает прямо перед игроком. Лучи затмения режут остатки насквозь, по нескольку блоков вглубь
+    // разом, а дыра срывает уцелевшее и уносит в себя, с каждым мигом жаднее. К взрыву прятаться не за чем: спасает только расстояние (NovaReach).
     public partial class StolenSun
     {
         private const int BurnTurns = 1440;         // лучей в проходе: и у дальней стенки между ними меньше клетки
         private const float BurnFrom = 0.6f;        // солнце ещё не в силе — не жжёт и постройки
         private const int BeamRays = 18;            // лучей поперёк одного луча затмения
-        private const float BeamBurn = 2.5f;        // во сколько раз он жарче полудня
+        private const float BeamBurn = 15f;         // во сколько раз он жарче полудня: блок держится под ним тиков восемь
+        private const int BeamPierce = 3;           // столько сплошных блоков подряд прожигает за проход
+        private const float BeamLoss = 0.7f;        // что остаётся от жара за каждым из них
         private const int TearEnd = 44;             // за столько тиков до взрыва всё уже сорвано
-        private const float TearReach = NovaReach + 60f;
-        private const int MaxTorn = 420;
+        private const float TearReach = NovaReach + 200f;
+        private const int MaxTorn = 640;
 
         private struct Torn
         {
@@ -61,7 +63,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                 for (int i = 0; i < Beams; i++)
                 {
                     for (int k = 0; k < BeamRays; k++)
-                        Singe(BeamAngle(i) + BeamHalf * MathHelper.Lerp(-1f, 1f, (k + 0.5f) / BeamRays), BeamBurn);
+                        Singe(BeamAngle(i) + BeamHalf * MathHelper.Lerp(-1f, 1f, (k + 0.5f) / BeamRays), BeamBurn, BeamPierce);
                 }
             }
             CloakArenaBurn.EndSweep();
@@ -69,8 +71,8 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
                 CloakArenaBurn.Tear(Projectile.Center, TearReach * Ramp(t, FallAt, NovaAt - TearEnd));
         }
 
-        // Луч опаляет всё на пути и гаснет в первом сплошном блоке
-        private void Singe(float angle, float power)
+        // Луч опаляет всё на пути и гаснет в сплошном блоке: в первом или пробив их pierce
+        private void Singe(float angle, float power, int pierce = 0)
         {
             Vector2 way = angle.ToRotationVector2(), from = Projectile.Center;
             int x = (int)MathF.Floor(from.X / 16f), y = (int)MathF.Floor(from.Y / 16f), sx = way.X < 0f ? -1 : 1, sy = way.Y < 0f ? -1 : 1;
@@ -84,7 +86,11 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             {
                 CloakArenaBurn.Singe(x, y, power);
                 if (far >= Veil && _blocks[x * _blocksArea.Height + y])
-                    return;
+                {
+                    if (pierce-- <= 0)
+                        return;
+                    power *= BeamLoss;
+                }
                 if (nextX < nextY)
                 {
                     far = nextX;
@@ -101,6 +107,32 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         }
 
         // --- Вид ---
+
+        // Там, где луч упёрся в блок, металл кипит: искры брызжут назад, навстречу лучу
+        private void BeamSparks()
+        {
+            if (BeamPower < 0.95f)
+                return;
+            LookAtBlocks();
+            var seen = new Rectangle((int)Main.screenPosition.X - 100, (int)Main.screenPosition.Y - 100, Main.screenWidth + 200, Main.screenHeight + 200);
+            for (int i = 0; i < Beams; i++)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    Vector2 way = (BeamAngle(i) + BeamHalf * Main.rand.NextFloat(-0.9f, 0.9f)).ToRotationVector2();
+                    float far = Cast(Projectile.Center, way, LightReach);
+                    Vector2 at = Projectile.Center + way * far;
+                    if (far < MoonRadius || !seen.Contains((int)at.X, (int)at.Y) || !CloakArenaSystem.Inside(at))
+                        continue;
+                    Lighting.AddLight(at, 1.3f, 0.75f, 0.3f);
+                    Vector2 back = -way.RotatedByRandom(1.1f) * Main.rand.NextFloat(2f, 9f);
+                    if (k == 0)
+                        Dust.NewDustPerfect(at, DustID.SolarFlare, back, 0, default, Main.rand.NextFloat(1f, 1.7f)).noGravity = true;
+                    else
+                        SoAParticles.SpawnEmber(at, back - Vector2.UnitY, new Color(255, 186, 92), Main.rand.NextBool(3) ? 4f : 2f, Main.rand.Next(18, 36));
+                }
+            }
+        }
 
         // Что остаётся от клетки: от сгоревшей — зола и искры, сорванная летит в дыру
         internal static void Shed(int x, int y, bool torn)
@@ -129,20 +161,21 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         private void FlyTorn()
         {
             Vector2 hole = Projectile.Center;
+            float hunger = Hunger, horizon = HoleNow * 0.9f;
             for (int i = _torn.Count - 1; i >= 0; i--)
             {
                 Torn piece = _torn[i];
                 Vector2 way = hole - piece.At;
                 float far = way.Length();
-                if (far < HoleRadius * 0.9f || Age >= NovaAt)
+                if (far < horizon || Age >= NovaAt)
                 {
                     _torn[i] = _torn[^1];
                     _torn.RemoveAt(_torn.Count - 1);
                     continue;
                 }
                 way /= far;
-                float speed = MathHelper.Lerp(20f, 8f, MathHelper.Clamp(far / 700f, 0f, 1f));
-                piece.Way = Vector2.Lerp(piece.Way, (way + new Vector2(-way.Y, way.X) * 0.45f) * speed, 0.06f);
+                float speed = MathHelper.Lerp(20f, 8f, MathHelper.Clamp(far / 700f, 0f, 1f)) * (1f + 0.7f * hunger);
+                piece.Way = Vector2.Lerp(piece.Way, (way + new Vector2(-way.Y, way.X) * 0.45f) * speed, 0.06f + 0.05f * hunger);
                 piece.At += piece.Way;
                 piece.Turn += piece.Spin;
                 _torn[i] = piece;
@@ -193,15 +226,19 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
 
         // --- Дыра тянет ---
 
-        private const float PullReach = 900f;       // отсюда тянет слабее всего
-        private const float NoReturn = 250f;        // ближе одним бегом уже не уйти: только рывок
-        private const float LiftSpeed = 5f;
+        // Пары чисел — дыра только раскрылась и дыра перед взрывом
+        private const float PullReach = 900f, PullFar = 1300f;          // отсюда тянет слабее всего
+        private const float NoReturn = 250f, NoReturnFar = 400f;        // ближе одним бегом уже не уйти: только рывок
+        private const float PullFull = 1.4f;        // во столько раз сильнее становится
+        private const float PullMost = 0.8f;        // но дальше NoReturn бегущий хоть немного, а отходит
+        private const float LiftSpeed = 5f, LiftFar = 7f;
+        private const float LiftOff = 250f, LiftOffFar = 540f;          // дальше этого бегущий прочь держится за пол, иначе ему не разогнаться
         private const int SpatTicks = 34, SoftLanding = 90;
 
         private int _spat;
 
         // Сносит, как ветер, долей от скорости самого игрока: в любых сапогах уйти можно, стоять на месте — нельзя.
-        // Вблизи отрывает от пола. Крюки срывает: держаться не за что.
+        // Вблизи отрывает от пола. Крюки срывает: держаться не за что. С каждым мигом сильнее и дальше: медлить нельзя.
         // Зовёт VoidWanderer.HoldPlayer, у каждого клиента — свой игрок
         internal void Drag(Player me)
         {
@@ -221,14 +258,18 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             if (far < 1f)
                 return;
             way /= far;
-            float near = 1f - Ramp(far, HoleRadius, PullReach);
+            float hunger = Hunger, horizon = HoleNow, near = 1f - Ramp(far, horizon, MathHelper.Lerp(PullReach, PullFar, hunger));
             float run = MathHelper.Clamp(MathF.Max(me.maxRunSpeed, me.accRunSpeed), 3f, 9f);
-            float share = MathHelper.Lerp(0.36f, 0.74f, near) + 0.6f * (1f - Ramp(far, HoleRadius, NoReturn));
+            float share = MathF.Min(PullMost, MathHelper.Lerp(0.36f, 0.74f, near) * MathHelper.Lerp(1f, PullFull, hunger))
+                + 0.6f * (1f - Ramp(far, horizon, MathHelper.Lerp(NoReturn, NoReturnFar, hunger)));
             me.position += Collision.TileCollision(me.position, new Vector2(way.X * run * share * grip, 0f), me.width, me.height, true, true, (int)me.gravDir);
-            if (me.velocity.Y * way.Y < LiftSpeed)
-                me.velocity.Y += way.Y * me.gravity * MathHelper.Lerp(0.6f, 1.5f, near) * grip;
+            float lift = MathHelper.Lerp(0.6f, 1.5f, near) * (1f + 0.35f * hunger), off = MathHelper.Lerp(LiftOff, LiftOffFar, hunger);
+            float flees = me.velocity.X * way.X <= 0f ? Ramp(MathF.Abs(me.velocity.X), 1f, 3f) : 0f;
+            lift = MathHelper.Lerp(lift, MathF.Min(lift, 0.9f), flees * Ramp(far, off, off + 60f));
+            if (me.velocity.Y * way.Y < MathHelper.Lerp(LiftSpeed, LiftFar, hunger))
+                me.velocity.Y += way.Y * me.gravity * lift * grip;
 
-            BreathVignette.Request(0.55f * near * grip);
+            BreathVignette.Request((0.55f + 0.25f * hunger) * near * grip);
             if (me.velocity.Y == 0f && Main.rand.NextBool(2))
                 Dust.NewDustPerfect(me.Bottom + new Vector2(Main.rand.NextFloat(-10f, 10f), -2f), DustID.Smoke, new Vector2(way.X * 4f, -0.6f), 120, default, 1.1f).noGravity = true;
             // Клавиш игрок мог и не менять, а место меняется
@@ -239,7 +280,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
         // Затянуло за горизонт: ранит и выплёвывает
         private void Swallow(Player me)
         {
-            if (Age < HoleAt || Age >= NovaAt - 10 || _spat > 0 || Vector2.Distance(me.Center, Projectile.Center) > HoleRadius)
+            if (Age < HoleAt || Age >= NovaAt - 10 || _spat > 0 || Vector2.Distance(me.Center, Projectile.Center) > HoleNow)
                 return;
             Vector2 away = (me.Center - Projectile.Center).SafeNormalize(-Vector2.UnitY);
             if (!me.immune)
@@ -247,7 +288,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             if (me.dead)
                 return;
             _spat = SpatTicks;
-            me.velocity = away * 15f;
+            me.velocity = away * (15f + 4f * Hunger);
             SoundEngine.PlaySound(SoundID.Item2 with { Pitch = -0.6f, Volume = 0.8f }, me.Center);
         }
     }

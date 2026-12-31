@@ -357,6 +357,7 @@ namespace SoADev.Content.Projectiles
             ArcherfishFx.Wall(at, normalAngle, 18f * _mass + 6f, slant, 18);
             ArcherfishFx.Remnant(at, dir.ToRotation(), length, HalfWidth, Traveled + Vector2.Dot(at - Tip, dir), _mass, false, Seed, 7);
             SoAParticles.AddLight(at, CrabStaffFx.Water, 0.6f, 8);
+            SoundEngine.PlaySound(HitSplash with { Volume = 0.3f, Pitch = -0.2f }, at);
 
             // Отражённые брызги веером от поверхности
             Vector2 reflect = Vector2.Reflect(dir, n);

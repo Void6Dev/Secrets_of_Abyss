@@ -62,8 +62,7 @@ namespace SoADev.Content.Items.Materials.MonsterDrops
             // Маска добавляет ровно то, что отняла темнота: днём спрайт как есть, в пещере серп
             // светится своим цветом, а не выбеливается
             float dark = 1f - (lightColor.R + lightColor.G + lightColor.B) / 765f;
-            // Как в Main.DrawItem: кадр стоит низом на низ хитбокса, по X по центру
-            Vector2 center = Item.position - Main.screenPosition + new Vector2(Item.width / 2f, Item.height - frame.Height / 2f);
+            Vector2 center = ItemAnimations.WorldCenter(Item, frame) - Main.screenPosition;
 
             Texture2D soft = SoAVfx.SoftGlow;
             spriteBatch.Draw(soft, center + GlobOffset.RotatedBy(rotation) * scale, null,

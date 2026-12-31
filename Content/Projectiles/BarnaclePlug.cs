@@ -6,6 +6,7 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Graphics.Particles;
 
 namespace SoADev.Content.Projectiles
 {
@@ -33,10 +34,13 @@ namespace SoADev.Content.Projectiles
             Projectile.aiStyle = -1;
         }
 
+        // С ignoreWater игра Projectile.wet не ставит: воду спрашиваем сами
+        private static bool InWater(Vector2 center) => Collision.WetCollision(center - new Vector2(Size / 2f), Size, Size);
+
         // Один тик полёта; одинаков для снаряда и для прицела
         internal static Vector2 Step(Vector2 center, Vector2 velocity)
         {
-            if (Collision.WetCollision(center - new Vector2(Size / 2f), Size, Size))
+            if (InWater(center))
             {
                 velocity *= WaterDrag;
                 velocity.Y += WaterGravity;
@@ -50,44 +54,63 @@ namespace SoADev.Content.Projectiles
             return velocity;
         }
 
-        // Перебор углов в конусе вокруг нормали и нескольких скоростей, потом точнее вокруг лучшего;
-        // лучший — тот, что проходит ближе всего к цели, при почти равных — более быстрый полёт
-        internal static Vector2 Aim(Vector2 from, Vector2 target, Vector2 normal)
-        {
-            float baseAngle = normal.ToRotation();
-            float bestAngle = baseAngle, bestSpeed = 8f;
-            float bestScore = float.MaxValue;
+        private const float Cone = 1.3f;            // полуугол обстрела вокруг нормали
+        private const float AngleStep = 0.065f;
+        private const float SpeedStep = 1.3f;
 
-            void Search(float a0, float a1, float aStep, float s0, float s1, float sStep)
+        // Прогоняет броски, пока держит лучший: тот, что проходит ближе всего к цели,
+        // при почти равных — более быстрый полёт
+        private struct Shot
+        {
+            public float Angle, Speed, Score, Miss;
+            public int Ticks;
+
+            public Vector2 Velocity => Angle.ToRotationVector2() * Speed;
+
+            public void Search(Vector2 from, Vector2 target, float a0, float a1, float aStep, float s0, float s1, float sStep)
             {
                 for (float a = a0; a <= a1; a += aStep)
                 {
                     for (float speed = s0; speed <= s1; speed += sStep)
                     {
-                        float score = Simulate(from, a.ToRotationVector2() * speed, target);
-                        if (score < bestScore)
-                        {
-                            bestScore = score;
-                            bestAngle = a;
-                            bestSpeed = speed;
-                        }
+                        float score = Simulate(from, a.ToRotationVector2() * speed, target, out float miss, out int ticks);
+                        if (score >= Score)
+                            continue;
+                        (Angle, Speed, Score, Miss, Ticks) = (a, speed, score, miss, ticks);
                     }
                 }
             }
-
-            Search(baseAngle - 1.3f, baseAngle + 1.3f, 0.065f, MinSpeed, MaxSpeed, 1.3f);
-            float ca = bestAngle, cs = bestSpeed;
-            Search(ca - 0.065f, ca + 0.065f, 0.0125f, Math.Max(MinSpeed, cs - 1.3f), Math.Min(MaxSpeed, cs + 1.3f), 0.26f);
-            return bestAngle.ToRotationVector2() * bestSpeed;
         }
 
-        private const float MinSpeed = 5.5f;
-        private const float MaxSpeed = 12f;
-
-        private static float Simulate(Vector2 p, Vector2 v, Vector2 target)
+        // Перебор в конусе вокруг нормали, потом точнее вокруг лучшего. flight — сколько тиков лететь до цели
+        internal static Vector2 Aim(Vector2 from, Vector2 target, Vector2 normal, float maxSpeed, out int flight)
         {
-            float closest = float.MaxValue;
-            int when = 0;
+            float middle = normal.ToRotation();
+            Shot best = new() { Angle = middle, Speed = 8f, Score = float.MaxValue };
+            best.Search(from, target, middle - Cone, middle + Cone, AngleStep, maxSpeed - SpeedRange, maxSpeed, SpeedStep);
+            best.Search(from, target, best.Angle - AngleStep, best.Angle + AngleStep, 0.0125f,
+                best.Speed - SpeedStep, Math.Min(maxSpeed, best.Speed + SpeedStep), 0.26f);
+            flight = best.Ticks;
+            return best.Velocity;
+        }
+
+        // Есть ли бросок, который пройдёт у цели не дальше miss px. Перебор вчетверо грубее: зовут часто
+        internal static bool CanReach(Vector2 from, Vector2 target, Vector2 normal, float maxSpeed, float miss)
+        {
+            float middle = normal.ToRotation();
+            Shot best = new() { Score = float.MaxValue, Miss = float.MaxValue };
+            best.Search(from, target, middle - Cone, middle + Cone, AngleStep * 2f, maxSpeed - SpeedRange, maxSpeed, SpeedStep * 2f);
+            return best.Miss <= miss;
+        }
+
+        internal const float PlugSpeed = 12f;
+        internal const float AngrySpeed = 18f;      // встревоженная колония достаёт дальше
+        private const float SpeedRange = 6.5f;      // насколько слабее может быть бросок
+
+        private static float Simulate(Vector2 p, Vector2 v, Vector2 target, out float closest, out int when)
+        {
+            closest = float.MaxValue;
+            when = 0;
             for (int t = 1; t <= 150; t++)
             {
                 v = Step(p, v);
@@ -106,30 +129,94 @@ namespace SoADev.Content.Projectiles
             return Math.Max(closest, 6f) + when * 0.05f;
         }
 
+        private static readonly Color Lime = new(226, 218, 198);
+        private static readonly Color LimeShade = new(168, 156, 148);
+        private static readonly Color BubbleColor = new(190, 220, 245);
+
+        private bool _wasWet;
+        private bool _hitTile;
+
         public override void AI()
         {
             Projectile.velocity = Step(Projectile.Center, Projectile.velocity);
             Projectile.rotation += Projectile.velocity.X * 0.05f + 0.05f;
-            if (Main.netMode != NetmodeID.Server && Projectile.wet && Main.rand.NextBool(4))
+            Projectile.localAI[0]++;
+            if (Main.netMode != NetmodeID.Server)
+                TrailFx();
+        }
+
+        // За пробкой тянется известковая муть; в воде ещё и пузыри, на воздухе — крошка
+        private void TrailFx()
+        {
+            Vector2 at = Projectile.Center, back = -Projectile.velocity;
+            bool wet = InWater(at);
+            if (Projectile.localAI[0] > 1f && wet != _wasWet)
             {
-                Dust bubble = Dust.NewDustPerfect(Projectile.Center, DustID.BreatheBubble, -Projectile.velocity * 0.1f, 0, default, 0.8f);
-                bubble.noGravity = true;
+                for (int i = 0; i < 10; i++)
+                {
+                    SoAParticles.SpawnDroplet(at, new Vector2(Projectile.velocity.X * Main.rand.NextFloat(0.1f, 0.5f) + Main.rand.NextFloat(-1f, 1f),
+                        -Main.rand.NextFloat(1.5f, 4f)), BubbleColor);
+                }
             }
+            _wasWet = wet;
+
+            if (Projectile.localAI[0] % 3 == 0)
+                SoAParticles.SpawnPuff(at + back * 0.6f, back * 0.06f, Color.Lerp(Lime, LimeShade, Main.rand.NextFloat()), 1, 0.7f, 26);
+            if (wet && Main.rand.NextBool(2))
+                SoAParticles.SpawnBubble(at + Main.rand.NextVector2Circular(4f, 4f), back * 0.08f, Main.rand.NextFloat(2f, 3.5f), BubbleColor, 50);
+            else if (!wet && Main.rand.NextBool(4))
+                SoAParticles.SpawnGrain(at, back * 0.15f + Main.rand.NextVector2Circular(0.6f, 0.6f), Lime, 24);
+        }
+
+        // Враждебный снаряд сам о попадании не знает, пробка разбивается об игрока здесь
+        public override void OnHitPlayer(Player target, Player.HurtInfo info) => Projectile.Kill();
+
+        public override bool OnTileCollide(Vector2 oldVelocity)
+        {
+            _hitTile = true;
+            Projectile.velocity = oldVelocity;
+            return true;
         }
 
         public override void OnKill(int timeLeft)
         {
             SoundEngine.PlaySound(SoundID.Dig with { Pitch = 0.5f, Volume = 0.6f }, Projectile.Center);
-            for (int i = 0; i < 8; i++)
-                Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.Pearlsand,
-                    Projectile.velocity.X * 0.2f, Projectile.velocity.Y * 0.2f);
+            if (Main.netMode == NetmodeID.Server)
+                return;
+
+            Vector2 at = Projectile.Center, forward = Projectile.velocity.SafeNormalize(Vector2.UnitY);
+            bool wet = InWater(at);
+            SoAImpactFx.Burst(at, 38f, Color.White, Lime, 7);
+            SoundEngine.PlaySound(SoundID.Item50 with { Pitch = 0.4f, Volume = 0.35f }, at);
+            for (int i = 0; i < 3; i++)
+                SoAParticles.SpawnPuff(at, -forward * 0.5f + Main.rand.NextVector2Circular(1f, 1f), Color.Lerp(Lime, LimeShade, i / 2f), 2, 0.8f, 34);
+            for (int i = 0; i < 7; i++)
+            {
+                Vector2 away = (-forward).RotatedByRandom(1.3f) * Main.rand.NextFloat(1.2f, 4f);
+                SoAParticles.SpawnShard(at, away, Color.Lerp(Lime, Color.White, Main.rand.NextFloat(0.6f)), Main.rand.NextBool(3) ? 5f : 3.5f, 44);
+                SoAParticles.SpawnGrain(at, away.RotatedByRandom(0.6f) * 0.8f, i % 2 == 0 ? Lime : LimeShade);
+                if (wet)
+                    SoAParticles.SpawnBubble(at, away * 0.5f, Main.rand.NextFloat(2f, 4f), BubbleColor, 60);
+            }
+            if (_hitTile)
+            {
+                Point tile = (at + forward * 12f).ToTileCoordinates();
+                SoAParticles.SpawnTileCrack(tile.X, tile.Y, 0, 120);
+            }
         }
 
         public override bool PreDraw(ref Color lightColor)
         {
             Texture2D tex = TextureAssets.Projectile[Type].Value;
-            Main.EntitySpriteDraw(tex, (Projectile.Center - Main.screenPosition).Floor(), null, lightColor, Projectile.rotation,
-                tex.Size() / 2f, 1f, SpriteEffects.None, 0);
+            Vector2 at = (Projectile.Center - Main.screenPosition).Floor();
+            // Смаз: два бледных следа позади, на полной скорости
+            float smear = MathHelper.Clamp(Projectile.velocity.Length() / 9f, 0f, 1f);
+            for (int i = 2; i >= 1; i--)
+            {
+                Main.EntitySpriteDraw(tex, at - Projectile.velocity * (0.7f * i), null, lightColor * (0.34f / i * smear), Projectile.rotation,
+                    tex.Size() / 2f, 1f - 0.15f * i, SpriteEffects.None, 0);
+            }
+            Main.EntitySpriteDraw(tex, at, null, lightColor, Projectile.rotation, tex.Size() / 2f, 1f, SpriteEffects.None, 0);
             return false;
         }
     }

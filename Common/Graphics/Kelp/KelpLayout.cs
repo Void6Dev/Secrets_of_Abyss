@@ -36,6 +36,14 @@ namespace SoADev.Common.Graphics.Kelp
         public float Phase;
     }
 
+    // Спелая гроздь (Tidekelp_tile.IsRipe): место постоянное, а висит ли она сейчас, решает рамка тайла
+    internal struct KelpBunch
+    {
+        public float S;
+        public int CellY;
+        public KelpFruit[] Fruits;
+    }
+
     // Облик одного стебля: узлы листьев, гроздья плодов, план глубины. Строится один раз
     // из координат стебля — у каждого растения свой рисунок, и он не меняется между кадрами.
     // Числа держать в согласии с Docs/art_refs/tidekelp/preview_forest.py: по нему подбирались
@@ -97,6 +105,7 @@ namespace SoADev.Common.Graphics.Kelp
         public KelpLeaf[] Leaves;
         public KelpFruit[] Fruits;
         public KelpSprig[] Sprigs = Array.Empty<KelpSprig>();
+        public KelpBunch[] Bunches = Array.Empty<KelpBunch>();
         public uint LastUsed;
 
         public static int PlanOf(int x)
@@ -185,6 +194,13 @@ namespace SoADev.Common.Graphics.Kelp
                     });
             }
 
+            var bunches = new System.Collections.Generic.List<KelpBunch>();
+            for (int k = 1; living && species == Tidekelp_tile.SpeciesSpruce && k < height - 1; k++)
+            {
+                if (Tidekelp_tile.IsBerryCell(x, baseY - k))
+                    bunches.Add(new KelpBunch { S = k * 16f + 8f, CellY = baseY - k, Fruits = BunchFruits(x, k) });
+            }
+
             return new KelpLayout
             {
                 Height = height,
@@ -201,7 +217,27 @@ namespace SoADev.Common.Graphics.Kelp
                 Leaves = leaves.ToArray(),
                 Fruits = fruits.ToArray(),
                 Sprigs = sprigs.ToArray(),
+                Bunches = bunches.ToArray(),
             };
+        }
+
+        // Шесть крупных плодов на длинных хвостиках с одной стороны: тяжелее любой обычной грозди
+        private static KelpFruit[] BunchFruits(int x, int k)
+        {
+            int side = Hash01(x + k * 31, 61) < 0.5f ? -1 : 1;
+            var fruits = new KelpFruit[6];
+            for (int i = 0; i < fruits.Length; i++)
+            {
+                fruits[i] = new KelpFruit
+                {
+                    S = k * 16f + 8f + (i % 3 - 1) * 7f,
+                    Side = i == 4 ? -side : side,
+                    Size = 2,
+                    Stalk = 5f + i * 4.5f + Hash01(x + k * 31, 67 + i) * 3f,
+                    Phase = Hash01(x + k * 31, 73 + i) * 1.4f,
+                };
+            }
+            return fruits;
         }
 
         private static void AddFixed(System.Collections.Generic.List<KelpLeaf> leaves, UnifiedRandom rand,

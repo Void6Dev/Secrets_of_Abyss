@@ -3,13 +3,18 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
+using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Common.Graphics.Particles;
 
 namespace SoADev.Common.Systems.Verses
 {
-    // Раковина в логове змея пуглива. Шумит только быстрое движение, чем ближе — тем громче для неё; замрёшь —
-    // шум спадает. Что игрок держит и чем машет, ей всё равно. Спугнул — захлопнулась на несколько секунд. Подобрался
-    // вплотную и дал ей привыкнуть — проснулась. Идёт у своего игрока, на чужой шум не отзывается
+    // Раковина в тупике верхнего этажа лежит под каменным навесом и поёт, только пока рядом никого. Подплывёшь —
+    // захлопнется, и на стук приходит змей: обходит навес и светит во все щели (DeepBeast.Siege). Пересидел его в укрытии,
+    // не попался — раковина просыпается. Пока он рядом, захлопнутая пускает пузыри: воздуха хватит до конца (VerseAirPlayer).
+    //
+    // Где навеса нет (старый мир) или змея не будет никогда, остаётся тишина: шумит быстрое движение, чем ближе — тем
+    // громче для неё; спугнул — захлопнулась, подобрался вплотную и дал привыкнуть — проснулась.
+    // Идёт у своего игрока, на чужого не отзывается
     public static class SilenceTrial
     {
         private const float EarRangePx = 15f * 16f;
@@ -21,17 +26,23 @@ namespace SoADev.Common.Systems.Verses
         private const float CalmNoise = 0.55f;
         private const int CalmTicks = 150;
         private const int ClosedTicks = 5 * 60;
+        private const float KnockRangePx = 5f * 16f;   // ближе — захлопывается, и начинается осада
+        private const int FailedTicks = 15 * 60;       // попался или уплыл — столько ждать новой попытки
 
         private static int _closed;
+
+        // Змей ищет игрока в её укрытии
+        public static bool Besieged { get; private set; }
 
         // Насколько она насторожена и насколько уже привыкла, 0..1
         public static float Noise { get; private set; }
         public static float Trust { get; private set; }
-        public static bool Closed => _closed > 0;
+        public static bool Closed => _closed > 0 || Besieged;
 
         internal static void Reset()
         {
             _closed = 0;
+            Besieged = false;
             Noise = Trust = 0f;
         }
 
@@ -43,6 +54,11 @@ namespace SoADev.Common.Systems.Verses
                 Reset();
                 return;
             }
+            if (Besieged)
+            {
+                WatchSiege(player, index);
+                return;
+            }
             if (_closed > 0)
             {
                 _closed--;
@@ -52,6 +68,16 @@ namespace SoADev.Common.Systems.Verses
 
             Vector2 center = VerseSystem.Shells[index].Center;
             float distance = player.Distance(center);
+            if (DeepBeast.CanBesiege(player))
+            {
+                Noise = Trust = 0f;
+                if (distance < KnockRangePx && DeepBeast.TryBesiege(player))
+                {
+                    Startle(center);
+                    Besieged = true;
+                }
+                return;
+            }
             bool heard = player.active && !player.dead && distance < EarRangePx;
             float loudness = 0f;
             if (heard)
@@ -71,6 +97,20 @@ namespace SoADev.Common.Systems.Verses
             Trust = MathHelper.Clamp(Trust + (settling ? 1f : -1.5f) / CalmTicks, 0f, 1f);
             if (Trust >= 1f)
                 VerseSystem.RequestAwaken(index);
+        }
+
+        // Проснётся, когда змей уплывёт ни с чем. Запрос повторяется, пока сервер не ответит
+        private static void WatchSiege(Player player, int index)
+        {
+            if (DeepBeast.Besieging)
+                return;
+            if (DeepBeast.SiegeHeld && !player.dead)
+            {
+                VerseSystem.RequestAwaken(index);
+                return;
+            }
+            Besieged = false;
+            _closed = FailedTicks;
         }
 
         // Насколько игрок сейчас шумит, за тик. Тем же слухом слышит его змей в логове (DeepBeast.Lair)

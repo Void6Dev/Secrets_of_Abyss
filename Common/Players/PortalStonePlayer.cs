@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -153,7 +154,11 @@ namespace SoADev.Common.Players
             openFlash = Math.Max(0, openFlash - 1);
             teleportFlash = Math.Max(0, teleportFlash - 1);
             if (OpenCooldown > 0 && --OpenCooldown == 0)
+            {
                 openFlash = FlashTicks;
+                if (Player.whoAmI == Main.myPlayer)
+                    SoundEngine.PlaySound(CooldownPlayer.ReadySound);
+            }
             if (teleportCharging && TeleportReady)
                 teleportFlash = FlashTicks;
             teleportCharging = !TeleportReady;

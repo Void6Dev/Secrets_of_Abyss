@@ -6,42 +6,68 @@ using Terraria.ModLoader;
 namespace SoADev.Common.Players
 {
     // То, что переживает отдельные броски Инферно-сюрикена: угольки и откат.
-    // Угольки приносят враги, сгоревшие от огня сюрикена (InfernoEmberGlobalNPC → InfernoEmber);
-    // на полном счётчике следующий бросок тратит их на три кометы (InfernoShurikenHeld.Launch).
-    // Решает всё владелец; счётчик над головой (InfernoEmberCounterLayer) рисуется только ему
+    // Уголёк вылетает из врага, в которого попал сюрикен, один раз за бросок (InfernoShurikenProjectile → InfernoEmber):
+    // раскалённый добела приносит целый, остальные — половину. На полном баре следующий бросок
+    // тратит угольки на три кометы (InfernoShurikenHeld.Launch).
+    // Решает всё владелец; бар над головой (InfernoEmberBarLayer) рисуется только ему
     public class InfernoShurikenPlayer : ModPlayer
     {
         public const int MaxEmbers = 3;
+        public const int HalvesPerEmber = 2;
+        public const int MaxHalves = MaxEmbers * HalvesPerEmber;
 
-        public int embers;
+        private const float HeatPerTick = 1f / 6f;   // бар дорастает до набранного на глазах
+        private const int FlashDuration = 12;
+        private const float LiftPerTick = 3f;
+
+        public int halves;     // набранные половинки угольков
         public int cooldown;   // только у владельца: короткая пауза между бросками, пока идёт — новый замах не начинается
-        public int gainFlash;  // тиков вспышки ячейки, в которую только что влетел уголёк
-        public int gainSlot = -1;
 
-        public bool Full => embers >= MaxEmbers;
+        // Показ бара
+        public float ShownHalves { get; private set; }
+        public int FlashSlot { get; private set; } = -1;   // уголёк, который только что разгорелся целиком
+        public float Flash => _flashTicks / (float)FlashDuration;
+        public int FullTicks { get; private set; }         // сколько бар уже горит полным
+        public float ExtraLift { get; private set; }       // бар уступает место пузырю воздуха (AirGauge)
+        private int _flashTicks;
+
+        public bool Full => halves >= MaxHalves;
 
         public override void PostUpdate()
         {
             if (cooldown > 0)
                 cooldown--;
-            if (gainFlash > 0)
-                gainFlash--;
+            if (_flashTicks > 0)
+                _flashTicks--;
+
+            int shownBefore = (int)(ShownHalves / HalvesPerEmber);
+            ShownHalves = Math.Min(halves, ShownHalves + HeatPerTick);
+            int shownNow = (int)(ShownHalves / HalvesPerEmber);
+            if (shownNow > shownBefore)
+            {
+                FlashSlot = shownNow - 1;
+                _flashTicks = FlashDuration;
+            }
+            FullTicks = ShownHalves >= MaxHalves ? FullTicks + 1 : 0;
+
+            const float airGaugeHeight = 30f;
+            float lift = Player.breath < Player.breathMax ? airGaugeHeight : 0f;
+            ExtraLift = lift > ExtraLift ? Math.Min(lift, ExtraLift + LiftPerTick) : Math.Max(lift, ExtraLift - LiftPerTick);
         }
 
         public void OnShurikenCaught() => cooldown = 0;
 
-        public void AddEmber()
+        public void AddHalves(int count) => halves = Math.Min(halves + count, MaxHalves);
+
+        public void SpendEmbers()
         {
-            if (embers >= MaxEmbers)
-                return;
-            gainSlot = embers;
-            embers++;
-            gainFlash = 12;
+            halves = 0;
+            ShownHalves = 0f;
+            FullTicks = 0;
+            _flashTicks = 0;
         }
 
-        public void SpendEmbers() => embers = 0;
-
         // Угольки сгорают со смертью
-        public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource) => embers = 0;
+        public override void Kill(double damage, int hitDirection, bool pvp, PlayerDeathReason damageSource) => SpendEmbers();
     }
 }

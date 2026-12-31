@@ -17,7 +17,7 @@ namespace SoADev.Common.Players
     //   Физика (экспериментальная, SoAClientConfig.ExperimentalWaterPhysics, только у владельца):
     //     инерция — разгон и торможение мягче, тело скользит; плавучесть — у поверхности
     //     тянет вверх, в глубине почти нейтрально; нырок с высоты уводит глубже;
-    //     течения (TideCurrents) сносят. С ботинками Ничьего берега не работает — у них свой режим
+    //     течения (TideCurrents) сносят. С сапогами Кунки и костюмом ныряльщика не работает — у них свой режим
     public class TideWaterFeelPlayer : ModPlayer
     {
         // ---------- Графика ----------
@@ -54,7 +54,7 @@ namespace SoADev.Common.Players
             && NobodysShoreWorldData.Contains(Player.Center);
 
         private bool PhysicsActive => Player.whoAmI == Main.myPlayer && TideCurrents.Enabled && InTideWater
-            && !Player.GetModPlayer<KunkasBootsPlayer>().Equipped && Player.mount?.Active != true;
+            && !Player.GetModPlayer<KunkasBootsPlayer>().Equipped && !Player.GetModPlayer<DivingSuitPlayer>().Worn && Player.mount?.Active != true;
 
         #region Физика
 
@@ -178,7 +178,9 @@ namespace SoADev.Common.Players
         // пузыри — это видимость, а не расход воздуха
         private void Breathe()
         {
-            Vector2 mouth = Player.Center + new Vector2(Player.direction * 6f, -10f * Player.gravDir);
+            // У костюма выдох уходит через клапан на затылке шлема
+            var suit = Player.GetModPlayer<DivingSuitPlayer>();
+            Vector2 mouth = suit.BodyPoint(suit.Lamp ? new Vector2(Player.direction * -10f, -16f) : new Vector2(Player.direction * 6f, -10f));
             if (!SoACombat.IsInWater(mouth) || --_breathTimer > 0)
                 return;
 

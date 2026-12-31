@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
+using SoADev.Common.Graphics.Particles;
 using SoADev.Content.NPCs.Enemies;
 using Terraria;
 using Terraria.GameContent;
@@ -25,6 +26,11 @@ namespace SoADev.Common.Utils
     {
         private const string Folder = "Assets/Gores/";
 
+        // Мясо разорванного давлением (PressureBurstPlayer). Первые три куска торчат и из швов тела.
+        // Стоят выше списка: статические поля заполняются по порядку
+        public const string FleshAtlas = "PressureBurst";
+        public static readonly string[] Flesh = ["Meat1", "Meat2", "Meat3", "Ribs", "Bone", "Guts", "Eye", "Skin"];
+
         private static readonly (string Atlas, string[] Pieces)[] Atlases =
         [
             ("BarnacleCannoneer", Names(BodyGores.BarnacleCannoneer)),
@@ -37,6 +43,12 @@ namespace SoADev.Common.Utils
             ("Eel", ["Head", "Body", "Tail"]),
             ("LavaWorm", ["Stone1", "Stone2", "Stone3", "Stone4", "Stone5", "Stone6", "HookUp", "HookLow"]),
             ("LighthouseKeeper", Names(BodyGores.LighthouseKeeper)),
+            ("Fibber", Names(BodyGores.Fibber)),
+            ("GorgonStar", Names(BodyGores.GorgonStar)),
+            ("AirHog", Names(BodyGores.AirHog)),
+            (FleshAtlas, Flesh),
+            ("ShadowJelly", Names(BodyGores.ShadowJelly)),
+            ("Stingray", Names(BodyGores.Stingray)),
             ("SwampPiranha", Names(BodyGores.SwampPiranha)),
             ("TideCrab", Names(BodyGores.TideCrab)),
         ];
@@ -50,6 +62,8 @@ namespace SoADev.Common.Utils
         private static AtlasGore Create(string atlas, string piece) => (atlas, piece) switch
         {
             ("DrownedHarpooner", "Helmet") => new DiverHelmetGore(),
+            (FleshAtlas, _) => new FleshGore(FleshGore.Blood),
+            ("ShadowJelly", _) => new FleshGore(new Color(74, 40, 112)),
             _ => new AtlasGore(),
         };
 
@@ -175,6 +189,28 @@ namespace SoADev.Common.Utils
             Cell = cell;
             Cells = cells;
             Mirrored = mirrored;
+        }
+    }
+
+    // Мясо в воде не падает камнем: тормозит, медленно тонет и первое время кровит (медуза — чернилами)
+    [Autoload(false)]
+    public class FleshGore(Color trail) : AtlasGore
+    {
+        private const float Drag = 0.92f, SinkSpeed = 0.8f, SinkResponse = 0.05f;
+        private const float VanillaGravity = 0.2f;
+
+        internal static readonly Color Blood = new(120, 14, 26);
+
+        public override bool Update(Gore gore)
+        {
+            if (!SoACombat.IsInWater(gore.position + Size / 2f))
+                return true;
+            gore.velocity.X *= Drag;
+            // Тяготение ванильного гора прибавится после — вычитаем его в пределе скорости
+            gore.velocity.Y = MathHelper.Lerp(gore.velocity.Y * Drag, SinkSpeed, SinkResponse) - VanillaGravity;
+            if (gore.velocity.LengthSquared() > 2f && Main.rand.NextBool(4))
+                SoAParticles.SpawnCloud(gore.position + Size / 2f, gore.velocity * 0.2f, trail, 1, 0.65f, 50, 0.94f, -0.002f);
+            return true;
         }
     }
 }

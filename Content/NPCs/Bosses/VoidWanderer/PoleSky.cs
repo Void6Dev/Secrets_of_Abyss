@@ -24,6 +24,7 @@ namespace SoADev.Content.NPCs.Bosses
             public float Trail;         // длина дуг, радианы
             public float Pulse;         // удар доли
             public float Still;         // ночь стоит, 0..1
+            public float Hue, Heat;     // сдвиг цвета; накал 0..1
             public float Fade;
         }
 
@@ -93,6 +94,7 @@ namespace SoADev.Content.NPCs.Bosses
             p["uTime"]?.SetValue(Main.GlobalTimeWrappedHourly);
             p["uPole"]?.SetValue(new Vector4(_now.Center - Main.screenPosition, _now.Edge, _now.Fade * _now.Fade * (3f - 2f * _now.Fade)));
             p["uTurn"]?.SetValue(new Vector4(MathHelper.WrapAngle(_now.Turn), _now.Trail, _now.Pulse, _now.Still));
+            p["uMood"]?.SetValue(new Vector2(_now.Hue, _now.Heat));
             _effect.Value.CurrentTechnique.Passes["SkyPass"].Apply();
             Texture2D quad = SoAVfx.Quad;
             sb.Draw(quad, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, size / quad.Size(), SpriteEffects.None, 0f);

@@ -428,10 +428,11 @@ namespace SoADev.Content.Items.Weapons
             Vector2 screen = SoAVfx.OnPlayerGrid(above - Main.screenPosition, drawInfo.Position);
             SpriteEffects effects = player.direction == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             Vector2 origin = new(14f, 10f);   // почти центр 30x22, но чётный — пиксели на сетке героя
-            SoAVfx.AddPlayerDraw(ref drawInfo, tex, screen, Color.White * alpha, 0f, origin, Vector2.One, effects);
+            // Значок, а не часть героя: с его поворотом не крутится
+            drawInfo.DrawDataCache.Add(new DrawData(tex, screen, null, Color.White * alpha, 0f, origin, 1f, effects) { ignorePlayerRotation = true });
             float white = 1f - Math.Min(1f, age / 8f);
             if (white > 0f)
-                SoAVfx.AddPlayerDraw(ref drawInfo, tex, screen, SoAVfx.Additive(Color.White) * white, 0f, origin, Vector2.One, effects);
+                drawInfo.DrawDataCache.Add(new DrawData(tex, screen, null, SoAVfx.Additive(Color.White) * white, 0f, origin, 1f, effects) { ignorePlayerRotation = true });
         }
     }
 }

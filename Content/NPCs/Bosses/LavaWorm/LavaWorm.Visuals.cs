@@ -34,7 +34,7 @@ namespace SoADev.Content.NPCs.Bosses
         // Голова нарисована взглядом сюда
         private static readonly float DrawnAngle = MathF.Atan2(-8f, -10f);
 
-        internal static readonly Color EmberColor = new(251, 122, 18);
+        internal static Color EmberColor => Color.Lerp(new Color(251, 122, 18), new Color(224, 110, 50), LavaWormFx.Lake);
         private static readonly Color LavaLight = new(255, 120, 40);
         private static readonly Color Ash = new(98, 86, 92);
 
@@ -157,14 +157,15 @@ namespace SoADev.Content.NPCs.Bosses
                     else if (Main.rand.NextBool(9))
                         Boil(_base, 1);
                     if (Passed(FeelTicks - BoilTicks))
+                    {
                         Play(LavaWormSounds.Boil, _base);
+                        if ((EAttack)Param != EAttack.Leap)     // гул идёт ещё под лавой и раскрывается вместе с пастью
+                            Play(LavaWormSounds.Roar, _base);
+                    }
                     break;
                 case EState.Burst:
                     if (Passed(2f))
-                    {
                         Splash(_base, 1f);
-                        Play(LavaWormSounds.Roar, _base);
-                    }
                     Drip(Timer < 40f ? 0.10f : 0.03f);
                     break;
                 case EState.Wind:
@@ -198,7 +199,10 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Crack: CrackEffects(); break;
                 case EState.Sink:
                     if (Param > 0f && Passed(1f))
+                    {
+                        Play(LavaWormSounds.GroundHit with { Volume = 0.45f, Pitch = 0.35f }, GripPoint);
                         KickAsh(GripPoint, 14);
+                    }
                     if (Passed((Param > 0f ? PullOutTicks : 0) + SinkTicks - 6))
                         Splash(_base, 0.7f);
                     break;
@@ -232,7 +236,7 @@ namespace SoADev.Content.NPCs.Bosses
                 Vector2 spot = at + new Vector2(Main.rand.NextFloat(-28f, 28f), 2f);
                 if (Main.rand.NextBool(3))
                     SoAParticles.SpawnMolten(spot, new Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(-3.4f, -1.4f)), 2f * Main.rand.Next(1, 3), 50);
-                else
+                else if (LavaWormFx.Lake < 0.5f)      // ванильная пыль лавы алая
                     Dust.NewDustPerfect(spot, DustID.Lava, new Vector2(0f, Main.rand.NextFloat(-2.2f, -0.6f)), 0, default, Main.rand.NextFloat(1.1f, 1.8f));
             }
         }
@@ -330,12 +334,12 @@ namespace SoADev.Content.NPCs.Bosses
         private void LeapEffects()
         {
             if (Passed(1f))
-                _divedAt = 0;
-            if (Passed(18f))
             {
-                Splash(_base, 1f);
+                _divedAt = 0;
                 Play(LavaWormSounds.Roar with { Pitch = 0.1f }, _base);
             }
+            if (Passed(18f))
+                Splash(_base, 1f);
             Vector2 land = ToWorld(new Vector2(LandAt, 0f));
             bool diving = _pose.Head.X < LandAt * 0.8f && _pose.Head.Y > -20f;
             if (diving && _divedAt++ == 0)
@@ -349,10 +353,11 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (Passed(4f))
                 Play(LavaWormSounds.Roar with { Pitch = -0.4f }, NPC.Center);
+            if (Passed(60f))        // вершина крика — к ударной волне
+                Play(LavaWormSounds.Roar with { Pitch = 0.15f }, NPC.Center);
             if (Passed(100f))
             {
-                Play(LavaWormSounds.Roar with { Pitch = 0.15f }, NPC.Center);
-                LavaWormFx.Burst(GripPoint, 132f, 26);
+                LavaWormFx.Burst(GripPoint, 118f, 24, front: false);      // за головой: рёв должен быть виден
                 RoarShockwaveFx.Trigger(GripPoint, 36f, 0.6f);
                 ScreenShake.Punch(NPC.Center, Vector2.UnitY, 9f, 7f, 24, 1100f);
             }
@@ -453,6 +458,7 @@ namespace SoADev.Content.NPCs.Bosses
             DrawFeeler(spriteBatch, 2, LookNow, shift);
             DrawMaw(spriteBatch);
             DrawHeadParts(spriteBatch, head, tilt, _pose.Open, _side, FrameHead, LookNow, shift, near: true);
+            DrawFoam(spriteBatch);
             DrawSwell(spriteBatch);
             LavaWormFx.Close(spriteBatch);
             return false;

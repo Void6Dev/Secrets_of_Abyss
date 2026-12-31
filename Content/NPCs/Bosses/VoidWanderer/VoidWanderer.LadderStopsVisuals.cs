@@ -55,6 +55,8 @@ namespace SoADev.Content.NPCs.Bosses
                     break;
                 case LadderStop.Crumble:
                     float wave = CrumbleClock(since, n, out int strike);
+                    if ((since - CrumbleRaise - CrumbleShake - CrumbleFall + SafeAhead) % CrumbleWave == 0f && since < CrumbleRaise + CrumbleWave * (CrumbleWaves(n) - 1))
+                        SoundEngine.PlaySound(SoundID.Item25 with { Pitch = 0.6f, Volume = 0.8f, MaxInstances = 3 }, SceneAt);        // загорелись проходы
                     if (strike >= 0 && wave == 0f)
                     {
                         SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.5f, Volume = 1f, MaxInstances = 3 }, NPC.Center);
@@ -119,6 +121,11 @@ namespace SoADev.Content.NPCs.Bosses
                     }
                     break;
                 case LadderStop.Crumble:
+                    for (int w = 0; w < CrumbleWaves(n); w++)
+                    {
+                        if (SafeGlow(w, since) > 0.5f && Main.rand.NextBool(3))
+                            Spark(SceneAt + new Vector2(SafeX(Main.rand.Next(SafeCount), w, n) + Main.rand.NextFloat(-SafeHalf, SafeHalf), -4f), new Vector2(0f, -Main.rand.NextFloat(2f, 5f)), 1.1f);
+                    }
                     int step = (int)MathF.Round(StairStep);
                     for (int k = step + 2; k < step + 2 + CrumbleSteps * CrumbleWaves(n); k++)
                     {
@@ -230,7 +237,7 @@ namespace SoADev.Content.NPCs.Bosses
             float t = SlamClock(since, n, out int now);
             if (now < 0 || now > SlamCount(n))
                 return;
-            Vector2 speed = NPC.velocity + new Vector2(0f, _riseSpeed);
+            Vector2 speed = NPC.velocity + new Vector2(0f, _lift);
             float fast = speed.Length(), heat = Ramp(fast, 5f, 20f) * (now < SlamCount(n) && t >= SlamHit ? 1f - Ramp(t, SlamHit, SlamHit + 5) : 1f) * Kept;
             if (heat > 0f)
                 AscentBlaze.Fire(sb, () => AscentBlaze.Tail(sb, NPC.Center, speed / fast, 150f + MathF.Min(fast, 60f) * 7f, 74f, heat, 0.6f, cool: 1f));
@@ -244,9 +251,15 @@ namespace SoADev.Content.NPCs.Bosses
         {
             int step = (int)MathF.Round(StairStep), last = step + 1 + CrumbleSteps * CrumbleWaves(n);
             const int hit = CrumbleShake + CrumbleFall;
-            // свет, куда упадёт, и хвост за тем, что уже летит
+            // холодный свет проходов, жар там, куда упадёт, и хвост за тем, что уже летит
             AscentBlaze.Fire(sb, () =>
             {
+                for (int wave = 0; wave < CrumbleWaves(n); wave++)
+                {
+                    float glow = SafeGlow(wave, since) * Kept;
+                    for (int i = 0; i < SafeCount; i++)
+                        AscentBlaze.Mark(sb, SceneAt + new Vector2(SafeX(i, wave, n), 0f), SafeHalf + 14f, 1f - Ease(glow), glow, 330f, cool: 1f);
+                }
                 for (int k = last; k >= step + 2; k--)
                 {
                     if (!StepShakes(k, step, n, since, out float ticks) || ticks > hit + 8)

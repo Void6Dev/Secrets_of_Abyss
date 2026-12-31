@@ -23,7 +23,8 @@ namespace SoADev.Common.Systems
     // а мерцание на стыке с водой превратилось бы в эфириевые блоки.
     //
     // Всё, начиная с врат, лежит в скорлупе из печатного камня: сверху к залу не прокопаться.
-    // Идёт после корабля и до арок: ReefCleanupPass уберёт кораллы, срезанные входом
+    // Идёт после корабля и до арок: ReefCleanupPass уберёт кораллы, срезанные входом.
+    // Агат, островок посреди озера и друзы — ShimmerVaultDecor
     public class ShimmerVaultPass : GenPass
     {
         private const int ShellThickness = 5;
@@ -79,7 +80,8 @@ namespace SoADev.Common.Systems
             Rectangle hall = OpenBounds(_cave.From, _cave.HallTop, _cave.Bottom);
             // Спуск отдельно от зала: общий прямоугольник захватил бы воду перед устьем
             Rectangle neck = OpenBounds(_filmFrom, _cave.Top, _cave.HallTop - 1);
-            ShimmerVaultSystem.Register(neck, hall, gate, film);
+            ShimmerVaultSystem.Register(neck, hall, gate, film, _cave.PoolTop);
+            ShimmerVaultDecor.Dress();
 
             WorldGen.RangeFrame(area.Left - 2, area.Top - 2, area.Right + 2, area.Bottom + 2);
             SoALog.Info("ShimmerVault", $"пещера: устье {_mouthX},{_corridorY}, врата {gate}, спуск {neck}, "

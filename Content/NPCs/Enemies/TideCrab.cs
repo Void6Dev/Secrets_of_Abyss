@@ -25,11 +25,8 @@ namespace SoADev.Content.NPCs.Enemies
     // Кто долбит клешню вплотную — получает контрщелчок: миг блика, короткий рывок вперёд.
     // Игрок на уступе или в прыжке рядом (иногда и просто издали) — краб приседает
     // и прыгает на него по дуге с упреждением; после приземления открыт.
-    // Спрайт рисуется руками в Aseprite: вид сбоку, смотрит вправо, клешня — толстый конус
-    // без запястья. Кадр 0 и клешни поз 5–8 — ручные; остальные кадры собраны из них
-    // (ноги кадра 0 двигаются парами как целые спрайты). Старый генератор v3 —
-    // Docs/art_refs/tidecrab/make_tidecrab.py. Наросты и глаза светятся (TideCrab_Glow)
-    internal class TideCrab : ModNPC, IStunReactive, IDrawsOwnBody, IHidesBody
+    // Позы и их выдержки — TideCrab.Clips.cs, песок, смазы и звуки поз — TideCrab.Fx.cs
+    internal partial class TideCrab : ModNPC, IStunReactive, IDrawsOwnBody, IHidesBody
     {
         private enum CrabState
         {
@@ -46,30 +43,11 @@ namespace SoADev.Content.NPCs.Enemies
             Leap
         }
 
-        // Кадры листа: 0 стоит, 1–4 ход, 5 стойка, 6 замах, 7 выпад (клешня раскрыта),
-        // 8 щелчок, 9 оглушён, 10 присел перед прыжком, 11 в прыжке, 12 моргнул (стоя).
-        // Ход: 1 и 3 — пара ног ставится (панцирь на пиксель ниже), 2 и 4 — другая пара поднята
-        public const int FrameCount = 13;
-        private const int FrameIdle = 0;
-        private const int FrameWalkFirst = 1;
-        private const int WalkFrames = 4;
-        private const int FrameGuard = 5;
-        private const int FrameWindup = 6;
-        private const int FrameLungeOpen = 7;
-        private const int FrameSnap = 8;
-        private const int FrameDazed = 9;
-        private const int FrameCrouch = 10;
-        private const int FrameLeap = 11;
-        private const int FrameBlink = 12;
         private const int BlinkPeriod = 200;
         private const int BlinkTicks = 6;
 
         // На сколько px клешня в кадре ниже, чем в кадре 0 (для того, что держится в клешне)
         public static readonly int[] ClawDropPx = { 0, 2, 0, 2, 0, 0, 0, 0, 0, 2, 2, 0, 0 };
-
-        // Кадр 68x44: тело с клешнёй в покое — левее центра, справа запас под выдвинутую
-        // клешню. Хитбокс садится на краба, а не на пустоту перед ним
-        private const float BodyCenterFrameX = 30f;
 
         // Ходьба
         private const float WanderSpeed = 1.1f;
@@ -109,6 +87,7 @@ namespace SoADev.Content.NPCs.Enemies
         private const int CounterTellTicks = 6;
         private const int CounterTicks = 18;
         private const float CounterSpeed = 6.5f;
+        private const int DigSoundTicks = 24;          // скрежет хода под песком
         private const int CounterDamageBonus = 8;
         private const int CounterCooldownTicks = 90;
         private const int GuardAfterCounter = 30;
@@ -155,6 +134,7 @@ namespace SoADev.Content.NPCs.Enemies
         public override void Unload()
         {
             glowTexture = null;
+            smearTexture = null;
         }
 
         // Маска свечения листа: наросты и глаза (общая с вором ключа)
@@ -441,8 +421,16 @@ namespace SoADev.Content.NPCs.Enemies
             if (Main.netMode != NetmodeID.Server && Timer == LungeTicks / 2)
                 SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.6f, Pitch = 0.9f }, NPC.Center);
 
+            WallThud();
             if (Server && (Timer >= LungeTicks || NPC.collideX))
                 SetState(CrabState.Recover);
+        }
+
+        // Влетел панцирем в стену. collideX держится один тик: дальше он уже стоит
+        private void WallThud()
+        {
+            if (NPC.collideX && Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(CrabSounds.KingHit with { Pitch = 0.2f, Volume = 0.4f }, NPC.Center);
         }
 
         // Шатается без защиты
@@ -494,6 +482,8 @@ namespace SoADev.Content.NPCs.Enemies
 
             if (Main.netMode != NetmodeID.Server && Timer % 2 == 0)
                 SpawnGroundDust(NPC.Bottom, 1, 1.5f);
+            if (Main.netMode != NetmodeID.Server && Timer % DigSoundTicks == 0)
+                SoundEngine.PlaySound(CrabSounds.UndergroundGrind with { Volume = 0.22f, Pitch = -0.2f }, NPC.Bottom);
             if (Server && Timer % 10 == 0)
                 NPC.netUpdate = true;
 
@@ -571,6 +561,7 @@ namespace SoADev.Content.NPCs.Enemies
             }
             NPC.velocity.X *= 0.9f;
 
+            WallThud();
             if (Server && (Timer >= CounterTicks || NPC.collideX))
                 SetState(CrabState.Guard, GuardAfterCounter);
         }
@@ -668,14 +659,11 @@ namespace SoADev.Content.NPCs.Enemies
             return false;
         }
 
-        private static void SpawnGroundDust(Vector2 at, int count, float speed)
+        internal static void SpawnGroundDust(Vector2 at, int count, float speed)
         {
-            int type = King_crab.GroundDustType(at + new Vector2(0f, 4f));
-            for (int i = 0; i < count; i++)
-            {
-                Dust dust = Dust.NewDustDirect(at - new Vector2(16f, 4f), 32, 6, type);
-                dust.velocity = new Vector2(Main.rand.NextFloat(-1f, 1f) * speed * 0.5f, -Main.rand.NextFloat(0.5f, 1f) * speed);
-            }
+            GroundKick.Grains(at, new Vector2(0f, -speed), count, 16f);
+            if (count > 2 || Main.rand.NextBool(4))
+                GroundKick.Clods(at, new Vector2(0f, -speed * 0.8f), Math.Max(1, count / 4));
         }
 
         // Удар спереди — в клешню: отдача толкает краба назад, против его взгляда
@@ -703,53 +691,8 @@ namespace SoADev.Content.NPCs.Enemies
             }
         }
 
-        public override void FindFrame(int frameHeight)
-        {
-            float speed = Math.Abs(NPC.velocity.X);
-            int frame;
-            switch (State)
-            {
-                case CrabState.Guard:
-                    frame = FrameGuard;
-                    break;
-                case CrabState.Windup:
-                    frame = FrameWindup;
-                    break;
-                case CrabState.Lunge:
-                    frame = Timer < LungeTicks / 2 ? FrameLungeOpen : FrameSnap;
-                    break;
-                case CrabState.Emerge:
-                    frame = Grounded ? FrameIdle : FrameLungeOpen;
-                    break;
-                case CrabState.Counter:
-                    frame = Timer < CounterTellTicks ? FrameLungeOpen : FrameSnap;
-                    break;
-                case CrabState.Crouch:
-                    frame = FrameCrouch;
-                    break;
-                case CrabState.Leap:
-                    frame = FrameLeap;
-                    break;
-                case CrabState.Recover when speed < 0.6f:
-                    frame = FrameDazed;
-                    break;
-                default:
-                    if (!Grounded || speed < 0.1f)
-                    {
-                        frame = (Main.GameUpdateCount + NPC.whoAmI * 53) % BlinkPeriod < BlinkTicks ? FrameBlink : FrameIdle;
-                        NPC.frameCounter = 0.0;
-                        break;
-                    }
-                    NPC.frameCounter += 1.0 + speed * 0.6;
-                    int step = (int)(NPC.frameCounter / 6.0) % WalkFrames;
-                    // Пятится (развернулся к игроку, а скорость ещё старая) — шаги в обратном порядке
-                    if (NPC.velocity.X * NPC.spriteDirection < 0f)
-                        step = WalkFrames - 1 - step;
-                    frame = FrameWalkFirst + step;
-                    break;
-            }
-            NPC.frame.Y = frame * frameHeight;
-        }
+        internal static Vector2 PortraitAnchor(NPC npc)
+            => npc.spriteDirection == -1 ? new Vector2(SheetWidth - PortraitOrigin.X, PortraitOrigin.Y) : PortraitOrigin;
 
         // Под землёй его не видно — только след пыли
         public bool BodyHidden => State == CrabState.Burrow && Timer > SinkTicks;
@@ -765,9 +708,9 @@ namespace SoADev.Content.NPCs.Enemies
 
             if (NPC.IsABestiaryIconDummy)
             {
-                spriteBatch.Draw(texture, NPC.Center - screenPos, NPC.frame, drawColor, 0f, NPC.frame.Size() / 2f,
-                    NPC.scale, flip, 0f);
-                DrawGlow(spriteBatch, NPC, NPC.Center - screenPos, 0f, NPC.frame.Size() / 2f, new Vector2(NPC.scale), flip);
+                Vector2 middle = PortraitAnchor(NPC);
+                spriteBatch.Draw(texture, NPC.Center - screenPos, NPC.frame, drawColor, 0f, middle, NPC.scale, flip, 0f);
+                DrawGlow(spriteBatch, NPC, NPC.Center - screenPos, 0f, middle, new Vector2(NPC.scale), flip);
                 return false;
             }
 
@@ -784,18 +727,14 @@ namespace SoADev.Content.NPCs.Enemies
                     if (Timer % 20 < 3)
                         scale = new Vector2(1.04f, 0.97f);
                     break;
-                case CrabState.Windup:
+                case CrabState.Windup when _beat.Frame is FrameCock or FrameCockShake:
                     at += _tremble * new Vector2(1f, 0.5f);
-                    break;
-                case CrabState.Lunge:
-                    rotation = NPC.velocity.X * 0.02f;
                     break;
                 case CrabState.Counter when Timer < CounterTellTicks:
                     at += _tremble * new Vector2(1f, 0.5f);
                     break;
                 case CrabState.Crouch:
-                    // сжимается и подрагивает всё сильнее
-                    scale = new Vector2(1f + 0.06f * Timer / CrouchTicks, 1f - 0.08f * Timer / CrouchTicks);
+                    // подрагивает всё сильнее
                     at.X += _tremble.X * Timer / CrouchTicks;
                     break;
                 case CrabState.Leap:
@@ -814,7 +753,7 @@ namespace SoADev.Content.NPCs.Enemies
             if (State == CrabState.Burrow || rising)
             {
                 // Оседает в грунт или вылетает из него: всё ниже поверхности обрезано
-                float sink = (rising ? 1f - (Timer + 1f) / (RiseTicks + 1f) : Math.Min(1f, Timer / SinkTicks)) * NPC.frame.Height;
+                float sink = (rising ? 1f - (Timer + 1f) / (RiseTicks + 1f) : Math.Min(1f, Timer / SinkTicks)) * BodyHeight;
                 SoAVfx.BeginClippedAbove(spriteBatch, (rising ? _groundY : NPC.Bottom.Y) + 2f);
                 BuffedBody.Draw(spriteBatch, NPC, texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin,
                     new Vector2(NPC.scale), flip);
@@ -823,8 +762,11 @@ namespace SoADev.Content.NPCs.Enemies
                 return false;
             }
 
+            DrawSmear(spriteBatch, at, color, origin, flip);
             BuffedBody.Draw(spriteBatch, NPC, texture, at, NPC.frame, color, rotation, origin, scale * NPC.scale, flip);
-            DrawGlow(spriteBatch, NPC, at, rotation, origin, scale * NPC.scale, flip, NPC.Opacity);
+            // На взводе наросты разгораются
+            float charged = State is CrabState.Windup or CrabState.Crouch or CrabState.Lunge ? 1.35f : 1f;
+            DrawGlow(spriteBatch, NPC, at, rotation, origin, scale * NPC.scale, flip, NPC.Opacity * charged);
 
             // В стойке панцирь отсвечивает — видно, что спереди бить сейчас бесполезно
             if (State == CrabState.Guard)
@@ -886,6 +828,6 @@ namespace SoADev.Content.NPCs.Enemies
         // Панцирь, клешня и лапы — с того места кадра, где были. Краб-вор носит тот же спрайт
         internal static void SpawnGores(NPC npc, NPC.HitInfo hit, float bodyCenterFrameX)
             => BodyGores.Burst(npc, "TideCrab", BodyGores.TideCrab, npc.Bottom + new Vector2(0f, npc.gfxOffY),
-                new Vector2(bodyCenterFrameX, 44f), 68, npc.spriteDirection == -1, hit);
+                new Vector2(bodyCenterFrameX, SheetHeight), SheetWidth, npc.spriteDirection == -1, hit);
     }
 }

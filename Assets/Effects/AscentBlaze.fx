@@ -6,7 +6,7 @@
 //   WavePass  — вал: бежит по кругу, языки сносит назад.
 //   TailPass  — хвост кометы за всем, что летит; с uTail.w — ударная волна перед тем, кто падает.
 //   HearthPass — костёр на стекле: горит от разбитого фонаря или чайника.
-//   MarkPass  — куда ударит: круг света на стекле и свет над ним, сжимается к удару.
+//   MarkPass  — куда ударит: круг света на стекле и свет над ним, сжимается к удару. С uCool — проход, где не ударит.
 //   SwirlPass — дуга за тем, что раскручивают.
 //   ScarPass  — трещины в стекле круга: горят и затягиваются.
 //   LanePass  — полоса на круге, по которой сейчас протащит.
@@ -27,6 +27,7 @@ float4 uTurn;      // xy — куда летит (единичный), z — з�
 float uFloor;      // TailPass: ниже этой строки квада не рисовать, px
 float4 uHearth;    // x — жар 0..1, y — половина ширины, z — высота (px), w — зерно
 float4 uMark;      // x — половина ширины (px), y — близко 0..1, z — сила, w — высота света (px)
+float uCool;       // MarkPass: 1 — проход, холодный ровный свет
 float4 uSwirl;     // x — размах (px), y — угол головы, z — сколько дуги (рад), w — сплющен
 float4 uScar;      // x — возраст 0..1, y — размах (px), z — зерно
 float4 uDisc;      // xy — середина круга в кваде, zw — его полуоси (px)
@@ -250,7 +251,7 @@ float4 MarkPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float r = length(e) + 0.0001;
     float ang = atan2(e.y, e.x) / Tau;
     float thick = 2.6 / wide * lerp(1.0, 1.0 / 0.24, abs(e.y) / r);             // линия в арт-пиксель под любым углом
-    float hot = near * near;
+    float hot = lerp(near * near, 0.72, uCool);
 
     float spin = ang + uTime * 0.10;
     float rim = step(abs(r - 0.965), thick * 0.62);
@@ -261,7 +262,8 @@ float4 MarkPS(float4 vertexColor : COLOR0, float2 uv : TEXCOORD0) : COLOR0
     float fill = step(r, 0.95) * (0.20 + 0.34 * hot) + sweep * (0.16 + 0.44 * near);
     float glow = N(e * 0.33 + float2(uTime * 0.05, -uTime * 0.03));
     fill = floor(saturate(fill * (0.62 + 0.8 * glow)) * 7.0 + bay * 0.9) / 7.0;
-    float3 ember = float3(0.96, 0.36, 0.24), amber = float3(1.0, 0.72, 0.36), pale = float3(1.0, 0.97, 0.86);
+    float3 ember = lerp(float3(0.96, 0.36, 0.24), float3(0.20, 0.42, 0.96), uCool), amber = lerp(float3(1.0, 0.72, 0.36), float3(0.42, 0.80, 1.0), uCool),
+        pale = lerp(float3(1.0, 0.97, 0.86), float3(0.90, 1.0, 1.0), uCool);
     float3 col = lerp(ember, amber, near) * fill;
     float solid = fill * 0.45;
     float line2 = max(rim, teeth * 0.75);

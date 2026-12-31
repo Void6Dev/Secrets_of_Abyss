@@ -11,7 +11,8 @@ namespace SoADev.Content.NPCs.Bosses
 {
     // Три скитальца: рассыпается и собирается в три фигуры вокруг игрока — с любых сторон, сверху и снизу тоже.
     // Первая волна — по одному внахлёст, вторая — все трое разом, с того места, где остановились.
-    // Куда бежит, показывает строчка, как и в обычном рывке (.Dash.cs); до неё фигура едет за игроком.
+    // Куда бежит, показывают линия и строчка, как и в обычном рывке (.Dash.cs): сперва фигура едет за игроком, а линия
+    // идёт чуть впереди него, потом путь выбран.
     // У настоящего пояс и дальняя ступня тёплые, у двойников все звёзды холодные: ранить можно
     // только его. Сбить или оглушить в этой атаке нельзя никого.
     public partial class VoidWanderer
@@ -23,6 +24,7 @@ namespace SoADev.Content.NPCs.Bosses
         private const int ThreeSecond = ThreeFirst + ThreeGap * 2 + LungeEnd + 6;      // вторая волна: все разом
         private const int ThreeEnd = ThreeSecond + LungeEnd + 6;
         private const float ThreeNear = 360f, ThreeFar = 440f;
+        private const float LungeAhead = 11f;       // на столько тиков бега линия впереди игрока
 
         private struct Figure
         {
@@ -111,7 +113,7 @@ namespace SoADev.Content.NPCs.Bosses
                 if (want.Length() > limit)
                     want = Vector2.Normalize(want) * limit;
                 f.Velocity = Vector2.Lerp(f.Velocity, want, 0.3f);
-                Vector2 way = target.Center + target.velocity * 5f - f.Center;
+                Vector2 way = Ahead(target, LungeAhead) - f.Center;
                 f.Dash = way.SafeNormalize(Vector2.UnitX);
                 f.Direction = SideOf(way.X);
             }
@@ -156,7 +158,7 @@ namespace SoADev.Content.NPCs.Bosses
                 Shake(_figures[0].Center, 6f);
         }
 
-        // Строчки через игрока: у двойников холоднее. Появляются, когда прицел уже не изменится
+        // Линии и строчки через игрока: у двойников холоднее. Линия целится вместе с фигурой, строчка ложится, когда прицел уже не изменится
         private void DrawLunges(SpriteBatch sb)
         {
             Span<Vector2> path = stackalloc Vector2[2];
@@ -167,13 +169,18 @@ namespace SoADev.Content.NPCs.Bosses
                 DrawLaunch(sb, _runs[i], 0.8f);
                 if (LungeRuns(t))
                     DrawBow(sb, f.Center, f.Dash, 0.8f * Melt(0f, 10f) * Ramp(f.Velocity.Length(), LungeSlow * 0.8f, LungeFast), Running + i * 7);
-                if (Moment < ScatterTicks || t < LungeLock - 4 || t > LungeWindup + LungeRun)
+                if (Moment < ScatterTicks || t < 0f || t > LungeWindup + LungeRun)
                     continue;
                 float left = LungeLeft(MathF.Max(0f, t - LungeWindup));
                 while (InCloak && left > 80f && Vector2.Distance(Within(f.Center + f.Dash * left), f.Center + f.Dash * left) > 50f)
                     left -= 30f;            // дальше стенка мешка
                 path[0] = f.Center;
                 path[1] = f.Center + f.Dash * left;
+                float melt = 0.9f * Melt(0f, 10f);
+                if (t <= LungeWindup)
+                    DrawAim(sb, path[0], path[1], Ease(Ramp(t, 0f, 9f)), Ramp(t, LungeLock, LungeWindup), Pulse(Ramp(t, LungeLock - 1, LungeLock + 8)), t, i > 0, melt, i);
+                if (Ramp(t, LungeLock, LungeWindup) <= SeamTorn)
+                    continue;
                 DrawSeam(sb, path, Ease(Ramp(t, LungeLock - 4, LungeLock + 5)), Ramp(t, LungeLock, LungeWindup), Pulse(Ramp(t, LungeLock - 2, LungeLock + 8)), t, i > 0, 0.9f * Melt(0f, 10f));
             }
         }

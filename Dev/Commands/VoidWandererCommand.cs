@@ -16,18 +16,18 @@ namespace SoADev.Common.Commands
     // будет она (sack, stars, patches, comet, cord — дорога; three, flip, burn, cannons — внутри мешка,
     // сначала сам туда затащит; ladder, pole — под конец), burn — украденное солнце; chime, ballast, slam, beasts, crumble,
     // rays — лестница, где на всех остановках эта атака, fall — сразу срыв от врат; pole2…pole7 — Полярная звезда с этой
-    // части; end — сразу смерть. /soavoid sun — солнце
+    // части; end — сразу падение, а там решай сам; kill и spare — решено за тебя (когда он уже на коленях). /soavoid sun — солнце
     // сейчас же пролетит за стенами ближайшей развёрнутой Карманной пустоты. /soavoid sky — телескоп в
     // руки и ясная ночь хардмода без пяти секунд полночь (мир станет хардмодным!); /soavoid sky lanterns — ночь
-    // фонариков, sky meteor — метеорит вот-вот упадёт, sky eclipse — полдень, и начинается затмение.
+    // фонариков, sky spared — его пощадили, sky slain — убили и в небе дыра, sky meteor — метеорит вот-вот упадёт, sky comet — промотать до ночи с кометой, sky eclipse — полдень, и начинается затмение.
     // /soavoid forget — герой его не видел, а мир не побеждал: запись снова исчезает из Boss Checklist, а он снова на небе.
     // sky делает то же с победой: иначе побеждённого в телескоп уже не поймать
     public class VoidWandererCommand : ModCommand
     {
         public override CommandType Type => CommandType.World;
         public override string Command => "soavoid";
-        public override string Usage => "/soavoid [2|3|sun|sky|dash|sack|stars|patches|comet|cord|three|flip|burn|cannons|ladder|chime|ballast|slam|beasts|crumble|rays|fall|pole|pole2..pole7|end|forget]";
-        public override string Description => "Summon the Void Wanderer; '2' jumps to the cloak phase, '3' ends it; an attack name makes it the next attack ('burn' is the stolen sun; 'chime', 'ballast', 'slam', 'beasts', 'crumble' and 'rays' are the ascent with only that attack, 'fall' is its ending, 'pole2'..'pole7' start the last dance from that part, 'end' is his death); 'sun' sends the sun past the nearest Pocket Void room; 'sky' gives a telescope and sets a clear hardmode night just before midnight ('sky lanterns', 'sky meteor' and 'sky eclipse' start that event instead); 'forget' hides the Boss Checklist entry again until the next look at the night sky";
+        public override string Usage => "/soavoid [2|3|sun|sky|dash|sack|stars|patches|comet|cord|three|flip|burn|cannons|ladder|chime|ballast|slam|beasts|crumble|rays|fall|pole|pole2..pole7|end|kill|spare|forget]";
+        public override string Description => "Summon the Void Wanderer; '2' jumps to the cloak phase, '3' ends it; an attack name makes it the next attack ('burn' is the stolen sun; 'chime', 'ballast', 'slam', 'beasts', 'crumble' and 'rays' are the ascent with only that attack, 'fall' is its ending, 'pole2'..'pole7' start the last dance from that part, 'end' is his fall and your choice, 'kill' and 'spare' make it for you); 'sun' sends the sun past the nearest Pocket Void room; 'sky' gives a telescope and sets a clear hardmode night just before midnight ('sky lanterns', 'sky meteor', 'sky comet' and 'sky eclipse' start that event instead, 'sky spared' and 'sky slain' show the sky after the fight); 'forget' hides the Boss Checklist entry again until the next look at the night sky";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
@@ -65,7 +65,7 @@ namespace SoADev.Common.Commands
             {
                 WandererEntryPlayer hero = player.GetModPlayer<WandererEntryPlayer>();
                 hero.Seen = hero.Unveiled = false;
-                DownedBossSystem.downedVoidWanderer = false;
+                DownedBossSystem.downedVoidWanderer = DownedBossSystem.slainVoidWanderer = false;
                 return;
             }
 

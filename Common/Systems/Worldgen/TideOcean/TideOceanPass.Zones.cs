@@ -10,7 +10,6 @@ namespace SoADev.Common.Systems.TideOcean
     {
         private int _trenchTopGy;
         private int _heartGx, _heartGy, _heartWidth, _heartHeight;
-        private int _cavernMinHeight, _cavernMaxHeight;
         private bool _cityCarved;
 
         // Зоны 1-2: открытая вода от зеркала до дна, риф волнолома у края мира,

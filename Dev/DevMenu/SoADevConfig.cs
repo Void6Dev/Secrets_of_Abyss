@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Terraria.ModLoader;
 using Terraria.ModLoader.Config;
+using SoADev.Common.Graphics.Atmosphere;
 
 namespace SoADev.Common.Config
 {
@@ -21,5 +22,15 @@ namespace SoADev.Common.Config
         [ConfigPanel]
         [DefaultValue(false)]
         public bool ShowBossHitboxes { get; set; }
+
+        // Темнота Чёрного леса, %. Тянуть её удобнее в самой игре: /soaforest dark (ForestGloomSlider)
+        [Range(0, 100)]
+        [Slider]
+        [ConfigSlider]
+        [ConfigPanel]
+        [DefaultValue(ForestGloom.DefaultPercent)]
+        public int ForestDarkness { get; set; }
+
+        public override void OnChanged() => ForestGloom.Percent = ForestDarkness;
     }
 }

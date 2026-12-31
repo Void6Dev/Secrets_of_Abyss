@@ -269,6 +269,8 @@ namespace SoADev.Content.NPCs.Enemies
                     UpdateStrike();
                     break;
                 case HState.Dazed:
+                    if (Timer == 1f && Param == HaulBreakDazeTicks && Main.netMode != NetmodeID.Server) // отбили: верёвка хлестнула назад
+                        SoundEngine.PlaySound(SoundID.Item10 with { Pitch = 0.4f, Volume = 0.6f }, NPC.Center);
                     NPC.velocity.X *= 0.85f;
                     if (Server && Timer >= Param)
                         SetState(targetValid ? HState.Approach : HState.Wander, 30f);
@@ -412,6 +414,9 @@ namespace SoADev.Content.NPCs.Enemies
         // Летит к воткнутому гарпуну. Долетел, упёрся или верёвка пропала — отцепился и встал
         private void UpdateReel()
         {
+            // Верёвка натянулась. Здесь, а не в OnHarpoonStuck: тот зовётся только на сервере
+            if (Timer == 1f && Main.netMode != NetmodeID.Server)
+                SoundEngine.PlaySound(SoundID.Item10 with { Pitch = -0.8f, Volume = 0.5f }, NPC.Center);
             Projectile harpoon = FindHarpoon();
             if (harpoon == null)
             {
@@ -559,8 +564,6 @@ namespace SoADev.Content.NPCs.Enemies
                 return;
             _reelLastPos = NPC.position;
             _reelStuck = 0;
-            if (Main.netMode != NetmodeID.Server)
-                SoundEngine.PlaySound(SoundID.Item10 with { Pitch = -0.8f, Volume = 0.5f }, NPC.Center);
             SetState(HState.Reel);
             NPC.velocity.Y = -2f; // отрывается от земли
         }

@@ -1,3 +1,4 @@
+using System.Linq;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -10,6 +11,7 @@ public class SoARecipeGroups : ModSystem
     public static RecipeGroup GoldBar;
     public static RecipeGroup AdamantiteBar;
     public static RecipeGroup AnyWings;
+    public static RecipeGroup AnyLamp;
 
     public override void AddRecipeGroups()
     {
@@ -47,5 +49,21 @@ public class SoARecipeGroups : ModSystem
             IconicItemId = ItemID.AngelWings
         };
         RecipeGroup.RegisterGroup("SoADev:AnyWings", AnyWings);
+
+        // Любая напольная лампа, ванильная или модовая: модовые узнаются по AdjTiles
+        var lamps = new System.Collections.Generic.List<int>();
+        for (int type = 1; type < ItemLoader.ItemCount; type++)
+        {
+            if (ContentSamples.ItemsByType.TryGetValue(type, out Item sample) && IsLamp(sample.createTile))
+                lamps.Add(type);
+        }
+        AnyLamp = new RecipeGroup(() => Language.GetTextValue("Mods.SoADev.Misc.AnyLamp"), lamps.ToArray())
+        {
+            IconicItemId = ItemID.GlassLamp
+        };
+        RecipeGroup.RegisterGroup("SoADev:AnyLamp", AnyLamp);
     }
+
+    private static bool IsLamp(int tile)
+        => tile == TileID.Lamps || TileLoader.GetTile(tile)?.AdjTiles.Contains(TileID.Lamps) == true;
 }

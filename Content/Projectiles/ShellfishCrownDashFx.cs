@@ -143,6 +143,7 @@ namespace SoADev.Content.Projectiles
         // Конец струи: гребень рассыпается брызгами
         private void CrestFx(Vector2 feet)
         {
+            SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.3f, Pitch = 0.2f, MaxInstances = 2 }, feet);
             for (int i = 0; i < 10; i++)
             {
                 Vector2 v = Dir.RotatedBy(Main.rand.NextFloatDirection() * 1.4f) * Main.rand.NextFloat(1f, 3.5f);

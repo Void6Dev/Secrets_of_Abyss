@@ -39,6 +39,8 @@ namespace SoADev.Content.NPCs.Bosses
         private void LadderFx()
         {
             Player me = Main.LocalPlayer;
+            if (Breaching)
+                BreachFx();
             if (!OnLadder(me))
                 return;
             float rush = Ramp(_slip, SlipRush, SlipRush + 30) * (1f - Ramp(_slip, SlipReach - 40, SlipReach));
@@ -59,6 +61,7 @@ namespace SoADev.Content.NPCs.Bosses
                 Speed = Timer < LadderStart - 20 ? 0.6f : down ? _riseSpeed * 1.6f : 3.2f + _riseSpeed * (Timer < LaunchFrom + LaunchTicks ? 1.15f : 1.6f) + rush * 26f,
                 RippleA = BlowRipple(0),
                 RippleB = BlowRipple(1),
+                Hidden = Breaching && Timer < BreachOpen,
             });
             for (int i = 0; i < Keys; i++)
                 AscensionSky.Heat[i] = kind == LadderStop.Chime ? KeyHeat(i, n, since, seen: true) : MathF.Max(0f, AscensionSky.Heat[i] - 0.1f);
@@ -153,6 +156,10 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void LadderSounds()
         {
+            if (Breaching)
+                BreachSounds();
+            if (InCloak)
+                return;
             if (Timer == 22f)
                 SoundEngine.PlaySound(SoundID.Item29 with { Pitch = -0.5f, Volume = 0.9f }, NPC.Center);
             else if (Timer == LadderCall)
@@ -233,6 +240,11 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void DrawLadder(SpriteBatch sb)
         {
+            if (InCloak)
+            {
+                DrawBreach(sb);
+                return;
+            }
             float call = Ramp(Running, LadderCall, LadderCall + 10) * (1f - Ramp(Running, LadderStart - 40, LadderStart - 14)) * Kept;
             if (call > 0f)
             {
@@ -328,6 +340,8 @@ namespace SoADev.Content.NPCs.Bosses
                 float lit = Ramp(age, -0.6f, 0f) * (1f - Ramp(age, 0.4f, 3.5f));
                 if (drop < 1f)
                     lit = MathF.Max(lit, 1f - Ramp(StepsAhead * drop - (StepsAhead - ahead), 2f, 16f));
+                if (kind == LadderStop.Crumble && StepHolds(k, at, n, out int held))
+                    lit = MathF.Max(lit, SafeGlow(held, since) * Kept);     // под этой проход
                 if (before != Vector2.Zero && age < 1.5f && loose <= 0f)
                     DrawLink(sb, Snap(spot), Snap(before), 1f, Thread * (0.34f * alpha * (0.55f + 0.45f * scale)), 0);
                 DrawStep(sb, k, Snap(spot), scale * (0.86f + 0.14f * depth), lit, hot, alpha * (far ? 0.72f : 1f));

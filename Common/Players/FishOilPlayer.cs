@@ -1,6 +1,8 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Content.Buffs;
@@ -98,6 +100,7 @@ namespace SoADev.Common.Players
         // Удар распугал косяк: рыбки брызгами летят прочь
         private void ScatterFx()
         {
+            SoundEngine.PlaySound(SoundID.SplashWeak with { Pitch = 0.4f, Volume = 0.7f }, Player.Center);
             for (int fish = 0; fish < FishOilShoalLayer.FishCount; fish++)
             {
                 Vector2 offset = FishOilShoalLayer.Orbit(ShoalAge, fish, 1f);

@@ -12,7 +12,8 @@ namespace SoADev.Common.Systems.Telescope
 {
     // Призыв Пустотного скитальца. Созвездие-путник всю ясную ночь идёт по небу и в полночь стоит на самом
     // верху. С начала хардмода он там останавливается, и если в это время поймать его в телескоп, он
-    // замечает смотрящего и сходит с неба. Он один: побеждённого на небе больше нет, и второй раз его не позвать.
+    // замечает смотрящего и сходит с неба. Бой с ним один: добитого на небе больше нет, там разлом (WandererHole), а
+    // пощажённый снова идёт своей дорогой, но уже не останавливается.
     // Поймал — решает клиент, можно ли — сервер; от него всем уходит начало сцены (TelescopeView её играет
     // у тех, кто сейчас смотрит), а через SpawnTick тиков он же ставит босса рядом с телескопом.
     public class TelescopeSummon : ModSystem
@@ -32,11 +33,11 @@ namespace SoADev.Common.Systems.Telescope
 
         private static bool ClearNight => !Main.dayTime && !Main.bloodMoon && !Main.raining;
 
-        // Его звёзды на небе: пока он жив. Погоду телескоп показывает сам
-        internal static bool InSky => !Main.dayTime && !Main.bloodMoon && !_gone && !DownedBossSystem.downedVoidWanderer;
+        // Его звёзды на небе: пока он жив. Погоду телескоп показывает сам. Пощадили — этой же ночью он опять там
+        internal static bool InSky => !Main.dayTime && !Main.bloodMoon && !DownedBossSystem.slainVoidWanderer && (!_gone || DownedBossSystem.downedVoidWanderer);
 
         // Останавливается ли он сегодня в полночь
-        internal static bool Waits => Main.hardMode && InSky && !Main.snowMoon && !Main.pumpkinMoon;
+        internal static bool Waits => Main.hardMode && InSky && !DownedBossSystem.downedVoidWanderer && !Main.snowMoon && !Main.pumpkinMoon;
 
         internal static bool CanCall(double slack = 0.0)
             => Waits && ClearNight && !Running && !Main.IsFastForwardingTime()
@@ -53,16 +54,25 @@ namespace SoADev.Common.Systems.Telescope
         public override void NetSend(BinaryWriter writer) => writer.Write(_gone);
         public override void NetReceive(BinaryReader reader) => _gone = reader.ReadBoolean();
 
-        // Для dev-команды: ясная ночь хардмода без пяти секунд полночь или одно из событий неба
+        // Для dev-команды: ясная ночь хардмода без пяти секунд полночь, или одно из событий неба, или небо после боя (spared, slain)
         internal static void ForceSky(string what)
         {
-            _gone = DownedBossSystem.downedVoidWanderer = false;
+            _gone = false;
+            if (what is not ("spared" or "slain"))
+                DownedBossSystem.downedVoidWanderer = DownedBossSystem.slainVoidWanderer = false;
+            else
+            {
+                DownedBossSystem.downedVoidWanderer = true;
+                DownedBossSystem.slainVoidWanderer = what == "slain";
+            }
             Main.hardMode = true;
             Main.bloodMoon = Main.snowMoon = Main.pumpkinMoon = false;
             Main.dayTime = Main.eclipse = what == "eclipse";
             LanternNight.ManualLanterns = what == "lanterns";
             WorldGen.spawnMeteor = what == "meteor";
-            Main.time = what switch { "eclipse" => 27000.0, "lanterns" => 9000.0, "meteor" => 14400.0, _ => Midnight - 300.0 };
+            Main.time = what switch { "eclipse" => 27000.0, "lanterns" => 9000.0, "meteor" => 14400.0, "comet" => 12000.0, _ => Midnight - 300.0 };
+            if (what == "comet")
+                SkyNights.SkipToComet();
             Main.StopRain();
             Main.cloudAlpha = 0f;
             if (Main.netMode == NetmodeID.Server)

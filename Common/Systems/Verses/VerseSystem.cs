@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using SoADev.Common.Utils;
-using SoADev.Content.Items.Placeables;
 using SoADev.Content.Tiles.Nature;
 using SoADev.Content.Tiles.Shrines;
 
@@ -17,7 +15,7 @@ namespace SoADev.Common.Systems.Verses
     // Испытание раковины; им же названа и её строка куплета (VerseMelody)
     public enum VerseTrial : byte
     {
-        Silence,   // подкрасться, не спугнув (SilenceTrial)
+        Silence,   // пересидеть змея в её укрытии (SilenceTrial)
         Knots,     // срубить корни, что держат её из разных концов леса, — считает сервер, здесь
         Echo,      // повторить напев на кораллах-колокольцах (EchoTrial)
         Chase,     // не отстать от уплывшей ноты (ChaseTrial)
@@ -30,7 +28,8 @@ namespace SoADev.Common.Systems.Verses
     }
 
     // Куплеты Чёрного леса. Четыре спящие раковины разбросаны по всему залу (TideOceanPass.Forest) и поют
-    // каждая свою строку — их ищут на слух (VerseSong). Раковина просыпается, когда пройдено её испытание;
+    // каждая свою строку — их ищут на слух (VerseSong). Раковина просыпается, когда пройдено её испытание,
+    // и посылает к алтарю косяк-проводник (VerseGuide): добычи в ней нет, она показывает дорогу;
     // проснулись все — на тростниковой флейте у алтаря можно сыграть весь куплет, и без него печать II
     // не откроется (TideSealSystem.IsStepCleared). Место стража печати — на этом же вызове: пока его
     // в моде нет, куплет открывает печать сам.
@@ -45,7 +44,6 @@ namespace SoADev.Common.Systems.Verses
 
         private const int KnotCheckTicks = 10;
         private const int RequestCooldown = 60;
-        private const int CratesBeforeHardmode = 2;
 
         private static readonly List<VerseShell> _shells = new();
         private static readonly List<Point> _knots = new();
@@ -199,6 +197,15 @@ namespace SoADev.Common.Systems.Verses
                 case SoAPacketType.VerseRootCut when !server:
                     VerseSong.RootCutScene(shell);
                     break;
+                case SoAPacketType.VerseGuide when server:
+                    if (shell < _shells.Count && IsAwake(shell))
+                        SendGuide(shell, whoAmI);
+                    break;
+                case SoAPacketType.VerseGuide:
+                    var path = new List<Point>();
+                    reader.ReadPoints(path);
+                    VerseGuide.Start(shell, path);
+                    break;
                 case SoAPacketType.VerseSung when server:
                     if (IsNear(whoAmI, AltarCenter, AltarRangePx + AltarRangeSlackPx))
                         Sing();
@@ -215,6 +222,28 @@ namespace SoADev.Common.Systems.Verses
             packet.Write((byte)type);
             packet.Write((byte)shell);
             packet.Send();
+        }
+
+        internal static void AskGuide(int shell)
+        {
+            if (RequestReady())
+                SendPacket(SoAPacketType.VerseGuide, shell);
+        }
+
+        // Дорога к алтарю: одному, кто спросил, или всем
+        private static void SendGuide(int shell, int toClient = -1)
+        {
+            List<Point> path = VerseGuide.FindPath(shell);
+            if (Main.netMode != NetmodeID.Server)
+            {
+                VerseGuide.Start(shell, path);
+                return;
+            }
+            ModPacket packet = ModContent.GetInstance<SoADev>().GetPacket();
+            packet.Write((byte)SoAPacketType.VerseGuide);
+            packet.Write((byte)shell);
+            packet.WritePoints(path);
+            packet.Send(toClient);
         }
 
         private static bool IsNear(int playerIndex, Vector2 place, float range)
@@ -264,16 +293,8 @@ namespace SoADev.Common.Systems.Verses
                 return;
 
             _awakened |= 1 << shell;
-            Vector2 center = _shells[shell].Center;
-            foreach (Player player in Main.ActivePlayers)
-            {
-                if (!IsNear(player.whoAmI, center, AwakenRangePx))
-                    continue;
-                // Ящики те же, что ловятся в этой воде: до Стены Плоти бездонных ещё нет (TideFishingPlayer)
-                int crate = Main.hardMode ? ModContent.ItemType<AbyssCrate>() : ModContent.ItemType<TideCrate>();
-                Item.NewItem(new EntitySource_WorldEvent("VerseShell"), center, Vector2.Zero, crate, Main.hardMode ? 1 : CratesBeforeHardmode);
-            }
             Publish(SoAPacketType.VerseAwaken, shell, VerseSong.AwakenScene);
+            SendGuide(shell);
         }
 
         internal static void Sing()

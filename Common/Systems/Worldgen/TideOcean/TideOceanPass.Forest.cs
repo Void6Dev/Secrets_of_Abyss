@@ -13,22 +13,20 @@ namespace SoADev.Common.Systems.TideOcean
 {
     // Зона II — Чёрный лес: затопленный зал под морским дном, заросший ламинарией во всю высоту.
     //
-    // Вход (печать I) — под ареной Короля-краба, выход (печать II) — в дальнем конце зала. Раньше
-    // печати стояли в сотне тайлов друг от друга, и две трети зала игрок не видел. Теперь лес надо
-    // пройти целиком: по нему разбросаны четыре поющие раковины (VerseSystem), и одна из них —
-    // в тупике со стороны моря, в другую сторону от выхода. От моря вглубь суши:
-    //   Логово     низкая пещера под дном зала, там спит змей.     Раковина тишины
-    //              Вырезает её TideOceanPass.Lair
-    //   Опушка     место под входом: подлесок, светло и просторно
-    //   Чаща       лоза от пола до свода, поваленные стволы.        Раковина в корнях; выше,
-    //              на полке под сводом, —                           раковина эха
-    //   Проплешина чаша, где лес не растёт: место боя.              Беглая раковина, алтарь, печать II
+    // Форма у него одна на все миры, любого размера, и снята с рисунка: контур зала — узлы кривых ниже. От мира
+    // к миру меняются только складки камня, кромки и на сколько-то тайлов — места. От моря вглубь суши:
     //
-    // Высота зала в разных мирах от сотни до трёхсот с лишним тайлов. Высокий делится на ярусы
-    // каменными настилами: вход ведёт на верхний, проёмы вниз — в дальних от него концах, поэтому
-    // спускаются змейкой, через весь объём. В низком ярус один, и полка эха висит гнездом под сводом.
+    //   верхний этаж   раковина тишины | ВХОД, под ним лаз | раковина в корнях | каменный язык ===>  | раковина эха, храм
+    //                  ======= настил, в толще лаз ================= клык                  спуск    ==== балкон ====
+    //   нижний этаж    логово змея (тупик) | зев, разбитые лагеря |        БОЛЬШАЯ ВОДА              | алтарь, ПЕЧАТЬ II
+    //
+    // Верхний настил уходит от берега языком через полморя и обрывается у дальнего балкона: вниз ныряют там.
+    // Под языком — Большая вода: от каменного клыка до балкона ни настилов, ни стволов, ни построек, только лоза.
+    // Дорога от печати к печати идёт от неё вглубь суши; другая сторона нижнего этажа никуда не ведёт, в конце её
+    // спит змей (TideOceanPass.Lair). Туда же петлёй спускается лаз из-под самого входа, но устье его завалено.
     //
     // Между раковинами — следы ныряльщиков: лагеря и водолазные колокола (TideOceanPass.Divers).
+    // В торце балкона — храм первой жемчужины (TideOceanPass.PearlTemple).
     //
     // Кое-где стоят полые деревья (TideOceanPass.HollowTrees), воздух — у считаных пузырниц (TideOceanPass.Air).
     //
@@ -36,7 +34,7 @@ namespace SoADev.Common.Systems.TideOcean
     // зал на глухие нефы. Стволы лежат наклонно, полые, с дырами — их обходят, по ним забираются наверх
     public partial class TideOceanPass
     {
-        private enum Grove { Hollow, Glade, Thicket, Dell, Trampled }
+        private enum Grove { Hollow, Glade, Thicket, Deep, Dell, Trampled }
 
         // Как растёт лес в каждой части. Fill — высота рощи долей от местного просвета: зал пережимается,
         // и постоянная высота дала бы то лес, то щетину. BareOneIn — каждый такой столбец пустой
@@ -52,65 +50,123 @@ namespace SoADev.Common.Systems.TideOcean
             new([Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesSpruce,
                     Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesFern, Tidekelp_tile.SpeciesBush],
                 30, 72, 5, 18, 0.62f, 0.97f, 6),
+            // Большая вода: рощи разной высоты с просветами, сквозь которые видно, как она велика
+            new([Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesSpruce,
+                    Tidekelp_tile.SpeciesSpruce, Tidekelp_tile.SpeciesFern, Tidekelp_tile.SpeciesBush],
+                18, 44, 6, 18, 0.42f, 0.93f, 5),
             new([Tidekelp_tile.SpeciesBush], 3, 8, 16, 34, 0.05f, 0.10f, 3),
             // У зева логова: что змей не выдрал, придавлено ко дну
             new([Tidekelp_tile.SpeciesBush], 4, 9, 3, 8, 0.02f, 0.06f, 2),
         ];
 
-        private const int ForestMaxHeight = 110;       // стебель во всю высоту яруса
+        // --- Обмеры зала, одни на все миры. Столбцы — от края мира, строки — от границ зоны ---
+        private const int ForestHeight = 200;          // от дна порта до дна леса
+        private const int ForestReach = 596;           // последний столбец зала
+        private const int ForestEdgeRoom = 16;         // запас под волну стенки чаши
+        private const int EdgeOpenFrom = -14, EdgeOpenTo = 62;    // на этих строках от дна порта стенка отходит под сушу
+        private const int WestRimAt = 285, EastRimAt = 473;       // берега Большой воды: каменный клык и балкон
+        private const int EastWingWidth = 121;         // за ней до конца зала: балкон, под ним алтарь
+        private const int DescentWidth = 24;           // от конца языка до балкона
+        private const int MinWaterWidth = 150, MinLowerGallery = 70;    // и если Храм Джунглей отнял место
+        private const int ToothReach = 30;             // клык начинается за столько столбцов до берега
+        private const int PlaceJitter = 5;             // на столько места сдвигаются от мира к миру
+
+        private const int ForestMaxHeight = 150;       // стебель во всю высоту Большой воды
         private const int ForestFloorMargin = 6;       // пол зала не ложится на перемычку под ним
 
-        private const float RoofRoom = 30f;            // запас над сводом, в котором он волнуется
+        private const int Levels = 2, BottomLevel = 1; // этаж 0 — верхний
+        private const float RoofWave = 2.5f, RoofRipple = 1.8f;   // складки поверх общей формы, тайлов в обе стороны
+        private const float FloorWave = 2.5f, FloorRipple = 2f;
+        private const float DeckWave = 1.6f, DeckRipple = 1.2f;
+        private const float UnderWave = 1.8f, UnderRipple = 1.8f;
+        private const float RoofFromPort = 11f;        // выше — перемычка под дном порта
+        private const int DeckMinThickness = 7;
+        private const int RimRound = 8;                // конец языка и нос балкона — круглый лоб, а не полка
 
-        private const int LevelHeight = 85;            // от такой высоты на ярус зал делится надвое, натрое
-        private const int MaxLevels = 3;
-        private const int MinLevelHeight = 30;         // и в горле ярус не сплющивается ниже
-        private const float DeckWander = 11f;          // настил волнуется на столько вверх и вниз
-        private const int DeckMinThickness = 6, DeckMaxThickness = 11;
-        private const int DeckGapHalf = 13;            // проём, которым спускаются
-        private const int DeckWindowHalf = 5;          // и окно посреди чащи, срезать путь
-
-        private const int MinEndRound = 38, MaxEndRound = 76;    // на столько столбцов торцы сходятся сводом
-        private const float EndRoundShare = 0.3f;                // от высоты зала
         private const float LandRoofSlope = 3.4f;      // суша над залом нависает: свод отходит от неё не круче, строк на столбец
         private const float LandRoofWander = 16f;
 
-        private const int MinDellHalf = 44, MaxDellHalf = 72;
-        private const float DellShare = 0.16f;         // полуширина проплешины от зала между входом и концом
-        private const int DellFloorAbove = 11;         // дно чаши над границей зон: ниже стоит печать II
+        private const int DellHalf = 58;               // проплешина у алтаря
+        private const int DellFromEnd = 6;
+        private const float DellFloorAbove = 11f;      // дно чаши над границей зон: ниже стоит печать II
         private const float ExitShare = 0.62f;         // печать II за алтарём, на столько полуширин
         private const float RunawayShare = 0.62f;      // беглая раковина на другом краю чаши
 
         private const int EntryClear = 20;             // под шахтой входа ничего не растёт и не лежит
         private const int GladeReach = 45;             // от входа до первых раковин по обе стороны
-        private const float KnotsShare = 0.28f;        // места раковин в чаще
-        private const float NestShare = 0.72f;
+        private const int SilenceFromEnd = 42;         // раковина тишины — в тупике верхнего этажа, над логовом
+        private const float KnotsShare = 0.35f;        // раковина в корнях — между опушкой и клыком
+        private const int EchoFromRim = 55, EchoHalfWidth = 17;   // раковина эха — посреди дальнего балкона
+        private const int EchoBubbleOffset = -10;      // пузырница между двумя её кораллами
 
-        private const int NestHalfWidth = 18, NestThickness = 7;
-        private const int NestMinHeadroom = 16;
-        private const float NestDepthShare = 0.34f;    // гнездо на трети высоты зала от свода
-        private const float TrunkSlope = 0.62f;        // положе единицы: по стволу поднимаются пешком
-        private const int TrunkMinHall = 56;           // ниже ствол перегородил бы ярус
-        private const int TrunkStep = 105;             // один ствол на столько столбцов яруса
+        private const float TrunkMinRise = 0.4f, TrunkMaxRise = 0.75f;    // положе единицы: по стволу поднимаются пешком
+        private const int TrunkMinHall = 56;           // ниже ствол перегородил бы этаж
+        private const int TrunkStep = 105;             // один ствол на столько столбцов этажа
         private const int TrunkHoleStep = 25;
 
         private const int PadRamp = 7, PadDepth = 5;
 
-        private const int KnotsReach = 30;             // у раковины в корнях столбцы в обе стороны остаются без проёмов и стволов
-        // Кораллы — на полке гнезда
+        // Кораллы вокруг раковины эха
         private static readonly int[] ChimeOffsets = [-13, -7, 7, 13];
 
-        // Карниз с пузырницей под самым входом: до дна высокого яруса на остатке воздуха не дотянуть
+        // Карниз с пузырницей под самым входом: до дна этажа на остатке воздуха не дотянуть
         private const int LedgeDrop = 11, LedgeFrom = -17, LedgeTo = -7, LedgeThickness = 4;
         private const int StemSearch = 26, StemRoot = 8;   // где искать низкий свод для опоры и насколько она уходит в него
 
+        // Контур зала: узлы кривых. Столбец — от торца, лаза, зева логова, клыка, конца языка, балкона или конца зала
+        private enum From { SeaEnd, Passage, Mouth, WestRim, Tongue, EastRim, End }
+
+        private readonly record struct ShapeNode(From From, float At, float Rows);
+
+        // Свод: строк под дном порта. В обоих торцах сходится с полом верхнего этажа
+        private static readonly ShapeNode[] RoofShape =
+        [
+            new(From.SeaEnd, 0f, 97f), new(From.SeaEnd, 3f, 82f), new(From.SeaEnd, 8f, 66f), new(From.SeaEnd, 16f, 52f), new(From.SeaEnd, 27f, 40f),
+            new(From.SeaEnd, 37f, 28f), new(From.SeaEnd, 45f, 21f), new(From.SeaEnd, 76f, 23f), new(From.SeaEnd, 93f, 26f), new(From.SeaEnd, 107f, 21f),
+            new(From.SeaEnd, 121f, 17f), new(From.SeaEnd, 135f, 20f), new(From.WestRim, -82f, 23f), new(From.WestRim, -62f, 25f), new(From.WestRim, -35f, 28f),
+            new(From.WestRim, -3f, 23f), new(From.WestRim, 26f, 18f), new(From.WestRim, 46f, 15f), new(From.WestRim, 65f, 17f), new(From.Tongue, -40f, 23f),
+            new(From.Tongue, -5f, 27f), new(From.EastRim, 4f, 23f), new(From.EastRim, 24f, 21f), new(From.EastRim, 53f, 16f), new(From.EastRim, 63f, 18f),
+            new(From.End, -50f, 22f), new(From.End, -40f, 28f), new(From.End, -30f, 38f), new(From.End, -21f, 58f), new(From.End, -11f, 96f), new(From.End, 0f, 100f),
+        ];
+
+        // Верх настила: строк под дном порта. За клыком он взбирается к своду и тянется языком
+        private static readonly ShapeNode[] DeckShape =
+        [
+            new(From.SeaEnd, 0f, 96f), new(From.SeaEnd, 67f, 97f), new(From.SeaEnd, 166f, 97f), new(From.WestRim, -70f, 94f), new(From.WestRim, -42f, 88f),
+            new(From.WestRim, -10f, 93f), new(From.WestRim, 0f, 92f), new(From.WestRim, 8f, 88f), new(From.WestRim, 16f, 81f), new(From.WestRim, 26f, 70f),
+            new(From.WestRim, 36f, 61f), new(From.WestRim, 46f, 55f), new(From.WestRim, 56f, 50f), new(From.WestRim, 85f, 46f), new(From.Tongue, -30f, 53f), new(From.Tongue, 0f, 51f),
+            new(From.EastRim, 0f, 88f), new(From.EastRim, 9f, 85f), new(From.EastRim, 24f, 88f), new(From.EastRim, 64f, 92f), new(From.End, -30f, 97f), new(From.End, 0f, 91f),
+        ];
+
+        // Низ настила: стенка над зевом логова, галерея, клык, язык; за спуском — брюхо балкона и купол над алтарём
+        private static readonly ShapeNode[] UnderShape =
+        [
+            new(From.Mouth, 0f, 159f), new(From.Mouth, 4f, 146f), new(From.Mouth, 9f, 126f), new(From.Mouth, 14f, 112f), new(From.Mouth, 20f, 109f),
+            new(From.WestRim, -80f, 107f), new(From.WestRim, -42f, 110f), new(From.WestRim, -27f, 115f), new(From.WestRim, -20f, 122f), new(From.WestRim, -16f, 136f),
+            new(From.WestRim, -13f, 151f), new(From.WestRim, -6f, 153f), new(From.WestRim, -1f, 137f), new(From.WestRim, 7f, 118f), new(From.WestRim, 14f, 107f),
+            new(From.WestRim, 21f, 99f), new(From.WestRim, 46f, 84f), new(From.WestRim, 75f, 72f), new(From.WestRim, 95f, 68f), new(From.Tongue, -30f, 72f), new(From.Tongue, 0f, 66f),
+            new(From.EastRim, 0f, 97f), new(From.EastRim, 3f, 104f), new(From.EastRim, 14f, 125f), new(From.EastRim, 24f, 143f), new(From.EastRim, 34f, 148f),
+            new(From.EastRim, 44f, 146f), new(From.EastRim, 53f, 138f), new(From.EastRim, 63f, 131f), new(From.EastRim, 74f, 127f), new(From.End, -40f, 127f),
+            new(From.End, -21f, 134f), new(From.End, -11f, 143f), new(From.End, -4f, 154f), new(From.End, 0f, 170f),
+        ];
+
+        // Дно: строк над границей зон. Глубже всего посреди Большой воды
+        private static readonly ShapeNode[] FloorShape =
+        [
+            new(From.SeaEnd, 0f, 15f), new(From.SeaEnd, 60f, 12.5f), new(From.Mouth, 0f, 13.5f), new(From.WestRim, -91f, 21f), new(From.WestRim, -72f, 18f),
+            new(From.WestRim, -23f, 15f), new(From.WestRim, 20f, 14f), new(From.WestRim, 46f, 8f), new(From.WestRim, 72f, 5f), new(From.Tongue, -69f, 6f),
+            new(From.Tongue, -45f, 10f), new(From.Tongue, -20f, 12.5f), new(From.EastRim, 25f, 11f), new(From.End, 0f, 9f),
+        ];
+
         private int _forestLimit;                      // последний столбец зала со стороны суши
         private int _forestEntryGx, _forestExitGx;
-        private int _dellGx, _dellHalf;
-        private int _nestGy;
-        private int _levels;                           // ярус 0 — верхний, последний — дно зала
+        private int _rimWestGx, _rimEastGx;            // Большая вода между ними
+        private int _tongueGx;                         // конец языка: от него до балкона — спуск вниз
+        private float[] _roofRows, _deckRows, _underRows, _floorRows;    // контур по столбцам, строк от дна порта
+        private int _dellGx;
+        private float _forestScale;                    // 1, пока зоне хватило высоты
         private int[] _landRoofGy;                     // выше этой строки в столбце уже суша
-        private readonly List<(int Deck, int Gx, int Half)> _deckGaps = new();
+        private readonly List<(int Gx, int Half)> _deckGaps = new();    // где настила нет: спуск и лаз к логову
         private readonly List<ForestSite> _forestSites = new();
 
         private sealed class ForestSite
@@ -123,80 +179,58 @@ namespace SoADev.Common.Systems.TideOcean
             public int Gx, Gy = -1;                    // Gy — первая строка грунта
             public int HalfWidth;
             public int Headroom = 9;
-            public bool OnNest;
 
             public bool Altar => Trial == null && Structure == null && !Root && !Tree;
         }
 
-        private int BottomLevel => _levels - 1;
-
         #region Разметка
 
-        // Всё считается от входа и дальнего конца зала: и длина его, и высота от мира к миру разные
         private void PlanForest()
         {
+            _forestScale = (_gForestBottom - _gPortBottom) / (float)ForestHeight;
             _forestEntryGx = ArenaCenterGx;
-            _forestLimit = int.MaxValue;
-            for (int gy = _gForestBottom - 45; gy <= _gForestBottom; gy++)
+            _forestLimit = ForestReach;
+            for (int gy = _gPortBottom + EdgeOpenTo; gy <= _gForestBottom; gy++)
                 _forestLimit = Math.Min(_forestLimit, InlandEdgeAt(gy) - ShellThickness);
             if (_hasTemple && _templeOuter.Bottom > _gPortBottom && _templeOuter.Y < _gForestBottom + 10)
+            {
+                YieldToJungleTemple();
                 _forestLimit = Math.Min(_forestLimit, _templeOuter.X - 4);
+            }
             PlanLandRoof();
 
-            _dellHalf = Math.Clamp((int)((_forestLimit - _forestEntryGx) * DellShare), MinDellHalf, MaxDellHalf);
-            _dellGx = _forestLimit - _dellHalf - 6;
-            _forestExitGx = Math.Min(_dellGx + (int)(_dellHalf * ExitShare), DescentInlandLimit() - ShaftRadius * 3);
+            _lairMouthGx = ShellThickness + LairWidth;
+            _passageGx = Math.Clamp(_forestEntryGx, _lairMouthGx - PassageFarthest, _lairMouthGx - PassageNearest);
+            _rimEastGx = Math.Min(EastRimAt + PlaceShift(), _forestLimit - EastWingWidth);
+            _rimWestGx = Math.Max(_lairMouthGx + MinLowerGallery, Math.Min(WestRimAt + PlaceShift(), _rimEastGx - MinWaterWidth));
+            _tongueGx = _rimEastGx - DescentWidth + WorldGen.genRand.Next(-1, 2);
+            _dellGx = _forestLimit - DellHalf - DellFromEnd;
+            _deckGaps.Clear();
+            _deckGaps.Add(((_tongueGx + _rimEastGx) / 2, (_rimEastGx - _tongueGx + 1) / 2));
+            _deckGaps.Add((_passageGx + (PassageLeft + PassageRight) / 2, (PassageRight - PassageLeft) / 2));
 
-            int thicketFrom = _forestEntryGx + GladeReach;
-            int thicketTo = _dellGx - _dellHalf;
-            int knotsGx = (int)TideNoise.Lerp(thicketFrom, thicketTo, KnotsShare);
-            int nestGx = (int)TideNoise.Lerp(thicketFrom, thicketTo, NestShare);
-
-            int middleGx = (thicketFrom + thicketTo) / 2;
-            _levels = Math.Clamp((int)MathF.Round((RawDeepFloorGy(middleGx) - RawDeepRoofGy(middleGx)) / LevelHeight), 1, MaxLevels);
+            _roofRows = TraceShape(RoofShape);
+            _deckRows = TraceShape(DeckShape);
+            _underRows = TraceShape(UnderShape);
+            _floorRows = TraceShape(FloorShape);
             PlanLair();
+            PlanPearlTemple();
+
+            _forestExitGx = Math.Min(_dellGx + (int)(DellHalf * ExitShare), DescentInlandLimit() - ShaftRadius * 3);
+            int knotsGx = (int)TideNoise.Lerp(_forestEntryGx + GladeReach, _rimWestGx - ToothReach, KnotsShare);
 
             _forestSites.Clear();
-            _forestSites.Add(new ForestSite { Trial = VerseTrial.Silence, Level = BottomLevel, Gx = ShellThickness + LairEndRound + 4, HalfWidth = 10 });
-            // На среднем ярусе, если он есть: там он иначе остался бы просто дорогой
-            _forestSites.Add(new ForestSite { Trial = VerseTrial.Knots, Level = _levels == MaxLevels ? 1 : BottomLevel, Gx = knotsGx, HalfWidth = 7 });
-            _forestSites.Add(new ForestSite { Trial = VerseTrial.Echo, Level = 0, Gx = nestGx, HalfWidth = NestHalfWidth - 1, OnNest = _levels == 1 });
-            _forestSites.Add(new ForestSite { Trial = VerseTrial.Chase, Level = BottomLevel, Gx = _dellGx - (int)(_dellHalf * RunawayShare), HalfWidth = 8 });
+            _forestSites.Add(new ForestSite { Trial = VerseTrial.Silence, Level = 0, Gx = ShellThickness + SilenceFromEnd, HalfWidth = ShelterHalf + 1, Headroom = ShelterHeadroom });
+            _forestSites.Add(new ForestSite { Trial = VerseTrial.Knots, Level = 0, Gx = knotsGx, HalfWidth = 7 });
+            _forestSites.Add(new ForestSite { Trial = VerseTrial.Echo, Level = 0, Gx = _rimEastGx + EchoFromRim, HalfWidth = EchoHalfWidth });
+            _forestSites.Add(new ForestSite { Trial = VerseTrial.Chase, Level = BottomLevel, Gx = _dellGx - (int)(DellHalf * RunawayShare), HalfWidth = 8 });
             _forestSites.Add(new ForestSite { Level = BottomLevel, Gx = _dellGx, HalfWidth = 9, Headroom = 12 });
-            PlanDeckGaps(thicketFrom, thicketTo);
             PlanHollowTrees();
-            PlanRoots();
             PlanDivers();
+            PlanRoots();
         }
 
-        // Проёмы в настилах. Под входом его нет: с верхнего яруса спускаются в его концах, со среднего —
-        // посередине, и каждый ярус приходится пройти. На дно выводят перед зевом логова: внутрь — только щель
-        private void PlanDeckGaps(int thicketFrom, int thicketTo)
-        {
-            _deckGaps.Clear();
-            if (_hasLoft || _levels > 1)
-                _deckGaps.Add((LevelOverLair, _lairCrackGx, CrackHalf));
-            for (int deck = 0; deck < _levels - 1; deck++)
-            {
-                if (deck == 0)
-                {
-                    if (deck != LevelOverLair)
-                        _deckGaps.Add((deck, ShellThickness + 40, DeckGapHalf));
-                    _deckGaps.Add((deck, thicketTo - DeckGapHalf, DeckGapHalf));
-                }
-                else
-                    _deckGaps.Add((deck, Math.Max(_forestEntryGx + WorldGen.genRand.Next(-20, 21), _lairMouthGx + DropFromMouth), DeckGapHalf));
-
-                for (int tries = 0; tries < 20; tries++)
-                {
-                    int gx = WorldGen.genRand.Next(thicketFrom, thicketTo);
-                    if (NearForestSite(gx, deck, KnotsReach) || NearDeckGap(gx, deck, 40))
-                        continue;
-                    _deckGaps.Add((deck, gx, DeckWindowHalf));
-                    break;
-                }
-            }
-        }
+        private static int PlaceShift() => WorldGen.genRand.Next(-PlaceJitter, PlaceJitter + 1);
 
         // Берег над залом уже самого зала, и свод, упёршись в него, обрывался отвесно. Отводим его заранее, с уклоном
         private void PlanLandRoof()
@@ -214,29 +248,36 @@ namespace SoADev.Common.Systems.TideOcean
             }
         }
 
-        // Столбцы, в которых у яруса есть дно с зарослями: в логове не растёт ничего
+        // Столбцы, в которых у этажа есть дно с зарослями: в логове не растёт ничего
         private int LevelStartGx(int level) => level == BottomLevel ? _lairMouthGx : ShellThickness + 6;
 
-        private int LevelEndGx(int level) => level == Loft ? _lairMouthGx : _forestLimit;
+        private bool InGreatWater(int gx, int margin = 0) => gx > _rimWestGx - margin && gx < _rimEastGx + margin;
+
+        // Между концом языка и балконом вода стоит от свода до дна
+        private bool InDescent(int gx) => gx > _tongueGx && gx < _rimEastGx;
 
         private Grove GroveAt(int gx, int level)
         {
-            if (level == BottomLevel && gx < _lairMouthGx + TrampledOut)
-                return Grove.Trampled;
+            if (level == BottomLevel)
+            {
+                if (gx < _lairMouthGx + TrampledOut)
+                    return Grove.Trampled;
+                return InGreatWater(gx) ? Grove.Deep : gx < _rimWestGx ? Grove.Thicket : Grove.Dell;
+            }
             if (gx < _forestEntryGx - GladeReach)
                 return Grove.Hollow;
-            // Светлая опушка — только там, куда и правда входят
-            if (gx < _forestEntryGx + GladeReach + 15)
-                return level == 0 ? Grove.Glade : Grove.Thicket;
-            return gx < _dellGx - _dellHalf || level != BottomLevel ? Grove.Thicket : Grove.Dell;
+            // Светлая опушка — там, куда входят, и на языке: до свода там рукой подать
+            return gx < _forestEntryGx + GladeReach + 15 || InGreatWater(gx, ToothReach / 2) ? Grove.Glade : Grove.Thicket;
         }
 
         // 1 посреди проплешины, 0 за её краем
         private float DellMask(int gx)
-            => 1f - TideNoise.SmoothStep(_dellHalf * 0.7f, _dellHalf * 1.25f, Math.Abs(gx - _dellGx));
+            => 1f - TideNoise.SmoothStep(DellHalf * 0.7f, DellHalf * 1.25f, Math.Abs(gx - _dellGx));
 
         private bool NearForestSite(int gx, int level, int margin)
         {
+            if (level == 0 && NearPearlTemple(gx, margin))
+                return true;
             foreach (ForestSite site in _forestSites)
             {
                 if (site.Level == level && Math.Abs(gx - site.Gx) <= site.HalfWidth + margin)
@@ -245,11 +286,12 @@ namespace SoADev.Common.Systems.TideOcean
             return level == BottomLevel && Math.Abs(gx - _forestExitGx) <= ShaftRadius + 2 + margin;
         }
 
-        private bool NearDeckGap(int gx, int deck, int margin)
+        // Рядом ли место, где под верхним этажом нет настила
+        private bool NearDeckGap(int gx, int margin)
         {
-            foreach ((int Deck, int Gx, int Half) gap in _deckGaps)
+            foreach ((int Gx, int Half) gap in _deckGaps)
             {
-                if (gap.Deck == deck && Math.Abs(gx - gap.Gx) <= gap.Half + margin)
+                if (Math.Abs(gx - gap.Gx) <= gap.Half + margin)
                     return true;
             }
             return false;
@@ -261,32 +303,18 @@ namespace SoADev.Common.Systems.TideOcean
 
         private void CarveDeepCavern()
         {
-            _cavernMinHeight = int.MaxValue;
-            _cavernMaxHeight = 0;
-
             for (int gx = ShellThickness; gx < _forestLimit && gx < _grid.Width; gx++)
             {
-                int roofGy = DeepRoofGyAt(gx);
-                int floorGy = DeepFloorGyAt(gx);
-                for (int gy = roofGy; gy <= floorGy; gy++)
-                    CarveIfAllowed(gx, gy, TideGrid.Water);
-
-                // Торцы сходятся в ноль, в счёт высоты не идут
-                if (Math.Min(gx - ShellThickness, _forestLimit - gx) < MaxEndRound)
-                    continue;
-                int height = floorGy - roofGy;
-                _cavernMinHeight = Math.Min(_cavernMinHeight, height);
-                _cavernMaxHeight = Math.Max(_cavernMaxHeight, height);
+                int floorGy = DeepFloorGyAt(gx), underGy = LevelRoofGyAt(gx, BottomLevel);
+                (float deckGy, float deckEndGy) = InDescent(gx) ? (floorGy, floorGy) : RoundedDeckAt(gx, underGy);
+                for (int gy = DeepRoofGyAt(gx); gy <= floorGy; gy++)
+                    CarveIfAllowed(gx, gy, gy >= deckGy && gy < deckEndGy ? TideGrid.Stone : TideGrid.Water);
             }
 
-            LayDecks();
             CarveLair();
             AddCavernRelief();
             _grid.Warp(_gPortBottom, _gForestBottom, (gx, gy) => WallWarpAt(gx, gy) * HallWarpShare(gx, gy), CanCarve);
             HangEntryLedge();
-            CarvePits();
-            if (_levels == 1)
-                BuildNest();
             LayFallenTrunks();
         }
 
@@ -298,160 +326,126 @@ namespace SoADev.Common.Systems.TideOcean
             return TideNoise.SmoothStep(4f, 4f + Fade, Math.Max(toMouth, toRoof));
         }
 
-        // В торцах свод опускается к полу: в тупик заходят по дну
+        private float NodeGx(ShapeNode node) => node.At + node.From switch
+        {
+            From.SeaEnd => ShellThickness,
+            From.Passage => _passageGx,
+            From.Mouth => _lairMouthGx,
+            From.WestRim => _rimWestGx,
+            From.Tongue => _tongueGx,
+            From.EastRim => _rimEastGx,
+            _ => _forestLimit,
+        };
+
+        // Плавная кривая через узлы, без выбросов между ними (монотонный кубический сплайн). Берега сдвигаются от мира
+        // к миру: узел, который обогнал соседний, пропускается
+        private float[] TraceShape(ShapeNode[] shape)
+        {
+            var at = new List<Vector2>();
+            foreach (ShapeNode node in shape)
+            {
+                float gx = NodeGx(node);
+                if (at.Count == 0 || gx > at[^1].X)
+                    at.Add(new Vector2(gx, node.Rows * _forestScale));
+            }
+
+            var slope = new float[at.Count];
+            for (int i = 1; i < at.Count - 1; i++)
+            {
+                float before = (at[i].Y - at[i - 1].Y) / (at[i].X - at[i - 1].X), after = (at[i + 1].Y - at[i].Y) / (at[i + 1].X - at[i].X);
+                slope[i] = before * after <= 0f ? 0f : 2f * before * after / (before + after);
+            }
+
+            var rows = new float[_grid.Width + 1];
+            for (int gx = 0, i = 0; gx < rows.Length; gx++)
+            {
+                while (i < at.Count - 2 && gx > at[i + 1].X)
+                    i++;
+                float width = at[i + 1].X - at[i].X, t = TideNoise.Clamp01((gx - at[i].X) / width);
+                rows[gx] = MathHelper.Hermite(at[i].Y, slope[i] * width, at[i + 1].Y, slope[i + 1] * width, t);
+            }
+            return rows;
+        }
+
+        private static float RowsAt(float[] shape, int gx) => shape[Math.Clamp(gx, 0, shape.Length - 1)];
+
+        private int LandRoofGyAt(int gx) => _landRoofGy[Math.Clamp(gx, 0, _landRoofGy.Length - 1)];
+
+        // Свод верхнего этажа. В торцах ложится на его пол
         private int DeepRoofGyAt(int gx)
         {
-            PinchCavern(gx, out float roof, out float floor);
-            roof = TideNoise.Lerp(floor, roof, HallEndOpening(gx, floor - roof));
-            return (int)Math.Min(floor, Math.Max(roof, _landRoofGy[Math.Clamp(gx, 0, _landRoofGy.Length - 1)]));
+            float roof = _gPortBottom + RowsAt(_roofRows, gx)
+                + TideNoise.Signed(gx * 0.021f, ChRoof, 3) * RoofWave + TideNoise.Signed(gx * 0.09f, ChRoof + 3, 2) * RoofRipple;
+            roof = TideNoise.SoftMax(roof, _gPortBottom + RoofFromPort, 5f);
+            return (int)Math.Min(InDescent(gx) ? DeepFloorGyAt(gx) : DeckTopGyAt(gx), Math.Max(roof, LandRoofGyAt(gx)));
         }
 
         private int DeepFloorGyAt(int gx)
         {
-            PinchCavern(gx, out _, out float floor);
-            return (int)floor;
-        }
-
-        // Свод и пол сводятся к середине зала там, где гребневой шум даёт горло.
-        // Считаются вместе, потому что пережим обязан быть общим: разойдись они
-        // по фазе — вместо горла получится просто наклонный пол
-        private void PinchCavern(int gx, out float roof, out float floor)
-        {
-            roof = RawDeepRoofGy(gx);
-            floor = RawDeepFloorGy(gx);
-
-            float pinch = CavernPinchAt(gx) * (1f - DellMask(gx));
-            float middle = (roof + floor) * 0.5f;
-            float half = Math.Max(Math.Max(MinDeepCavernHeight, _levels * MinLevelHeight) * 0.5f,
-                (floor - roof) * 0.5f * (1f - CavernPinchDepth * pinch));
-            roof = middle - half;
-            floor = middle + half;
-        }
-
-        // Без закругления зал обрывался у края мира отвесной стеной во всю высоту
-        private float HallEndOpening(int gx, float height)
-        {
-            float round = Math.Clamp(height * EndRoundShare, MinEndRound, MaxEndRound);
-            float wobble = TideNoise.Signed(gx * 0.07f, ChRoof + 59, 2) * 0.12f;
-            float t = TideNoise.Clamp01(Math.Min(gx - ShellThickness, _forestLimit - gx) / round);
-            t = TideNoise.Clamp01(t + wobble * t * (1f - t) * 4f);
-            return MathF.Sqrt(t * (2f - t));
-        }
-
-        private float CavernPinchAt(int gx)
-        {
-            float ridge = TideNoise.Ridged(gx * CavernPinchFrequency, ChRoof + 41, 1);
-            float pinch = TideNoise.SmoothStep(CavernPinchThreshold, 1f, ridge);
-            // Сам гребень — ломаная из двух прямых: без волны свод и пол сходились ровным треугольником
-            return TideNoise.Clamp01(pinch + TideNoise.Signed(gx * 0.06f, ChRoof + 43, 3) * pinch * (1f - pinch) * 1.2f);
-        }
-
-        private float RawDeepRoofGy(int gx)
-        {
-            float baseRoof = gx <= _shoreGx && gx < _seaFloorGy.Length
-                ? _seaFloorGy[gx] + DeepRoofThickness
-                : MonolithTopGy(gx) + 12;
-            // В глубоких мирах дно моря намного выше зала, и без запаса свод ложился на предел ровной чертой
-            baseRoof = Math.Max(baseRoof, _gPortBottom + Math.Min(RoofRoom, (_gForestBottom - _gPortBottom) * 0.11f));
-
-            // Рельеф в обе стороны и мягкий предел снизу. Прежний односторонний Fbm
-            // поверх Math.Max по _gPortBottom держал свод в полосе тридцати тайлов
-            // на все семьсот столбцов — то есть ровным потолком
-            float relief = TideNoise.Signed(gx * 0.011f, ChRoof, 4) * 34f
-                         + TideNoise.Signed(gx * 0.047f, ChRoof + 3, 3) * 15f
-                         + TideNoise.Signed(gx * 0.13f, ChRoof + 7, 2) * 5f;
-
-            return TideNoise.SoftMax(baseRoof + relief, _gPortBottom + 6, 18f);
-        }
-
-        private float RawDeepFloorGy(int gx)
-        {
-            float p = TideNoise.Clamp01(gx / (float)Math.Max(1, _deepWidth));
-            float baseFloor = TideNoise.Lerp(_gForestBottom - 8f, _gForestBottom - 30f, TideNoise.SmoothStep(0f, 0.85f, p));
-            float bumps = TideNoise.Signed(gx * 0.019f, ChFloor + 21, 4) * 24f
-                        + TideNoise.Signed(gx * 0.081f, ChFloor + 33, 3) * 6f;
-
+            float bumps = TideNoise.Signed(gx * 0.023f, ChFloor + 21, 3) * FloorWave + TideNoise.Signed(gx * 0.085f, ChFloor + 33, 2) * FloorRipple;
             // Проплешина — чаша с почти ровным дном: здесь будет бой
-            float dell = DellMask(gx);
-            float dellFloor = _gForestBottom - DellFloorAbove + bumps * 0.12f;
-            float floor = TideNoise.Lerp(baseFloor + bumps, dellFloor, dell);
-
-            // Предел мягкий: жёсткий кламп раскатывал пол зала в прямую
-            return TideNoise.SoftMin(floor, _gForestBottom - ForestFloorMargin, 14f);
+            float rows = TideNoise.Lerp(RowsAt(_floorRows, gx) + bumps, DellFloorAbove + bumps * 0.15f, DellMask(gx));
+            return (int)TideNoise.SoftMin(_gForestBottom - rows, _gForestBottom - ForestFloorMargin, 5f);
         }
 
-        // Верх настила под ярусом deck. Делит зал поровну и волнуется вместе с ним, а в торцах
-        // просто уходит в стену: опускайся он за сводом, ярус под ним сплющивался бы в щель
-        private int DeckTopGyAt(int gx, int deck)
+        // Верх настила между этажами
+        private int DeckTopGyAt(int gx)
+            => (int)(_gPortBottom + RowsAt(_deckRows, gx)
+                + TideNoise.Signed(gx * 0.026f, ChColumn + 131, 3) * DeckWave + TideNoise.Signed(gx * 0.11f, ChColumn + 137, 2) * DeckRipple);
+
+        private int DeckUnderGyAt(int gx)
         {
-            PinchCavern(gx, out float roof, out float floor);
-            float share = (deck + 1f) / _levels;
-            float wander = TideNoise.Signed(gx * 0.017f, ChColumn + 131 + deck * 7, 3) * DeckWander;
-            return (int)(TideNoise.Lerp(roof, floor, share) + wander * Math.Min(1f, (floor - roof) / (_levels * LevelHeight)));
+            float under = _gPortBottom + RowsAt(_underRows, gx)
+                + TideNoise.Signed(gx * 0.03f, ChColumn + 151, 3) * UnderWave + TideNoise.Signed(gx * 0.13f, ChColumn + 157, 2) * UnderRipple;
+            return (int)Math.Min(DeepFloorGyAt(gx), Math.Max(Math.Max(under, DeckTopGyAt(gx) + DeckMinThickness), LandRoofGyAt(gx)));
         }
-
-        private int DeckThicknessAt(int gx, int deck)
-            => (int)TideNoise.Lerp(DeckMinThickness, DeckMaxThickness, TideNoise.Fbm(gx * 0.06f, ChColumn + 151 + deck * 7, 2));
 
         private int LevelRoofGyAt(int gx, int level)
-            => InLairColumns(gx, level) ? LairRoofGyAt(gx)
-                : level <= 0 ? DeepRoofGyAt(gx) : Math.Max(DeepRoofGyAt(gx), DeckTopGyAt(gx, level - 1) + DeckThicknessAt(gx, level - 1));
-
-        private int LevelFloorGyAt(int gx, int level)
-            => level == Loft ? LoftFloorGyAt(gx)
-                : level == BottomLevel ? LairFloorGyAt(gx) : DeckTopGyAt(gx, level);
-
-        // Настилы между ярусами. Края проёмов сходят на нет, а не обрублены
-        private void LayDecks()
         {
-            const int EdgeTaper = 7;
-            for (int deck = 0; deck < _levels - 1; deck++)
-            {
-                for (int gx = ShellThickness; gx < _forestLimit; gx++)
-                {
-                    if (NearDeckGap(gx, deck, 0))
-                        continue;
-                    int thickness = DeckThicknessAt(gx, deck);
-                    foreach ((int Deck, int Gx, int Half) gap in _deckGaps)
-                    {
-                        int toEdge = Math.Abs(gx - gap.Gx) - gap.Half;
-                        if (gap.Deck == deck && toEdge < EdgeTaper)
-                            thickness = Math.Min(thickness, 3 + (thickness - 3) * toEdge / EdgeTaper);
-                    }
-
-                    int topGy = DeckTopGyAt(gx, deck);
-                    for (int gy = topGy; gy < topGy + thickness; gy++)
-                        CarveIfAllowed(gx, gy, TideGrid.Stone);
-                }
-            }
+            if (InLairColumns(gx, level))
+                return LairRoofGyAt(gx);
+            return level == 0 || InDescent(gx) ? DeepRoofGyAt(gx) : DeckUnderGyAt(gx);
         }
 
-        // Сталактиты и наросты на полу и своде каждого яруса. Держат рельеф зала: без них
+        private int LevelFloorGyAt(int gx, int level) => level == BottomLevel ? LairFloorGyAt(gx) : DeckTopGyAt(gx);
+
+        // Верх и низ камня в столбце: к спуску настил кончается круглым лбом
+        private (float Top, float Bottom) RoundedDeckAt(int gx, int underGy)
+        {
+            float topGy = DeckTopGyAt(gx), thickness = underGy - topGy;
+            int toDescent = Math.Max(0, Math.Max(_tongueGx - gx, gx - _rimEastGx));
+            if (toDescent >= RimRound)
+                return (topGy, underGy);
+            float t = (toDescent + 0.5f) / RimRound, round = MathF.Sqrt(t * (2f - t));
+            float middleGy = topGy + thickness * 0.5f;
+            return (middleGy - thickness * 0.5f * round, middleGy + thickness * 0.5f * round);
+        }
+
+        // Сталактиты и наросты на полу и своде каждого этажа. Держат рельеф зала: без них
         // между рощами остаётся пустой коридор, и зал читается плоским.
         // В проплешине корни свисают со свода гуще, а дно чистое
         private void AddCavernRelief()
         {
-            for (int level = FirstLevel; level < _levels; level++)
+            for (int level = 0; level < Levels; level++)
             {
                 int gx = LevelStartGx(level) + (level == BottomLevel ? 8 : 0);
-                while (gx < LevelEndGx(level) - 6)
+                while (gx < _forestLimit - 6)
                 {
                     int roofGy = LevelRoofGyAt(gx, level);
-                    int floorGy = LevelFloorGyAt(gx, level);
-                    int height = floorGy - roofGy;
-                    bool dell = GroveAt(gx, level) == Grove.Dell;
-                    bool fromRoof = dell || WorldGen.genRand.NextBool();
-                    // Над проёмом и под ним расти не из чего
-                    bool hanging = fromRoof ? level > 0 && NearDeckGap(gx, level - 1, 2) : level < BottomLevel && NearDeckGap(gx, level, 2);
+                    int height = LevelFloorGyAt(gx, level) - roofGy;
+                    bool open = GroveAt(gx, level) is Grove.Dell or Grove.Deep;
+                    bool fromRoof = open || WorldGen.genRand.NextBool();
+                    // Спуск держим чистым, у его кромок и над лазом расти не из чего
+                    bool hanging = NearDeckGap(gx, 2);
 
                     bool underEntry = level == 0 && Math.Abs(gx - _forestEntryGx) < EntryClear;
                     if (height >= 20 && !hanging && !underEntry && (fromRoof || !NearForestSite(gx, level, 6)))
                     {
-                        int length = WorldGen.genRand.Next(4, Math.Min(dell ? 26 : 18, height / 3));   // свод с полом не смыкаются
+                        int length = WorldGen.genRand.Next(4, Math.Min(open ? 26 : 18, height / 3));   // свод с полом не смыкаются
                         float baseRadius = WorldGen.genRand.NextFloat(2.2f, 4.5f);
                         float lean = TideNoise.Signed(gx * 0.31f, ChColumn + 73, 2) * 0.45f;
-                        int anchor = fromRoof ? roofGy : floorGy;
-                        int tip = fromRoof ? roofGy + length : floorGy - length;
+                        int anchor = fromRoof ? roofGy : roofGy + height;
+                        int tip = fromRoof ? anchor + length : anchor - length;
 
                         for (int gy = Math.Min(anchor, tip); gy <= Math.Max(anchor, tip); gy++)
                         {
@@ -461,7 +455,7 @@ namespace SoADev.Common.Systems.TideOcean
                         }
                     }
 
-                    gx += WorldGen.genRand.Next(dell ? 8 : 11, dell ? 20 : 38);
+                    gx += WorldGen.genRand.Next(open ? 8 : 11, open ? 30 : 38);
                 }
             }
         }
@@ -493,98 +487,36 @@ namespace SoADev.Common.Systems.TideOcean
             }
         }
 
-        // Ямы в полу чащи: извилистые, книзу сужаются до щели. Глубже перемычки не идут —
-        // она срезала бы низ, и под ней остался бы запертый карман
-        private void CarvePits()
-        {
-            const int MinDepth = 14, SiteMargin = 30, Tries = 40, PitFromMouth = 24;
-            int deepest = _gForestBottom - ForestFloorMargin - 2;
-            int wanted = WorldGen.genRand.Next(2, 5);
-
-            for (int i = 0; i < Tries && wanted > 0; i++)
-            {
-                int gx = WorldGen.genRand.Next(_lairMouthGx + PitFromMouth, Math.Max(_lairMouthGx + PitFromMouth + 20, _forestLimit - 40));
-                int floorGy = DeepFloorGyAt(gx);
-                if (deepest - floorGy < MinDepth || NearForestSite(gx, BottomLevel, SiteMargin))
-                    continue;
-
-                float drift = TideNoise.Signed(gx * 0.09f, ChCanyon, 2) * 14f;
-                CarveTunnel(gx, floorGy - 4, gx + drift, deepest - 4, 2.2f, 5.5f, TideGrid.Water, ChCanyon + i * 17, 0.5f);
-                wanted--;
-            }
-        }
-
         private ForestSite SiteOf(VerseTrial trial) => _forestSites.Find(site => site.Trial == trial);
 
-        // Гнездо: полка под сводом чащи, когда ярус один. Плоская сверху, снизу выпуклая
-        private void BuildNest()
-        {
-            int nestGx = SiteOf(VerseTrial.Echo).Gx;
-            int roofGy = DeepRoofGyAt(nestGx);
-            int height = DeepFloorGyAt(nestGx) - roofGy;
-            _nestGy = roofGy + Math.Max(NestMinHeadroom, (int)(height * NestDepthShare));
-
-            for (int dx = -NestHalfWidth; dx <= NestHalfWidth; dx++)
-            {
-                float round = MathF.Sqrt(1f - dx * dx / (float)((NestHalfWidth + 1) * (NestHalfWidth + 1)));
-                int thickness = 2 + (int)((NestThickness - 2) * round + TideNoise.Fbm(dx * 0.3f, ChColumn + 83, 2) * 2f);
-                for (int dy = 0; dy < thickness; dy++)
-                    CarveIfAllowed(nestGx + dx, _nestGy + dy, TideGrid.Stone);
-            }
-        }
-
-        // Поваленные окаменевшие стволы: занимают толщу ярусов, а в одноярусном зале первый ведёт к гнезду
+        // Поваленные окаменевшие стволы занимают толщу этажей. В Большой воде их нет
         private void LayFallenTrunks()
         {
-            int nestFootGx = -1;
-            if (_levels == 1)
-                nestFootGx = LayTrunkToNest();
-
-            for (int level = 0; level < _levels; level++)
+            for (int level = 0; level < Levels; level++)
             {
-                int to = level == BottomLevel ? _dellGx - _dellHalf : _forestLimit - 60;
                 int from = level == BottomLevel ? _lairMouthGx + 8 : ShellThickness + 20;
-                int gx = Math.Max(from, ShellThickness + 70) + WorldGen.genRand.Next(0, 30);
+                int to = level == BottomLevel ? _rimWestGx - ToothReach : _forestLimit - 60;
+                int gx = from + 30 + WorldGen.genRand.Next(0, 30);
                 while (gx < to)
                 {
                     int side = WorldGen.genRand.NextBool() ? 1 : -1;
                     int height = LevelFloorGyAt(gx, level) - LevelRoofGyAt(gx, level);
                     int run = Math.Min(WorldGen.genRand.Next(44, 74), (int)(height * 0.9f));
-                    int endGx = gx + side * run;
-                    // Комель не ложится ни на раковину, ни в проём, ствол не накрывает щель логова и не задевает тот, что к гнезду
+                    int endGx = gx + side * run, left = Math.Min(gx, endGx), right = Math.Max(gx, endGx);
+                    // Комель не ложится на раковину, ствол не накрывает лаз к логову и не лежит на языке
                     bool blocked = NearForestSite(gx, level, 14) || NearForestSite(endGx, level, 4)
-                        || level < BottomLevel && NearDeckGap(gx, level, 10)
-                        || level == LevelOverLair && Math.Min(gx, endGx) < _lairCrackGx + CrackClear && Math.Max(gx, endGx) > _lairCrackGx - CrackClear
-                        || level == 0 && Math.Min(gx, endGx) < _forestEntryGx + EntryClear && Math.Max(gx, endGx) > _forestEntryGx - EntryClear
-                        || nestFootGx >= 0 && Math.Abs(gx - nestFootGx) < run + 30
-                        || _levels == 1 && Math.Abs(endGx - SiteOf(VerseTrial.Echo).Gx) < NestHalfWidth + 16;
+                        || level == 0 && left < ShellThickness + SilenceFromEnd + ShelterHalf && right > ShellThickness + SilenceFromEnd - ShelterHalf
+                        || left < _rimEastGx + RimRound && right > _rimWestGx - RimRound
+                        || level == 0 && left < _passageGx + PassageRight + PassageClear && right > _passageGx + PassageLeft - PassageClear
+                        || level == 0 && left < _forestEntryGx + EntryClear && right > _forestEntryGx - EntryClear;
                     if (!blocked && height >= TrunkMinHall && endGx > from && endGx < to)
                     {
-                        float rise = Math.Min(run * WorldGen.genRand.NextFloat(0.4f, 0.75f), height * 0.55f);
+                        float rise = Math.Min(run * WorldGen.genRand.NextFloat(TrunkMinRise, TrunkMaxRise), height * 0.55f);
                         LayTrunk(gx, LevelFloorGyAt(gx, level) + 2, endGx, LevelFloorGyAt(gx, level) - rise, height);
                     }
                     gx += blocked ? 14 : TrunkStep + WorldGen.genRand.Next(-20, 21);
                 }
             }
-        }
-
-        // К гнезду подходит с той стороны, где длиннее разбег: там подъём положе. Возвращает столбец комля
-        private int LayTrunkToNest()
-        {
-            int nestGx = SiteOf(VerseTrial.Echo).Gx;
-            int seawardRoom = nestGx - NestHalfWidth - SiteOf(VerseTrial.Knots).Gx - KnotsReach;
-            int inlandRoom = _dellGx - _dellHalf + _dellHalf / 3 - nestGx - NestHalfWidth;
-            int side = seawardRoom >= inlandRoom ? -1 : 1;
-            int room = Math.Max(seawardRoom, inlandRoom);
-
-            int topGx = nestGx + side * (NestHalfWidth - 2);
-            int topGy = _nestGy + 4;
-            int run = 24;
-            while (run < room && (DeepFloorGyAt(topGx + side * run) - topGy) / (float)run > TrunkSlope)
-                run++;
-            int footGx = topGx + side * run;
-            LayTrunk(footGx, DeepFloorGyAt(footGx) + 2, topGx, topGy, DeepFloorGyAt(footGx) - DeepRoofGyAt(footGx));
-            return footGx;
         }
 
         // Полый ствол, прогнутый и тоньше к вершине. Внутрь заходят у комля, в дыры по бокам и с верхнего торца
@@ -643,25 +575,23 @@ namespace SoADev.Common.Systems.TideOcean
         {
             foreach (ForestSite site in _forestSites)
             {
-                site.Gy = site.OnNest ? _nestGy : GroundGyAt(site.Gx, site.Level);
-                int ramp = site.OnNest ? 0 : PadRamp;
-                int depth = site.OnNest ? 3 : PadDepth;
+                site.Gy = GroundGyAt(site.Gx, site.Level);
 
-                for (int gx = site.Gx - site.HalfWidth - ramp; gx <= site.Gx + site.HalfWidth + ramp; gx++)
+                for (int gx = site.Gx - site.HalfWidth - PadRamp; gx <= site.Gx + site.HalfWidth + PadRamp; gx++)
                 {
-                    int originalGy = site.OnNest ? site.Gy : GroundGyAt(gx, site.Level);
-                    float flatness = 1f - TideNoise.SmoothStep(site.HalfWidth, site.HalfWidth + ramp + 0.5f, Math.Abs(gx - site.Gx));
+                    int originalGy = GroundGyAt(gx, site.Level);
+                    float flatness = 1f - TideNoise.SmoothStep(site.HalfWidth, site.HalfWidth + PadRamp + 0.5f, Math.Abs(gx - site.Gx));
                     int shapedGy = (int)MathF.Round(TideNoise.Lerp(originalGy, site.Gy, flatness));
 
                     for (int gy = shapedGy - site.Headroom; gy < shapedGy; gy++)
                         CarveIfAllowed(gx, gy, TideGrid.Water);
-                    for (int gy = shapedGy; gy < Math.Max(shapedGy, originalGy) + depth; gy++)
+                    for (int gy = shapedGy; gy < Math.Max(shapedGy, originalGy) + PadDepth; gy++)
                         CarveIfAllowed(gx, gy, TideGrid.Stone);
                 }
             }
         }
 
-        // Первая строка грунта яруса. Ищем снизу: сверху мешают стволы и гнездо
+        // Первая строка грунта этажа. Ищем снизу: сверху мешают стволы
         private int GroundGyAt(int gx, int level)
         {
             const int Headroom = 5;
@@ -713,13 +643,17 @@ namespace SoADev.Common.Systems.TideOcean
 
             // На мировой порядок (слева направо) кораллы не завязаны: ноту хранит стиль тайла
             VerseSystem.Register(shells, knots, chimes, altar);
+            PlacePearlTemple();
             PlantHollowTrees();
+            BlockPassage();
             PlaceDivers();
             PublishLair();
+            PublishShelter();
+            PublishGreatWater();
             int bubbles = PlaceBubbleShells();
 
-            Log($"чёрный лес: ярусов {_levels}, вход {_grid.ToWorldX(_forestEntryGx)}, выход {_grid.ToWorldX(_forestExitGx)}, зал до {_grid.ToWorldX(_forestLimit)}, "
-                + $"проплешина {_grid.ToWorldX(_dellGx)}±{_dellHalf}, алтарь {altar}, раковин {shells.Count}: "
+            Log($"чёрный лес: вход {_grid.ToWorldX(_forestEntryGx)}, выход {_grid.ToWorldX(_forestExitGx)}, зал до {_grid.ToWorldX(_forestLimit)}, "
+                + $"Большая вода {_grid.ToWorldX(_rimWestGx)}..{_grid.ToWorldX(_rimEastGx)}, конец языка {_grid.ToWorldX(_tongueGx)}, проплешина {_grid.ToWorldX(_dellGx)}±{DellHalf}, алтарь {altar}, раковин {shells.Count}: "
                 + string.Join("; ", shells.ConvertAll(shell => $"{shell.Trial} {shell.Origin}"))
                 + $"; корней {knots.Count}: {string.Join("; ", knots)}; пузырниц {bubbles}");
         }
@@ -759,10 +693,10 @@ namespace SoADev.Common.Systems.TideOcean
             ushort tidestoneType = (ushort)ModContent.TileType<Tidestone_tile>();
 
             int strands = 0;
-            for (int level = FirstLevel; level < _levels; level++)
+            for (int level = 0; level < Levels; level++)
             {
                 int gx = LevelStartGx(level) - (level == BottomLevel ? TrampledIn : 0);
-                int endGx = LevelEndGx(level);
+                int endGx = _forestLimit;
                 while (gx < endGx)
                 {
                     GroveStyle style = GroveStyles[(int)GroveAt(gx, level)];
@@ -773,7 +707,7 @@ namespace SoADev.Common.Systems.TideOcean
                     for (int column = gx; column < Math.Min(gx + width, endGx); column++)
                     {
                         if (WorldGen.genRand.NextBool(style.BareOneIn) || NearForestSite(column, level, 1) || NearTree(column, level)
-                            || level < BottomLevel && NearDeckGap(column, level, 1))
+                            || level == 0 && NearDeckGap(column, 1))
                             continue;
 
                         int roofGy = LevelRoofGyAt(column, level);

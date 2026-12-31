@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
+using SoADev.Common.Players;
 
 namespace SoADev.Common.Graphics.Atmosphere
 {
@@ -211,6 +212,8 @@ namespace SoADev.Common.Graphics.Atmosphere
         // Укрыт кораблём: он внутри, и между ним и глазом — обшивка или стена. У пробоины корабль не прячет
         private static bool Sheltered(Player player)
         {
+            if (player.GetModPlayer<RagCloakPlayer>().Hidden)
+                return true;
             if (!InRefuge(player.Center))
                 return false;
             int open = 0;
@@ -223,6 +226,8 @@ namespace SoADev.Common.Graphics.Atmosphere
         // Хотя бы две точки тела в свету: край рукава не выдаёт
         private static bool Lights(Player player)
         {
+            if (player.GetModPlayer<RagCloakPlayer>().Hidden)      // лоза и лоза
+                return false;
             int lit = 0;
             for (int i = 0; i < BodyPoints; i++)
             {

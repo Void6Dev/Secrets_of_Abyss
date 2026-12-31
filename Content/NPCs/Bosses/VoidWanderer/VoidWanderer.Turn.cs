@@ -6,7 +6,7 @@ using SoADev.Common.Systems.CloakArena;
 
 namespace SoADev.Content.NPCs.Bosses
 {
-    // Смена частей боя под музыку: мешок накрывает, выпускает, лестница падает, он рвётся к вратам и гибнет
+    // Смена частей боя под музыку: мешок накрывает, мешок рвётся и падает лестница, он бросается к вратам и гибнет
     // ровно на первой доле музыкальной фразы.
     //   1) Здоровье подошло к концу части (EndSoft) — удары вязнут, а ниже EndLife оно не опускается.
     //   2) Доделав атаку, он узнаёт у песни, когда начнётся следующая фраза (PlanTurn), и до неё мечется
@@ -14,7 +14,7 @@ namespace SoADev.Content.NPCs.Bosses
     //      Полярная звезда кончается сама: её последняя доля и есть граница фразы (.Pole.cs).
     //   3) За TurnCall тиков о смене узнаёт музыка (_turnCalled): у неё в очереди уже лежит 0,2 с звука,
     //      а подводка к новой части начинается за такт до смены.
-    // Фраза — PhraseBars такта, меньше шести секунд; после мешка — LastBars, меньше трёх: тянуть уже незачем.
+    // Фраза — PhraseBars такта, меньше шести секунд; на лестнице — LastBars, меньше трёх: тянуть уже незачем.
     // Решает сервер. Одиночная игра слушает саму песню, сервер считает её по тикам (WandererMusic.ToPhrase).
     public partial class VoidWanderer
     {
@@ -36,7 +36,7 @@ namespace SoADev.Content.NPCs.Bosses
         private float EndLife => NPC.lifeMax * (State == EState.Ladder ? DanceLife : Stage switch
         {
             EStage.Road => SwallowLife,
-            _ => ReleaseLife,
+            _ => AscentLife,
         });
 
         // Какая часть боя на очереди; Walk — ещё рано. Только сервер
@@ -48,8 +48,7 @@ namespace SoADev.Content.NPCs.Bosses
                 return Stage switch
                 {
                     EStage.Road => life <= SwallowLife + EndNear ? EState.Swallow : EState.Walk,
-                    EStage.Cloak => life <= ReleaseLife + EndNear ? EState.Release : EState.Walk,
-                    _ => life <= ReleaseLife + EndNear ? EState.Ladder : EState.Walk,
+                    _ => life <= AscentLife + EndNear ? EState.Ladder : EState.Walk,
                 };
             }
         }
@@ -139,7 +138,9 @@ namespace SoADev.Content.NPCs.Bosses
         // Яд и огонь идут мимо ModifyIncomingHit
         public override void UpdateLifeRegen(ref int damage)
         {
-            if (NPC.lifeRegen < 0 && NPC.life <= EndLife)
+            if (Finale)
+                NPC.lifeRegen = NPC.lifeRegenCount = 0;     // старый ожог приговора не вынесет
+            else if (NPC.lifeRegen < 0 && NPC.life <= EndLife)
                 NPC.lifeRegen = 0;
         }
     }

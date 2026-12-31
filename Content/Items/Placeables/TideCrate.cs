@@ -22,7 +22,7 @@ namespace SoADev.Content.Items.Placeables
         private const int WeaponChanceDenominator = 8;   // один из двух, то есть каждый — 1 к 16
         private const int KunkasBootsChanceDenominator = 20;
         private const int SecretFluteChanceDenominator = 50;
-
+        private const int DiverPartChanceDenominator = 6; // один из двух, то есть каждый — 1 к 12
 
         public override void SetStaticDefaults()
         {
@@ -73,6 +73,13 @@ namespace SoADev.Content.Items.Placeables
             // Сапоги Кунки — награда за сундук капитана на затонувшем корабле, поэтому здесь они редкость
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<KunkasBoots>(), KunkasBootsChanceDenominator));
             itemLoot.Add(ItemDropRule.Common(ModContent.ItemType<SuspiciousLookingFlute>(), SecretFluteChanceDenominator));
+
+            // Части шлема ныряльщика (DiverHelmet)
+            IItemDropRule[] diverParts = [
+                ItemDropRule.Common(ItemID.DivingHelmet),
+                ItemDropRule.Common(ItemID.DepthMeter),
+            ];
+            itemLoot.Add(new OneFromRulesRule(DiverPartChanceDenominator, diverParts));
 
             // Деньги, руда и слитки растут вместе с миром, как в ванильных ящиках
             itemLoot.Add(ItemDropRule.ByCondition(new Conditions.IsPreHardmode(), ItemID.GoldCoin, 1, 1, 4));

@@ -37,6 +37,9 @@ namespace SoADev.Content.Projectiles
             set => Projectile.localAI[1] = value ? 1f : 0f;
         }
 
+        // С ignoreWater игра Projectile.wet не ставит: воду спрашиваем сами
+        protected virtual bool SlowedByWater => Collision.WetCollision(Projectile.position, Projectile.width, Projectile.height);
+
         public override void SetStaticDefaults()
         {
             Main.projFrames[Type] = 2;
@@ -77,7 +80,7 @@ namespace SoADev.Content.Projectiles
                 Projectile.direction = Projectile.spriteDirection = Math.Sign(Projectile.velocity.X);
 
             Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + Gravity, MaxFall);
-            if (Projectile.wet)
+            if (SlowedByWater)
                 Projectile.velocity *= WaterDrag;
 
             // Ком крутится, раскрытая сеть только покачивается по ходу полёта

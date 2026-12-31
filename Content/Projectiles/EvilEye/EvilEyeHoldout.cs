@@ -174,7 +174,10 @@ namespace SoADev.Content.Projectiles
                 if (wants)
                     SoundEngine.PlaySound(SoundID.NPCHit13 with { Volume = 0.45f, Pitch = -0.5f, PitchVariance = 0.15f }, _eye);
                 else
+                {
+                    SoundEngine.PlaySound(SoundID.NPCHit13 with { Volume = 0.3f, Pitch = -0.85f, PitchVariance = 0.1f }, _eye);
                     owner.channel = false;
+                }
             }
             Projectile.damage = Math.Max((int)(owner.GetWeaponDamage(owner.HeldItem) * LightShare), 1);
             Projectile.CritChance = owner.GetWeaponCrit(owner.HeldItem);

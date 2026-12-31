@@ -20,7 +20,6 @@ namespace SoADev.Common.Systems.TideOcean
         private const int BubbleSearch = 12;
         private const int BubbleCandidateStep = 6;
         private const int LedgeBubbleOffset = -10;
-        private const int NestBubbleOffset = -10;      // между двумя кораллами
         private const float LairBubbleShare = 0.55f;   // от торца логова до зева: мимо спящего плывут медленно
         private const int BubbleFromEnds = 14;
         private const int BubbleReach = 2;             // настолько близко к горлу должен доставать путь пловца
@@ -65,7 +64,7 @@ namespace SoADev.Common.Systems.TideOcean
         private void TryPlaceBubbleAt(ForestSite site, List<Point> placed)
         {
             if (site.Trial == VerseTrial.Echo)
-                TryPlaceBubble(new BubbleSpot(site.Gx + NestBubbleOffset, site.Gy, 0), placed);
+                TryPlaceBubble(new BubbleSpot(site.Gx + EchoBubbleOffset, site.Gy, 0), placed);
             else
                 TryPlaceBubbleNear(site.Gx + site.HalfWidth - 1, site.Level, placed);
         }
@@ -75,7 +74,7 @@ namespace SoADev.Common.Systems.TideOcean
             for (int step = 0; step <= BubbleSearch * 2; step++)
             {
                 int column = gx + (step % 2 == 0 ? step / 2 : -(step + 1) / 2);
-                if (level < BottomLevel && NearDeckGap(column, level, 2))
+                if (level == 0 && NearDeckGap(column, 2))
                     continue;
                 if (TryPlaceBubble(new BubbleSpot(column, GroundGyAt(column, level), 1), placed))
                     return true;
@@ -86,11 +85,11 @@ namespace SoADev.Common.Systems.TideOcean
         private List<BubbleSpot> BubbleCandidates()
         {
             var spots = new List<BubbleSpot>();
-            for (int level = FirstLevel; level < _levels; level++)
+            for (int level = 0; level < Levels; level++)
             {
-                for (int gx = Math.Max(LevelStartGx(level), ShellThickness) + BubbleFromEnds; gx < LevelEndGx(level) - BubbleFromEnds; gx += BubbleCandidateStep)
+                for (int gx = Math.Max(LevelStartGx(level), ShellThickness) + BubbleFromEnds; gx < _forestLimit - BubbleFromEnds; gx += BubbleCandidateStep)
                 {
-                    if (NearForestSite(gx, level, 1) || level < BottomLevel && NearDeckGap(gx, level, 2))
+                    if (NearForestSite(gx, level, 1) || level == 0 && NearDeckGap(gx, 2))
                         continue;
                     var spot = new BubbleSpot(gx, GroundGyAt(gx, level), 1);
                     if (BubbleFits(spot))

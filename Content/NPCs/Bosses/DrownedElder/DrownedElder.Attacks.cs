@@ -189,6 +189,8 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 NPC.velocity.X *= 0.8f;
                 FaceTarget(target);
+                if (Timer == LeapAim && Main.netMode != NetmodeID.Server) // точка выбрана: железо лязгнуло — сейчас прыгнет
+                    SoundEngine.PlaySound(SoundID.Item37 with { Pitch = -0.6f, Volume = 0.35f }, NPC.Center);
                 if (!Server)
                     return;
                 // Первый тик — в любом случае: без своей дуги он улетел бы по прошлой
@@ -421,6 +423,8 @@ namespace SoADev.Content.NPCs.Bosses
                     return;   // клиент ещё не получил дугу
                 NPC.direction = _hop.To.X >= _hop.From.X ? 1 : -1;
                 _hop.Move(NPC, Timer);
+                if (Timer == 2f && Main.netMode != NetmodeID.Server)
+                    SoundEngine.PlaySound(SoundID.DD2_OgreAttack with { Pitch = -0.6f, Volume = 0.7f }, NPC.Center);
                 if (Timer == DiveHopTicks - 6)
                     DrownedHauler.Breach(_hop.To - new Vector2(0f, HideDepth), 1.6f);
                 return;

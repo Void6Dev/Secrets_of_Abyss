@@ -216,7 +216,7 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         public override bool? CanBeHitByProjectile(Projectile projectile)
-            => Eating && Edible(projectile) ? false : null;
+            => State == EState.Plea ? Stray(projectile) ? false : null : Eating && Edible(projectile) ? false : null;
 
         // Игрок этой машины: тянет к горловине, у самой горловины кусает и отбрасывает
         private void SuckPlayer()

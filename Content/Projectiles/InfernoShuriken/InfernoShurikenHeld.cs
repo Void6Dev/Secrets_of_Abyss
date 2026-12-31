@@ -23,7 +23,7 @@ namespace SoADev.Content.Projectiles
     //     с ладони (InfernoShurikenProjectile), рука доводит движение до конца.
     // Вид броска решает момент отпускания: раньше окна — лёгкий, в окне — идеальный,
     // позже — перегрев. Стаки Жара и откат живут на игроке (InfernoShurikenPlayer).
-    // На полном счётчике угольков бросок тратит их на три кометы (InfernoComet).
+    // На полном баре угольков бросок тратит их на три кометы (InfernoComet).
     // ai[0] — HeldState, ai[1] — направление игрока
     public class InfernoShurikenHeld : ModProjectile
     {
@@ -347,11 +347,18 @@ namespace SoADev.Content.Projectiles
                 ModContent.ProjectileType<InfernoShurikenProjectile>(), Projectile.damage, Projectile.knockBack,
                 Projectile.owner, (float)_kind, _lightRatio);
 
-            // Полный счётчик: угольки срываются с ладони тремя кометами вслед за сюрикеном
+            // Полный бар: угольки срываются с ладони тремя кометами вслед за сюрикеном
             var shurikenPlayer = owner.GetModPlayer<InfernoShurikenPlayer>();
             if (shurikenPlayer.Full && index >= 0 && index < Main.maxProjectiles)
             {
                 shurikenPlayer.SpendEmbers();
+                // Огонь срывается с клыков бара
+                for (int i = 0; i < InfernoShurikenPlayer.MaxEmbers; i++)
+                {
+                    Vector2 claw = InfernoEmberBarLayer.SlotCenter(owner, i);
+                    for (int j = 0; j < 4; j++)
+                        Torch(claw, _aim.RotatedByRandom(0.5f) * Main.rand.NextFloat(2f, 5f), 1.4f);
+                }
                 int identity = Main.projectile[index].identity;
                 for (int i = 0; i < InfernoComet.Count; i++)
                 {

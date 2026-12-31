@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
 using Terraria.ID;
@@ -42,6 +43,7 @@ namespace SoADev.Content.Projectiles
         private const float WallThickness = 46f;   // толща завесы; хитбокс 40 + рваная спина
         private const int WallRiseTicks = 30;      // стена встаёт из грунта снизу вверх
         private const int WallSinkTicks = 24;      // и оседает сверху вниз
+        private const int WallRushTicks = 60;      // гул идущей стены: следующий ложится поверх хвоста прошлого
         private const float WallCrestPx = 30f;     // гребень и брызги над верхним валом
         private const float WallBackPx = 210f;     // = BackPx в TideCurtain.fx: спина волны за толщей
         private const float WallLipPx = 110f;      // насколько губа гребня выходит вперёд кромки
@@ -179,6 +181,8 @@ namespace SoADev.Content.Projectiles
             float waterTop = WallWaterTopY();
             bool risen = waterTop < Projectile.Center.Y;
             Lighting.AddLight(Projectile.Center, 0.12f, 0.28f, 0.42f);
+            if (OnGround && Main.netMode != NetmodeID.Server && Age % WallRushTicks == 1f && Projectile.timeLeft > WallSinkTicks)
+                SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.75f, Pitch = -0.2f }, new Vector2(WallFrontX, WallGroundY - WallCrestPx));
             if (!risen || Main.netMode == NetmodeID.Server)
                 return;
 
@@ -252,6 +256,8 @@ namespace SoADev.Content.Projectiles
             {
                 if (!Stopped && SoAPhysics.TryStepUp(Projectile, oldVelocity, MaxStepUp))
                     return false;
+                if (!Stopped)
+                    SplashSound();
                 Projectile.localAI[1] = 1f; // упёрся: оседает на месте и больше не ранит
                 Calm();
                 if (Projectile.velocity.X * oldVelocity.X <= 0f)
@@ -262,11 +268,16 @@ namespace SoADev.Content.Projectiles
             return false;
         }
 
+        private void SplashSound()
+            => SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.6f, Pitch = -0.3f, PitchVariance = 0.15f, MaxInstances = 2 }, Projectile.Center);
+
         public override void OnKill(int timeLeft)
         {
             // Стена к концу уже осела — на пустом месте брызгам взяться неоткуда
             if (Main.netMode == NetmodeID.Server || IsWall)
                 return;
+            if (!Stopped)
+                SplashSound();
             for (int i = 0; i < 10; i++)
             {
                 Dust d = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustID.Water);

@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Graphics;
 using SoADev.Common.Systems.PocketRoom;
 using SoADev.Content.NPCs.Bosses;
 
@@ -51,7 +52,12 @@ namespace SoADev.Common.Systems.CloakArena
                 Player.Spawn(PlayerSpawnContext.RecallFromItem);
                 return;
             }
-            Carry(ReturnTo);
+            Leave(ReturnTo);
+        }
+
+        public void Leave(Vector2 center)
+        {
+            Carry(center);
             ReturnTo = Vector2.Zero;
         }
 
@@ -101,6 +107,7 @@ namespace SoADev.Common.Systems.CloakArena
             _dark = DarkTicks;
             Main.screenPosition += shift;
             Main.screenLastPosition = Main.screenPosition;
+            CameraFocusFx.Carry(shift);
             Main.instantBGTransitionCounter = 10;
             Main.mapTime = Math.Max(Main.mapTime, 5);
             Main.maxQ = true;

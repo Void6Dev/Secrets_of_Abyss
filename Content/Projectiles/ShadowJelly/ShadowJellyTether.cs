@@ -6,13 +6,14 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Utilities;
 using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Particles;
 using SoADev.Content.NPCs.Enemies;
 
 namespace SoADev.Content.Projectiles
 {
     // Ток между двумя медузами-тенями стайки (ai0, ai1). Бьёт всех, кто пересекает дугу.
     // Живёт, пока обе проводят ток, видят друг друга и не разошлись дальше BreakRange
-    // (в кольце вокруг игрока — RingBreakRange и только между соседками по кругу).
+    // (в строю вокруг игрока — RingBreakRange и только между соседками по кругу или парой с неводом).
     // Первые FadeInTicks дуга разгорается и не бьёт — появление сети видно заранее
     public class ShadowJellyTether : ModProjectile
     {
@@ -78,7 +79,7 @@ namespace SoADev.Content.Projectiles
             if (!Conducts(a) || !Conducts(b))
                 return false;
             float range = ShadowJelly.BreakRange;
-            if (ShadowJelly.SameRing(a, b, out bool neighbors))
+            if (ShadowJelly.SameFormation(a, b, out bool neighbors))
             {
                 if (!neighbors)
                     return false;
@@ -121,7 +122,11 @@ namespace SoADev.Content.Projectiles
 
             Age++;
             if (Age == FadeInTicks && Main.netMode != NetmodeID.Server)
+            {
                 SoundEngine.PlaySound(IgniteSound, Projectile.Center);
+                SoAParticles.SpawnGlint(a.Center, CoreColor, 14f, 12, () => a.Center);
+                SoAParticles.SpawnGlint(b.Center, CoreColor, 14f, 12, () => b.Center);
+            }
             Projectile.timeLeft = 2;
             Projectile.Center = (a.Center + b.Center) / 2f;
 
@@ -136,6 +141,19 @@ namespace SoADev.Content.Projectiles
                     DustID.Electric, Main.rand.NextVector2Circular(1f, 1f));
                 spark.noGravity = true;
                 spark.scale = 0.5f;
+            }
+        }
+
+        // Дугу разорвали — она осыпается искрами вдоль всей длины
+        public override void OnKill(int timeLeft)
+        {
+            NPC a = Main.npc[(int)Projectile.ai[0]], b = Main.npc[(int)Projectile.ai[1]];
+            if (Main.netMode == NetmodeID.Server || FadeIn < 1f || !IsJelly(a) && !IsJelly(b))
+                return;
+            for (int i = 0; i < 12; i++)
+            {
+                SoAParticles.SpawnStreak(Vector2.Lerp(a.Center, b.Center, Main.rand.NextFloat(0.05f, 0.95f)), Main.rand.NextVector2Circular(2.5f, 2.5f),
+                    i % 3 == 0 ? CoreColor : HaloColor, 2f, gravity: 0.03f, life: Main.rand.Next(12, 24), lengthPerSpeed: 2.5f);
             }
         }
 

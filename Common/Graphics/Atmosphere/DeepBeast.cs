@@ -6,8 +6,10 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Players;
 using SoADev.Common.Systems;
+using SoADev.Common.Systems.BlackForest;
 using SoADev.Content.Biomes;
 using SoADev.Content.NPCs.Enemies;
+using SoADev.Content.Items.Weapons;
 using SoADev.Content.Tiles.Shrines;
 
 namespace SoADev.Common.Graphics.Atmosphere
@@ -27,7 +29,7 @@ namespace SoADev.Common.Graphics.Atmosphere
     //   • На корабль оно не заплывает, но если игрок там, рыщет за кораблём и светит сквозь дыры: спасает не сам
     //     корабль, а целая стена за спиной. Увидело сквозь дыру — бросится и туда, если не успеть отойти;
     //   • В Чёрном лесу у него логово: там оно спит, и будит его шум (DeepBeast.Lair.cs). Изредка само выходит
-    //     искать игрока по лесу (DeepBeast.Woods.cs).
+    //     искать игрока по лесу (DeepBeast.Woods.cs), а у раковины-молчуньи ищет его в укрытии (DeepBeast.Siege.cs).
     // Никогда не тает в воде: приходит и уходит за край кадра. Здесь, в порту, встреч две, а пока глаз
     // не добыт — изредка ещё (DeepBeastPlayer), когда им быть — решает AmbientMoments.
     // Плывёт само: голова рулит к цели с ограниченным поворотом, тело идёт по её следу в трёх
@@ -199,7 +201,8 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void Reset()
         {
             _active = false;
-            _lair = _woods = false;
+            _lair = _woods = _siege = _spotted = false;
+            _chase = 0;
             _host = null;
             _counted = _gone = _reaching = _prowl = _spat = _blind = false;
             _age = 0;
@@ -561,7 +564,9 @@ namespace SoADev.Common.Graphics.Atmosphere
             else if (_stage != Stage.Leave && (player.dead || Strayed(player)))
                 Enter(Stage.Leave);
 
+            WatchSiege(player);
             ListenTo(player);
+            UpdateChase(player);
             switch (_stage)
             {
                 case Stage.Sleep:
@@ -599,11 +604,14 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void ListenTo(Player player)
         {
             // Полёт из пасти — не шум игрока
-            bool loud = _fling <= 0 && (SwimSpeed(player) > NoisySpeed || player.itemAnimation > 0);
+            bool loud = _fling <= 0 && (SwimSpeed(player) > NoisySpeed || player.itemAnimation > 0 && player.HeldItem.ModItem is not Slingshot);
             _noise = loud ? Math.Min(_noise + 0.05f, 1f) : Math.Max(_noise - 0.005f, 0f);
             if (_calm > 0)
                 _calm--;
         }
+
+        // Струя жемчужины глубины гремит на весь лес, даже если сам игрок замер
+        public static void HearJet() => _noise = 1f;
 
         // Его не видно: предвестие и паузы между проходами
         private static void UpdateHidden(Player player)
@@ -650,7 +658,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             _peer = 0;
             _hurry = false;
             _heardIn = 0;
-            _spotsLeft = PassSpots[_pass];
+            _spotsLeft = _siege ? SiegeStops : PassSpots[_pass];
             // Примерно знает, где игрок, — и от этого места начинает
             _suspect = player.Center + Main.rand.NextVector2Circular(SuspectErrorPx, SuspectErrorPx * 0.6f);
             _unseen = 0;
@@ -716,6 +724,8 @@ namespace SoADev.Common.Graphics.Atmosphere
                 StartRound(player);
             if (!busy && _spotsLeft <= 0)
             {
+                if (_siege)
+                    TurnFromShelter();
                 SwimAcross(player, NearTurn);
                 NextIfGone(player);
                 return;
@@ -737,6 +747,8 @@ namespace SoADev.Common.Graphics.Atmosphere
             _spotAge++;
             if (left < SpotReachPx)
             {
+                if (_siege && TurnsCorner())
+                    return;
                 _peer = _pass == ReturnPass ? Main.rand.Next(ReturnPeerMinTicks, ReturnPeerMaxTicks) : Main.rand.Next(PeerMinTicks, PeerMaxTicks);
                 _lookIn = 0;
                 PlanListen();
@@ -744,7 +756,10 @@ namespace SoADev.Common.Graphics.Atmosphere
             }
             if (_spotAge > SpotTimeout)
             {
-                NextSpot(player);
+                if (_siege)
+                    EndPeer(player);    // сюда не протиснуться — дальше по кругу
+                else
+                    NextSpot(player);
                 return;
             }
             SwimToSpot(at, left, _hurry ? HeardHurry : 1f);
@@ -773,7 +788,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             if (--_lookIn <= 0)
             {
                 _lookIn = Main.rand.Next(24, 42);
-                float spread = MathHelper.Lerp(430f, 130f, Math.Max(_noise, 0.5f * _exposure));
+                float spread = MathHelper.Lerp(_siege ? SiegeSpread : 430f, 130f, Math.Max(_noise, 0.5f * _exposure));
                 _lookAt = _suspect + Main.rand.NextVector2Circular(spread * 1.4f, spread);
             }
             Vector2 at = Apparent(_head);
@@ -782,7 +797,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             Steer(Place(new Vector2(at.X + look.X * 400f, y), KeepsBack(at.X) ? PassDepth[0] : PassDepth[_pass]), PeerSpeed, PeerTurn, 0.09f);
             _jaw = MathHelper.Lerp(_jaw, 0.30f + 0.08f * MathF.Sin(_age * 0.11f), 0.06f);
 
-            if (--_peer <= 0)
+            if (!TurnsToShelter() && --_peer <= 0)
                 EndPeer(player);
         }
 
@@ -808,6 +823,11 @@ namespace SoADev.Common.Graphics.Atmosphere
         {
             if (_noise < HeardNoise || _calm > 0 || Sheltered(player))
                 return;
+            if (_siege)
+            {
+                RushToNoise(player);
+                return;
+            }
             _suspect = player.Center;
             Vector2 at = Apparent(_head);
             Vector2 back = at - player.Center;
@@ -840,8 +860,13 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void NextSpot(Player player)
         {
             _spotAge = 0;
+            if (_siege)
+            {
+                NextStop();
+                return;
+            }
             _prowl = InRefuge(player.Center);
-            _suspect = Vector2.Lerp(_suspect, player.Center, PassScent[_pass]);
+            _suspect = Vector2.Lerp(_suspect, player.Center, _chase > 0 ? ChaseScent : PassScent[_pass]);
             Vector2 at = Apparent(_head);
             float best = float.MinValue;
             float halfHeight = Main.screenHeight / 2f - 120f;
@@ -934,6 +959,8 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void Notice(Player player)
         {
             Enter(Stage.Notice);
+            _spotted = true;
+            _siege = false;
             _exposure = 1f;
             SoundEngine.PlaySound(HuntRoar, Vector2.Lerp(player.Center, Apparent(_head), 0.5f));
             ScreenShake.Punch(player.Center, new Vector2(0f, 1f), 9f, 7f, 45, uniqueIdentity: "SoADeepBeast");

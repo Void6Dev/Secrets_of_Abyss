@@ -13,6 +13,8 @@ namespace SoADev.Common.Graphics.Atmosphere
     // Прячет от света любой блок. Телом не губит: ярусы тесные, оно проходит позади них.
     // Пока оно в лесу, логово пусто, и ещё немного после: домой ему тоже плыть. Застал его в пустом логове — увидишь,
     // как вернётся. А кто рядом со спящим, за тем оно не выйдет.
+    // Из логова оно выплывает и следом за тем, кого там заметило: погоня. Идёт на шум, каждый след её продлевает;
+    // затаился так, что искать больше негде, — уплывает.
     // В счёт встреч это не идёт
     public sealed partial class DeepBeast
     {
@@ -31,6 +33,13 @@ namespace SoADev.Common.Graphics.Atmosphere
         private const float SpanBeyondPx = 1200f;       // насколько за край кадра мерить
         private const int SpanInterval = 20;
 
+        private const int ChaseTicks = 45 * 60;         // дольше не гонится
+        private const int ChaseSpots = 2;               // столько мест осмотрит, потеряв след
+        private const int ChaseTrace = 4 * 60;          // слышало или видело не раньше — выплывает следом
+        private const float ChaseScent = 0.55f;
+
+        private static int _chase;                      // ещё столько тиков гонится; 0 — это не погоня
+        private static bool _spotted;                   // в этот раз уже бросалось на него
         private static bool _woods;                     // это охота в лесу, а не в порту и не в логове
         private static bool _out;                       // из леса ещё не вернулось на лежбище
         private static int _woodsIn, _homeIn;
@@ -79,7 +88,15 @@ namespace SoADev.Common.Graphics.Atmosphere
             if (floor - roof < WoodsRoomTiles * 16f || WaterShare(player.Center.Y) < WoodsWaterShare)
                 return false;
 
+            BeginProwl(player, Main.rand.NextBool() ? 1f : -1f);
+            return true;
+        }
+
+        private static void BeginProwl(Player player, float dir)
+        {
+            (float dread, float hush) = (Dread, Hush);
             Reset();
+            (Dread, Hush) = (dread, hush);
             _woods = true;
             _out = true;
             _refugeTop = [];
@@ -87,17 +104,75 @@ namespace SoADev.Common.Graphics.Atmosphere
             _surfaceY = NobodysShoreWorldData.ZoneBottomY[0] * 16f - SkyPx;
             _lowestY = NobodysShoreWorldData.ZoneBottomY[1] * 16f;
             _anchor = player.Center;
-            _dir = Main.rand.NextBool() ? 1f : -1f;
+            _dir = dir;
             _pass = 0;
             Enter(Stage.Omen);
             _active = true;
             TideFishSchools.Scare(player.Center + new Vector2(-_dir * 900f, 300f), 4000f);
-            return true;
         }
+
+        #region Погоня
+
+        // Игрок за стеной логова. Поплывёт ли следом: заметило его и ему есть где плыть
+        private static bool Chases(Player player)
+            => !player.dead && !_blind && (_stage is Stage.Wake or Stage.Search or Stage.Notice or Stage.Lunge)
+                && (_spotted || _bored < ChaseTrace) && InWoods() && !Main.CurrentFrameFlags.AnyActiveBossNPC;
+
+        // Та же охота, но уже по лесу. Из кадра оно не пропадает: меняются только границы и точка схода
+        private static void GiveChase(Player player)
+        {
+            _lair = false;
+            _woods = _out = true;
+            _shut = 0f;
+            _chase = ChaseTicks;
+            _pass = TaughtPass;
+            _surfaceY = NobodysShoreWorldData.ZoneBottomY[0] * 16f - SkyPx;
+            _lowestY = NobodysShoreWorldData.ZoneBottomY[1] * 16f;
+            MeasureWoods(player);
+            MoveAnchor(player.Center);
+            _suspect = player.Center;
+            _spotsLeft = ChaseSpots;
+            SoundEngine.PlaySound(HuntRoar with { Volume = 0.8f, Pitch = -0.25f }, Vector2.Lerp(player.Center, Apparent(_head), 0.5f));
+            if (_stage is not (Stage.Wake or Stage.Search))
+                return;             // бросок продолжается
+            Enter(Stage.Search);
+            _peer = 0;
+            NextSpot(player);
+            _hurry = true;
+        }
+
+        private static void UpdateChase(Player player)
+        {
+            if (_chase <= 0)
+                return;
+            _chase--;
+            if (_age % SpanInterval == 0)
+                MoveAnchor(player.Center);
+            bool traced = _noise >= HeardNoise || _exposure > TracedExposure;
+            _bored = traced ? 0 : _bored + 1;
+            if (traced && _stage == Stage.Search)
+                _spotsLeft = Math.Max(_spotsLeft, ChaseSpots);
+        }
+
+        // Точка схода едет за игроком: далеко от неё движение вглубь сносило бы тело вбок. На экране не сдвигается
+        // ничего, пересчитываются только координаты в толще
+        private static void MoveAnchor(Vector2 to)
+        {
+            Vector2 by = _anchor - to;
+            Vector3 Moved(Vector3 p) => p + new Vector3(by / ScaleAt(p), 0f);
+            for (int i = Math.Max(_trailCount - TrailSize, 0); i < _trailCount; i++)
+                _trail[i & (TrailSize - 1)] = Moved(_trail[i & (TrailSize - 1)]);
+            _head = Moved(_head);
+            _heading = SafeUnit(_heading + new Vector3(by * (_heading.Z / Focal), 0f), _heading);
+            _anchor = to;
+        }
+
+        #endregion
 
         private static void EndProwl()
         {
-            _woods = false;
+            SiegeHeld = _siege && _stage == Stage.Search;
+            _woods = _siege = false;
             _homeIn = HomewardTicks;
         }
 

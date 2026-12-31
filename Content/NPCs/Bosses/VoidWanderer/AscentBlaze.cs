@@ -119,12 +119,14 @@ namespace SoADev.Content.NPCs.Bosses
             Quad(sb, "HearthPass", foot - new Vector2(wide * 2f, high * 1.45f), new Vector2(wide * 4f, high * 1.45f + 44f), foot);
         }
 
-        // Метка на круге: near — 0..1, сколько осталось до удара; wide — половина ширины, high — свет над ней
-        internal static void Mark(SpriteBatch sb, Vector2 at, float wide, float near, float power, float high)
+        // Метка на круге: near — 0..1, сколько осталось до удара; wide — половина ширины, high — свет над ней.
+        // cool = 1 — наоборот, проход: звёздный свет стоит ровно, near — насколько ещё не раскрылся
+        internal static void Mark(SpriteBatch sb, Vector2 at, float wide, float near, float power, float high, float cool = 0f)
         {
             if (power <= 0f)
                 return;
             Set("uMark", wide, near, power, high);
+            _effect.Value.Parameters["uCool"]?.SetValue(cool);
             Quad(sb, "MarkPass", at - new Vector2(wide + 6f, high + 6f), new Vector2(wide * 2f + 12f, high + wide * 0.24f + 14f), at);
         }
 

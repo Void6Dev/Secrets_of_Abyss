@@ -114,6 +114,11 @@ namespace SoADev.Content.NPCs.Bosses
         {
             get
             {
+                foreach (NPC npc in Main.ActiveNPCs)
+                {
+                    if (npc.ModNPC is VoidWanderer { InCloak: true, State: EState.Ladder } torn)
+                        return torn.BreachMood;
+                }
                 if (FindSun() is { } sun)
                     return sun.MoodNow;
                 if (SunThief is not { } boss || boss.Timer >= SunHeave || boss.Timer < SunPull)

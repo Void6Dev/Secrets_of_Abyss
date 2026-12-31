@@ -1,5 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using SoADev.Common.Systems;
@@ -28,12 +30,15 @@ namespace SoADev.Common.Players
         private const float TieArc = 0.05f;
         private const float GrabRangePx = 12f * 16f;   // отошёл дальше — цепь выпала из рук
         private const int SyncIntervalTicks = 6;
+        private const float RatchetArc = 0.16f;         // через столько поворота щёлкает храповик
+        private static readonly SoundStyle Ratchet = new("SoADev/Assets/Sounds/Lighthouse/ChainRatchet") { Volume = 0.4f, PitchVariance = 0.12f, MaxInstances = 3 };
 
         private int _grabbedLampId = -1;
         private Point _chainTile;
         private int _chainTopY;     // верхнее звено той же колонки: по нему цепь ищет физика
         private int _syncCooldown;
         private bool _unsentTurn;
+        private float _ratchet;
 
         public bool IsHoldingChain => _grabbedLampId != -1;
 
@@ -54,6 +59,7 @@ namespace SoADev.Common.Players
             _chainTile = chainTile;
             _chainTopY = chainTopY;
             _syncCooldown = 0;
+            _ratchet = 0f;
         }
 
         public override void PostUpdate()
@@ -84,6 +90,12 @@ namespace SoADev.Common.Players
                 lamp.Angle = MathHelper.WrapAngle(lamp.BeamAngle + turn);
                 lamp.DisplayAngle = lamp.Angle;
                 _unsentTurn = true;
+                _ratchet += System.Math.Abs(turn);
+                if (_ratchet >= RatchetArc)
+                {
+                    _ratchet %= RatchetArc;
+                    SoundEngine.PlaySound(Ratchet, lamp.Center);
+                }
             }
 
             if (--_syncCooldown <= 0 && _unsentTurn)
@@ -149,6 +161,7 @@ namespace SoADev.Common.Players
 
             _unsentTurn = false;
             _grabbedLampId = -1;
+            SoundEngine.PlaySound(SoundID.Unlock with { Volume = 0.35f, Pitch = -0.7f }, _chainTile.ToWorldCoordinates());
         }
     }
 }

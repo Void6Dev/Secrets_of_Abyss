@@ -46,9 +46,9 @@ namespace SoADev.Content.NPCs.Enemies
         private const int FrameWalkFirst = 1;
         private const int WalkFrames = 4;
         private const int FrameDazed = 9;
-        private const float BodyCenterFrameX = 30f;
+        private const float BodyCenterFrameX = TideCrab.BodyCenterFrameX;
         // Выемка между пальцами клешни в кадре (px от левого верхнего угла кадра, вид вправо); в ней кольцо ключа
-        private static readonly Vector2 ClawTip = new(54f, 32f);
+        private static readonly Vector2 ClawTip = new(64f, 54f);
         // Кольцо ключа на его спрайте 32x32 (арт 16x16 ×2)
         private static readonly Vector2 KeyBow = new(8f, 22f);
 
@@ -358,6 +358,8 @@ namespace SoADev.Content.NPCs.Enemies
 
             if (Main.netMode != NetmodeID.Server && Timer % 2 == 0)
                 SpawnGroundDust(NPC.Bottom, 1, 1.5f);
+            if (Main.netMode != NetmodeID.Server && Timer % 24 == 12) // скрежет хода под песком: по нему слышно, куда он уходит
+                SoundEngine.PlaySound(CrabSounds.UndergroundGrind with { Volume = 0.22f, Pitch = -0.1f }, NPC.Bottom);
             if (Server && Timer % 10 == 0)
                 NPC.netUpdate = true;
 
@@ -450,15 +452,7 @@ namespace SoADev.Content.NPCs.Enemies
             return false;
         }
 
-        private static void SpawnGroundDust(Vector2 at, int count, float speed)
-        {
-            int type = King_crab.GroundDustType(at + new Vector2(0f, 4f));
-            for (int i = 0; i < count; i++)
-            {
-                Dust dust = Dust.NewDustDirect(at - new Vector2(16f, 4f), 32, 6, type);
-                dust.velocity = new Vector2(Main.rand.NextFloat(-1f, 1f) * speed * 0.5f, -Main.rand.NextFloat(0.5f, 1f) * speed);
-            }
-        }
+        private static void SpawnGroundDust(Vector2 at, int count, float speed) => TideCrab.SpawnGroundDust(at, count, speed);
 
         // Ключ светит тёплым светом и изредка искрит — видно в тёмной воде
         private void KeyEffects()
@@ -480,12 +474,12 @@ namespace SoADev.Content.NPCs.Enemies
         {
             float dx = ClawTip.X - BodyCenterFrameX;
             // в кадрах шага и в оглушении клешня ниже — ключ опускается вместе с ней
-            int frame = Math.Clamp(NPC.frame.Y / (int)FrameHeight, 0, FrameCount - 1);
+            int frame = Math.Clamp(NPC.frame.Y / (int)FrameHeight, 0, TideCrab.ClawDropPx.Length - 1);
             float dy = ClawTip.Y - FrameHeight + TideCrab.ClawDropPx[frame];
             return NPC.Bottom + new Vector2(dx * NPC.spriteDirection, dy + NPC.gfxOffY);
         }
 
-        private const float FrameHeight = 44f;
+        private const float FrameHeight = TideCrab.SheetHeight;
 
         public override void FindFrame(int frameHeight)
         {
@@ -519,10 +513,11 @@ namespace SoADev.Content.NPCs.Enemies
 
             if (NPC.IsABestiaryIconDummy)
             {
-                spriteBatch.Draw(texture, NPC.Center - screenPos, NPC.frame, drawColor, 0f, NPC.frame.Size() / 2f, NPC.scale, flip, 0f);
-                TideCrab.DrawGlow(spriteBatch, NPC, NPC.Center - screenPos, 0f, NPC.frame.Size() / 2f, new Vector2(NPC.scale), flip);
-                DrawKey(spriteBatch, NPC.Center - screenPos + new Vector2((ClawTip.X - NPC.frame.Width / 2f) * NPC.spriteDirection,
-                    ClawTip.Y - NPC.frame.Height / 2f), drawColor, flip);
+                Vector2 middle = TideCrab.PortraitAnchor(NPC);
+                spriteBatch.Draw(texture, NPC.Center - screenPos, NPC.frame, drawColor, 0f, middle, NPC.scale, flip, 0f);
+                TideCrab.DrawGlow(spriteBatch, NPC, NPC.Center - screenPos, 0f, middle, new Vector2(NPC.scale), flip);
+                DrawKey(spriteBatch, NPC.Center - screenPos + new Vector2((ClawTip.X - TideCrab.PortraitOrigin.X) * NPC.spriteDirection,
+                    ClawTip.Y - TideCrab.PortraitOrigin.Y), drawColor, flip);
                 return false;
             }
 
@@ -536,7 +531,7 @@ namespace SoADev.Content.NPCs.Enemies
             if (State == ThiefState.Sink || rising)
             {
                 // Оседает в грунт вместе с ключом или вылетает из него: всё ниже поверхности обрезано
-                float sink = (rising ? 1f - (Timer + 1f) / (RiseTicks + 1f) : Math.Min(1f, Timer / SinkTicks)) * NPC.frame.Height;
+                float sink = (rising ? 1f - (Timer + 1f) / (RiseTicks + 1f) : Math.Min(1f, Timer / SinkTicks)) * TideCrab.BodyHeight;
                 SoAVfx.BeginClippedAbove(spriteBatch, (rising ? _groundY : NPC.Bottom.Y) + 2f);
                 BuffedBody.Draw(spriteBatch, NPC, texture, at + new Vector2(0f, sink), NPC.frame, color, 0f, origin,
                     new Vector2(NPC.scale), flip);

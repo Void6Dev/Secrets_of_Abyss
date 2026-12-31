@@ -10,8 +10,9 @@ using SoADev.Common.Players;
 
 namespace SoADev.Content.Projectiles
 {
-    // Уголёк сгоревшего врага: всплывает над телом, потом летит к владельцу и влетает
-    // в свободную ячейку счётчика над его головой (InfernoEmberCounterLayer). Не бьёт.
+    // Уголёк, выбитый попаданием сюрикена: всплывает над врагом, потом летит к владельцу и влетает
+    // в свободный клык бара над его головой (InfernoEmberBarLayer). Не бьёт.
+    //   ai[0] — сколько половинок уголька он несёт
     public class InfernoEmber : ModProjectile
     {
         public override string Texture => "SoADev/Content/Projectiles/InfernoShuriken/InfernoEmber";
@@ -47,14 +48,14 @@ namespace SoADev.Content.Projectiles
             Projectile.timeLeft = MaxTicks;
         }
 
-        // Куда лететь: у своего уголька — в ячейку счётчика, у чужого — к голове игрока
+        // Куда лететь: у своего уголька — в бар, у чужого — к голове игрока
         private Vector2 Target()
         {
             Player owner = Owner;
             if (Projectile.owner == Main.myPlayer)
             {
-                int slot = Math.Min(owner.GetModPlayer<InfernoShurikenPlayer>().embers, InfernoShurikenPlayer.MaxEmbers - 1);
-                return InfernoEmberCounterLayer.SlotCenter(owner, slot);
+                int slot = owner.GetModPlayer<InfernoShurikenPlayer>().halves / InfernoShurikenPlayer.HalvesPerEmber;
+                return InfernoEmberBarLayer.SlotCenter(owner, Math.Min(slot, InfernoShurikenPlayer.MaxEmbers - 1));
             }
             return owner.Top;
         }
@@ -103,8 +104,8 @@ namespace SoADev.Content.Projectiles
             if (Projectile.owner == Main.myPlayer)
             {
                 var shurikenPlayer = Owner.GetModPlayer<InfernoShurikenPlayer>();
-                shurikenPlayer.AddEmber();
-                SoundEngine.PlaySound(SoundID.MaxMana with { Volume = 0.5f, Pitch = 0.2f + 0.2f * shurikenPlayer.embers }, Projectile.Center);
+                shurikenPlayer.AddHalves((int)Projectile.ai[0]);
+                SoundEngine.PlaySound(SoundID.MaxMana with { Volume = 0.5f, Pitch = 0.2f + 0.1f * shurikenPlayer.halves }, Projectile.Center);
                 if (shurikenPlayer.Full)
                     SoundEngine.PlaySound(SoundID.Item74 with { Volume = 0.4f, Pitch = 0.5f }, Projectile.Center);
             }

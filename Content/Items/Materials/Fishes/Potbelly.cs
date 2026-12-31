@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 namespace SoADev.Content.Items.Materials.Fishes
 {
     // Пузанок: улов Чёрного леса (зона II, за первой печатью). Его раздутый плавательный
-    // пузырь держит давление глубины, из него варят Зелье глубокого вдоха.
+    // пузырь держит давление глубины, из него варят зелье техники глубокого дыхания.
     // Спрайт — Docs/art_sources/Potbelly.aseprite (экспорт --scale 2)
     public class Potbelly : ModItem
     {

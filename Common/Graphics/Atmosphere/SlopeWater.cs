@@ -82,7 +82,7 @@ namespace SoADev.Common.Graphics.Atmosphere
                 float vanilla = _wall == 0 ? 1f : _wall == WallID.Glass ? 0.9f : 0f;
                 if (vanilla > 0f)
                 {
-                    float scale = LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water] / vanilla;
+                    float scale = SunkenPortBackdrop.FrontOpacity / vanilla;
                     colors.TopLeftColor *= scale;
                     colors.TopRightColor *= scale;
                     colors.BottomLeftColor *= scale;

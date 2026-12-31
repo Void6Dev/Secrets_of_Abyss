@@ -37,7 +37,7 @@ namespace SoADev.Content.NPCs.Bosses
                 return Stage switch
                 {
                     EStage.Road => Ramp(1f - life, 0f, 1f - SwallowLife),
-                    EStage.Cloak => Ramp(1f - life, 1f - SwallowLife, 1f - ReleaseLife),
+                    EStage.Cloak => Ramp(1f - life, 1f - SwallowLife, 1f - AscentLife),
                     _ => 1f,
                 };
             }

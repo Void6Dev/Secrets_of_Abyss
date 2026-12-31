@@ -1,6 +1,7 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using SoADev.Common.Systems.BlackForest;
 using SoADev.Content.Projectiles.LobbingMortar;
 
 namespace SoADev.Common.Graphics.Atmosphere
@@ -13,9 +14,7 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         public override bool AppliesToEntity(Projectile entity, bool lateInstantiation) => lateInstantiation && (IsStick(entity) || IsBlast(entity));
 
-        private static bool IsStick(Projectile projectile)
-            => projectile.type is ProjectileID.Glowstick or ProjectileID.StickyGlowstick or ProjectileID.BouncyGlowstick
-                or ProjectileID.SpelunkerGlowstick or ProjectileID.FairyGlowstick;
+        private static bool IsStick(Projectile projectile) => ForestLights.IsStick(projectile.type);
 
         private static bool IsBlast(Projectile projectile)
             => projectile.aiStyle == ProjAIStyleID.Explosive || ProjectileID.Sets.Explosive[projectile.type]

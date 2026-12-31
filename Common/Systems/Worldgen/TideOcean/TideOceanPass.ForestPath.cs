@@ -14,8 +14,7 @@ namespace SoADev.Common.Systems.TideOcean
     public partial class TideOceanPass
     {
         private const int PathHalf = 2;                // путь считается путём, если в нём помещается 5x5
-        private const int CrackPathHalf = 1;           // в щели логова тесно нарочно: 3x3, пловец занимает 2x3
-        private const float PathRadius = 4.2f, CrackPathRadius = 2.8f;
+        private const float PathRadius = 4.2f;
         private const float PathRockCost = 14f;        // клетка камня стоит стольких клеток обхода по воде
         private const int PathReach = 5;               // дотянулись до места — уже дошли
         private const int PathRoofBite = 4;            // насколько ход может врезаться в свод зала
@@ -31,29 +30,26 @@ namespace SoADev.Common.Systems.TideOcean
             Point entry = ForestEntry;
             Point mouth = new(_lairMouthGx + 7, DeepFloorGyAt(_lairMouthGx + 7) - 9);
 
-            // Логово обходим: чужой ход в его стене открыл бы его мимо зева и щели
+            // Логово обходим: чужой ход в его стене открыл бы его мимо зева и лаза
             var targets = new List<(string Name, Point At)> { ("зев", mouth) };
             foreach (ForestSite site in _forestSites)
             {
-                if (site.Structure == null && site.Trial != VerseTrial.Silence)
+                if (site.Structure == null)
                     targets.Add((site.Trial?.ToString() ?? (site.Root ? "корень" : site.Tree ? "дерево" : "алтарь"), new Point(site.Gx, site.Gy - PathHalf - 2)));
             }
             targets.Add(("печать II", new Point(_forestExitGx, DeepFloorGyAt(_forestExitGx) - PathHalf - 3)));
             OpenPaths(entry, targets, PathHalf, PathRadius, gx => gx < _lairMouthGx ? LairTopGyAt(gx) : int.MaxValue, opened);
 
-            ForestSite silence = SiteOf(VerseTrial.Silence);
-            var toSilence = new List<(string, Point)> { ("Silence", new Point(silence.Gx, silence.Gy - PathHalf - 2)) };
-            OpenPaths(mouth, toSilence, PathHalf, PathRadius, null, opened);
+            int deepGx = ShellThickness + LairEndRound;
+            var toDeepEnd = new List<(string, Point)> { ("глубь логова", new Point(deepGx, LairFloorGyAt(deepGx) - PathHalf - 6)) };
+            OpenPaths(mouth, toDeepEnd, PathHalf, PathRadius, null, opened);
 
-            // Щель — второй выход: проверяем её так, будто зев закрыт. Заперта и порода над зевом, до самого
-            // пола верхнего яруса: иначе дешевле выходило срезать угол там, а щель оставалась узкой
-            if (_hasCrack)
-            {
-                var toCrack = new List<(string, Point)> { ("щель", new Point(_lairCrackGx, LairRoofGyAt(_lairCrackGx) + 6)) };
-                bool fromAbove = _hasLoft || _levels > 1;
-                OpenPaths(entry, toCrack, CrackPathHalf, CrackPathRadius, gx => Math.Abs(gx - _lairMouthGx) > 2 ? int.MaxValue
-                    : fromAbove ? LevelFloorGyAt(gx, LevelOverLair) : LairTopGyAt(gx), opened);
-            }
+            // Лаз — второй выход: проверяем его так, будто зев закрыт. Заперта и порода над зевом, до самого
+            // пола верхнего этажа: иначе дешевле выходило срезать угол там. Завала в устье ещё нет, он ставится в мир
+            int underGx = _lairMouthGx - PlugFromMouth;
+            var toPassage = new List<(string, Point)> { ("лаз", new Point(underGx, LairFloorGyAt(underGx) - PathHalf - 6)) };
+            OpenPaths(entry, toPassage, PathHalf, PathRadius,
+                gx => Math.Abs(gx - _lairMouthGx) > 2 ? int.MaxValue : DeckTopGyAt(gx), opened);
 
             if (opened.Count > 0)
                 Log($"чёрный лес: пробиты ходы — {string.Join("; ", opened)}");

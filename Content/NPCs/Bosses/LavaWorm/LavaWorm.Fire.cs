@@ -167,6 +167,20 @@ namespace SoADev.Content.NPCs.Bosses
                 LavaWormFx.Maw(sb, ToWorld(_pose.Head + Facing(_pose.Angle) * MathHelper.Lerp(26f, GripReach, grown)), grown, MawWide, _seed);
         }
 
+        // Тело стоит в лаве или проходит сквозь неё: в прыжке таких мест два
+        private void DrawFoam(SpriteBatch sb)
+        {
+            for (int i = 1; i < _rings; i++)
+            {
+                Vector2 a = _ringAt[i - 1], b = _ringAt[i];
+                if (a.Y < 0f == b.Y < 0f)
+                    continue;
+                float x = MathHelper.Lerp(a.X, b.X, a.Y / (a.Y - b.Y));
+                float half = State == EState.Leap ? MathHelper.Lerp(BodyWide, TailWide, MathHelper.Clamp((i - 10f) / (LeapRings - 11f), 0f, 1f)) : BodyWide;
+                LavaWormFx.Foam(sb, ToWorld(new Vector2(x, 0f)), 1f, half + 4f, _seed + i * 0.01f);
+            }
+        }
+
         // Лава вспухает там, где он ждёт, и вскипает перед самым выныриванием
         private void DrawSwell(SpriteBatch sb)
         {

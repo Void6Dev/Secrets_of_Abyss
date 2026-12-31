@@ -90,13 +90,14 @@ namespace SoADev.Content.Projectiles.Harpooner
                 case StateFly:
                     Projectile.tileCollide = true;
                     Projectile.rotation = Projectile.velocity.ToRotation();
-                    // В воде гарпун летит медленнее (ignoreWater — сами решаем насколько)
-                    if (Projectile.wet && Projectile.localAI[1] == 0f)
+                    // В воде гарпун летит медленнее (ignoreWater — сами решаем насколько, и Projectile.wet игра с ним не ставит)
+                    bool wet = Collision.WetCollision(Projectile.position, Projectile.width, Projectile.height);
+                    if (wet && Projectile.localAI[1] == 0f)
                     {
                         Projectile.localAI[1] = 1f;
                         Projectile.velocity *= 0.75f;
                     }
-                    if (Main.netMode != NetmodeID.Server && Projectile.wet && Main.rand.NextBool(2))
+                    if (Main.netMode != NetmodeID.Server && wet && Main.rand.NextBool(2))
                     {
                         Dust bubble = Dust.NewDustPerfect(Tail, DustID.BreatheBubble, -Projectile.velocity * 0.05f);
                         bubble.scale = 0.8f;

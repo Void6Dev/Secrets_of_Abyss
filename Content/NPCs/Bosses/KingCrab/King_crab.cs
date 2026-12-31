@@ -1673,6 +1673,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             TriggerImpactRing(NPC.Bottom, 340f, 28f);
             if (!Main.dedServ)
             {
+                SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.2f }, NPC.Bottom);
                 PlayClip("burrow_land", once: true); // иначе садился с поджатыми клешнями
                 Feel(Tier.Heavy, Vector2.UnitY);
                 SandImpact(NPC.Bottom, Tier.Heavy);
@@ -1745,6 +1746,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 {
                     Vector2 spot = NPC.Bottom + new Vector2(side * EscortSpawnOffsetX, 0f);
                     TriggerBurrowBurst(spot, 70f, 34f, 24f);
+                    SoundEngine.PlaySound(CrabSounds.GroundHeave, spot);
                     SpawnSandBurst(spot - new Vector2(30f, 6f), 70, 9, 5, 2.5f, 1f, 4f);
                 }
             }
@@ -1883,7 +1885,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 TriggerImpactRing(NPC.Bottom, 340f, 30f, 0.45f);
                 ScreenPunch(6f, 18, Vector2.UnitY);
                 if (!Main.dedServ)
+                {
+                    SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = -0.2f }, NPC.Bottom);
                     PlayClip("burrow_land", once: true);
+                }
                 EnterState(CrabState.Scuttle, PauseBetweenAttacks());
             }
         }

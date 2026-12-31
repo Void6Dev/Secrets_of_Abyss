@@ -12,8 +12,8 @@ namespace SoADev.Content.NPCs.Bosses
     //   Slam    — спрыгивает с лестницы прямо на игрока: по кругу в обе стороны бегут валы, вверх летят осколки.
     //             Тут он ближе всего: после удара переводит дух;
     //   Beasts  — будит созвездия, те самые, что видны в телескоп: кит, краб, змей (.Beasts.cs);
-    //   Crumble — всаживает посох в лестницу: ступени срываются одна за другой, по ходу винта. Не все: где ступень
-    //             осталась, там и проход;
+    //   Crumble — всаживает посох в лестницу: ступени срываются одна за другой, по ходу винта. Не все: над проходами они
+    //             держатся, и свет от них стоит на круге задолго до того, как упадёт первая;
     //   Rays    — врата светят вниз веером лучей, веер медленно поворачивается.
     // Всё считается от Timer и _seed, одинаково на всех машинах; урон каждый клиент проверяет по своему игроку.
     // Валы и осколки от ударов по кругу — .Blows.cs.
@@ -30,12 +30,16 @@ namespace SoADev.Content.NPCs.Bosses
         private const float RaySpread = 0.31f, RayHalf = 11f;
 
         // Прыжок, тики от его начала: присел, взлетел, цель выбрана, завис, ударил
-        private const int SlamFirst = 13, SlamGap = 112, SlamBack = 34;
-        private const int SlamUp = 12, SlamLock = 34, SlamHang = 46, SlamHit = 54;
-        private const float SlamHigh = 540f;
+        private const int SlamFirst = 13, SlamGap = 135, SlamBack = 34, SlamKick = 6;     // Back — возвращается на лестницу, Kick — присел перед этим
+        private const int SlamUp = 12, SlamLock = 27, SlamHang = 67, SlamHit = 77;
+        private const float SlamHigh = 470f;
 
-        private const int CrumbleRaise = 30, CrumbleWave = 122, CrumbleSteps = 15, CrumbleEach = 5;
+        private const int CrumbleRaise = 30, CrumbleWave = 135, CrumbleSteps = 15, CrumbleEach = 4;
         private const int CrumbleShake = 36, CrumbleFall = 30, CrumbleTail = 66, CrumbleGrow = 34;
+
+        // Проходы в осыпи: сколько их, половина ширины (px) и за сколько тиков до первой упавшей ступени загораются
+        private const int SafeCount = 2, SafeAhead = 95;
+        private const float SafeHalf = 64f;
 
         private readonly float[] _slamAt = new float[3];        // куда прыгает, от середины круга
 
@@ -48,7 +52,7 @@ namespace SoADev.Content.NPCs.Bosses
         private static int CrumbleWaves(int n) => Late(n) ? 3 : 2;
 
         // Удары ложатся в музыку: остановка начинается в долю, доля — StepTicks (22,5), отсюда числа выше. Перезвон горит
-        // на 4-й доле и дальше через три, балласт падает через две, соскок бьёт на третьей.
+        // на 4-й доле и дальше через три, балласт падает через две, соскок бьёт на 4-й и дальше через шесть.
         // Остановка длится целое число пар ступеней: после неё он снова шагает в долю музыки (WandererMusic)
         private const int StopBeat = 45;       // две ступени, StepTicks * 2
 
@@ -104,11 +108,11 @@ namespace SoADev.Content.NPCs.Bosses
                 case LadderStop.Slam:
                     float jump = SlamClock(since, n, out int which);
                     if (which >= SlamCount(n))
-                        return jump < 22f ? LeapFirst + 1 : 0;
-                    if (jump < SlamUp)
-                        return BraceFirst + 1;
+                        return jump < SlamKick ? BraceFirst + 1 : jump < SlamKick + 4 ? LeapFirst : jump < SlamBack - 8 ? LeapFirst + 1 : 0;
+                    if (which < 0 || jump < SlamUp)
+                        return BraceFirst + 1;          // до первого прыжка счёт свой: без этого он на один тик вспыхивал уже в полёте
                     if (jump < SlamHang)
-                        return jump < SlamLock + 4 ? LeapFirst + 1 : DiveFirst;
+                        return jump < SlamUp + 4 ? LeapFirst : jump < SlamHang - 16 ? LeapFirst + 1 : DiveFirst;
                     if (jump < SlamHit)
                         return DiveFirst + 1;
                     return jump < SlamHit + 18 ? BraceFirst + 1 : jump < SlamHit + 40 ? PlantFirst : 0;       // приземлился — переводит дух
@@ -159,6 +163,8 @@ namespace SoADev.Content.NPCs.Bosses
                     AnchorBurns(body, n, since);
                     break;
                 case LadderStop.Crumble:
+                    if (InPassage(me.Center.X, n, since))
+                        break;
                     int step = (int)MathF.Round(StairStep);
                     for (int k = step; k <= step + 2 + CrumbleSteps * CrumbleWaves(n); k++)
                     {
@@ -222,10 +228,20 @@ namespace SoADev.Content.NPCs.Bosses
         private bool SlamDiving => State == EState.Ladder && _slip == 0 && Climbed(out LadderStop kind, out float since, out int n) >= 0f && kind == LadderStop.Slam
             && SlamClock(since, n, out int jump) is >= SlamHang and <= SlamHit + 1 && jump >= 0 && jump < SlamCount(n);
 
+        // Стоит на ногах: в воздухе он не оборачивается, иначе под ним пробежали — и он на лету вывернулся наизнанку
+        private static bool SlamStands(float since, int n)
+        {
+            float t = SlamClock(since, n, out int jump);
+            return jump < 0 || (jump < SlamCount(n) ? t is < 2f or >= SlamHit + 18 : t < 2f || t >= SlamBack);
+        }
+
+        // Разворачивается только пригнувшись, на земле, и сразу: иначе он довернулся бы вместе со сменой позы, в самый миг прыжка
+        private bool Slamming => State == EState.Ladder && Climbed(out LadderStop kind, out _, out _) >= 0f && kind == LadderStop.Slam;
+
         private void SlamMove(Player target, int n, float since, Vector2 stair)
         {
             float t = SlamClock(since, n, out int jump);
-            var ride = new Vector2(0f, -_riseSpeed);        // сцена едет, и он вместе с ней
+            var ride = new Vector2(0f, -_lift);         // сцена едет, и он вместе с ней
             if (jump < 0)
             {
                 FlyTo(stair, 1f, 26f);
@@ -233,13 +249,16 @@ namespace SoADev.Content.NPCs.Bosses
             }
             if (jump >= SlamCount(n))
             {
-                FlyTo(stair, 0.16f + 0.8f * Ramp(t, 10f, SlamBack), 34f);
+                if (t < SlamKick)
+                    NPC.velocity = Vector2.Zero;
+                else
+                    FlyTo(stair, 0.18f + 0.8f * Ramp(t, SlamKick + 8, SlamBack), MathHelper.Lerp(9f, 40f, Ramp(t, SlamKick, SlamKick + 8)));
                 NPC.velocity += ride;
                 return;
             }
             if (t <= SlamLock)
             {
-                _slamAt[jump] = MathHelper.Clamp(target.Center.X + target.velocity.X * 12f - SceneAt.X, -DiscHalf + 90f, DiscHalf - 90f);
+                _slamAt[jump] = MathHelper.Clamp(target.Center.X + target.velocity.X * 8f - SceneAt.X, -DiscHalf + 90f, DiscHalf - 90f);
                 if (t == SlamLock && Server)
                     NPC.netUpdate = true;
             }
@@ -248,7 +267,9 @@ namespace SoADev.Content.NPCs.Bosses
                 NPC.velocity = ride;
             else if (t < SlamHang)
             {
-                FlyTo(new Vector2(ground.X, SceneAt.Y - SlamHigh), 0.2f, 36f);
+                // взлетает с разгоном, наверху зависает и перед ударом чуть приподнимается: замах
+                float cock = 34f * Ease(Ramp(t, SlamHang - 16, SlamHang));
+                FlyTo(new Vector2(ground.X, SceneAt.Y - SlamHigh - cock), 0.17f, MathHelper.Lerp(9f, 36f, Ramp(t, SlamUp, SlamUp + 8)));
                 NPC.velocity += ride;
             }
             else if (t < SlamHit)
@@ -260,7 +281,7 @@ namespace SoADev.Content.NPCs.Bosses
             else
                 FlyTo(ground, 1f, 60f);
             if (Due(n, since, 24 + jump, SlamFirst + jump * SlamGap + SlamHit))
-                Hit(_slamAt[jump], Late(n) ? 9 : 7, crest: true, 220f);
+                Hit(_slamAt[jump], Late(n) ? 7 : 5, crest: true, 220f);
         }
 
         // --- Осыпь ---
@@ -273,12 +294,53 @@ namespace SoADev.Content.NPCs.Bosses
             return strike < 0 ? since : t - strike * CrumbleWave;
         }
 
+        // Проход i волны wave, от середины круга: один слева, другой справа, у каждой волны свои
+        private float SafeX(int i, int wave, int n)
+            => (i == 0 ? -1f : 1f) * MathHelper.Lerp(110f, 430f, (HashOf(_seed, n * 41 + i + 800) + wave * 0.43f) % 1f);
+
+        // Насколько проходы этой волны светятся: загораются заранее, гаснут, когда упала её последняя ступень
+        private static float SafeGlow(int wave, float since)
+        {
+            float first = CrumbleRaise + wave * CrumbleWave + CrumbleShake + CrumbleFall, last = first + (CrumbleSteps - 1) * CrumbleEach + 6f;
+            return Ramp(since, first - SafeAhead, first - SafeAhead + 14f) * (1f - Ramp(since, last, last + 14f));
+        }
+
+        // Стоит в проходе: пока он светится, осыпь не тронет
+        private bool InPassage(float x, int n, float since)
+        {
+            for (int wave = 0; wave < CrumbleWaves(n); wave++)
+            {
+                for (int i = 0; i < SafeCount && SafeGlow(wave, since) > 0f; i++)
+                {
+                    if (MathF.Abs(x - SceneAt.X - SafeX(i, wave, n)) < SafeHalf)
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        // Ступень над проходом: держится и светит вниз; wave — чья она
+        private bool StepHolds(int k, int step, int n, out int wave)
+        {
+            int i = k - step - 2;
+            wave = i / CrumbleSteps;
+            if (i < 0 || wave >= CrumbleWaves(n))
+                return false;
+            float x = FallSpot(k).X - SceneAt.X;
+            for (int s = 0; s < SafeCount; s++)
+            {
+                if (MathF.Abs(x - SafeX(s, wave, n)) < SafeHalf + 66f)      // со всей своей шириной
+                    return true;
+            }
+            return false;
+        }
+
         // Когда ступень k сорвётся, тики от её первой дрожи. false — эта держится, под ней проход
         private bool StepShakes(int k, int step, int n, float since, out float t)
         {
             int i = k - step - 2, wave = i / CrumbleSteps, place = i % CrumbleSteps;
             t = 0f;
-            if (i < 0 || wave >= CrumbleWaves(n) || place % 4 == (int)(HashOf(_seed, n * 41 + wave * 13 + place / 4 + 800) * 3.99f))
+            if (i < 0 || wave >= CrumbleWaves(n) || StepHolds(k, step, n, out _))
                 return false;
             if (wave % 2 == 1)
                 place = CrumbleSteps - 1 - place;       // второй удар — сверху вниз по винту

@@ -256,12 +256,10 @@ namespace SoADev.Content.NPCs.Town
             }
         }
 
-        // Искры и вспышку при зажигании даёт сама лампа (LighthouseBeamRenderer), кто бы её ни зажёг
+        // Искры, вспышку и звук при зажигании даёт сама лампа (LighthouseBeamRenderer), кто бы её ни зажёг
         private static void LampEffects(LighthouseLampEntity lamp, bool lit)
         {
-            if (lit)
-                SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.45f, Pitch = -0.3f }, lamp.Center);
-            else
+            if (!lit)
             {
                 SoundEngine.PlaySound(SoundID.MenuTick, lamp.Center);
                 for (int i = 0; i < 8; i++)

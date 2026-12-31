@@ -87,7 +87,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         }
 
         private static bool IsSolid(Tile tile)
-            => tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
+            => tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
 
         #endregion
 

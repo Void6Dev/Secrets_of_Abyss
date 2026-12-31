@@ -77,15 +77,14 @@ namespace SoADev.Common.Graphics.Screen
             {
                 Draw(Main.spriteBatch);
                 return true;
-            }, InterfaceScaleType.UI));
+            }, InterfaceScaleType.None));
         }
 
         private static void Draw(SpriteBatch sb)
         {
             _texture ??= CreateTexture();
-            var screen = new Rectangle(0, 0, (int)MathF.Ceiling(Main.screenWidth / Main.UIScale),
-                (int)MathF.Ceiling(Main.screenHeight / Main.UIScale));
-            sb.Draw(_texture, screen, Shade * Math.Min(1f, _strength));
+            // Слой без масштаба интерфейса: screenWidth здесь — настоящая ширина экрана, делить её не на что
+            sb.Draw(_texture, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), Shade * Math.Min(1f, _strength));
         }
 
         // Прозрачный центр, плотные края: по эллипсу экрана, мягкий спад

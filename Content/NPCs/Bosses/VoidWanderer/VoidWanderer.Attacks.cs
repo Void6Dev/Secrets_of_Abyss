@@ -13,7 +13,7 @@ namespace SoADev.Content.NPCs.Bosses
     //   Дорога: мешок, созвездие, комета; с PatchLife — ещё заплатки и шнурок.
     //   Внутри мешка: три скитальца, созвездие, пушки, переворот; один раз на SunLife — солнце.
     //   После: вознесение и срыв от врат (.Ladder.cs, .Fall.cs), а в самом конце — Полярная звезда: он неуязвим, надо
-    //   продержаться (.Pole.cs). За ней он гибнет (.End.cs).
+    //   продержаться (.Pole.cs). За ней он падает, и дальше решает игрок (.End.cs, .Plea.cs, .Verdict.cs).
     // Что опасно, видно по телу, вспышке и звуку; зон-рамок и текста нет. Убежать от атаки нельзя: её середина
     // идёт за игроком, пока не ударит, или держит его сама (.Hold.cs). Углы и места каждый раз другие.
     //
@@ -55,7 +55,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Cannons: SendGuns(writer); break;
                 case EState.Pole: SendPole(writer); break;
                 case EState.Ladder: SendAscent(writer); break;
-                case EState.End: SendEnd(writer); break;
+                case >= EState.End: SendEnd(writer); break;
             }
         }
 
@@ -71,7 +71,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Cannons: ReceiveGuns(reader); break;
                 case EState.Pole: ReceivePole(reader); break;
                 case EState.Ladder: ReceiveAscent(reader); break;
-                case EState.End: ReceiveEnd(reader); break;
+                case >= EState.End: ReceiveEnd(reader); break;
             }
         }
 
@@ -131,6 +131,14 @@ namespace SoADev.Content.NPCs.Bosses
         // Команда разработчика: следующая атака — эта. Переводит бой в ту часть, где атака возможна; false — такой нет
         internal bool Order(string name)
         {
+            if (name is "kill" or "spare")         // приговор без игрока: где стоит, там и вынесли
+            {
+                if (State != EState.Plea)
+                    return false;
+                _struck = name == "kill" ? StrikesToKill : _struck;
+                Judge(name == "kill" ? EState.Slain : EState.Spared);
+                return true;
+            }
             (string Name, LadderStop Only) = name.ToLowerInvariant() switch
             {
                 "burn" => ("Sun", LadderStop.None),
@@ -145,7 +153,7 @@ namespace SoADev.Content.NPCs.Bosses
                 ['p', 'o', 'l', 'e', >= '1' and <= '7'] => ("Pole", LadderStop.None),       // с этой части
                 _ => (name, LadderStop.None),
             };
-            if (!Enum.TryParse(Name, ignoreCase: true, out EState wanted) || wanted < EState.Dash)
+            if (!Enum.TryParse(Name, ignoreCase: true, out EState wanted) || wanted < EState.Dash || wanted > EState.Plea)
                 return false;
             _rehearse = Only;
             _hurry = name.Equals("fall", StringComparison.OrdinalIgnoreCase);       // сразу срыв
@@ -159,12 +167,14 @@ namespace SoADev.Content.NPCs.Bosses
                         return false;
                     NPC.life = Math.Min(NPC.life, (int)(NPC.lifeMax * SwallowLife));
                     break;
-                case EState.Pole or EState.Ladder or EState.End:
-                    NPC.life = Math.Min(NPC.life, (int)(NPC.lifeMax * ReleaseLife));
+                case EState.Pole or EState.Ladder or >= EState.End:
+                    NPC.life = Math.Min(NPC.life, (int)(NPC.lifeMax * AscentLife));
                     if (Stage == EStage.Road)
                         Stage = EStage.Spent;
+                    else if (InCloak && wanted != EState.Ladder)
+                        (wanted, _hurry) = (EState.Ladder, true);       // из мешка дорога одна: через срыв, прямо к полюсу
                     break;
-                case EState.Swallow or EState.Release or EState.Leave or EState.Dazed:
+                case EState.Swallow or EState.Leave or EState.Dazed:
                     return false;
             }
             _queued = wanted;
@@ -179,7 +189,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             Player target = Target;
             Vector2 was = _anchor;
-            if (State != EState.Leave)      // рисунок прошлой атаки ещё тает на своём месте
+            if (State != EState.Leave && !(Finale && _fell))      // рисунок прошлой атаки ещё тает на своём месте; место падения одно на весь конец
             {
                 _anchor = target.Center;
                 _seed = Main.rand.Next(1, 10000);
@@ -192,7 +202,7 @@ namespace SoADev.Content.NPCs.Bosses
                 FindPole(target, was);
             if (State == EState.Ladder)
                 FindLadder(target);
-            if (State == EState.End)
+            if (Finale && !_fell)
                 FindEnd();
             if (State == EState.Three)
                 _scatterFrom = NPC.Center;
@@ -215,6 +225,9 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Pole: Pole(target); break;
                 case EState.Ladder: Ladder(target); break;
                 case EState.End: End(target); break;
+                case EState.Plea: Plea(target); break;
+                case EState.Slain: Slain(); break;
+                case EState.Spared: Spared(target); break;
             }
         }
 
@@ -224,7 +237,13 @@ namespace SoADev.Content.NPCs.Bosses
             Enter(EState.Walk);
         }
 
-        private void FaceTarget(Player target) => NPC.direction = SideOf(target.Center.X - NPC.Center.X);
+        // Прямо под ним — смотрит, куда смотрел: иначе вертелся бы на каждый шаг игрока
+        private void FaceTarget(Player target)
+        {
+            float dx = target.Center.X - NPC.Center.X;
+            if (NPC.direction == 0 || MathF.Abs(dx) > 30f)
+                NPC.direction = SideOf(dx);
+        }
 
         // Оглушён: стоит на месте, вокруг шляпы кружат звёзды, урона получает больше
         private void Dazed()

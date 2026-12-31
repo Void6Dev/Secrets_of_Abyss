@@ -28,7 +28,8 @@ namespace SoADev.Content.Projectiles
     //              падает и катится по земле огненным колесом, поджигая грунт за собой,
     //              потом летит обратно. Пойманный сбрасывает откат;
     //   Overheat — прямо, пробивает врагов насквозь, у стены взрывается.
-    // Враг, сгоревший от любого огня сюрикена, отдаёт владельцу уголёк (InfernoEmberGlobalNPC).
+    // Первое попадание броска выбивает из врага уголёк (InfernoEmber): раскалённый добела — целый, остальные —
+    // половину. Рикошеты, пила, колесо и взрывы того же броска новых не дают.
     // Решения (попадание, вырывание, конец качения, поимка) принимает владелец и рассылает через netUpdate.
     //   ai[0] — ShurikenThrow, ai[1] — доля заряда лёгкого броска
     public class InfernoShurikenProjectile : ModProjectile
@@ -127,6 +128,7 @@ namespace SoADev.Content.Projectiles
         private bool _grounded;            // колесо коснулось земли на прошлом тике
         private float _rollDistance;       // путь по земле с последнего языка огня (только у владельца)
         private int _groundTicks;          // сколько колесо уже катится по земле (только у владельца)
+        private bool _gaveEmber;           // только у владельца
         private bool _caught;              // только у владельца
         private bool _dropped;             // только у владельца
 
@@ -461,7 +463,8 @@ namespace SoADev.Content.Projectiles
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             target.AddBuff(ModContent.BuffType<HellFireDebuff>(), HellFireTicks);
-            InfernoEmberGlobalNPC.Mark(target, Projectile.owner, HellFireTicks);
+            if (!_gaveEmber)
+                KnockOutEmber(target);
 
             if (_phase != Phase.Flying)
                 return;
@@ -481,6 +484,28 @@ namespace SoADev.Content.Projectiles
                         Projectile.netUpdate = true;
                     break;
             }
+        }
+
+        // На один бар с уже летящими угольками: лишний не вылетает
+        private void KnockOutEmber(NPC target)
+        {
+            if (target.friendly || NPCID.Sets.CountsAsCritter[target.type])
+                return;
+            _gaveEmber = true;
+
+            int emberType = ModContent.ProjectileType<InfernoEmber>();
+            int room = InfernoShurikenPlayer.MaxHalves - Owner.GetModPlayer<InfernoShurikenPlayer>().halves;
+            foreach (Projectile p in Main.ActiveProjectiles)
+            {
+                if (p.type == emberType && p.owner == Projectile.owner)
+                    room -= (int)p.ai[0];
+            }
+            int halves = Math.Min(room, Kind == ShurikenThrow.Perfect ? InfernoShurikenPlayer.HalvesPerEmber : 1);
+            if (halves <= 0)
+                return;
+
+            Projectile.NewProjectile(Projectile.GetSource_OnHit(target), target.Center,
+                new Vector2(Main.rand.NextFloatDirection() * 2f, -4.5f), emberType, 0, 0f, Projectile.owner, halves);
         }
 
         private void EmbedInto(NPC target)

@@ -49,6 +49,7 @@ namespace SoADev.Content.NPCs.Bosses
         private bool _hurry;            // она же: сразу срыв
         private float _rise;            // сколько уже поднялись, px
         private float _riseSpeed;
+        private float _lift;            // на сколько сцена поднялась в этот тик
         private float _riseTop;         // где были врата
         private int _startLife = 1;
         private int _slip;              // тики рывка к вратам и срыва (.Fall.cs); 0 — ещё дерётся
@@ -83,9 +84,12 @@ namespace SoADev.Content.NPCs.Bosses
 
         // --- Где что ---
 
-        internal Vector2 SceneAt => new(_anchor.X, _anchor.Y - _rise);
+        // Высота — всегда чётная: круг, ступени, он и игрок на круге стоят на одной сетке арт-пикселя. С долями каждый
+        // округлялся бы по-своему, и на ходу они дрожали бы друг против друга
+        internal Vector2 SceneAt => new(_anchor.X, _anchor.Y - Even(_rise));
+        private static float Even(float v) => MathF.Round(v / 2f) * 2f;
         internal bool OnAscent => State == EState.Ladder && _slip == 0;
-        internal float SceneSpeed => State == EState.Ladder ? _riseSpeed : 0f;
+        internal float SceneSpeed => State == EState.Ladder ? _lift : 0f;
         private float RiseTotal => MathHelper.Clamp(_anchor.Y - SkyRoom, 500f, 5200f);
         private int StairWay => _seed % 2 == 0 ? 1 : -1;
 
@@ -96,7 +100,7 @@ namespace SoADev.Content.NPCs.Bosses
         private float LadderLeft => _startLife <= EndLife ? 0f : Ramp(NPC.life, EndLife, _startLife);
 
         internal bool OnLadder(Player player)
-            => State == EState.Ladder && (_aboard && player.whoAmI == Main.myPlayer || NearLadder(player));
+            => State == EState.Ladder && !InCloak && (_aboard && player.whoAmI == Main.myPlayer || NearLadder(player));
 
         private bool NearLadder(Player player)
             => MathF.Abs(player.Center.X - _anchor.X) < 1500f && MathF.Abs(player.Center.Y - SceneAt.Y) < 1700f;
@@ -104,7 +108,7 @@ namespace SoADev.Content.NPCs.Bosses
         // Круг тронулся — забирает всех, кто в бою; потом только тех, кто оказался рядом
         private void Board()
         {
-            if (!MeAlive || NPC.Distance(Main.LocalPlayer.Center) > LoseRange)
+            if (InCloak || !MeAlive || NPC.Distance(Main.LocalPlayer.Center) > LoseRange)
                 _aboard = false;
             else if (Timer >= LadderStart - 24)
                 _aboard |= Timer < LadderStart + BoardTicks || NearLadder(Main.LocalPlayer);
@@ -170,30 +174,32 @@ namespace SoADev.Content.NPCs.Bosses
             return SceneAt + new Vector2(MathF.Cos(turn) * StairRadius * scale, StairFeet - up + depth * StairTilt * scale);
         }
 
-        // Земля под игроком: он может быть и в воздухе, а круг должен лечь на неё
-        private static float GroundUnder(Player target)
+        // Земля под игроком, чья середина в at: он может быть и в воздухе, а круг должен лечь на неё
+        private static float GroundUnder(Vector2 at, Vector2 size)
         {
             const int deep = 90;        // блоков
-            int first = (int)((target.Bottom.Y + 2f) / 16f);
+            Vector2 corner = at - size / 2f;
+            int first = (int)((corner.Y + size.Y + 2f) / 16f);
             for (int y = first; y < first + deep; y++)
             {
-                for (int x = (int)(target.position.X / 16f); x <= (int)((target.position.X + target.width - 1f) / 16f); x++)
+                for (int x = (int)(corner.X / 16f); x <= (int)((corner.X + size.X - 1f) / 16f); x++)
                 {
                     if (WorldGen.InWorld(x, y, 5) && Main.tile[x, y] is { HasUnactuatedTile: true } tile && Main.tileSolid[tile.TileType])
                         return y * 16f;
                 }
             }
-            return target.Bottom.Y;
+            return corner.Y + size.Y;
         }
 
-        // Кругом стоят, значит и место для него нужно рядом с игроком: столб неба, где меньше всего блоков
+        // Кругом стоят, значит и место для него нужно рядом с игроком (из мешка — где накрыло): столб неба, где меньше всего блоков
         private void FindLadder(Player target)
         {
-            float floor = GroundUnder(target), best = float.MaxValue, x = target.Center.X;
+            Vector2 near = InCloak ? _outside : target.Center;
+            float floor = GroundUnder(near, target.Size), best = float.MaxValue, x = near.X;
             for (int step = 0; step <= 16; step++)
             {
-                float at = target.Center.X + (step % 2 == 0 ? 1 : -1) * (step + 1) / 2 * 32f;
-                float cost = MathF.Abs(at - target.Center.X) / 160f;
+                float at = near.X + (step % 2 == 0 ? 1 : -1) * (step + 1) / 2 * 32f;
+                float cost = MathF.Abs(at - near.X) / 160f;
                 for (float y = floor - 32f; y > SkyRoom; y -= 32f)
                     for (float dx = -240f; dx <= 240f; dx += 80f)
                         cost += WorldGen.SolidTile((int)((at + dx) / 16f), (int)(y / 16f)) ? 1f : 0f;
@@ -204,6 +210,7 @@ namespace SoADev.Content.NPCs.Bosses
                 }
             }
             _anchor = new Vector2(MathF.Round(x / 2f) * 2f, MathF.Round(floor / 2f) * 2f);
+            _carry = Vector2.Zero;
             _rise = _riseSpeed = _riseTop = 0f;
             if (_hurry)
                 _startLife = NPC.life = (int)EndLife;
@@ -223,8 +230,10 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 if (_slip > 0)
                     return SlipAct;
+                if (Breaching && Timer < BreachPull)
+                    return HeaveFirst + 1;
                 if (Timer < 22f)
-                    return -1;
+                    return Breaching ? PlantFirst : -1;
                 if (Timer < LadderStart - 14)
                     return Timer < LadderCall ? PlantFirst : PlantFirst + 1;
                 float walked = Climbed(out LadderStop kind, out float since, out int n);
@@ -236,6 +245,10 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void Ladder(Player target)
         {
+            if (Breaching)
+                Breach(target);
+            if (InCloak)
+                return;             // мир ещё за подкладкой
             float walked = Climbed(out LadderStop kind, out float since, out int n);
             Rise();
             Board();
@@ -247,7 +260,10 @@ namespace SoADev.Content.NPCs.Bosses
                     NPC.dontTakeDamage = true;
                 NPC.life = Math.Max(NPC.life, (int)(_startLife * Ease(Ramp(Timer, LadderCall, LadderStart - 16))));
             }
-            if (Timer < LadderCall || kind != LadderStop.None)
+            if (kind == LadderStop.Slam && !SlamStands(since, n))
+            {
+            }
+            else if (Timer < LadderCall || kind != LadderStop.None)
                 FaceTarget(target);
             else if (_slip == 0)
                 NPC.direction = -MathF.Sin(StairTurn(walked / StepTicks)) * StairWay < 0f ? -1 : 1;
@@ -281,7 +297,7 @@ namespace SoADev.Content.NPCs.Bosses
             else if (Timer < LadderStart)
             {
                 FlyTo(stair, 0.09f, 15f);
-                NPC.velocity.Y -= _riseSpeed;       // круг рвётся вверх вместе с ним
+                NPC.velocity.Y -= _lift;            // круг рвётся вверх вместе с ним
             }
             else
                 FlyTo(stair, 1f, 26f);
@@ -322,6 +338,13 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Круг едет вверх: за ударом — быстрее, но никогда не стоит
         private void Rise()
+        {
+            float was = SceneAt.Y;
+            Climb();
+            _lift = was - SceneAt.Y;
+        }
+
+        private void Climb()
         {
             if (Timer < LaunchFrom)
                 return;
@@ -365,6 +388,11 @@ namespace SoADev.Content.NPCs.Bosses
 
         public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
         {
+            if (Finale)
+            {
+                modifiers.HideCombatText();     // здесь важно не сколько, а что ударили
+                return;
+            }
             HoldEnd(ref modifiers);
             if (State != EState.Ladder || _rehearse != LadderStop.None)
                 return;
@@ -384,8 +412,8 @@ namespace SoADev.Content.NPCs.Bosses
             if (Main.netMode == NetmodeID.MultiplayerClient && (int)Timer % 6 == 0)
                 NetMessage.SendData(MessageID.PlayerControls, -1, -1, null, me.whoAmI);
             me.fallStart = me.fallStart2 = (int)(me.position.Y / 16f);
-            float floor = SceneAt.Y - _riseSpeed, feet = me.Bottom.Y;
-            Vector2 carried = me.position - new Vector2(0f, _riseSpeed);
+            float lift = Even(_rise + _riseSpeed) - Even(_rise), floor = SceneAt.Y - lift, feet = me.Bottom.Y;
+            Vector2 carried = me.position - new Vector2(0f, lift);
             if (!Collision.SolidCollision(carried, me.width, me.height))
                 me.position = carried;
             else if (feet > floor + 120f)

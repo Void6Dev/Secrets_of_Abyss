@@ -118,6 +118,9 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Pole: PoleFx(); break;
                 case EState.Ladder: LadderFx(); break;
                 case EState.End: EndFx(); break;
+                case EState.Plea: PleaFx(); break;
+                case EState.Slain: SlainFx(); break;
+                case EState.Spared: SparedFx(); break;
                 // Счёт с нуля — только у лопнувшего мешка. С запасом: пакет сервера может прийти уже не с нулём
                 case EState.Dazed when Timer is >= 1f and < 9f && !_burst:
                     _burst = true;
@@ -174,6 +177,9 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Pole: PoleSounds(); break;
                 case EState.Ladder: LadderSounds(); break;
                 case EState.End: EndSounds(); break;
+                case EState.Plea: PleaSounds(); break;
+                case EState.Slain: SlainSounds(); break;
+                case EState.Spared: SparedSounds(); break;
             }
         }
 
@@ -193,7 +199,7 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Cannons: DrawCannons(sb); break;
                 case EState.Pole: DrawPole(sb); break;
                 case EState.Ladder: DrawLadder(sb); break;
-                case EState.End: DrawEnd(sb); break;
+                case >= EState.End: DrawEnd(sb); break;
             }
         }
 
@@ -208,6 +214,8 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Dazed: DrawDazed(sb); break;
                 case EState.Pole: DrawWind(sb, 1); break;
                 case EState.Ladder: DrawLadderOver(sb); break;
+                case EState.Plea: DrawPlea(sb); break;
+                case >= EState.End: DrawLostStar(sb); break;
             }
         }
 

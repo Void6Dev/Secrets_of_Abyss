@@ -880,6 +880,10 @@ namespace SoADev.Content.NPCs.Enemies
                 for (int i = 0; i < 6; i++)
                     Dust.NewDust(_bitePoint - new Vector2(6f), 12, 12, DustID.Blood, _side * 1.5f, -1.5f);
             }
+            else if (State == Phase.Leap)
+            {
+                SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.4f, Pitch = 0.45f, PitchVariance = 0.1f, MaxInstances = 3 }, NPC.Center);
+            }
             else if (_lastState == Phase.Latch)
             {
                 // Leave — напилась и ушла сама; Fall — сбили или стряхнули

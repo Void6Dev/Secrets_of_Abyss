@@ -256,7 +256,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         }
 
         private static bool IsSolid(Tile tile)
-            => tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
+            => tile.HasUnactuatedTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
 
         private static bool IsFullBlock(Tile tile)
             => IsSolid(tile) && tile.Slope == SlopeType.Solid && !tile.IsHalfBlock;

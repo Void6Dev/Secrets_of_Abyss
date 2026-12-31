@@ -261,6 +261,7 @@ namespace SoADev.Common.Players
                 return;
             Vector2 feet = Player.Bottom + new Vector2(_dir * 6f, -2f);
             Color dust = King_crab.DustTone(feet + new Vector2(0f, 8f));
+            SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.4f, Pitch = 0.2f }, feet);
             SoAParticles.SpawnPuff(feet - new Vector2(0f, 6f), new Vector2(_dir * 0.8f, -0.3f), dust, 2, 0.6f, 26, drag: 0.93f);
             for (int i = 0; i < 4; i++)
                 SoAParticles.SpawnGrain(feet, new Vector2(_dir * Main.rand.NextFloat(0.5f, 2.5f), -Main.rand.NextFloat(1f, 3f)),

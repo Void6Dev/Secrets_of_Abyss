@@ -1,6 +1,9 @@
+using System.IO;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using SoADev.Common.Graphics.Atmosphere;
 
 namespace SoADev.Common.Players
 {
@@ -13,6 +16,29 @@ namespace SoADev.Common.Players
 
         public int Meetings;
         public bool TookEye;
+
+        // За этим героем сейчас охотятся. Охоту ведёт его клиент, серверу она нужна, чтобы не подселять живность (ForestLife)
+        public bool Hunted { get; private set; }
+
+        public override void PostUpdate()
+        {
+            if (Main.dedServ || Player.whoAmI != Main.myPlayer || Hunted == DeepBeast.Hunting)
+                return;
+            Hunted = DeepBeast.Hunting;
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                return;
+            ModPacket packet = Mod.GetPacket();
+            packet.Write((byte)SoAPacketType.BeastHunt);
+            packet.Write(Hunted);
+            packet.Send();
+        }
+
+        internal static void ReceiveHunt(BinaryReader reader, int whoAmI)
+        {
+            bool hunted = reader.ReadBoolean();
+            if (Main.netMode == NetmodeID.Server)
+                Main.player[whoAmI].GetModPlayer<DeepBeastPlayer>().Hunted = hunted;
+        }
 
         // Раньше Мунлорда взрыв в пасти его только прогоняет
         public static bool EyeLoose => NPC.downedMoonlord;

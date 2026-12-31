@@ -208,7 +208,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             p["uMirror"]?.SetValue(WaterMirror * (1f - RainBreaksMirror * SwampAtmosphere.Rain));
 
             Vector2 half = new(Main.screenWidth / 2f, Main.screenHeight / 2f);
-            Vector2 camera = Main.screenPosition + half;
+            Vector2 camera = Main.screenPosition + half - new Vector2(0f, SkyGaze.Lift);
             float waterY = JungleLakeWorldData.WaterTopY * 16f;
             // Слои в воде стоят на настоящем уровне озера (он бывает на тайл ниже WaterTopY)
             float lakeY = SwampWaterSurface.LevelPx > 0f ? SwampWaterSurface.LevelPx : waterY + 16f;

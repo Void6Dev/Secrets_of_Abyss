@@ -51,7 +51,7 @@ namespace SoADev
         StonePortal,       // клиент -> сервер -> клиенты: игрок открыл портал Портального камня
         StonePortalReturn, // клиент -> сервер: перенести игрока к его порталу
         CinderCrystals,    // клиент -> сервер -> клиенты: сколько Тлеющих кристаллов съел игрок
-        AetherGateOpen,    // клиент -> сервер: игрок отпер ключом врата камеры с мерцанием
+        AetherGateOpen,    // клиент -> сервер: игрок отпер ключом врата камеры с мерцанием; сервер -> клиенты: кто отпер, сцена пошла
         CrabCrownThrow,    // клиент -> сервер: игрок с короной Короля-краба бросил её к курсору
         ChitinBreak,       // клиент -> сервер -> клиенты: панцирь хитинового комплекта принял удар и лопнул
         ChitinLegs,        // клиент -> сервер -> клиенты: крабьи ноги хитинового комплекта вышли, толкнули или убрались
@@ -64,7 +64,11 @@ namespace SoADev
         WandererBurn,      // сервер -> клиенты: какие клетки арены Скитальца сгорели или сорваны дырой
         VerseAwaken,       // клиент -> сервер: игрок прошёл испытание поющей раковины; сервер -> клиенты: она проснулась
         VerseRootCut,      // сервер -> клиенты: срублен один из корней, что держат раковину чащи
+        VerseGuide,        // клиент -> сервер: игрок просит разбуженную раковину показать дорогу; сервер -> клиенты: дорога к алтарю
         VerseSung,         // клиент -> сервер: игрок доиграл куплет у алтаря Чёрного леса; сервер -> клиенты: куплет спет
+        PearlPressure,     // клиент -> сервер -> клиенты: жемчужина глубины набирает давление, набрала или выпустила
+        GorgonGrip,        // клиент -> сервер: Горгона схватила этого игрока или он вырвался
+        BeastHunt,         // клиент -> сервер: за этим игроком охотится змей или уже нет
     }
 
     public class SoADev : Mod
@@ -126,7 +130,7 @@ namespace SoADev
                     SunkenShipSystem.ReceiveUnlock(whoAmI);
                     break;
                 case SoAPacketType.AetherGateOpen:
-                    ShimmerVaultSystem.ReceiveOpen(whoAmI);
+                    ShimmerVaultSystem.ReceiveOpen(reader, whoAmI);
                     break;
                 case SoAPacketType.HouseUnlock:
                     VillageLockSystem.ReceiveUnlock(reader, whoAmI);
@@ -193,8 +197,18 @@ namespace SoADev
                     break;
                 case SoAPacketType.VerseAwaken:
                 case SoAPacketType.VerseRootCut:
+                case SoAPacketType.VerseGuide:
                 case SoAPacketType.VerseSung:
                     VerseSystem.HandlePacket(type, reader, whoAmI);
+                    break;
+                case SoAPacketType.PearlPressure:
+                    PearlPressurePlayer.Receive(reader, whoAmI);
+                    break;
+                case SoAPacketType.GorgonGrip:
+                    GorgonStar.Receive(reader, whoAmI);
+                    break;
+                case SoAPacketType.BeastHunt:
+                    DeepBeastPlayer.ReceiveHunt(reader, whoAmI);
                     break;
                 default:
                     Logger.Warn($"Unknown packet type {type}");

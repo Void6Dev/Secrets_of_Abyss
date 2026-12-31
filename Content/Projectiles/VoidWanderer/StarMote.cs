@@ -16,7 +16,7 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
     {
         private const int HuntTicks = 120, FadeTicks = 20;
         private const float MaxSpeed = 10f, Accel = 0.24f, Turn = 0.052f;
-        private const int Tail = 8;
+        private const int Tail = 24;
 
         private ref float Age => ref Projectile.localAI[0];
         private float Hunt => Age - Projectile.ai[0];       // тики охоты; минус — ещё висит
@@ -85,14 +85,23 @@ namespace SoADev.Content.Projectiles.VoidWandererFight
             float alpha = 1f - MathHelper.Clamp((Hunt - HuntTicks) / FadeTicks, 0f, 1f);
             float wake = MathHelper.Clamp(1f + Hunt / 10f, 0f, 1f);        // просыпается — разгорается
             SoAVfx.BeginPixelDeferred(sb);
-            for (int i = Tail - 1; i > 0 && Hunt > 0f; i--)
+            // Трассер: тёмная кромка, цветная лента и белая жила у самой звезды. Слоями, иначе кромка ложилась бы на соседний отрезок
+            for (int layer = 0; layer < 3 && Hunt > 0f; layer++)
             {
-                if (Projectile.oldPos[i] == Vector2.Zero)
-                    continue;
-                float left = 1f - i / (float)Tail;
-                Vector2 a = Projectile.oldPos[i] + Projectile.Size / 2f, b = Projectile.oldPos[i - 1] + Projectile.Size / 2f;
-                for (int k = 0; k < 2; k++)
-                    VoidWanderer.Pixels(sb, VoidWanderer.Snap(Vector2.Lerp(a, b, k / 2f)), left > 0.6f ? 4 : 2, left > 0.6f ? 4 : 2, tone * (left * alpha));
+                for (int i = layer == 2 ? Tail / 2 : Tail - 1; i > 0; i--)
+                {
+                    if (Projectile.oldPos[i] == Vector2.Zero)
+                        continue;
+                    float left = 1f - i / (float)Tail;
+                    Vector2 a = Projectile.oldPos[i] + Projectile.Size / 2f, b = Projectile.oldPos[i - 1] + Projectile.Size / 2f;
+                    int edge = left > 0.7f ? 4 : left > 0.35f ? 2 : 0;
+                    if (layer == 0)
+                        VoidWanderer.Stroke(sb, a, b, new Color(8, 5, 32) * (0.45f * left * alpha), edge + 2);
+                    else if (layer == 1)
+                        VoidWanderer.Stroke(sb, a, b, tone * (MathF.Min(1f, left * 1.25f) * 0.85f * alpha), edge);
+                    else
+                        VoidWanderer.Stroke(sb, a, b, Color.White * ((left * 2f - 1f) * alpha), left > 0.8f ? 1 : 0);
+                }
             }
             Vector2 at = VoidWanderer.Snap(Projectile.Center);
             VoidWanderer.Pixels(sb, at - new Vector2(4f), 10, 10, new Color(8, 5, 32) * (0.6f * alpha * wake));

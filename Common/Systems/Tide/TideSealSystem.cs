@@ -195,9 +195,14 @@ namespace SoADev.Common.Systems
             }
         }
 
+        // Жемчужина этой ступени уже стоит в мире с генерации (храм в Чёрном лесу): под печатью второй не будет
+        public static void KeepShrineOf(int step) => _shrineMask |= 1 << (step - 1);
+
         // Одна попытка на печать: если места в шахте не нашлось, повторять каждую секунду незачем
         private static void RaiseShrine(int step)
         {
+            if ((_shrineMask & (1 << (step - 1))) != 0)
+                return;
             _shrineMask |= 1 << (step - 1);
             if (TryGetSite(step, out TideSealSite site))
                 DepthPearlShrine_tile.TryRaise(site);

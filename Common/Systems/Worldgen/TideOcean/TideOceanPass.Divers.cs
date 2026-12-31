@@ -8,12 +8,15 @@ using SoADev.Common.Systems.BlackForest;
 using SoADev.Common.Systems.Verses;
 using SoADev.Common.Utils;
 using SoADev.Content.Items.Consumables.Potions;
+using SoADev.Content.Items.Materials;
 using SoADev.Content.Items.Materials.FishingDrops;
+using SoADev.Content.Tiles.Furniture.Sets;
 
 namespace SoADev.Common.Systems.TideOcean
 {
-    // Что осталось в Чёрном лесу от ныряльщиков: лагеря на дне ярусов и водолазные колокола на цепях.
-    // Чем ближе к логову змея, тем лагеря чаще и сильнее разбиты; самое ценное — в обломках у него в логове.
+    // Что осталось в Чёрном лесу от ныряльщиков: лагеря на дне этажей и водолазные колокола на цепях.
+    // Чем ближе к логову змея, тем лагеря сильнее разбиты; самое ценное — в обломках у него в логове.
+    // Места у них одни во всех мирах, в Большой воде нет ни тех, ни других.
     // Постройки — черновики Assets/Structures (diver_camp_*, diving_bell*, lair_*): их можно переделать жезлом,
     // код берёт из файла всё, включая размеры. Воздух остаётся там, где у колокола своя стена, остальное затоплено
     public partial class TideOceanPass
@@ -24,18 +27,12 @@ namespace SoADev.Common.Systems.TideOcean
         private const string WholeBell = "diving_bell", PiercedBell = "diving_bell_pierced", TornBell = "diving_bell_torn";
         private const string LairWreck = "lair_wreck", LairCarcass = "lair_carcass";
 
-        private const int MinCamps = 5, MaxCamps = 8;
-        private const int CampColumns = 190;           // столбцов всех ярусов на один лагерь
-        private const float CampFade = 330f;           // на таком расстоянии от зева лагеря уже целые
-        private const int CampGap = 16, TightCampGap = 7;    // между лагерем и всем остальным; второе — когда места мало
-        private const int CampTries = 160;
+        private const int CampGap = 7;                 // между лагерем и всем остальным
+        private const int CampReach = 60;              // не встал на своё место — ищем рядом, не дальше
         private const int CampMaxSlope = 7;
-        private const float WreckShare = 0.76f;        // место обломков в логове, от торца до зева
-        private const int LairSiteGap = 3;
 
-        private const int MinHangingBells = 3, MaxHangingBells = 5;
-        private const int BellGap = 70;
         private const int BellMinHall = 38, BellClearance = 3, BellBelow = 12;
+        private const int BellReach = 34, BellTries = 160;
         private const float BellHighest = 0.22f, BellLowest = 0.55f;     // верх колокола, доля просвета от свода
         private const int MinChainStub = 5, MaxChainStub = 13;
 
@@ -43,58 +40,39 @@ namespace SoADev.Common.Systems.TideOcean
 
         private void PlanDivers()
         {
+            AddStructureSite(LairCarcass, BottomLevel, LairShareGx(CarcassShare));
             AddStructureSite(LairWreck, BottomLevel, LairShareGx(WreckShare));
-            // Остов ложится сразу за раковиной. В коротком логове ему места нет: там хватает обломков
-            TryPlanSite(LairCarcass, BottomLevel, SiteOf(VerseTrial.Silence).Gx + LairSiteGap, LairShareGx(WreckShare), LairSiteGap);
 
-            int columns = 0;
-            for (int level = FirstLevel; level < _levels; level++)
-                columns += LevelEndGx(level) - LevelStartGx(level);
-            int wanted = Math.Clamp(columns / CampColumns, MinCamps, MaxCamps);
-
-            // Первый — прямо перед зевом, самый разбитый; оборванный колокол чуть дальше
-            TryPlanSite(CampStructures[^1], BottomLevel, _lairMouthGx + 14, _lairMouthGx + 80);
-            TryPlanSite(TornBell, BottomLevel, _lairMouthGx + 40, _dellGx - _dellHalf);
-            string previous = CampStructures[^1];
-            for (int tries = 0; tries < CampTries * 2 && wanted > 1; tries++)
-            {
-                int level = WorldGen.genRand.NextBool() ? BottomLevel : WorldGen.genRand.Next(FirstLevel, _levels);
-                int from = LevelStartGx(level) + 20, to = Math.Min(LevelEndGx(level), _dellGx - _dellHalf);
-                int gx = WorldGen.genRand.Next(from, Math.Max(from + 1, to));
-                string structure = CampStructures[CampWear(gx, level)];
-                if (structure == previous || !TryPlanSite(structure, level, gx, gx + 30, tries < CampTries ? CampGap : TightCampGap))
-                    continue;
-                previous = structure;
-                wanted--;
-            }
+            // Предупреждение тем, кто свернул не туда: по пути к зеву — раздавленный лагерь и упавший колокол
+            PlanSite(CampStructures[4], BottomLevel, _lairMouthGx + 26);
+            PlanSite(TornBell, BottomLevel, _lairMouthGx + 58);
+            PlanSite(CampStructures[0], 0, _forestEntryGx + 46);
+            PlanSite(CampStructures[1], 0, _rimEastGx + 24);
+            PlanSite(CampStructures[WorldGen.genRand.Next(2, 4)], 0, ShellThickness + SilenceFromEnd + ShelterHalf + 25);
         }
 
         private int LairShareGx(float share) => (int)TideNoise.Lerp(ShellThickness, _lairMouthGx, share);
 
-        // Номер в CampStructures: у логова разбиты, вдали целы
-        private int CampWear(int gx, int level)
-        {
-            float distance = level == BottomLevel ? gx - _lairMouthGx : Math.Abs(gx - _lairCrackGx) + CampFade * 0.3f;
-            float wear = (1f - TideNoise.Clamp01(distance / CampFade)) * (CampStructures.Length - 1);
-            return Math.Clamp((int)MathF.Round(wear + WorldGen.genRand.NextFloat(-0.9f, 0.9f)), 0, CampStructures.Length - 1);
-        }
-
-        private bool TryPlanSite(string structure, int level, int fromGx, int toGx, int gap = CampGap)
+        private void PlanSite(string structure, int level, int gx)
         {
             if (!StructureIO.TryGetSize(ModContent.GetInstance<SoADev>(), structure, out int width, out _))
-                return false;
+                return;
             int half = width / 2 + 1;
-            for (int gx = fromGx + half; gx < toGx + half && gx + half < LevelEndGx(level); gx += 3)
+            gx += PlaceShift();
+            for (int step = 0; step <= CampReach * 2; step++)
             {
-                bool taken = NearForestSite(gx, level, half + gap) || NearDeckGap(gx, level, half + 6)
-                    || level == 0 && Math.Abs(gx - _forestEntryGx) < half + EntryClear;
-                if (taken || FloorSwing(gx, half, level) > CampMaxSlope)
+                int column = gx + (step % 2 == 0 ? step / 2 : -(step + 1) / 2);
+                if (!SiteFits(column, level, half) || FloorSwing(column, half, level) > CampMaxSlope)
                     continue;
-                AddStructureSite(structure, level, gx);
-                return true;
+                AddStructureSite(structure, level, column);
+                return;
             }
-            return false;
         }
+
+        private bool SiteFits(int gx, int level, int half)
+            => gx - half > LevelStartGx(level) + CampGap && gx + half < _forestLimit - CampGap
+                && !NearForestSite(gx, level, half + CampGap) && !InGreatWater(gx, half + CampGap)
+                && !(level == 0 && (NearDeckGap(gx, half + CampGap) || Math.Abs(gx - _forestEntryGx) < half + EntryClear));
 
         private int FloorSwing(int centerGx, int half, int level)
         {
@@ -180,49 +158,42 @@ namespace SoADev.Common.Systems.TideOcean
             return air;
         }
 
-        // Колокола висят в толще, где до пузырниц на дне далеко. Первый — у логова: туда идут с полной грудью
+        // Колокола висят в толще, где до пузырниц на дне далеко: перед зевом логова, у раковины тишины, над обоими
+        // берегами Большой воды. Второй — пробитый: пусть воздуху в них верят не сразу
         private void HangBells(List<Rectangle> bells, List<string> placed)
         {
-            var taken = new List<Point>();
-            int wanted = WorldGen.genRand.Next(MinHangingBells, MaxHangingBells + 1);
-            for (int tries = 0; tries < 400 && taken.Count < wanted; tries++)
-            {
-                bool nearLair = taken.Count == 0 && tries < 80;
-                int level = nearLair ? BottomLevel : WorldGen.genRand.Next(FirstLevel, _levels);
-                int from = LevelStartGx(level) + 12, to = Math.Min(LevelEndGx(level) - 12, _dellGx - _dellHalf);
-                if (nearLair)
-                    to = Math.Min(to, from + 90);
-                if (to <= from)
-                    continue;
+            HangBell(WholeBell, BottomLevel, _lairMouthGx + 44, bells, placed);
+            HangBell(PiercedBell, 0, ShellThickness + SilenceFromEnd + ShelterHalf + 17, bells, placed);
+            HangBell(WholeBell, 0, _rimWestGx - 62, bells, placed);
+            HangBell(WholeBell, 0, _rimEastGx + 30, bells, placed);
+        }
 
-                // Второй по счёту — пробитый: пусть воздуху в них верят не сразу
-                string structure = taken.Count % 3 == 1 ? PiercedBell : WholeBell;
-                StructureData data = StructureIO.Load(ModContent.GetInstance<SoADev>(), structure);
-                if (data == null)
-                    return;
-                int gx = WorldGen.genRand.Next(from, to);
-                if (!TryFindBellSpot(gx, level, data, taken, out int left, out int top))
+        private void HangBell(string structure, int level, int gx, List<Rectangle> bells, List<string> placed)
+        {
+            StructureData data = StructureIO.Load(ModContent.GetInstance<SoADev>(), structure);
+            for (int tries = 0; data != null && tries < BellTries; tries++)
+            {
+                int reach = PlaceJitter + (BellReach - PlaceJitter) * tries / BellTries;
+                if (!TryFindBellSpot(gx + WorldGen.genRand.Next(-reach, reach + 1), level, data, out int left, out int top))
                     continue;
 
                 Rectangle air = PlaceSunken(data, left, top, WorldGen.genRand.NextBool(), keepsAir: structure == WholeBell);
                 if (!air.IsEmpty)
                     bells.Add(air);
                 HangChain(left + data.Width / 2, top - 1, int.MaxValue);
-                taken.Add(new Point(gx, level));
                 placed.Add($"{structure} {left + data.Width / 2},{top}");
+                return;
             }
         }
 
-        private bool TryFindBellSpot(int gx, int level, StructureData data, List<Point> taken, out int left, out int top)
+        private bool TryFindBellSpot(int gx, int level, StructureData data, out int left, out int top)
         {
             left = _grid.ToWorldX(gx) - data.Width / 2;
             int roofGy = LevelRoofGyAt(gx, level), floorGy = LevelFloorGyAt(gx, level);
             top = _grid.ToWorldY(roofGy + (int)((floorGy - roofGy) * WorldGen.genRand.NextFloat(BellHighest, BellLowest)));
             int half = data.Width / 2 + BellClearance;
             if (floorGy - roofGy < BellMinHall || _grid.ToWorldY(floorGy) - top - data.Height < BellBelow
-                || level == 0 && Math.Abs(gx - _forestEntryGx) < EntryClear + half
-                || NearDeckGap(gx, level, half + 4) || NearDeckGap(gx, level - 1, half + 4)
-                || taken.Exists(other => other.Y == level && Math.Abs(other.X - gx) < BellGap))
+                || level == 0 && Math.Abs(gx - _forestEntryGx) < EntryClear + half || NearDeckGap(gx, half + 4))
                 return false;
 
             for (int x = left - BellClearance; x < left + data.Width + BellClearance; x++)
@@ -274,6 +245,8 @@ namespace SoADev.Common.Systems.TideOcean
                     Tile tile = Main.tile[x, y];
                     if (!tile.HasTile || !TileID.Sets.BasicChest[tile.TileType] || tile.TileFrameX % 36 != 0 || tile.TileFrameY % 36 != 0)
                         continue;
+                    // В черновиках стоят обычные сундуки и бочки, в мире на их месте — сундук бездны
+                    ChestTiles.Retype(x, y, FurnitureSets.Abyss.TileType(FurnitureKind.Chest));
                     int index = Chest.FindChest(x, y);
                     if (index < 0)
                         index = Chest.CreateChest(x, y);
@@ -291,7 +264,7 @@ namespace SoADev.Common.Systems.TideOcean
         // Припасы на одно погружение
         private static void FillCampChest(ref ChestFill fill)
         {
-            fill.Add(ModContent.ItemType<DeepBreathPotion>(), WorldGen.genRand.Next(1, 3));
+            fill.Add(ModContent.ItemType<DeepBreathingTechniquePotion>(), WorldGen.genRand.Next(1, 3));
             if (WorldGen.genRand.NextBool())
                 fill.Add(ModContent.ItemType<SunkenTackle>(), WorldGen.genRand.Next(3, 8));
             if (WorldGen.genRand.NextBool(3))
@@ -300,6 +273,8 @@ namespace SoADev.Common.Systems.TideOcean
                 fill.Add(ItemID.Dynamite, WorldGen.genRand.Next(1, 4));
             if (WorldGen.genRand.NextBool())
                 fill.Add(ItemID.Chain, WorldGen.genRand.Next(8, 21));
+            if (WorldGen.genRand.NextBool())
+                fill.Add(ModContent.ItemType<Rubber>(), WorldGen.genRand.Next(2, 5));
             fill.Add(ItemID.HealingPotion, WorldGen.genRand.Next(2, 5));
             fill.Add(ItemID.SilverCoin, WorldGen.genRand.Next(30, 95));
         }
@@ -310,7 +285,7 @@ namespace SoADev.Common.Systems.TideOcean
             fill.Add(ItemID.GoldCoin, WorldGen.genRand.Next(9, 17));
             fill.Add(ModContent.ItemType<TidewovenLine>(), WorldGen.genRand.Next(2, 4));
             fill.Add(ModContent.ItemType<FangHook>());
-            fill.Add(ModContent.ItemType<DeepBreathPotion>(), WorldGen.genRand.Next(3, 6));
+            fill.Add(ModContent.ItemType<DeepBreathingTechniquePotion>(), WorldGen.genRand.Next(3, 6));
             fill.Add(ModContent.ItemType<GripPotion>(), WorldGen.genRand.Next(2, 4));
             fill.Add(ItemID.Dynamite, WorldGen.genRand.Next(4, 9));
             fill.Add(ItemID.DivingHelmet);

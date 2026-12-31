@@ -78,6 +78,13 @@ namespace SoADev.Common.Graphics
             _frameRequestMaxY = maxShiftY;
         }
 
+        // Игрока перенесло на shift: точки едут с ним, иначе камеру рвануло бы к старому месту
+        public static void Carry(Vector2 shift)
+        {
+            _framePoint += shift;
+            _target += shift;
+        }
+
         // Короткий наезд: amount — доля зума (0.03 = +3%), гаснет сам
         public static void ZoomPunch(float amount)
         {

@@ -1,15 +1,17 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Players;
+using SoADev.Common.Utils;
 
 namespace SoADev.Content.Items.Consumables
 {
     // Жемчужина глубины: расходник как плод жизни. Каждая навсегда ослабляет давление
     // Ничьего берега (TidePressurePlayer), но полностью его не снимает. Лежит в святилищах
-    // под снятыми печатями, по одной на ступень
+    // под снятыми печатями, по одной на ступень. Первая даёт ещё и умение: уносить давление с собой (PearlPressurePlayer)
     public class DepthPearl : ModItem
     {
         private static readonly Color AbsorbColor = new(140, 220, 255);
@@ -27,6 +29,8 @@ namespace SoADev.Content.Items.Consumables
             Item.rare = ItemRarityID.LightRed;
             Item.value = Item.sellPrice(gold: 3);
         }
+
+        public override void ModifyTooltips(List<TooltipLine> tooltips) => KeyTooltip.Fill(tooltips, PearlPressureSystem.Key);
 
         public override bool CanUseItem(Player player)
             => player.GetModPlayer<TidePressurePlayer>().Pearls < TidePressurePlayer.MaxPearls;

@@ -454,7 +454,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static Color RimColor(Color murk, int x, int y, out Vector3 waterLight, out float waterAlpha)
         {
             Vector4 water = WaterTexel();
-            float opacity = LiquidRenderer.DEFAULT_OPACITY[LiquidID.Water];
+            float opacity = SunkenPortBackdrop.FrontOpacity;
             Vector3 light = Lighting.GetColor(x, y).ToVector3();
             waterLight = new Vector3(water.X, water.Y, water.Z) * light * opacity;
             waterAlpha = water.W * opacity;

@@ -186,9 +186,9 @@ Mods: {
 				Tooltip: В схватке леска греется медленнее, а времени на рывок удочкой больше
 			}
 
-			DeepBreathPotion: {
-				DisplayName: Зелье глубокого вдоха
-				Tooltip: На глубине у Ничьего берега воздух тратится медленнее
+			DeepBreathingTechniquePotion: {
+				DisplayName: Зелье техники глубокого дыхания
+				Tooltip: Запас воздуха больше на {0}%
 			}
 
 			Leech: {
@@ -286,6 +286,21 @@ Mods: {
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
+			CaptainChest: {
+				DisplayName: Сундук капитана
+				Tooltip: ""
+			}
+
+			AetheriumChest: {
+				DisplayName: Эфириевый сундук
+				Tooltip: ""
+			}
+
+			AbyssChest: {
+				DisplayName: Сундук бездны
+				Tooltip: ""
+			}
+
 			HermitCrabItem: {
 				DisplayName: Рак-отшельник
 				Tooltip: ""
@@ -318,7 +333,7 @@ Mods: {
 					Зажмите, чтобы раскалить, отпустите — чтобы бросить
 					Ранний бросок отскакивает от врага к врагу
 					Раскалённый добела пропиливает врага и оставляет огненное колесо
-					Горящие враги после смерти дают угольки, 3 уголька обрушивают огненные кометы
+					Попадания дают угольки, в белом накале — вдвое больше; 3 уголька обрушивают огненные кометы
 					Перегретый обжигает руку, но пробивает врагов насквозь
 					'''
 			}
@@ -348,6 +363,11 @@ Mods: {
 				Tooltip: Глыбы в хватке старых корней
 			}
 
+			SwollenStone: {
+				DisplayName: Вздутый камень
+				Tooltip: Кирка его не берёт, но он и сам вот-вот лопнет
+			}
+
 			Kelpwood: {
 				DisplayName: Древесина ламинарии
 				Tooltip: Перекрученные стебли, одеревеневшие в темноте
@@ -366,6 +386,11 @@ Mods: {
 			RiftSlate: {
 				DisplayName: Сланец Разлома
 				Tooltip: Не смотри в ответ
+			}
+
+			Agate: {
+				DisplayName: Агат
+				Tooltip: Каждое кольцо росло тысячу лет
 			}
 
 			TidestoneBrick: {
@@ -603,6 +628,15 @@ Mods: {
 				Tooltip: ""
 			}
 
+			RoomDoor: {
+				DisplayName: Дверь с комнатой
+				Tooltip:
+					'''
+					Для разработки: за ней комната, которой нет на карте мира
+					Снятая дверь помнит свою комнату
+					'''
+			}
+
 			StructureWand: {
 				// DisplayName: Structure Wand
 				/* Tooltip:
@@ -659,7 +693,7 @@ Mods: {
 				DisplayName: Венок Русалки
 				Tooltip:
 					'''
-					В глубокой воде воздуха хватает втрое дольше
+					Позволяет дышать под водой, но не ниже первой печати Ничьего берега
 					Освещает воду вокруг
 					'''
 			}
@@ -674,6 +708,11 @@ Mods: {
 				DisplayName: Резина
 			}
 
+			SteelBar: {
+				// Tooltip: ""
+				DisplayName: Стальной слиток
+			}
+
 			WeddingRing: {
 				DisplayName: Обручальное кольцо
 				Tooltip:
@@ -686,6 +725,95 @@ Mods: {
 			RubberGlove: {
 				DisplayName: Резиновая перчатка
 				Tooltip: Невосприимчивость к электризации
+			}
+
+			AncientToothNecklace: {
+				DisplayName: Ожерелье из древних зубов
+				Tooltip:
+					'''
+					Увеличивает пробивание брони на 10
+					Удары оставляют во враге зубы, не больше пяти: каждый снижает его защиту на 2
+					Когда враг погибает, зубы летят в соседей и застревают в них
+					'''
+			}
+
+			BlueEyedBerry: {
+				DisplayName: Синеглазка
+				Tooltip: Растёт на лозе Чёрного леса
+			}
+
+			BerryBunch: {
+				DisplayName: Гроздь синеглазки
+				Tooltip:
+					'''
+					Повисает в воде и светит
+					Лопается, если попасть в неё из рогатки
+					Мотыльки летят на неё охотнее, чем на фонарь
+					'''
+			}
+
+			Headlamp: {
+				DisplayName: Налобник
+				Tooltip:
+					'''
+					Светит дальше и ярче фонаря на шлеме
+					Враги в его луче получают от тебя на 12% больше урона
+					Мотылькам этот свет неинтересен
+					'''
+			}
+
+			Slingshot: {
+				DisplayName: Рогатка
+				Tooltip:
+					'''
+					Стреляет синеглазкой, та прилипает и светится
+					Третья ягода на одном враге лопает их все
+					Бьёт без шума
+					'''
+			}
+
+			FalseBubble: {
+				DisplayName: Обманный пузырь
+				Tooltip:
+					'''
+					Вешает в воде пузырь, к которому тянет врагов
+					Кусает всех, кто окажется рядом, когда его тронут
+					Пузырей может быть до трёх
+					'''
+			}
+
+			GorgonHead: {
+				DisplayName: Голова горгоны
+				Tooltip:
+					'''
+					Вцепляется во врага и давит его
+					Под конец сжимает изо всех сил
+					Если враг погиб, прыгает на соседнего
+					'''
+			}
+
+			RagCloak: {
+				DisplayName: Лоскутная накидка
+				Tooltip:
+					'''
+					Замри в воде, и тебя примут за водоросль
+					Фонарь при этом гаснет
+					Из засады урон на 30% больше, и ещё 3 секунды после неё
+					'''
+			}
+
+			MothfishItem: {
+				DisplayName: Мотылёк
+				Tooltip: Лезет к любой лампе
+			}
+
+			Stingaree: {
+				DisplayName: Хвостокол
+				Tooltip:
+					'''
+					Хвост ската сам жалит врагов, которые подошли близко, и отравляет их
+					В воде жалит чаще
+					'''
 			}
 
 			BalloonWings: {
@@ -712,6 +840,30 @@ Mods: {
 			SoulOfFusion: {
 				DisplayName: Душа слияния
 				Tooltip: Сплавляет сильнейшие безделушки воедино
+			}
+
+			DiverHelmet: {
+				DisplayName: Шлем ныряльщика
+				Tooltip:
+					'''
+					Запас воздуха больше на {0}%
+					Освещает путь
+					'''
+				SetBonus:
+					'''
+					Выдерживает давление глубины
+					В воде можно быстро плыть в любую сторону
+					'''
+			}
+
+			DiverSuit: {
+				DisplayName: Гидрокостюм ныряльщика
+				Tooltip: Запас воздуха больше на {0}%
+			}
+
+			DiverFins: {
+				DisplayName: Ласты ныряльщика
+				Tooltip: Позволяют плавать
 			}
 
 			ChitinHelmet: {
@@ -916,6 +1068,15 @@ Mods: {
 					'''
 			}
 
+			SparkGap: {
+				DisplayName: Разрядник
+				Tooltip:
+					'''
+					Призывает пару медуз
+					Они встают по бокам от врага и пускают между собой дугу тока
+					'''
+			}
+
 			SingingConch: {
 				DisplayName: Поющая раковина
 				Tooltip:
@@ -954,6 +1115,7 @@ Mods: {
 					'''
 					Вода больше не замедляет
 					Зажмите прыжок под водой, чтобы вылететь из воды
+					Ненадолго принимают на себя давление глубины, и следующий вылет сильнее
 					Нет урона от падения в воду
 					'''
 			}
@@ -987,8 +1149,10 @@ Mods: {
 				DisplayName: Жемчужина глубины
 				Tooltip:
 					'''
-					Навсегда ослабляет давление глубины (до 4 штук)
+					На глубине воздух навсегда уходит медленнее (до 4 штук)
 					Полностью глубина не отпускает никогда
+					Удерживайте %KEY% на глубине, чтобы вобрать в жемчужину её давление
+					Нажмите ещё раз, чтобы выпустить его разом к курсору
 					'''
 			}
 
@@ -1056,7 +1220,7 @@ Mods: {
 				DisplayName: Телескоп
 				Tooltip:
 					'''
-					ПКМ — посмотреть на небо
+					ПКМ — посмотреть на небо, колесо мыши — приблизить
 					На ободе окуляра, над цифрой двенадцать, кто-то выцарапал звезду
 					'''
 			}
@@ -1196,6 +1360,14 @@ Mods: {
 			KingCrabBubble.DisplayName: Королевский пузырь
 			ShadowJellyDischarge.DisplayName: Теневой разряд
 			ShadowJellyTether.DisplayName: Теневой ток
+			StingrayBolt.DisplayName: Разряд ската
+			AncientTooth.DisplayName: Древний зуб
+			SlingBerry.DisplayName: Синеглазка
+			BerryBunchLight.DisplayName: Гроздь синеглазки
+			FalseBubbleRod.DisplayName: Обманный пузырь
+			FalseBubbleTrap.DisplayName: Обманный пузырь
+			GorgonHeadProjectile.DisplayName: Голова горгоны
+			StingareeSting.DisplayName: Хвостокол
 			// FireTornadoProjectile.DisplayName: Lava Maelstrom
 			TidesandBallFalling.DisplayName: Песок прилива
 			AbyssArrowProjectile.DisplayName: Стрела бездны
@@ -1226,6 +1398,7 @@ Mods: {
 			CrabStaffCharge.DisplayName: Столб воды
 			CrabStaffGeyser.DisplayName: Столб воды
 			CrabPaladinMinion.DisplayName: Краб-паладин
+			SparkGapPair.DisplayName: Пара медуз
 			// CrabStaffHoldout.DisplayName: Crab Staff Holdout
 			BarnaclePlug.DisplayName: Известковая пробка
 			HarpoonerHarpoon.DisplayName: Гарпун
@@ -1256,6 +1429,8 @@ Mods: {
 			// LobbingMortarHoldout.DisplayName: Lob Mortar Holdout
 			// ToothbreakerFang.DisplayName: Toothbreaker Fang
 			// ArcherfishHoldout.DisplayName: Archerfish Holdout
+			// PearlJet.DisplayName: Pearl Jet
+			// SlingshotHoldout.DisplayName: Slingshot Holdout
 		}
 
 		DeathMessages: {
@@ -1308,7 +1483,8 @@ Mods: {
 
 			CrushingPressureDebuff: {
 				DisplayName: Давление глубины
-				Description: Глубина давит на тебя (давление {0}): воздух уходит быстрее, падают защита и скорость. Вне воды давит сильнее с каждой секундой
+				Description: Воздух уходит в {0} раза быстрее. Без полного костюма ныряльщика тело разорвёт
+				Suited: Воздух уходит в {0} раза быстрее
 			}
 
 			KnockedDownDebuff: {
@@ -1321,6 +1497,11 @@ Mods: {
 				Description: Не может опомниться несколько секунд
 			}
 
+			SparkGapBuff: {
+				DisplayName: Пара медуз
+				Description: Между ними лучше не стоять
+			}
+
 			CrabPaladinBuff: {
 				DisplayName: Краб-паладин
 				Description: Краб-паладин сражается за вас
@@ -1331,9 +1512,9 @@ Mods: {
 				Description: В схватке леска на {0}% прочнее, а времени на рывок удочкой на {1}% больше
 			}
 
-			DeepBreathBuff: {
-				DisplayName: Глубокий вдох
-				Description: Давление глубины тратит на {0}% меньше воздуха
+			DeepBreathingTechniqueBuff: {
+				DisplayName: Техника глубокого дыхания
+				Description: Запас воздуха больше на {0}%
 			}
 
 			FishOilBuff: {
@@ -1397,10 +1578,16 @@ Mods: {
 			Tidestone_tile.MapEntry: Приливный камень
 			Sealstone_tile.MapEntry: Печатный камень
 			Rootstone_tile.MapEntry: Корневой камень
+			SwollenStone_tile.MapEntry: Вздутый камень
 			Kelpwood_tile.MapEntry: Древесина ламинарии
 			AbyssStone_tile.MapEntry: Камень бездны
 			Shellstone_tile.MapEntry: Ракушечник
 			RiftSlate_tile.MapEntry: Сланец Разлома
+			Agate_tile.MapEntry: Агат
+			QuartzSpire_tile.MapEntry: Кварц
+			QuartzClump_tile.MapEntry: Кварц
+			QuartzPendant_tile.MapEntry: Кварц
+			QuartzShard_tile.MapEntry: Кварц
 			TidestoneBrick_tile.MapEntry: Приливный кирпич
 			Flotsam_tile.MapEntry: Выброшено морем
 			Driftwood_tile.MapEntry: Коряга
@@ -1409,6 +1596,7 @@ Mods: {
 			LighthouseChain_tile.MapEntry: Маячная цепь
 			BloodBell_tile.MapEntry: Кровавый колокол
 			CursedSkull_tile.MapEntry: Проклятый череп
+			RoomDoor_tile.MapEntry: Дверь с комнатой
 			Telescope_tile.MapEntry: Телескоп
 			CrabRoyalAltar_tile.MapEntry: Алтарь Прилива
 			ShadowCoral_tile.MapEntry: Теневой коралл
@@ -1423,6 +1611,8 @@ Mods: {
 			TideSeal_tile.MapEntry: Печать прилива
 			TideSealBarrier_tile.MapEntry: Запечатанный проход
 			AetherGate_tile.MapEntry: Врата Эфира
+			PressureGate_tile.MapEntry: Затвор глубины
+			CheckValve_tile.MapEntry: Обратный клапан
 			DepthPearlShrine_tile.MapEntry: Святилище жемчужины
 			VerseShell_tile.MapEntry: Поющая раковина
 			VerseAltar_tile.MapEntry: Алтарь куплетов
@@ -1433,13 +1623,15 @@ Mods: {
 
 		Misc: {
 			IdeaItem: Idea item
-			GillsDepth: Не действует ниже первой печати Ничьего берега
+			NoDeepAir: Не даёт дышать ниже первой печати Ничьего берега
+			DiverPartSource: Можно откопать с металлоискателем или найти в Ящике прилива
 			WorkInProgress: Work in progress
 			CaptainsKeyDrop: Его таскает краб-воришка, пока каюта капитана заперта
 			StrangeMatterDrop: В данже после победы над Големом
 			AetherKeyDrop: Пока Врата Эфира заперты
 			ResidentKeyDrop: Пока дом хозяина заперт
 			AnyWings: Любые крылья
+			AnyLamp: Любая лампа
 
 			BalloonWings: {
 				Bound: Крылья: {0}
@@ -1451,7 +1643,7 @@ Mods: {
 			KingCrabSubtitle: Повелитель морей
 			DrownedElderSubtitle: Сильнейший в деревне
 			VoidWandererSubtitle: Существо из того мира
-			PressureDeath: Глубина раздавила игрока {0}
+			PressureDeath: Игрока {0} разорвало давлением глубины
 			DeepBeastDeath: Что-то увидело игрока {0}
 			RespawnSkip: "{0} — пропустить"
 		}
@@ -1490,6 +1682,26 @@ Mods: {
 
 			TideBeast.DisplayName: Водяной зверь
 
+			Fibber: {
+				DisplayName: Обманка
+				Bestiary: Вешает перед пастью пузырь, точь-в-точь как у пузырницы. Настоящий всплывает, этот нет.
+			}
+
+			AirHog: {
+				DisplayName: Воздухан
+				Bestiary: Днями стоит в зарослях вниз головой, и от лозы его не отличить. Воду тянет через рот-трубку, а с ней и чужой воздух.
+			}
+
+			GorgonStar: {
+				DisplayName: Горгона
+				Bestiary: Садится в узком проходе и расправляет руки. От света сворачивается в клубок и ждёт, пока он уйдёт.
+			}
+
+			Mothfish: {
+				DisplayName: Мотылёк
+				Bestiary: Рыбка с широкими плавниками. Плывёт на любой свет, и лампа под стайкой быстро тускнеет.
+			}
+
 			ShadowJelly: {
 				DisplayName: Теневой джем
 				Bestiary: Дрейфует в чёрной воде, как утонувший фонарь. За его светящимся ихором охотятся те, кто не боится прилива.
@@ -1498,6 +1710,11 @@ Mods: {
 			MireLeech: {
 				DisplayName: Болотная пиявка
 				Bestiary: Расплодилась, когда утонула деревня на сваях. Теперь стоячая вода принадлежит ей, и она помнит вкус тех, кто строил эти причалы.
+			}
+
+			Stingray: {
+				DisplayName: Скат
+				Bestiary: Проплывает мимо, будто ты ему неинтересен. Когда на крыльях загораются глазки, жало уже смотрит на тебя.
 			}
 
 			SwampPiranha: {
@@ -1931,6 +2148,15 @@ Mods: {
 					// Label: "[i:LaserRuler] Show Boss Hitboxes"
 					// Tooltip: Draws the hitboxes of the King Crab's body, crown, claws and projectiles over the world.
 				}
+
+				ForestDarkness: {
+					// Label: "[i:Torch] Black Forest Darkness"
+					/* Tooltip:
+						'''
+						0 is the forest as drawn, 100 leaves only what real light touches.
+						/soaforest dark opens the same slider over the game.
+						''' */
+				}
 			}
 		}
 
@@ -1941,6 +2167,7 @@ Mods: {
 			ShellfishCrownJet.DisplayName: Струя Крабьей короны (подъём / рывок)
 			GamblingGlove.DisplayName: Перчатка азарта: сделать ставку
 			ArmorAbility.DisplayName: Способность комплекта брони
+			PearlPressure.DisplayName: Жемчужина глубины: набрать и выпустить давление
 		}
 
 		StructureTool: {
@@ -2192,6 +2419,95 @@ Mods: {
 				Quest: Задания рыбака
 				SmallPond: Мелкие пруды
 				BloodMoon: Кровавая луна
+			}
+		}
+
+		Telescope: {
+			Fish: {
+				Name: Рыба
+				Text: По ней загадывают на улов. Сбывается примерно так же часто, как без неё.
+			}
+
+			Anchor: {
+				Name: Якорь
+				Text: Единственный якорь, который на этом берегу никто не терял.
+			}
+
+			Lighthouse: {
+				Name: Маяк
+				Text: Старше того, что стоит на волноломе. Гореть ему никто не помогает.
+			}
+
+			Crab: {
+				Name: Краб
+				Text: Клешни подняты. Одни говорят, что грозит, другие — что сдаётся.
+			}
+
+			Hook: {
+				Name: Крючок
+				Text: До Рыбы от него рукой подать, между ними только Маяк. За все эти годы так и не клюнуло.
+			}
+
+			Eel: {
+				Name: Угорь
+				Text: Рыбаки уверены, что это угорь. Те, кто заходил дальше всех, помалкивают.
+			}
+
+			PoleStar: {
+				Name: Полярная звезда
+				Text: Всё небо ходит вокруг неё, а она стоит. По ней правят, когда не видно берега.
+			}
+
+			Mercury: {
+				Name: Меркурий
+				Text: Далеко от солнца не отходит, поэтому и видно его недолго.
+			}
+
+			Venus: {
+				Name: Венера
+				Text: Зажигается раньше звёзд или гаснет позже них. Бывает серпом, как луна.
+			}
+
+			Mars: {
+				Name: Марс
+				Text: Красный от пыли. Иногда кажется, что оттуда тоже кто-то смотрит.
+				TextAfter: Красный от пыли. Оттуда уже прилетали.
+			}
+
+			Jupiter: {
+				Name: Юпитер
+				Text: Самая большая из планет. Четыре её луны за ночь успевают поменяться местами.
+			}
+
+			Saturn: {
+				Name: Сатурн
+				Text: Кольцо у него тонкое: повернётся ребром — и нет никакого кольца.
+			}
+
+			Uranus: {
+				Name: Уран
+				Text: Лежит на боку. Пока не было телескопов, его считали звездой.
+			}
+
+			Neptune: {
+				Name: Нептун
+				Text: Дальше него планет нет. Моряки считают его своим из-за цвета.
+			}
+
+			Moon: {
+				Name: Луна
+				Text: Повёрнута всегда одной стороной. Что на другой, отсюда не увидеть.
+			}
+
+			Comet: {
+				Name: Комета
+				Text: Повисит несколько ночей и улетит. Хвост всегда смотрит прочь от солнца.
+			}
+
+			Wanderer: {
+				Name: Путник
+				Text: На картах неба его нет. За ночь проходит всё небо и ни разу не присел.
+				TextAfter: На картах неба его нет. Мешка при нём тоже больше нет.
 			}
 		}
 

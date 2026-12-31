@@ -8,7 +8,7 @@ using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Common.Systems.TideOcean
 {
-    // Корни, что держат раковину чащи (VerseTrial.Knots): по одному в разных концах Чёрного леса, на разных ярусах.
+    // Корни, что держат раковину чащи (VerseTrial.Knots): по одному в разных концах Чёрного леса, на разных этажах.
     // Место каждого размечается, как у раковин, — с ровной площадкой: на голом уступе корень висел бы в воде
     public partial class TideOceanPass
     {
@@ -50,15 +50,15 @@ namespace SoADev.Common.Systems.TideOcean
             }
         }
 
-        // Все места, где корень может стоять: X — столбец, Y — ярус
+        // Все места, где корень может стоять: X — столбец, Y — этаж
         private List<Point> RootPlaces()
         {
             var places = new List<Point>();
-            for (int level = FirstLevel; level < _levels; level++)
+            for (int level = 0; level < Levels; level++)
             {
-                for (int gx = LevelStartGx(level) + RootFromEnds; gx < LevelEndGx(level) - RootFromEnds; gx += RootStep)
+                for (int gx = LevelStartGx(level) + RootFromEnds; gx < _forestLimit - RootFromEnds; gx += RootStep)
                 {
-                    bool taken = NearForestSite(gx, level, RootFromSites) || level < BottomLevel && NearDeckGap(gx, level, RootFromGaps)
+                    bool taken = NearForestSite(gx, level, RootFromSites) || level == 0 && NearDeckGap(gx, RootFromGaps)
                         || level == 0 && Math.Abs(gx - _forestEntryGx) < EntryClear + RootHalfWidth
                         || level == BottomLevel && DellMask(gx) > RootDellMask
                         || LevelFloorGyAt(gx, level) - LevelRoofGyAt(gx, level) < RootHeadroom * 2;

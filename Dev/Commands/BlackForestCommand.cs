@@ -6,24 +6,30 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Common.Systems.BlackForest;
+using SoADev.Common.UI;
 using SoADev.Content.Biomes;
 using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Common.Commands
 {
     // /soaforest — места Чёрного леса: список; lair — к зеву логова; bell N, camp N — к колоколу и лагерю;
-    // air N — к пузырнице; hunt — змей выходит искать сейчас же;
+    // air N — к пузырнице; shelter — ко входу под навес раковины-молчуньи (дальше к ней самой, и начнётся осада); hunt — змей выходит искать сейчас же;
     // giant far|near|above|step|gulp — сцена с великаном на заднике.
-    // Только одиночная игра
+    // Только одиночная игра. dark — ползунок темноты леса, он работает везде
     public class BlackForestCommand : ModCommand
     {
         public override CommandType Type => CommandType.Chat;
         public override string Command => "soaforest";
-        public override string Usage => "/soaforest [lair | bell <N> | camp <N> | air <N> | hunt | giant <far | near | above | step | gulp>]";
-        public override string Description => "Black Forest places: list, teleport, start the hunt or a giant (single player)";
+        public override string Usage => "/soaforest [lair | bell <N> | camp <N> | air <N> | shelter | hunt | giant <far | near | above | step | gulp> | dark]";
+        public override string Description => "Black Forest places: list, teleport, start the hunt or a giant (single player); dark = darkness slider";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
+            if (args.Length > 0 && args[0] == "dark")
+            {
+                ForestGloomSlider.Toggle();
+                return;
+            }
             if (Main.netMode != NetmodeID.SinglePlayer)
             {
                 caller.Reply("Single player only.");
@@ -56,6 +62,13 @@ namespace SoADev.Common.Commands
                     List<Point> shells = FindBubbleShells();
                     if (number >= 1 && number <= shells.Count)
                         Go(caller.Player, shells[number - 1].ToWorldCoordinates(16f, -80f));
+                    break;
+                case "shelter" when BlackForestSystem.Shelter.IsEmpty:
+                    caller.Reply("No shelter: this world was generated before it, the silent shell wants quiet here.");
+                    break;
+                case "shelter":
+                    Rectangle shelter = BlackForestSystem.Shelter;
+                    Go(caller.Player, new Vector2(shelter.Center.X + BlackForestSystem.MouthSide * (shelter.Width / 2f + 4f), shelter.Bottom - 4f) * 16f);
                     break;
                 case "hunt":
                     caller.Reply(DeepBeast.TryProwl(caller.Player) ? "It has left the lair." : "Not here: open water of the forest, away from the lair, no boss, it is not on its way home.");

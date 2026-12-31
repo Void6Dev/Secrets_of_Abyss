@@ -9,7 +9,7 @@ using SoADev.Content.Biomes;
 namespace SoADev.Common.Graphics.Kelp
 {
     // Глубина дальнего леса между слоями лозы: подводный хребет у горизонта, дымка, гряды дна с кустами,
-    // плети со свода и тёмные стволы совсем рядом. Рисуется тем же проходом, что и лоза, прямо в цель заднего плана.
+    // плети со свода и тёмные стволы совсем рядом. Рисуется тем же проходом, что и лоза, в холст своего слоя.
     // Листы ForestDeep.png и ForestScenery.png — deep.py и scenery.py из ~/.cache/soa-art/black_forest, один тексель — один пиксель цели
     public sealed partial class KelpForestRenderer
     {
@@ -65,12 +65,25 @@ namespace SoADev.Common.Graphics.Kelp
             DrawPass(device, _scenerySheet, _sceneryVerts, _sceneryQuads, BlendState.AlphaBlend, Vector2.Zero);
         }
 
-        // Точка слоя в пикселях цели. Сдвиг слоя целый: соседние куски одного рисунка не дрожат друг о друга
-        private static Vector2 LayerShift(float parallax, float parallaxY)
+        // Точка слоя в пикселях цели
+        private static Vector2 ExactShift(float parallax, float parallaxY)
         {
             var camera = new Vector2(Main.screenPosition.X * (1f - parallax), Main.screenPosition.Y - (Main.screenPosition.Y + Main.screenHeight / 2f - ForestMiddleY) * parallaxY);
-            Vector2 shift = (camera - _origin) / Pixel;
+            return (camera - _origin) / Pixel;
+        }
+
+        // Она же на холсте слоя. Сдвиг целый: соседние куски одного рисунка не дрожат друг о друга
+        private static Vector2 LayerShift(float parallax, float parallaxY)
+        {
+            Vector2 shift = ExactShift(parallax, parallaxY);
             return new Vector2(MathF.Round(shift.X), MathF.Round(shift.Y));
+        }
+
+        // И на сцене: ближайшая точка экрана. С холста слой ложится со сдвигом на разницу между ними
+        private static Vector2 SceneShift(float parallax, float parallaxY)
+        {
+            Vector2 shift = ExactShift(parallax, parallaxY);
+            return new Vector2(SnapX(shift.X), SnapY(shift.Y));
         }
 
         private static (int First, int Last) SlotsInView(Vector2 shift, float spacing, float margin)
@@ -83,8 +96,8 @@ namespace SoADev.Common.Graphics.Kelp
             int width = _scenerySheet.Width, rows = _scenerySheet.Height / DeepLayers.Length;
             for (int layer = 0; layer < DeepLayers.Length; layer++)
             {
-                Vector2 shift = LayerShift(DeepLayers[layer].Parallax, DeepLayers[layer].ParallaxY);
-                float top = MathF.Round(shift.Y + (Main.screenHeight / Pixel - rows) / 2f), bottom = top + rows;
+                Vector2 shift = SceneShift(DeepLayers[layer].Parallax, DeepLayers[layer].ParallaxY);
+                float top = shift.Y + MathF.Round((Main.screenHeight / Pixel - rows) / 2f), bottom = top + rows;
                 (int first, int last) = SlotsInView(shift, width * Pixel, 0f);
                 for (int slot = first; slot < last; slot++)
                 {
@@ -102,10 +115,9 @@ namespace SoADev.Common.Graphics.Kelp
         private static void AddRows(float x, float top, float bottom, Rectangle rect)
             => AddSprite(new Vector2(x, top), new Vector2(x + rect.Width, top), new Vector2(x + rect.Width, bottom), new Vector2(x, bottom), rect, Color.White);
 
-        // Дымка между слоями: сгущается у дна, дальние стволы в ней тонут
-        private static void AddFog(float from, float to, float shade, float strength, float parallaxY)
+        // Дымка между слоями: сгущается у дна, дальние стволы в ней тонут. y — верх слоя, к которому она прибита
+        private static void AddFog(float from, float to, float shade, float strength, float y)
         {
-            float y = LayerShift(1f, parallaxY).Y;
             float top = y + from * Main.screenHeight / Pixel, bottom = y + to * Main.screenHeight / Pixel;
             Color dense = new Color(WaterTint * shade) * strength, clear = Color.Transparent;
             AddPlain(new Vector2(0f, top), new Vector2(TargetWidth, top), new Vector2(TargetWidth, bottom), new Vector2(0f, bottom), clear, clear, dense, dense);
@@ -240,7 +252,7 @@ namespace SoADev.Common.Graphics.Kelp
         private static Color Lit(Vector2 target, Color color)
         {
             Vector2 world = _origin + target * Pixel;
-            Vector3 light = Vector3.Max(Lighting.GetColor((int)(world.X / 16f), (int)(world.Y / 16f)).ToVector3(), new Vector3(BackdropLightFloor));
+            Vector3 light = Vector3.Max(Lighting.GetColor((int)(world.X / 16f), (int)(world.Y / 16f)).ToVector3(), new Vector3(LightFloor));
             return new Color(color.ToVector3() * light) { A = color.A };
         }
 

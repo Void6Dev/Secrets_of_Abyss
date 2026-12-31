@@ -119,13 +119,13 @@ namespace SoADev.Content.NPCs.Bosses
                         Fall(i);
                     else if (_at[i].Y < _lava.Y - 4f)
                     {
-                        Lighting.AddLight(_at[i], LavaLight.ToVector3() * (0.7f + 0.7f * swell));
+                        Lighting.AddLight(_at[i], LavaLight.ToVector3() * MathF.Min(0.7f + 0.7f * swell, 1f));
                         if (Main.rand.NextFloat() < 0.16f * swell)
                             SoAParticles.SpawnMolten(_at[i], Main.rand.NextVector2Circular(3.6f, 3.6f), 2f * Main.rand.Next(1, 3), 50);
                     }
                 }
                 if (_age < _headPop)
-                    Lighting.AddLight(_head, LavaLight.ToVector3() * (0.8f + swell));
+                    Lighting.AddLight(_head, LavaLight.ToVector3() * MathF.Min(0.8f + swell, 1f));
                 else if (_age == _headPop)
                     PopHead();
                 return _age < _headPop + FallTicks;

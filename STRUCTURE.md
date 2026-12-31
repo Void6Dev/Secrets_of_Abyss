@@ -57,7 +57,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | Папка | Что внутри |
 |---|---|
 | `Items/Weapons` | оружие, парами код+спрайт |
-| `Items/Accessories` | аксессуары плоско; папка — если есть слои отрисовки и прочее (`BoneToPick`, `MermaidsWreath`, `GamblingGlove`); семейства одной папкой: `AnglerTags`, `FightTackle` |
+| `Items/Accessories` | аксессуары плоско; папка — если есть слои отрисовки и прочее (`BoneToPick`, `MermaidsWreath`, `GamblingGlove`, `Stingaree`); семейства одной папкой: `AnglerTags`, `FightTackle` |
 | `Items/Consumables` | `Potions`, `Food`, `Keys` (печати, каюта, дома деревни); плоско — `DepthPearl`, `CinderCrystal`, `OnyxDye`, мешки (`KingCrabBag`, `VoidWandererBag`, основа мини-боссов `MiniBossBag`, `ElderCatch`), приманка Короля-краба |
 | `Items/Materials` | `Fishes`, `Ores`, `MonsterDrops`, `FishingDrops` |
 | `Items/Tools` | `FishingRods` (основа — `RingRod`); плоско — `HarpoonHook`, `PortalStone`, `PocketVoid`, `KeepersLogbook`, `TreasureDetector` |
@@ -79,7 +79,7 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Tiles/Trophies` | реликвии боссов (общее — `BossRelicTile`) и трофей Короля-краба |
 | `Tiles` (плоско) | `VoidMasonry`, `WandererVelvet` — узорные блоки Скитальца (`Common/Utils/PatternTile`), `TidestoneBrick` |
 | `Walls` | стены биома (основа `TideWall`, узор — `Common/Utils/PatternWall`), `VoidMasonryWall` |
-| `Biomes` | биом Ничьего берега |
+| `Biomes` | биом Ничьего берега; фоны полной карты для всех мест мода — `MapBackgrounds`, картинки в `Map/` |
 | `Water` | стили воды: Ничий берег, болото |
 | `Buffs`, `Cooldowns`, `Dusts` | плоско |
 
@@ -94,16 +94,17 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Systems/Verses` | куплеты Чёрного леса: `VerseSystem` (раковины, узлы, алтарь — состояние мира и сеть; шапка), `VerseSong` (песня спящих, алтарь, сцены), испытания `SilenceTrial`, `EchoTrial`, `ChaseTrial`, ноты — `VerseMelody`, `RootThreads` (связь корней с раковиной чащи) |
 | `Systems/BlackForest` | места Чёрного леса после генерации: `BlackForestSystem` (логово змея срезами, воздух колоколов, лагеря — сохранение и сеть; шапка), `BellBubbles` (пузыри из-под целого колокола), `AirBubbles` (большие пузыри пузырниц: растут, лопаются о игрока) |
 | `Systems/Loot` | `BagRounds` (честные мешки), `DropPerPlayerRule`, `TavernkeepGrapes` (виноград у Трактирщика) |
-| `Systems/Telescope` | вид в телескоп (затмение, фонарики и метеорит — `TelescopeView.Events`), призыв Скитальца, его запись в Boss Checklist (`WandererEntry`) |
+| `Systems/Telescope` | вид в телескоп (затмение, фонарики и метеорит — `TelescopeView.Events`, планеты, Полярная и комета — `.Bodies`, приближение — `.Aim`, подписи — `.Caption`, счёт ночей — `SkyNights`), призыв Скитальца, его запись в Boss Checklist (`WandererEntry`) |
 | `Systems/CloakArena` | арена второй фазы Скитальца (`Assets/Structures/CloakArena.str`) |
 | `Systems/Cooldowns` | перезарядки, которые не снимают смерть и перезаход: `Cooldown` (основа), `CooldownPlayer` (отсчёт, сохранение), `CooldownRack` (ряд под баффами); сами перезарядки — `Content/Cooldowns` |
 | `Systems/PocketRoom` | комнаты Карманной пустоты: раскрытие, снимок места, `PocketVoidFx` |
 | `Systems/Worldgen` | генерация: `NobodysShoreWorldgen`, `SunkenShipWorldgen`, `TideOcean/`, `JungleLake/` |
 | `Graphics` | плоско — `SoAVfx`, `SoATrail`, `PixelLightning`, `VerletRope`, `SpriteSpine`, `WorldIconPing`, `SightVision`, луч маяка, глоу-маски |
-| `Graphics/Atmosphere` | атмосфера биомов: море (вода, задники, рыбы, свечение), болото, кровавая луна, задник лавового озера (`LavaLairBackdrop`), чудовище `DeepBeast*`, великаны на заднике Чёрного леса (`ForestGiants`) |
+| `Graphics/Atmosphere` | атмосфера биомов: море (вода, задники, рыбы, свечение), болото, кровавая луна, разлом в небе после Скитальца (`WandererHole`), взгляд вверх в сценах (`SkyGaze`), задник лавового озера (`LavaLairBackdrop`), чудовище `DeepBeast*`, великаны на заднике Чёрного леса (`ForestGiants`) |
+| `Graphics/Menu` | тема главного меню `AbyssMenu` и её фон `MenuPanorama` (море в разрезе; шапка): слои из `Backgrounds/Ocean` и `Backgrounds/SunkenPort`, своё — `Assets/Textures/Menu` |
 | `Graphics/Screen` | экранные эффекты; вся тряска — только через `ScreenShake` |
 | `Graphics/Particles`, `Animation`, `Kelp`, `Geyser`, `SandFormation` | частицы и удары; ключевые кадры и риги; подводный лес (`KelpForestRenderer`: `.Backdrop` — слои, `.Scenery` — хребет у горизонта, гряды и стволы, `.Slabs` и `.Rock` — тёмная скала под настилами и её край, `.Lair` — задник логова, `.Giants` — великаны на заднике); гейзер; фигуры из песка |
-| `Backgrounds` | `Ocean/` (рисует `OceanBackdrop`, чаек — `OceanGulls`), `SunkenPort/` (`SunkenPortBackdrop`), `LavaLair/` (`LavaLairBackdrop`), `Swamp/` (рисует `SwampBackdrop`; рисовать в `SwampLayer_*_Color.png`, данные собирает `Docs/art_refs/swamp/build_swamp_layers.sh`). tML регистрирует фоновым слотом всё под `Backgrounds/`. Задники своим кодом обязаны проверять `Main.BackgroundEnabled` |
+| `Backgrounds` | `Ocean/` (рисует `OceanBackdrop`, чаек — `OceanGulls`), `SunkenPort/` (в игре `SunkenPortBackdrop`: картинки в `Sea/`, живность — `.Life`; в самой папке — прежние, их держит меню, и общие ореолы), `LavaLair/` (`LavaLairBackdrop`), `ShimmerVault/` (`ShimmerVaultView.Scene`), `WandererNight/` (ночь первого акта Скитальца, рисует `WandererNight` своим шейдером; генератор `~/.cache/soa-art/wanderer_night`), `Swamp/` (рисует `SwampBackdrop`; рисовать в `SwampLayer_*_Color.png`, данные собирает `Docs/art_refs/swamp/build_swamp_layers.sh`). tML регистрирует фоновым слотом всё под `Backgrounds/`. Задники своим кодом обязаны проверять `Main.BackgroundEnabled` |
 | `UI` | `SoAHudDraw`, `BossIntro/` — заставка босса (общая рамка; имя, шрифт, цвет — `BossIntroStyle` у босса), полоска схватки с рыбой, прицел копья, `KeeperDialogue*` — окно разговора со Смотрительницей |
 | `Utils` | `SoACombat`, `SoAEasing`, `SoAPhysics`, `FluteVoice` (голоса флейт), `WaterShore`, `ChestRemoval` (только через него убирать сундуки), `ChestFill`, `PointTags` (точки в тегах и пакетах), `BodyGores`, `GoreAtlases`, `PatternTile`/`PatternWall`, шум; `Structures/` — формат и размещение построек |
 | `Weapons` | общие основы оружия: `WeaponPose` (все руки оружия — через него), `ClubItem`/`ClubProjectile`, `HeldProjectiles`, `SweepStyle` |
@@ -121,9 +122,9 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | Пустотный скиталец | `NPCs/Bosses/VoidWanderer/`, `Projectiles/VoidWanderer/`, `Systems/Telescope/`, `Systems/CloakArena/`, `Assets/Music/WandererTheme.ogg` |
 | Музыка боссов | `Common/Audio/PartedSong` (песня из частей: петли, обрыв с эхом), `Common/Audio/SongTrack` (она же как трек игры, пауза); что и когда играть — `WandererScore`/`WandererMusic` и `KingCrabScore`/`KingCrabMusic` + `King_crab.Song.cs`; ноты и стенды — `Docs/art_sources/*Music` |
 | Затонувший корабль и ключи | `Systems/SunkenShipSystem`, `Worldgen/SunkenShipWorldgen`, `Items/Consumables/Keys`, `NPCs/Enemies/KeyThiefCrab`, `Systems/SightZoneSystem` |
-| Камера с мерцанием и эфириевый грот | `Systems/ShimmerVaultSystem` (шапка), `Worldgen/ShimmerVaultPass`, `Worldgen/AetherGrottoPass`, `Tiles/Shrines/AetherGate_tile` (свет и рельеф — `Effects/AetherGate.fx` + `AetherGate_Map.png`), `Items/Consumables/Keys/AetherKey` |
+| Камера с мерцанием и эфириевый грот | `Systems/ShimmerVaultSystem` (шапка), `Systems/AetherGateOpening` + `Atmosphere/AetherGateView` (врата открываются), `Worldgen/ShimmerVaultPass` (форма), `Worldgen/ShimmerVaultDecor` (агат, островок, друзы), `Atmosphere/ShimmerVaultView*.cs` + `Effects/ShimmerVault.fx` (кольца агата и дальний грот поверх стен; шапка), `Atmosphere/AgatePainter` + `AgateSlab` (рисунок стен и островка считается по их форме), `Tiles/Nature/Agate_tile`, `QuartzTiles`, `Worldgen/AetherGrottoPass`, `Tiles/Shrines/AetherGate_tile` (свет и рельеф — `Effects/AetherGate.fx` + `AetherGate_Map.png`), `Items/Consumables/Keys/AetherKey` |
 | Лавовое озеро и червь | `Worldgen/LavaLairPass` (скалы и клинья лавы; шапка), `Systems/LavaLairSystem` (место озера, появление червя), `Atmosphere/LavaLairBackdrop` (задник озера; шапка; анимации — `.Life.cs`), `NPCs/Bosses/LavaWorm/`, `Projectiles/LavaWorm/`; эссенция лавы падает только с него |
-| Чёрный лес и куплеты | `Worldgen/TideOcean/TideOceanPass.Forest` (форма зала, ярусы, площадки; шапка), `.Lair` (логово змея), `.ForestPath` (гарантия прохода: где зал перекрыло, пробивает ход), `.Divers` (лагеря ныряльщиков, колокола, добыча), `.Air` (пузырницы), `.Roots` (корни), `.HollowTrees` (полые деревья), `Systems/BlackForest/`, `Systems/Verses/`, `Tiles/Shrines/VerseShell_tile`, `VerseAltar_tile`, `Tiles/Nature/ForestPropTile`, `Graphics/Atmosphere/ForestGiants` (кит-холм, шагающий ствол, большая рыба на заднике), `Players/Tide/VerseAirPlayer` (воздух), `Players/FlutePlayer` |
+| Чёрный лес и куплеты | `Worldgen/TideOcean/TideOceanPass.Forest` (форма зала, ярусы, площадки; шапка), `.Lair` (логово змея), `.PearlTemple` (храм первой жемчужины), `.ForestPath` (гарантия прохода: где зал перекрыло, пробивает ход), `.Divers` (лагеря ныряльщиков, колокола, добыча), `.Air` (пузырницы), `.Roots` (корни), `.HollowTrees` (полые деревья), `Systems/BlackForest/`, `Systems/Verses/`, `Tiles/Shrines/VerseShell_tile`, `VerseAltar_tile`, `Tiles/Nature/ForestPropTile`, `Graphics/Atmosphere/ForestGiants` (кит-холм, шагающий ствол, большая рыба на заднике), `Players/Tide/VerseAirPlayer` (воздух), `Players/FlutePlayer` |
 | Комната проклятого черепа | `Worldgen/SkullRoomPass` (зал в данже), `Systems/SkullRoomSystem` (место, сеть), `Tiles/Shrines/CursedSkull_tile`, `Graphics/Atmosphere/BoneCageView` (решётка с горой костей — намёк на босса; шапка) |
 | Кровавая луна | `Systems/BloodTideSystem`, `Atmosphere/BloodMoonEye`, `NPCs/Bosses/DrownedElder`, `NPCs/Enemies/DrownedVillager`, `DrownedHauler`, `MooringLine` |
 | Смотрительница маяка | `NPCs/Town/LighthouseKeeper`, `Systems/Keeper*`, `LighthouseKeeperSystem`, `UI/KeeperDialogue*`, `Tiles/Lighthouse` |
@@ -139,6 +140,8 @@ public override string Texture => "SoA/Content/Projectiles/RoyalRegalia/RoyalReg
 | `Commands` | `/soa` — список команд мода, отладочные команды (`/soacrab`, `/soaverse`, `/soavoid`, `/soablood`, `/soamoment`, `/soalife`, `/soaworm`…) |
 | `Crab` | Rig Lab (F7), лаборатория и отладка Короля-краба |
 | `DevMenu` | доска задач разработчика (ё), меню, снимки, `SoADevConfig` |
+| `ForestGloom` | ползунок темноты Чёрного леса поверх игры (`/soaforest dark`) |
+| `RoomDoors` | прототип: дверь, за которой комната вне карты мира, без загрузки (`/soadoor`). `DoorRooms` — вход, выход, сохранение (шапка), `SecondWorld` — подмена мира в памяти, `DoorRoom` — комната и её снимок, `RoomInterior` — что внутри, `DoorPassage` — переход |
 | `StructureTool` | жезл структур и его интерфейс |
 | `Release` | `release.py` — готовит папку `SoA` для людей; обычный значок мода |
 | `Worldgen` | снимок Ничьего берега в `TideOceanPreview` после каждой генерации мира |

@@ -229,7 +229,6 @@ namespace SoADev.Content.Projectiles
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             target.AddBuff(ModContent.BuffType<HellFireDebuff>(), HellFireTicks);
-            InfernoEmberGlobalNPC.Mark(target, Projectile.owner, HellFireTicks);
         }
 
         public override bool OnTileCollide(Vector2 oldVelocity) => true;

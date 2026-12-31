@@ -18,7 +18,7 @@ namespace SoADev.Content.Items.Placeables
         protected override bool CloneNewInstances => true;
 
         public override string Name => _set.Name + _kind;
-        public override string Texture => Folder + _set.Name + "/" + Name;
+        public override string Texture => Folder + _set.Folder + "/" + Name;
 
         public override void SetStaticDefaults() => Item.ResearchUnlockCount = _kind == FurnitureKind.Platform ? 200 : 1;
 
@@ -41,6 +41,8 @@ namespace SoADev.Content.Items.Placeables
 
         public override void AddRecipes()
         {
+            if (_set.Block == null)
+                return;
             int block = _set.Block();
             if (_kind == FurnitureKind.Platform)
             {

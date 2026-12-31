@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
@@ -45,6 +46,7 @@ namespace SoADev.Content.Projectiles.LavaWorm
         {
             if (Main.dedServ)
                 return;
+            SoundEngine.PlaySound(LavaWormSounds.Splat with { Volume = 0.3f, Pitch = 0.35f, MaxInstances = 3 }, Projectile.Bottom);
             LavaWormFx.Burst(Projectile.Bottom, 40f, 18, ground: true);
             for (int i = 0; i < 6; i++)
                 SoAParticles.SpawnMolten(Projectile.Bottom, new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-3f, -0.6f)), 2f, 40);
@@ -54,7 +56,7 @@ namespace SoADev.Content.Projectiles.LavaWorm
         {
             if (!LavaWormFx.Open(Main.spriteBatch))
                 return true;
-            LavaWormFx.Tail(Main.spriteBatch, Projectile.Center + new Vector2(0f, 4f), Vector2.UnitY, 30f + Projectile.velocity.Y * 6f, 12f, 1f, Projectile.whoAmI * 0.31f);
+            LavaWormFx.Tail(Main.spriteBatch, Projectile.Center + new Vector2(0f, 4f), Vector2.UnitY, 30f + Projectile.velocity.Y * 6f, 12f, MathHelper.Lerp(1f, 0.72f, LavaWormFx.Lake), Projectile.whoAmI * 0.31f);
             LavaWormFx.Close(Main.spriteBatch);
             return false;
         }

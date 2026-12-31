@@ -25,8 +25,8 @@ namespace SoADev.Content.NPCs.Bosses
     //   Dash    — нацеливает посох и рвёт ночь насквозь, сквозь игрока на другую сторону (.Dash.cs);
     //   Swallow — на SwallowLife распахивает мешок и накрывает им всех, кто рядом: вокруг изнанка
     //             мешка с тем, что он унёс (CloakArenaSystem). Мешок теперь — арена, на нём его нет;
-    //   Release — на ReleaseLife (или добит внутри) выпускает всех туда, где накрыл; мешок снова на нём;
-    //   Ladder  — вознесение: поднимается к вратам в небе, а игрок с ним. Они захлопываются перед ним, и все летят вниз (.Ladder.cs, .Fall.cs);
+    //   Ladder  — на AscentLife (или добит внутри) рвёт мешок над головой, и в прореху падает лестница (.Breach.cs).
+    //             Вознесение: поднимается к вратам в небе, а игрок с ним. Они захлопываются перед ним, и все летят вниз (.Ladder.cs, .Fall.cs);
     //   Pole    — последнее, Полярная звезда: рассеялся в созвездие и неуязвим, ночь кружит узорами под музыку, а он догорает (.Pole.cs);
     //   End     — падает на землю и гаснет звезда за звездой; мешок остаётся игроку (.End.cs);
     //   Leave   — некого ждать: гаснет, добычи нет.
@@ -54,17 +54,18 @@ namespace SoADev.Content.NPCs.Bosses
     {
         internal enum EState
         {
-            Arrive, Walk, Dash, Three, Swallow, Release, Leave, Dazed,
+            Arrive, Walk, Dash, Three, Swallow, Leave, Dazed,
             Sack, Stars, Patches, Comet, Cord,          // дорога
             Flip, Sun, Cannons,                         // внутри мешка
-            Ladder, Pole, End                           // под конец
+            Ladder, Pole,                               // под конец
+            End, Plea, Slain, Spared                    // упал, ждёт решения, добили, пощадили
         }
 
         // Где идёт бой: до мешка, внутри него, после
         private enum EStage { Road, Cloak, Spent }
 
         private const float SwallowLife = 0.6f;
-        private const float ReleaseLife = 0.25f;
+        private const float AscentLife = 0.25f;
         private const float LoseRange = 4200f;
         private const int LoseTicks = 90;
 
@@ -92,11 +93,6 @@ namespace SoADev.Content.NPCs.Bosses
         private const float SwallowRange = LoseRange;   // кого заберёт: всех, кто в бою
         private const float PullAccel = 0.55f, PullSpeed = 7.5f;
 
-        // Мешок выпускает
-        private const int ReleaseCover = 16;        // открывается на 86-м тике: столько длится связка TOROAD, и вступает тема
-        private const int ReleaseSwap = ReleaseCover + CoverTicks;
-        private const int ReleaseEnd = ReleaseSwap + HoldTicks + RevealTicks;
-
         internal EState State
         {
             get => (EState)NPC.ai[0];
@@ -114,9 +110,8 @@ namespace SoADev.Content.NPCs.Bosses
         // По какую сторону от игрока держится: -1 или 1
         private ref float Side => ref NPC.ai[3];
 
-        private Vector2 _outside;       // где стоял, когда накрыл
+        private Vector2 _outside;       // где стояла цель, когда он накрыл
         private Vector2 _scatterFrom;
-        private bool _dying;            // добит внутри: выпустит всех и погаснет
         private int _lost;
 
         internal static bool Server => Main.netMode != NetmodeID.MultiplayerClient;
@@ -130,7 +125,7 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 foreach (NPC npc in Main.ActiveNPCs)
                 {
-                    if (npc.ModNPC is VoidWanderer w && (w.InCloak || w.State is EState.Swallow or EState.Release || w._turnCalled && w.Stage == EStage.Road))
+                    if (npc.ModNPC is VoidWanderer w && (w.InCloak || w.State == EState.Swallow || w.Breaching || w._turnCalled && w.Stage == EStage.Road))
                         return true;
                 }
                 return false;
@@ -182,7 +177,7 @@ namespace SoADev.Content.NPCs.Bosses
             writer.Write(_dashPower);
             writer.WriteVector2(_outside);
             writer.WriteVector2(_scatterFrom);
-            writer.Write(_dying);
+            writer.WriteVector2(_carry);
             writer.Write((short)_turnIn);
             writer.Write(_turnCalled);
             SendAttacks(writer);
@@ -195,7 +190,7 @@ namespace SoADev.Content.NPCs.Bosses
             _dashPower = reader.ReadSingle();
             _outside = reader.ReadVector2();
             _scatterFrom = reader.ReadVector2();
-            _dying = reader.ReadBoolean();
+            _carry = reader.ReadVector2();
             _turnIn = reader.ReadInt16();
             _turnCalled = reader.ReadBoolean();
             ReceiveAttacks(reader);
@@ -221,10 +216,13 @@ namespace SoADev.Content.NPCs.Bosses
         public override void AI()
         {
             Player target = FindTarget();
+            WatchLead(target);
             NPC.hide = false;                       // под пустотой спрячет Cover
-            NPC.dontTakeDamage = TickIntroGuard() || State is EState.Arrive or EState.Swallow or EState.Release or EState.Pole or EState.End || Scattered || Far > 0.3f;
+            NPC.dontTakeDamage = TickIntroGuard() || State is EState.Arrive or EState.Swallow or EState.Pole or EState.End or EState.Slain or EState.Spared || State == EState.Plea && Resting || Scattered || Far > 0.3f;
             NPC.takenDamageMultiplier = State == EState.Dazed ? DazedDamage : 1f;
             Timer++;
+            if (Finale)
+                Helpless();
             TickTurn();
 
             switch (State)
@@ -241,9 +239,6 @@ namespace SoADev.Content.NPCs.Bosses
                 case EState.Swallow:
                     Swallow(target);
                     break;
-                case EState.Release:
-                    Release(target);
-                    break;
                 case EState.Leave:
                     Leave();
                     break;
@@ -259,7 +254,7 @@ namespace SoADev.Content.NPCs.Bosses
         }
 
         // Гаснет до конца, даже если все отошли
-        public override bool CheckActive() => State != EState.End;
+        public override bool CheckActive() => !Finale;
 
         // Внутри мешка целью может быть только тот, кто тоже внутри
         private Player FindTarget()
@@ -282,7 +277,7 @@ namespace SoADev.Content.NPCs.Bosses
             bool here = target.active && !target.dead
                 && (InCloak ? CloakArenaSystem.InRect(target.Center) : NPC.Distance(target.Center) < LoseRange);
             _lost = here ? 0 : _lost + 1;
-            if (_lost > LoseTicks && !(State == EState.Ladder && _slip > 0) && State is not (EState.Arrive or EState.Swallow or EState.Release or EState.Leave or EState.End))
+            if (_lost > LoseTicks && !(State == EState.Ladder && _slip > 0) && State is not (EState.Arrive or EState.Swallow or EState.Leave) && !Finale)
                 Enter(EState.Leave);
             return target;
         }
@@ -414,7 +409,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (!CloakArenaSystem.Standing)
                 return;
-            _outside = NPC.Center;
+            _outside = target.Center;
             Jump(CloakArenaSystem.Start - target.Center);       // прыгает вместе с целью: под пустотой они не сдвинутся
             Stage = EStage.Cloak;
             NPC.netUpdate = true;
@@ -428,58 +423,6 @@ namespace SoADev.Content.NPCs.Bosses
             ForgetTrail();
             me.GetModPlayer<CloakArenaPlayer>().Enter(CloakArenaSystem.Start);
             SoundEngine.PlaySound(SoundID.Item6 with { Pitch = -0.5f, Volume = 0.8f });
-        }
-
-        private void Release(Player target)
-        {
-            if (Timer < ReleaseSwap)
-            {
-                NPC.direction = SideOf(target.Center.X - NPC.Center.X);
-                StepTo(target.Center + new Vector2(Side * SwallowDistance, -40f));
-            }
-            else
-                NPC.velocity *= 0.9f;
-
-            if (Server && InCloak && Timer >= ReleaseSwap)
-                LetOut();
-            if (!InCloak)
-                LetMeOut();
-            if (Timer >= ReleaseCover)
-                Cover(Timer - ReleaseCover, inward: true);
-            if (Timer < ReleaseEnd)
-                return;
-
-            if (_dying)
-            {
-                NPC.dontTakeDamage = false;
-                if (Server)
-                    NPC.StrikeInstantKill();
-                return;
-            }
-            Enter(EState.Walk);
-        }
-
-        // Только сервер, как и TakeInside
-        private void LetOut()
-        {
-            // В одиночной игре прыгает вместе с игроком; в сетевой каждый игрок возвращается к себе,
-            // а босс — туда, где накрыл
-            Vector2 shift = _outside - NPC.Center;
-            if (Main.netMode == NetmodeID.SinglePlayer && MeAlive && CloakArenaSystem.InRect(Main.LocalPlayer.Center)
-                && Main.LocalPlayer.GetModPlayer<CloakArenaPlayer>().ReturnTo is var home && home != Vector2.Zero)
-                shift = home - Main.LocalPlayer.Center;
-            Jump(shift);
-            Stage = EStage.Spent;
-            NPC.netUpdate = true;
-        }
-
-        private void LetMeOut()
-        {
-            if (!MeAlive || !CloakArenaSystem.InRect(Main.LocalPlayer.Center))
-                return;
-            ForgetTrail();
-            Main.LocalPlayer.GetModPlayer<CloakArenaPlayer>().Leave();
-            SoundEngine.PlaySound(SoundID.Item6 with { Pitch = -0.2f, Volume = 0.8f });
         }
 
         private void Jump(Vector2 shift)
@@ -502,18 +445,7 @@ namespace SoADev.Content.NPCs.Bosses
             CloakArenaView.Cover(Mouth, t / CoverTicks, opened, inward, Ring(t - CoverTicks, inward));
         }
 
-        // Добит внутри: сначала выпускает всех, потом гаснет — добыча должна остаться снаружи
-        public override bool CheckDead()
-        {
-            if (!InCloak)
-                return DiesNow();
-            NPC.life = 1;
-            NPC.dontTakeDamage = true;
-            _dying = true;
-            if (State != EState.Release)
-                Enter(EState.Release);
-            return false;
-        }
+        public override bool CheckDead() => DiesNow();
 
         // Бьёт только бегущий: рядом с шагающим можно стоять
         public override bool CanHitPlayer(Player target, ref int cooldownSlot)
@@ -537,8 +469,5 @@ namespace SoADev.Content.NPCs.Bosses
             npcLoot.Add(ItemDropRule.ByCondition(new AetherKeyDrop(), ModContent.ItemType<AetherKey>()));
             npcLoot.Add(ItemDropRule.MasterModeCommonDrop(ModContent.ItemType<VoidWandererRelic>()));
         }
-
-        public override void OnKill()
-            => NPC.SetEventFlagCleared(ref DownedBossSystem.downedVoidWanderer, -1);
     }
 }

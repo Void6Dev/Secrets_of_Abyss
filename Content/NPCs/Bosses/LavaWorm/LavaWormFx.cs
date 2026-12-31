@@ -5,6 +5,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
 
 namespace SoADev.Content.NPCs.Bosses
 {
@@ -71,12 +72,12 @@ namespace SoADev.Content.NPCs.Bosses
             _shots[_count++] = shot;
         }
 
-        // Лава расступается: дальняя стенка короны за червём, ближняя — перед ним, по поверхности бегут две волны.
+        // Лава расступается: дальняя половина всплеска за червём, ближняя — перед ним, по поверхности бегут две волны.
         // half — полуширина, high — высота
         internal static void Crown(Vector2 surface, float half, float high, int life = 52, bool waves = true)
         {
-            Add(new Shot { Kind = Kind.Crown, At = surface, Size = new Vector2(half, high), Extra = 0.55f, Life = life });
-            Add(new Shot { Kind = Kind.Crown, At = surface, Size = new Vector2(half * 0.9f, high * 0.58f), Extra = 0.25f, Life = life - 6, Front = true });
+            Add(new Shot { Kind = Kind.Crown, At = surface, Size = new Vector2(half, high), Life = life });
+            Add(new Shot { Kind = Kind.Crown, At = surface, Size = new Vector2(half * 0.9f, high * 0.58f), Life = life - 6, Front = true });
             if (!waves)
                 return;
             for (int way = -1; way <= 1; way += 2)
@@ -135,7 +136,7 @@ namespace SoADev.Content.NPCs.Bosses
                 switch (shot.Kind)
                 {
                     case Kind.Crown:
-                        Set("uA", age, size.X, size.Y, shot.Extra);
+                        Set("uA", age, size.X, size.Y, 0f);
                         Set("uB", shot.Front ? 1f : 0f, 0f, 0f, 0f);
                         Quad(sb, "CrownPass", shot.At - new Vector2(size.X * 1.8f, size.Y * 1.2f), new Vector2(size.X * 3.6f, size.Y * 1.2f + 4f), shot.At, shot.Seed);
                         break;
@@ -154,6 +155,9 @@ namespace SoADev.Content.NPCs.Bosses
 
         // ---------- ФОРМЫ ----------
 
+        // Озеро со своим задником: огонь в его цветах. В других озёрах Преисподней — обычный
+        internal static float Lake => LavaLairBackdrop.LakeShown;
+
         // Батч сущностей закрывается и открывается снова: рисовать только между Open и Close
         internal static bool Open(SpriteBatch sb)
         {
@@ -165,6 +169,7 @@ namespace SoADev.Content.NPCs.Bosses
             device.SamplerStates[1] = SamplerState.LinearWrap;
             device.SamplerStates[2] = SamplerState.PointClamp;
             _effect.Value.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
+            _effect.Value.Parameters["uLake"].SetValue(Lake);
             return true;
         }
 
@@ -212,6 +217,17 @@ namespace SoADev.Content.NPCs.Bosses
                 return;
             Set("uA", power, half, high, boil);
             Quad(sb, "SwellPass", surface - new Vector2(half + 2f, high * 2f + 50f * boil + 4f), new Vector2(half * 2f + 4f, high * 2f + 50f * boil + 8f), surface, seed);
+        }
+
+        // Пена там, где тело входит в лаву. half — полуширина тела
+        internal static void Foam(SpriteBatch sb, Vector2 surface, float power, float half, float seed)
+        {
+            if (power <= 0.05f)
+                return;
+            const float spread = 46f, high = 13f;
+            Set("uA", power, half, spread, high);
+            float wide = half + spread + 4f;
+            Quad(sb, "FoamPass", surface - new Vector2(wide, high * 2.4f), new Vector2(wide * 2f, high * 2.4f + 4f), surface, seed);
         }
 
         // Сгусток, который копится перед плевком. power 0..1 — насколько вырос

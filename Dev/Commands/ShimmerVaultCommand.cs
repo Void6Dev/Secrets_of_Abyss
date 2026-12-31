@@ -9,14 +9,16 @@ using SoADev.Content.Items.Consumables.Keys;
 
 namespace SoADev.Common.Commands
 {
-    // /soashimmer gate|grotto|key — к вратам камеры с мерцанием, к гроту с ключом, выдать ключ.
+    // /soashimmer gate|grotto|key|close|lake|dress — к вратам камеры с мерцанием, к гроту с ключом, выдать ключ,
+    // снова запереть врата и выдать ключ (посмотреть сцену ещё раз), на островок посреди озера,
+    // убрать агатом и друзами пещеру в мире, созданном до них.
     // Только одиночная игра
     public class ShimmerVaultCommand : ModCommand
     {
         public override CommandType Type => CommandType.Chat;
         public override string Command => "soashimmer";
-        public override string Usage => "/soashimmer <gate|grotto|key>";
-        public override string Description => "Teleport to the Aether Gate or the aetherium grotto, or get the key (single player)";
+        public override string Usage => "/soashimmer <gate|grotto|key|close|lake|dress>";
+        public override string Description => "Teleport to the Aether Gate, the aetherium grotto or the shimmer lake, get the key, lock the gate again, or give an old cave its new look (single player)";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
@@ -42,6 +44,18 @@ namespace SoADev.Common.Commands
                         caller.Reply("No chest with the key in this world.");
                     else
                         player.Teleport(new Vector2(chest.x, chest.y - 1) * 16f, TeleportationStyleID.RodOfDiscord);
+                    break;
+                case "close" when ShimmerVaultSystem.Placed:
+                    ShimmerVaultSystem.Relock();
+                    goto case "key";
+                case "dress" when ShimmerVaultSystem.Placed:
+                    ShimmerVaultDecor.Dress();
+                    caller.Reply("Shimmer cave dressed.");
+                    break;
+                case "lake" when ShimmerVaultSystem.Placed:
+                    Rectangle island = ShimmerVaultSystem.Island;
+                    Point stand = island.IsEmpty ? new Point(ShimmerVaultSystem.Chamber.Center.X, ShimmerVaultSystem.PoolTop) : new Point(island.Center.X, island.Top);
+                    player.Teleport(new Vector2(stand.X, stand.Y - 3) * 16f, TeleportationStyleID.RodOfDiscord);
                     break;
                 case "key":
                     player.QuickSpawnItem(new EntitySource_DebugCommand("soashimmer"), key);

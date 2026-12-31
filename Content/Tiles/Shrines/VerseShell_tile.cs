@@ -8,6 +8,7 @@ using Terraria.ModLoader;
 using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Systems.Verses;
+using SoADev.Content.Items.Tools;
 using SoADev.Content.Tiles.Nature;
 
 namespace SoADev.Content.Tiles.Shrines
@@ -31,6 +32,7 @@ namespace SoADev.Content.Tiles.Shrines
         private static readonly Vector3 AwakeLight = new(0.11f, 0.26f, 0.25f);
         private const float SleepHalo = 60f, AwakeHalo = 88f;
         private const float SleepHaloGain = 0.16f, AwakeHaloGain = 0.26f;
+        private const float CallVolume = 0.5f;          // первая нота строчки в ответ на прикосновение
 
         private const int RootsFrameWidth = 92, RootsFrameHeight = 64, RootsSink = 6;    // Sink — столько px под землёй
         private const float RootsFall = 26f;            // спадая, плеть сползает на столько px
@@ -64,11 +66,33 @@ namespace SoADev.Content.Tiles.Shrines
 
         public override void EmitParticles(int i, int j, Tile tile, short tileFrameX, short tileFrameY, Color tileLight, bool visible)
         {
-            if (!visible || !IsOrigin(tile) || !Main.rand.NextBool(6) || VerseSystem.ShellAt(i, j) is not (var shell and >= 0) || !VerseSystem.IsAwake(shell))
+            if (!visible || !IsOrigin(tile) || !Main.rand.NextBool(6) || VerseSystem.ShellAt(i, j) is not (var shell and >= 0)
+                || !VerseSystem.IsAwake(shell) && !(SilenceTrial.Besieged && VerseSystem.Shells[shell].Trial == VerseTrial.Silence))
                 return;
             Vector2 at = VerseSystem.Shells[shell].Center + new Vector2(Main.rand.NextFloat(-22f, 22f), -8f);
             SoAParticles.SpawnBubble(at, new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), -Main.rand.NextFloat(0.6f, 1.6f)),
                 Main.rand.NextFloat(3f, 7f), VerseSong.SongColor, 150);
+        }
+
+        // Проснувшуюся можно попросить показать дорогу к алтарю ещё раз
+        public override bool RightClick(int i, int j)
+        {
+            int shell = VerseSystem.ShellAt(i, j);
+            if (shell < 0 || !VerseSystem.IsAwake(shell))
+                return false;
+            // Отзывается первой нотой своей строки сразу: косяк соберётся не в тот же миг, а мог и уже уплыть
+            VerseSong.Voice(VerseSystem.Shells[shell].Center, VerseMelody.Line(VerseSystem.Shells[shell].Trial)[0].Semitone, CallVolume);
+            VerseGuide.Repeat(shell);
+            return true;
+        }
+
+        public override void MouseOver(int i, int j)
+        {
+            if (VerseSystem.ShellAt(i, j) is not (var shell and >= 0) || !VerseSystem.IsAwake(shell))
+                return;
+            Main.LocalPlayer.noThrow = 2;
+            Main.LocalPlayer.cursorItemIconEnabled = true;
+            Main.LocalPlayer.cursorItemIconID = ModContent.ItemType<ReedFlute>();
         }
 
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
@@ -100,7 +124,7 @@ namespace SoADev.Content.Tiles.Shrines
                     Dot(spriteBatch, center + (MathHelper.TwoPi * k / RingDots).ToRotationVector2() * radius, VerseSong.SongColor * ((1f - wave) * 0.8f));
             }
 
-            if (!awake && VerseSystem.Shells[shell].Trial == VerseTrial.Silence)
+            if (!awake && !SilenceTrial.Besieged && VerseSystem.Shells[shell].Trial == VerseTrial.Silence)
                 DrawAttention(spriteBatch, center);
         }
 
@@ -123,7 +147,7 @@ namespace SoADev.Content.Tiles.Shrines
             }
         }
 
-        // Дуга над молчуньей: краснеет с краёв от шума, заполняется от середины доверием
+        // Дуга над молчуньей, где нет осады: краснеет с краёв от шума, заполняется от середины доверием
         private static void DrawAttention(SpriteBatch spriteBatch, Vector2 center)
         {
             float noise = SilenceTrial.Closed ? 1f : SilenceTrial.Noise;

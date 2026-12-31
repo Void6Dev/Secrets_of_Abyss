@@ -27,6 +27,9 @@ namespace SoADev.Content.Projectiles.DrownedElderFight
             set => Projectile.ai[1] = value ? 1f : 0f;
         }
 
+        // Невод тяжёлый, вода его не держит: долетает и до игрока в воде
+        protected override bool SlowedByWater => false;
+
         public override string Texture => "SoADev/Content/Projectiles/DrownedElder/ElderNet";
 
         public override void Load() => _snare = ModContent.Request<Texture2D>("SoADev/Content/Projectiles/DrownedElder/ElderNet_Snare");

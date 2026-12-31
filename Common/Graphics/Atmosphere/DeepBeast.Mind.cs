@@ -231,7 +231,7 @@ namespace SoADev.Common.Graphics.Atmosphere
         private static void PlanListen()
         {
             _listenLeft = 0;
-            if (_listened || _pass == ReturnPass)
+            if (_listened || _pass == ReturnPass || _siege && _spotsLeft > 1)
                 return;
             if (_pass == TaughtPass || !_hurry && Main.rand.NextFloat() < ListenChance)
                 _listenLeft = _peer - Main.rand.Next(ListenDelayMin, ListenDelayMax);
@@ -356,6 +356,8 @@ namespace SoADev.Common.Graphics.Atmosphere
 
         internal static void Tempt(Vector2 at, Projectile stick = null)
         {
+            if (Asleep && stick == null)
+                HearBlast(at);
             if (!_active || Asleep || at.Y < _surfaceY || InRefuge(at))
                 return;
             _lurePending = true;

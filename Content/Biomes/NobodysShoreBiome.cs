@@ -169,6 +169,7 @@ namespace SoADev.Content.Biomes
 
             InlandEdgeTopY = tag.GetInt("tideInlandEdgeTopY");
             InlandEdge = tag.GetList<int>("tideInlandEdge")?.ToArray() ?? Array.Empty<int>();
+            ClearUprootedKelp();
 
             SealSites = new List<TideSealSite>();
             var seals = tag.GetList<int>("tideSeals");
@@ -183,6 +184,19 @@ namespace SoADev.Content.Biomes
                     Width = seals[i + 3], Height = seals[i + 4]
                 });
             }
+        }
+
+        // В мирах, созданных до чистки в ReefCleanupPass, у входа в камеру с мерцанием и у корабля
+        // висят стебли без грунта. Сами они отпали бы только по случайному тику
+        private static void ClearUprootedKelp()
+        {
+            if (!HasBounds)
+                return;
+            int width = 0;
+            foreach (int zoneWidth in ZoneWidth)
+                width = Math.Max(width, zoneWidth);
+            int left = InlandDir > 0 ? EdgeX : EdgeX - width;
+            Tidekelp_tile.ClearUprooted(new Rectangle(left, WaterTopY, width + 1, ZoneBottomY[ZoneCount - 1] - WaterTopY + 1));
         }
 
         private static void CopyInto(IList<int> source, int[] target)
@@ -310,6 +324,10 @@ namespace SoADev.Content.Biomes
 
         public override ModWaterStyle WaterStyle
             => ModContent.GetInstance<TideWaterStyle>();
+
+        // Фон полной карты меняется с глубиной
+        public override string MapBackground => MapBackgrounds.Sea;
+        public override void MapBackgroundColor(ref Color color) => color = MapBackgrounds.SeaLight;
 
         public override int BiomeTorchItemType => ModContent.ItemType<Ttorch>();
         public override int BiomeCampfireItemType => ModContent.ItemType<Tcampfire>();

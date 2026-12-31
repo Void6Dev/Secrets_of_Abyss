@@ -404,6 +404,7 @@ namespace SoADev.Content.Projectiles
         {
             if (Main.dedServ || _steam || Burn > 0.6f)
                 return;
+            SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.45f, Pitch = -0.6f }, Projectile.Center);
             for (int i = 0; i < 22; i++)
             {
                 float h = Main.rand.NextFloat();

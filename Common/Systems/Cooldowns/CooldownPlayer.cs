@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -16,6 +18,9 @@ namespace SoADev.Common.Systems.Cooldowns
             public int Left { get; set; }
             public int Total { get; init; }
         }
+
+        // Снова готово: тот же ванильный звон, что у полного заряда оружия, но тихо
+        public static readonly SoundStyle ReadySound = SoundID.MaxMana with { Volume = 0.35f, Pitch = 0.35f };
 
         private readonly List<Entry> _running = new();
 
@@ -47,8 +52,10 @@ namespace SoADev.Common.Systems.Cooldowns
                 return;
             for (int i = _running.Count - 1; i >= 0; i--)
             {
-                if (--_running[i].Left <= 0)
-                    _running.RemoveAt(i);
+                if (--_running[i].Left > 0)
+                    continue;
+                _running.RemoveAt(i);
+                SoundEngine.PlaySound(ReadySound);
             }
         }
 

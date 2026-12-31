@@ -8,7 +8,6 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Systems;
 using SoADev.Common.Graphics;
-using SoADev.Common.Graphics.Animation;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Utils;
 using SoADev.Content.Buffs;
@@ -17,7 +16,8 @@ using SoADev.Content.Projectiles;
 namespace SoADev.Content.NPCs.Bosses.KingCrab
 {
 
-    public class CrabKnight : ModNPC, IStunReactive, IStagedNpc
+    // Позы и выдержки — CrabKnight.Clips.cs, песок, искры и смазы поз — CrabKnight.Fx.cs
+    public partial class CrabKnight : ModNPC, IStunReactive, IStagedNpc
     {
         // Спрайт лежит в Court/ рядом с кодом, а неймспейс общий с королём — см. STRUCTURE.md
         public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/Court/CrabKnight";
@@ -75,6 +75,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // Каждый удар в щит копит стойкость (по урону до блока). Переполнил — щит пробит:
         // долгое оглушение. Давить в лоб можно, но это гонка с контратакой
         private const float PoiseMax = 100f;
+        private const float PoiseStrained = 70f;       // отсюда щит слышно трещит: ещё чуть-чуть
         private const float PoiseDecay = 0.8f;         // в тик, после паузы без ударов
         private const int PoiseDecayDelay = 90;
         private const int GuardBreakTicks = 240;
@@ -142,28 +143,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private const float ChargeLaneHeight = 52f;
         private const float BashLaneLength = 120f;
         private const float StepDistance = 34f;     // шаг — на столько пройденных px
+        private const float ChargeStepDistance = 84f; // в таране шаги шире
+        private const int DazeSoundTick = 16;
         private const float BereftMarchMult = 1.5f;
         private const float BereftPauseMult = 0.55f;
-
-        // ---------- Лист ----------
-        private const int FrameHeight = 48;
-        private const int LegacySheetFrames = 6;   // текущий лист: 0 стойка, 1-5 ход
-        private const int FullSheetFrames = 24;    // полный лист с анимациями атак
-
-        // Раскладка полного листа. Порядок кадров описан в Docs/SpriteSpecs.md;
-        // пока лист короткий, работает запасная ветка LegacyFrame
-        private static readonly SheetClip ClipIdle = new(0, 2, 14);
-        private static readonly SheetClip ClipWalk = new(2, 6, 6);
-        private static readonly SheetClip ClipBashWindup = new(8, 2, 11, loop: false);
-        private static readonly SheetClip ClipBashHit = new(10, 2, 6, loop: false);
-        private static readonly SheetClip ClipChargeWindup = new(12, 3, 9, loop: false);
-        private static readonly SheetClip ClipCharge = new(15, 3, 4);
-        private static readonly SheetClip ClipStagger = new(18, 3, 10);
-        private static readonly SheetClip ClipRise = new(21, 1, 6, loop: false);
-        private static readonly SheetClip ClipFall = new(22, 1, 6, loop: false);
-        private static readonly SheetClip ClipLand = new(23, 1, 6, loop: false);
-
-        private int _clipStart = -1;
 
         private PaladinState State
         {
@@ -215,6 +198,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private float _windupTotal;   // косметика: длина текущего замаха, клиент берёт её из первого Timer
         private float _laneReach;     // косметика: длина полосы тарана, замирает с фиксацией
         private float _stepTravel;    // косметика: пройдено с прошлого шага
+        private PaladinState _heardState; // косметика: стадия, начало которой уже прозвучало
+        private float _heardSub;
+        private int _heardTicks;
         private bool _braceThenCharge;
         private bool _hadPartner;
         private bool _clipDraw;
@@ -228,20 +214,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
         public override void SetStaticDefaults()
         {
-            // Число кадров берём из самого файла: как только нарисуется полный лист,
-            // анимации атак включатся сами, править код не придётся
-            Main.npcFrameCount[Type] = CountSheetFrames(Texture);
+            Main.npcFrameCount[Type] = SheetFrames;
             NPCID.Sets.NPCBestiaryDrawModifiers hide = new() { Hide = true };
             NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, hide);
-        }
-
-        internal static int CountSheetFrames(string texturePath)
-        {
-            if (Main.dedServ)
-                return FullSheetFrames;   // на сервере кадры не рисуются, число не важно
-
-            Asset<Texture2D> sheet = ModContent.Request<Texture2D>(texturePath, AssetRequestMode.ImmediateLoad);
-            return Math.Max(1, sheet.Value.Height / FrameHeight);
         }
 
         public override void SetDefaults()
@@ -261,7 +236,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             NPC.aiStyle = -1;           // весь ИИ свой
             NPC.noGravity = true;       // гравитацию считаем сами: ванильная тут не нужна
             NPC.HitSound = CrabSounds.KingHit with { Pitch = 0.3f };
-            NPC.DeathSound = SoundID.NPCDeath1;
+            NPC.DeathSound = CrabSounds.KnightDeath;
             NPC.value = Item.buyPrice(silver: 12);
             NPC.lavaImmune = true;
         }
@@ -324,11 +299,62 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 Walk(0f); // клиент доиграл стадию и ждёт, что назовёт сервер
             else
                 RunStage(target);
+            StageSounds();
 
             // Ступенька по ходу — шагом вверх, а не упором: иначе таран об один блок
             // засчитывался как «влетел в стену» и паладин оглушался на три секунды
             NPC.gfxOffY *= StepVisualDecay;
             NPC.gfxOffY += SoAPhysics.TryStepUp(NPC, MaxStepUp);
+        }
+
+        // Звук начала стадии — по её смене, а не по номеру тика: первые тики клиент по сети пропускает,
+        // и клич после гибели мага там не звучал вовсе, как и щелчок контратаки, и взлёт на столбе
+        private void StageSounds()
+        {
+            if (Main.dedServ)
+                return;
+            PaladinState from = _heardState;
+            bool entered = from != State || _heardSub != SubState;
+            if (entered)
+            {
+                _cameFrom = from;
+                _fromAir = from == PaladinState.Slam && _heardSub >= 1f;
+            }
+            _heardState = State;
+            _heardSub = SubState;
+            _heardTicks = entered ? 0 : _heardTicks + 1;
+
+            // Грохот удара прошёл — слышно, как гремит панцирь
+            if (State == PaladinState.Stagger && _heardTicks == DazeSoundTick)
+                SoundEngine.PlaySound(CrabSounds.KnightDaze, NPC.Center);
+            if (!entered)
+                return;
+
+            switch (State)
+            {
+                case PaladinState.WarCry:
+                    SoundEngine.PlaySound(CrabSounds.KnightWarCry, NPC.Center);
+                    break;
+                case PaladinState.ShieldBash when SubState == 0f:
+                    SoundEngine.PlaySound(_riposting ? CrabSounds.KingClawSnap with { Pitch = 0.3f } : CrabSounds.KnightGuard, NPC.Center);
+                    break;
+                case PaladinState.Brace:
+                    SoundEngine.PlaySound(CrabSounds.KnightGuard with { Volume = 0.6f }, NPC.Center);
+                    break;
+                case PaladinState.ChargeWindup when _blessed:
+                    SoundEngine.PlaySound(CrabSounds.MageBless, NPC.Center);
+                    break;
+                case PaladinState.Slam:
+                    SoundEngine.PlaySound(SubState == 0f ? CrabSounds.KnightStep with { Pitch = -0.3f, Volume = 0.5f }
+                        : CrabSounds.KingClawSwing with { Pitch = 0.2f }, NPC.Center);
+                    break;
+                case PaladinState.March when from == PaladinState.Stagger: // очнулся: щит снова на месте
+                    SoundEngine.PlaySound(CrabSounds.KnightGuard with { Pitch = 0.12f }, NPC.Center);
+                    break;
+                case PaladinState.March when from == PaladinState.Charge: // проскочил: тормозит щитом
+                    SoundEngine.PlaySound(CrabSounds.KnightDrag with { Pitch = 0.15f, Volume = 0.35f }, NPC.Bottom);
+                    break;
+            }
         }
 
         private void RunStage(Player target)
@@ -523,9 +549,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             {
                 FaceTarget(target);
                 Walk(NPC.direction * -0.6f);   // короткий замах назад
-                if (!Main.dedServ && Timer % 6f == 0f)
-                    GuardDust(2);
-
                 if (Timer <= 0f)
                 {
                     SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.4f, Volume = 0.5f }, NPC.Center);
@@ -699,20 +722,18 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             Walk(0f);
 
             float elapsed = WarCryTicks - Timer;
-            if (elapsed == 1f)
-                SoundEngine.PlaySound(CrabSounds.KnightWarCry, NPC.Center);
-
             if (elapsed == WarCryBlastTick)
             {
                 SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = 0.2f }, NPC.Center);
                 if (!Main.dedServ)
                 {
                     ScreenShake.Punch(NPC.Center, -Vector2.UnitY, 6f, 7f, 18, 1000f);
-                    for (int i = 0; i < 30; i++)
+                    for (int side = -1; side <= 1; side += 2)
                     {
-                        Dust burst = Dust.NewDustDirect(NPC.Bottom - new Vector2(NPC.width, 4f), NPC.width * 2, 6, King_crab.GroundDustType(NPC.Bottom));
-                        burst.velocity = new Vector2(Main.rand.NextFloatDirection() * 6f, -Main.rand.NextFloat(2f, 6f));
-                        burst.scale = Main.rand.NextFloat(1.2f, 2f);
+                        Vector2 foot = NPC.Bottom + new Vector2(side * 20f, 0f);
+                        GroundKick.Clods(foot, new Vector2(side * 3.2f, -4.4f), 8, 7f);
+                        GroundKick.Grains(foot, new Vector2(side * 4.4f, -3f), 12, 16f);
+                        GroundKick.Puff(foot - new Vector2(0f, 7f), new Vector2(side * 2.2f, -0.1f), 26);
                     }
                 }
                 SpawnShockwaves();
@@ -751,7 +772,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 float power = _followUp ? SecondSlamPower : 1f;
                 float toTarget = target.Center.X - NPC.Center.X;
                 NPC.velocity = new Vector2(MathHelper.Clamp(toTarget * 0.035f, -9f, 9f), -11f * power);
-                SoundEngine.PlaySound(CrabSounds.KingClawSwing with { Pitch = 0.2f }, NPC.Center);
                 EnterSubState(1f, SlamMaxAirTicks);
                 return;
             }
@@ -859,6 +879,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (t < EntranceEruptTick)
             {
                 // Трещины растут, камни подскакивают: там кто-то идёт наверх
+                if (t == 5)
+                    SoundEngine.PlaySound(CrabSounds.GroundHeave, ground);
+                if (t % 10 == 5)
+                    SoundEngine.PlaySound(CrabSounds.GroundCrack, ground);
                 if (t % 5 == 0)
                 {
                     int stage = t * 4 / EntranceEruptTick;
@@ -898,7 +922,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 SoundEngine.PlaySound(CrabSounds.KnightBlock with { Pitch = -0.3f }, NPC.Center);
                 SoundEngine.PlaySound(CrabSounds.KingSlam with { Pitch = 0.4f, Volume = 0.55f }, ground);
                 ScreenShake.Punch(ground, Vector2.UnitY, 4f, 8f, 12, 1100f);
-                GuardDust(12);
                 for (int side = -1; side <= 1; side += 2)
                     SoAParticles.SpawnCloud(ground + new Vector2(side * 20f, -12f), new Vector2(side * 3f, -0.1f), sand, 2, 0.9f, 30, drag: 0.92f);
             }
@@ -906,7 +929,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (t == EntranceCryTick)
             {
                 SoundEngine.PlaySound(CrabSounds.KnightWarCry, NPC.Center);
-                SoAParticles.SpawnGlint(NPC.Center + new Vector2(NPC.direction * 18f, -6f), new Color(255, 240, 215), 120f, 16);
                 ScreenShake.Punch(NPC.Center, -Vector2.UnitY, 2.5f, 8f, 10, 1100f);
             }
 
@@ -920,15 +942,14 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
             DrawTelegraphs(spriteBatch);
-            if (State != PaladinState.Entrance)
-                return true;
-            if (EntranceElapsed < EntranceEruptTick)
+            if (State == PaladinState.Entrance && EntranceElapsed < EntranceEruptTick)
                 return false;
-            if (NPC.gfxOffY > 0f)
+            if (State == PaladinState.Entrance && NPC.gfxOffY > 0f)
             {
                 SoAVfx.BeginClippedAbove(spriteBatch, NPC.Bottom.Y + 2f);
                 _clipDraw = true;
             }
+            DrawSmear(spriteBatch, screenPos, drawColor);
             return true;
         }
 
@@ -1013,7 +1034,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             _landingX = landX;
             _landingY = landY;
             NPC.velocity = new Vector2(MathHelper.Clamp((landX - NPC.Center.X) / LaunchAirTicks, -LaunchMaxSpeedX, LaunchMaxSpeedX), -LaunchLiftSpeed);
-            SoundEngine.PlaySound(CrabSounds.KingClawSwing with { Pitch = 0.2f }, NPC.Center);
             EnterState(PaladinState.Slam, SlamMaxAirTicks);
             SubState = 1f;
         }
@@ -1097,6 +1117,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (!Main.dedServ)
             {
                 ScreenShake.Punch(NPC.Bottom, Vector2.UnitY, 7f, 7f, 18, 1100f);
+                SoundEngine.PlaySound(CrabSounds.KingSplash with { Pitch = 0.1f, Volume = 0.75f }, NPC.Bottom);
                 for (int i = 0; i < 26; i++)
                     SoAParticles.SpawnDroplet(NPC.Bottom - new Vector2(0f, 8f),
                         new Vector2(Main.rand.NextFloatDirection() * 7f, -Main.rand.NextFloat(3f, 10f)), new Color(150, 210, 255), 2f, Main.rand.Next(24, 42));
@@ -1192,19 +1213,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 new Vector2(Main.rand.NextFloatDirection() * 0.6f, -Main.rand.NextFloat(0.8f, 2f)), Color.Lerp(sand, Color.White, 0.2f), Main.rand.Next(14, 22));
         }
 
-        // Разгон: щит врезан в грунт, борозда и золотые искры летят назад
+        // Песок из-под клешни — от кадра (CrabKnight.Fx.cs), здесь только накал и намёк обманки
         private void ChargeWindupFx()
         {
-            int age = (int)(_windupTotal - Timer);
-            if (age == 2) // длину замаха запоминает отрисовка, уже после тика входа: единицы здесь не бывает
-                SoundEngine.PlaySound(CrabSounds.KnightDrag, NPC.Bottom);
-            if (Timer % 2f != 0f)
-                return;
-            Vector2 at = NPC.Bottom + new Vector2(NPC.direction * 16f, -3f);
-            Color sand = new(King_crab.GetGroundTint(NPC.Bottom - new Vector2(0f, 8f)));
-            SoAParticles.SpawnGrain(at, new Vector2(-NPC.direction * Main.rand.NextFloat(2f, 6f), -Main.rand.NextFloat(1f, 3f)), Color.Lerp(sand, Color.White, 0.2f), Main.rand.Next(16, 26));
-            if (Timer % 4f == 0f)
-                SoAParticles.SpawnEmber(at, new Vector2(-NPC.direction * Main.rand.NextFloat(1f, 3f), -Main.rand.NextFloat(0.8f, 2f)), new Color(255, 205, 110), 2f, Main.rand.Next(16, 26));
+            CoilFx();
 
             // Обманка: щит идёт вверх, полоса гаснет — честный намёк
             if (Feint && Timer <= FeintTellTicks && Timer % 3f == 0f)
@@ -1213,11 +1225,16 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
         private void ChargeFx()
         {
+            if (OnGround && (_stepTravel += Math.Abs(NPC.velocity.X)) >= ChargeStepDistance)
+            {
+                _stepTravel = 0f;
+                SoundEngine.PlaySound(CrabSounds.KnightStep with { Pitch = -0.1f, Volume = 0.55f }, NPC.Bottom);
+            }
             Color sand = new(King_crab.GetGroundTint(NPC.Bottom - new Vector2(0f, 8f)));
             Vector2 front = NPC.Bottom + new Vector2(NPC.direction * 26f, -4f);
             SoAParticles.SpawnGrain(front, new Vector2(NPC.direction * Main.rand.NextFloat(2f, 6f), -Main.rand.NextFloat(2f, 5.5f)), Color.Lerp(sand, Color.White, 0.2f), Main.rand.Next(16, 26));
             if (Timer % 3f == 0f)
-                SoAParticles.SpawnCloud(NPC.Bottom + new Vector2(-NPC.direction * 18f, -10f), new Vector2(-NPC.direction * 1.2f, -0.2f), sand, 2, 0.7f, 22);
+                GroundKick.Puff(NPC.Bottom + new Vector2(-NPC.direction * 18f, -10f), new Vector2(-NPC.direction * 1.2f, -0.2f));
             if (_blessed || Timer % 2f == 0f)
                 SoAParticles.SpawnStreak(NPC.Center + new Vector2(NPC.direction * 28f, Main.rand.NextFloat(-16f, 14f)), new Vector2(NPC.direction * Main.rand.NextFloat(9f, 13f), 0f),
                     _blessed ? new Color(150, 220, 255) : new Color(255, 215, 130), 2.4f, gravity: 0f, life: Main.rand.Next(6, 10), lengthPerSpeed: 2.2f);
@@ -1353,6 +1370,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // а решения (пробой, контратака) принимает сервер
         private void OnShieldHit(NPC.HitInfo hit)
         {
+            bool held = _poise < PoiseStrained;
             _poise += hit.SourceDamage;
             _poiseIdle = 0;
 
@@ -1360,6 +1378,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             {
                 GuardDust(6);
                 SoundEngine.PlaySound(CrabSounds.KnightBlock, NPC.Center);
+                if (held && _poise is >= PoiseStrained and < PoiseMax)
+                    SoundEngine.PlaySound(CrabSounds.KnightStrain, NPC.Center);
             }
 
             // Тяжёлый удар в щит всё-таки качает паладина: полностью глухая стена
@@ -1377,92 +1397,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (Server && _riposteCooldown <= 0 && State == PaladinState.March && OnGround
                 && target.active && Vector2.Distance(target.Center, NPC.Center) < RiposteRange)
             {
-                if (!Main.dedServ)
-                    SoundEngine.PlaySound(CrabSounds.KingClawSnap with { Pitch = 0.3f }, NPC.Center);
                 Riposte();
             }
-        }
-
-        // Кадр выбирается стейтом, а не скоростью: именно по нему игрок читает,
-        // что паладин собрался делать, ещё до того как начал двигаться
-        public override void FindFrame(int frameHeight)
-        {
-            if (Main.npcFrameCount[Type] < FullSheetFrames)
-            {
-                LegacyFrame(frameHeight);
-                return;
-            }
-
-            SheetClip clip = ClipForState(out bool walking);
-            if (clip.Start != _clipStart)
-            {
-                _clipStart = clip.Start;
-                NPC.frameCounter = 0;   // новый клип начинается с первого кадра
-            }
-
-            // Ход отсчитывается скоростью, всё остальное — тиками: иначе шаг
-            // живёт отдельно от ног и краб «плывёт»
-            double delta = walking ? Math.Abs(NPC.velocity.X) * 0.55 : 1.0;
-            NPC.frame.Y = clip.Advance(ref NPC.frameCounter, delta) * frameHeight;
-        }
-
-        private SheetClip ClipForState(out bool walking)
-        {
-            walking = false;
-
-            switch (State)
-            {
-                case PaladinState.Entrance:
-                    return EntranceElapsed < EntranceThumpTick ? ClipRise : EntranceElapsed < EntranceTicks ? ClipChargeWindup : ClipIdle;
-
-                case PaladinState.Brace:
-                    return ClipBashWindup;
-
-                case PaladinState.Stagger:
-                    return ClipStagger;
-
-                case PaladinState.ChargeWindup:
-                case PaladinState.WarCry:
-                    return ClipChargeWindup;
-
-                case PaladinState.Charge:
-                    return ClipCharge;
-
-                case PaladinState.ShieldBash:
-                    return SubState == 0f ? ClipBashWindup : ClipBashHit;
-
-                case PaladinState.Slam:
-                    if (SubState == 0f)
-                        return ClipRise;   // присед перед прыжком берёт первый кадр взлёта
-                    return NPC.velocity.Y < 0f ? ClipRise : ClipFall;
-
-                default:
-                    if (!OnGround)
-                        return NPC.velocity.Y < 0f ? ClipRise : ClipFall;
-                    if (Math.Abs(NPC.velocity.X) < 0.15f)
-                        return ClipIdle;
-                    walking = true;
-                    return ClipWalk;
-            }
-        }
-
-        // Пока лист короткий (6 кадров), работаем по-старому: 0 стойка, 1-5 ход
-        private void LegacyFrame(int frameHeight)
-        {
-            if (State == PaladinState.Stagger || (State == PaladinState.Slam && SubState >= 1f)
-                || Math.Abs(NPC.velocity.X) < 0.1f)
-            {
-                NPC.frameCounter = 0;
-                NPC.frame.Y = 0;
-                return;
-            }
-
-            NPC.frameCounter += Math.Abs(NPC.velocity.X) * 0.3;
-            if (NPC.frameCounter > 1000)
-                NPC.frameCounter = 0;
-
-            int index = 1 + (int)NPC.frameCounter % (LegacySheetFrames - 1);
-            NPC.frame.Y = index * frameHeight;
         }
 
         public override Color? GetAlpha(Color drawColor)
@@ -1521,7 +1457,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             // Кадр рисует ваниль (DrawOffsetY -4: низ кадра на ступнях), PNG смотрит вправо, отражён при spriteDirection 1
             BodyGores.Burst(NPC, "CrabKnight", BodyGores.CrabKnight, NPC.Bottom + new Vector2(0f, NPC.gfxOffY),
-                new Vector2(34f, 48f), 68, NPC.spriteDirection == 1, hit);
+                new Vector2(SheetWidth / 2f, SheetHeight), SheetWidth, NPC.spriteDirection == 1, hit);
         }
 
         public override void SendExtraAI(System.IO.BinaryWriter writer)

@@ -29,6 +29,7 @@ namespace SoADev.Content.NPCs.Bosses
         // Кадр позы атаки; -1 — телом распоряжается обычный ход
         private int ActFrame() => State switch
         {
+            EState.Walk when InCloak && _turnCalled && _turnIn <= BreachGrab => HeaveFirst,       // ухватился за мешок: сейчас рванёт (.Breach.cs)
             EState.Dash => DashAct,
             EState.Sack => SackAct,
             EState.Stars => StarsAct,
@@ -42,6 +43,9 @@ namespace SoADev.Content.NPCs.Bosses
             EState.Pole => PoleAct,
             EState.Ladder => LadderAct,
             EState.End => EndAct,
+            EState.Plea => PleaAct,
+            EState.Slain => SlainAct,
+            EState.Spared => SparedAct,
             _ => -1,
         };
 

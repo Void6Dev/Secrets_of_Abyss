@@ -2,11 +2,13 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Utils;
+using SoADev.Content.NPCs.Bosses.KingCrab;
 using SoADev.Content.NPCs.Enemies;
 
 namespace SoADev.Content.Projectiles.DrownedElderFight
@@ -27,6 +29,7 @@ namespace SoADev.Content.Projectiles.DrownedElderFight
         private const int RiseFrameTicks = 2;
         private const int RollFrameTicks = 4;
         private const int LipLandsAt = 9;          // timeLeft, когда упавший гребень бьёт о землю
+        private const int RushSoundAt = 5;         // шум волны — чуть позже удара, что её поднял
         private const int ClimbTiles = 3;
         private const int DropTiles = 7;
         private const float FollowRate = 0.45f;
@@ -79,6 +82,8 @@ namespace SoADev.Content.Projectiles.DrownedElderFight
 
             if (Main.netMode == NetmodeID.Server)
                 return;
+            if (Projectile.timeLeft == Life - RushSoundAt)
+                SoundEngine.PlaySound(CrabSounds.KingWaveRush with { Volume = 0.4f, Pitch = 0.1f }, Projectile.Center);
             if (!_broken && Projectile.timeLeft <= FadeTicks)
             {
                 _broken = true;
@@ -106,8 +111,10 @@ namespace SoADev.Content.Projectiles.DrownedElderFight
         // Старосту добили — волна опадает брызгами, а не пропадает. Догоревшая сама уже рассыпалась
         public override void OnKill(int timeLeft)
         {
-            if (!Main.dedServ && !_broken)
-                Break();
+            if (Main.dedServ || _broken)
+                return;
+            SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.6f, Pitch = -0.3f, MaxInstances = 2 }, Projectile.Center);
+            Break();
         }
 
         private int CurrentFrame()
@@ -123,6 +130,7 @@ namespace SoADev.Content.Projectiles.DrownedElderFight
         private void LipSplash()
         {
             Vector2 at = new(Projectile.Center.X + Projectile.direction * 32f, Projectile.Bottom.Y - 4f);
+            SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.7f, Pitch = -0.2f, PitchVariance = 0.1f, MaxInstances = 2 }, at);
             for (int i = 0; i < 16; i++)
                 SoAParticles.SpawnBloodDrop(at + new Vector2(Main.rand.NextFloat(-10f, 6f), 0f),
                     new Vector2(Projectile.direction * Main.rand.NextFloat(-1f, 5f), -Main.rand.NextFloat(1f, 4.5f)),

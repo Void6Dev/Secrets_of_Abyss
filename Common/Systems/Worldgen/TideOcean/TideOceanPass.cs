@@ -17,13 +17,14 @@ namespace SoADev.Common.Systems.TideOcean
     // остальное. Только так получается герметичная чаша на сотни тайлов глубиной,
     // нависающие своды и залы под сушей — на «правках дна» это недостижимо.
     //
-    // Вертикальная раскладка (доли бюджета глубины D от зеркала воды).
+    // Вертикальная раскладка: доли бюджета глубины D от зеркала воды, и только Чёрный лес высотой
+    // один на все миры (ForestHeight). Что ниже него, делят поровну три нижние зоны.
     // Пять зон — это пять глав одной истории, а не пять биомов: см. Docs/BiomeConcept.md
     //   0.00–0.18  I   Затопленный порт   открытая вода, шельф, уступы, котловина
-    //   0.18–0.40  II  Чёрный лес        затопленный зал, заросший ламинарией (TideOceanPass.Forest)
-    //   0.40–0.60  III Погружённый город  вертикальный провал с ярусами
-    //   0.60–0.80  IV  Разлом             узкая траншея с трещинами
-    //   0.80–1.00  V   Бездна             пустота, каскад камер
+    //   200 тайлов II  Чёрный лес        затопленный зал, заросший ламинарией (TideOceanPass.Forest)
+    //   1/3        III Погружённый город  вертикальный провал с ярусами
+    //   1/3        IV  Разлом             узкая траншея с трещинами
+    //   1/3        V   Бездна             пустота, каскад камер
     //   дно        Сердце Бездны          запечатанная камера
     //
     // Печать стоит РОВНО на границе зон, а не там, где удобно шахте: это гарантирует,
@@ -42,6 +43,7 @@ namespace SoADev.Common.Systems.TideOcean
         // --- Бюджет глубины ---
         private const float DepthScale = 2.3f;    // множитель к (rockLayer - waterTop)
         private const int MinDepthBudget = 320;   // меньше — море выходит мельче 50 тайлов, и камере с мерцанием (ShimmerVaultPass) не влезть
+        private const int MinLowerZone = 70;      // и столько каждой из трёх зон под лесом
         private const int UnderworldMargin = 260; // столько тайлов оставляем над адом
 
         // --- Границы зон в долях бюджета ---
@@ -60,9 +62,6 @@ namespace SoADev.Common.Systems.TideOcean
         // этой линии стояло на фоне сплошной стены. Поэтому вся I зона держится выше неё
         private const int CaveLineMargin = 6;
         private const int MinSeaDepth = 60;               // мельче раскладка моря не строится
-        private const float ZoneForestBottom = 0.40f;     // дно зала с ламинарией
-        private const float ZoneCityBottom = 0.60f;       // дно провала с городом
-        private const float ZoneRiftBottom = 0.80f;       // дно траншеи, ниже только Бездна
 
         // --- Открытое море: шельф, перегиб, лестница уступов, котловина ---
         private const float BandCliff = 0.07f;            // доля ширины под риф волнолома у края мира
@@ -111,14 +110,6 @@ namespace SoADev.Common.Systems.TideOcean
         private const float CliffTerraces = 2f;      // уступов на склоне: не гладкая наклонная
         private const float CliffCrestWander = 3f;   // крупная волна гребня, тайлов
         private const float CliffCrestJitter = 2f;   // мелкие зубцы гребня, тайлов
-        private const int DeepRoofThickness = 24;    // порода между дном моря и сводом глубин
-        private const int MinDeepCavernHeight = 44;  // высота горла: уже неё зал не пережимается
-
-        // Пережимы зала глубин. Длина волны берётся такой, чтобы на всю ширину
-        // легло 2-3 горла: зал во всю ширину читался одной коробкой
-        private const float CavernPinchFrequency = 0.0026f;
-        private const float CavernPinchThreshold = 0.82f;  // выше порога гребня начинается горло
-        private const float CavernPinchDepth = 0.82f;      // какую долю высоты забирает горло
         private const int TempleInnerMargin = 6;     // тайлы Храма, которые монолит не трогает
         private const int TempleOuterMargin = 34;    // толщина скалы вокруг Храма, куда не заходит резьба
 
@@ -209,6 +200,8 @@ namespace SoADev.Common.Systems.TideOcean
             _grid.DropFloating(_gPortBottom, _gWater);
             RaiseLighthouseCape();
             LevelForestSites();
+            OpenPearlTemple();
+            RaiseShelter();
             EnsureForestPaths();
             progress.Value = 0.82f;
 
@@ -238,10 +231,11 @@ namespace SoADev.Common.Systems.TideOcean
             PlantBlackForest();
             RaiseSeals();
             PublishWorldData();
+            MarkPearlGate();
 
             Log($"биом построен: зоны по Y = {string.Join(", ", NobodysShoreWorldData.ZoneBottomY)}, "
                 + $"вылеты = {string.Join(", ", NobodysShoreWorldData.ZoneWidth)}, печатей = {_sealSites.Count}");
-            Log($"чёрный лес: высота зала {_cavernMinHeight}..{_cavernMaxHeight}; "
+            Log($"чёрный лес {_topY + _gPortBottom}..{_topY + _gForestBottom}; "
                 + $"город {(_cityCarved ? "вырезан" : "НЕ ВЛЕЗ")} {_topY + _gForestBottom}..{_topY + _gCityBottom}; "
                 + $"траншея {_trenchTopGy + _topY}..{_topY + _gAbyssBottom}, "
                 + $"Сердце {_grid.ToWorldX(_heartGx)},{_topY + _heartGy} ({_heartWidth}x{_heartHeight})");
@@ -277,9 +271,14 @@ namespace SoADev.Common.Systems.TideOcean
         {
             int oceanWidth = OceanWidth(side);
             int surface = Math.Max(oceanWidth + BeachWidth, (int)(oceanWidth * SurfaceWidthScale) + BeachWidth - BeachWidthInScale);
-            int deep = Math.Max(surface + 60, (int)(oceanWidth * DeepWidthScale * WorldScale));
+            int deep = DeepWidthOf(oceanWidth, surface);
             return WorldEdge + deep + ShellThickness + InlandEdgeSpare + CaveRoundingReach;
         }
+
+        // Не уже Чёрного леса: он во всех мирах одной ширины
+        private static int DeepWidthOf(int oceanWidth, int surfaceWidth)
+            => Math.Max(Math.Max(surfaceWidth + 60, ForestReach + ShellThickness + ForestEdgeRoom),
+                (int)(oceanWidth * DeepWidthScale * WorldScale));
 
         // Замеры мира и раскладка зон. Всё, что дальше, считается от этих чисел
         private bool ComputeBounds()
@@ -306,10 +305,13 @@ namespace SoADev.Common.Systems.TideOcean
             // Пляж удлиняется вглубь суши: ширина моря от этого не меняется
             _surfaceWidth = Math.Max(oceanWidth + BeachWidth,
                 (int)(oceanWidth * SurfaceWidthScale) + BeachWidth - BeachWidthInScale);
-            _deepWidth = Math.Max(_surfaceWidth + 60, (int)(oceanWidth * DeepWidthScale * scale));
+            _deepWidth = DeepWidthOf(oceanWidth, _surfaceWidth);
             _shoreGx = _surfaceWidth;
 
             _depthBudget = Math.Max(MinDepthBudget, (int)((Main.rockLayer - _waterTopY) * DepthScale * scale));
+            int aboveCaves = Math.Max(MinSeaDepth, (int)Main.worldSurface - CaveLineMargin - _waterTopY);
+            int seaDepth = Math.Min((int)(_depthBudget * ZonePortBottom), Math.Min(MaxSeaDepth, aboveCaves));
+            _depthBudget = Math.Max(_depthBudget, seaDepth + ForestHeight + MinLowerZone * 3);
             _abyssBottomY = _waterTopY + _depthBudget;
 
             int deepestAllowed = Main.maxTilesY - UnderworldMargin;
@@ -326,11 +328,12 @@ namespace SoADev.Common.Systems.TideOcean
 
             _topY = Math.Max(30, _waterTopY - SurfaceHeadroom);
             _gWater = _waterTopY - _topY;
-            int aboveCaves = Math.Max(MinSeaDepth, (int)Main.worldSurface - CaveLineMargin - _waterTopY);
-            _gPortBottom = _gWater + Math.Min((int)(_depthBudget * ZonePortBottom), Math.Min(MaxSeaDepth, aboveCaves));
-            _gForestBottom = _gWater + (int)(_depthBudget * ZoneForestBottom);
-            _gCityBottom = _gWater + (int)(_depthBudget * ZoneCityBottom);
-            _gRiftBottom = _gWater + (int)(_depthBudget * ZoneRiftBottom);
+            _gPortBottom = _gWater + seaDepth;
+            // Меньше ForestHeight — только в мире, где до ада рукой подать
+            _gForestBottom = _gPortBottom + Math.Min(ForestHeight, (_depthBudget - seaDepth) / 2);
+            int lowerZone = (_gWater + _depthBudget - _gForestBottom) / 3;
+            _gCityBottom = _gForestBottom + lowerZone;
+            _gRiftBottom = _gCityBottom + lowerZone;
             // Устье траншеи считается здесь, а не в CarveAbyss: ось колодца города
             // строится на него, а город режется раньше
             _trenchTopGy = _gCityBottom + 16;
@@ -340,6 +343,7 @@ namespace SoADev.Common.Systems.TideOcean
             int height = _gAbyssBottom + ShellThickness + BottomWave + 6;
             _grid = new TideGrid(width, height, _edgeX, _topY, _dir);
 
+            ReadPearlTemple();
             CacheInlandEdge();
             CacheVanillaSurface();
             FindTempleBox();
@@ -428,7 +432,10 @@ namespace SoADev.Common.Systems.TideOcean
 
                 float t = TideNoise.Clamp01((gy - _gWater) / (float)_depthBudget);
                 float lean = TideNoise.SmoothStep(0.15f, 0.78f, t);
-                float baseWidth = TideNoise.Lerp(_shoreGx, _deepWidth, lean);
+                // Под дном порта стенка отходит под сушу столько, сколько нужно Чёрному лесу
+                float forest = TideNoise.SmoothStep(_gPortBottom + EdgeOpenFrom, _gPortBottom + EdgeOpenTo, gy);
+                float baseWidth = Math.Max(TideNoise.Lerp(_shoreGx, _deepWidth, lean),
+                    TideNoise.Lerp(_shoreGx, ForestReach + ShellThickness + ForestEdgeRoom, forest));
                 float wobble = TideNoise.Signed(gy * 0.031f, ChRoof, 3) * 22f;
 
                 // Крупная волна в 22 тайла размазана на две сотни строк, и с экрана
@@ -442,6 +449,7 @@ namespace SoADev.Common.Systems.TideOcean
                 float depth = gy - _gWater;
                 float away = InlandEdgeAway * TideNoise.SmoothStep(0f, 34f, depth);
                 float edge = baseWidth + away + (wobble + jitter) * TideNoise.SmoothStep(0f, 10f, depth);
+                edge = TideNoise.SoftMax(edge, PearlTempleEdgeAt(gy) + jitter * 0.4f, 7f);
                 _inlandEdge[gy] = Math.Clamp((int)TideNoise.SoftMax(edge, _shoreGx, 7f), _shoreGx, _grid.Width - 1);
             }
         }
@@ -796,6 +804,8 @@ namespace SoADev.Common.Systems.TideOcean
                 NobodysShoreWorldData.ZoneBottomY[zone] = _topY + bottoms[zone];
                 NobodysShoreWorldData.ZoneWidth[zone] = InlandEdgeAt(bottoms[zone]);
             }
+            // Храм выпирает под сушу дальше, чем лес у своего дна, а вне зоны давления нет
+            NobodysShoreWorldData.ZoneWidth[1] = Math.Max(NobodysShoreWorldData.ZoneWidth[1], _pearlTempleAt.Right + TempleRock);
 
             NobodysShoreWorldData.SealSites = _sealSites;
             NobodysShoreWorldData.InlandEdgeTopY = _topY;

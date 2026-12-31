@@ -51,7 +51,8 @@ namespace SoADev.Common.Graphics.Atmosphere
         }
 
         // Сразу после ванильного слоя стен и черноты, в том же батче
-        // Порт гаснет (уходим вглубь, рядом чудовище) — чернота проступает поверх него в ту же меру
+        // Порт гаснет (уходим вглубь, рядом чудовище) — чернота проступает поверх него, но в основном к концу:
+        // раньше самого порта она обрисовала бы на светлой воде сетку тайлов
         internal static void Draw(SpriteBatch sb, float presence)
         {
             if (!Live)
@@ -59,6 +60,7 @@ namespace SoADev.Common.Graphics.Atmosphere
             Rectangle port = SunkenPortBackdrop.DarkArea;
             DrawRuns(sb, 0, Color.Black, true, port, false);
             float black = 1f - SunkenPortBackdrop.Strength * presence;
+            black *= black;
             if (!port.IsEmpty && black > 0.004f)
                 DrawRuns(sb, 0, Color.Black * black, true, port, true);
         }

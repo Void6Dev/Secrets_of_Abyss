@@ -13,6 +13,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
 using SoADev.Common.Systems;
+using SoADev.Common.Utils;
 using SoADev.Content.Biomes;
 using SoADev.Content.Buffs;
 using SoADev.Content.Items.Materials.MonsterDrops;
@@ -23,12 +24,16 @@ namespace SoADev.Content.NPCs.Enemies
     // Медуза-тень: светящаяся мина. Не гонится — дрейфует по течениям Ничьего берега и толкается
     // редкими сокращениями колокола, держится стайкой. Подплыл близко — свет гаснет,
     // потом нарастает (предупреждение), и бьёт разряд по радиусу. После разряда медуза
-    // пустая: тёмная, без защиты и без контактного урона — окно для ответа.
+    // пустая: тёмная, без защиты и без контактного урона — окно для ответа. Посреди заряда один раз
+    // подаётся за игроком: поле едет с ней, и отплывать надо сразу. Ожив, пока копит заряд, держится
+    // подальше и прикрывается чернильной тенью. Раненая издали поднимает соседок.
     // Честная схема: подплыть, ударить, отплыть до заряда или переждать разряд снаружи.
     // Стайкой заметив игрока, медузы гаснут и проступают кольцом вокруг него: кружат, сеть
     // тока смыкается клеткой и сужается, а в конце все разом разряжаются. Выход — пока дуги
-    // разгораются, сквозь дугу с уроном или разорвав клетку (убить/оглушить медузу)
-    internal class ShadowJelly : ModNPC, IStunReactive, IDrawsOwnBody
+    // разгораются, сквозь дугу с уроном или разорвав клетку (убить/оглушить медузу).
+    // Вдвоём чаще тянут невод: встают поперёк пути игрока и идут на него с дугой между собой.
+    // Невод обходят сверху или снизу. Эффекты — ShadowJelly.Fx.cs
+    internal partial class ShadowJelly : ModNPC, IStunReactive, IDrawsOwnBody
     {
         private enum JellyState
         {
@@ -37,12 +42,13 @@ namespace SoADev.Content.NPCs.Enemies
             Discharge,
             Spent,
             Hunt,
-            Encircle
+            Encircle,
+            Net
         }
 
-        // Спрайт — Docs/art_refs/shadowjelly/build_shadowjelly.py из листа PixelLab.
-        // Кадры: 0–3 дрейф (щупальца колышутся), 4–7 заряд (колокол светлеет, мятные искры),
-        // 8 пустая (тёмная). Замах и сжатие колокола при толчке — масштабом в PreDraw.
+        // Спрайт — пятнистая шляпа с четырьмя длинными лентами и нитями, исходник Docs/art_sources/ShadowJelly.aseprite.
+        // Кадры: 0–3 дрейф (ленты перекручиваются), 4–7 заряд (свет идёт от кончиков лент к пятнам купола, мятные искры),
+        // 8 пустая (тёмная, ленты обвисли). Замах и сжатие колокола при толчке — масштабом в PreDraw.
         // Под колоколом висят щупальца, поэтому кадр выше хитбокса: центр хитбокса — центр колокола
         private const int FrameCount = 9;
         private const int DriftFrames = 4;
@@ -69,15 +75,33 @@ namespace SoADev.Content.NPCs.Enemies
         private const float DashJitter = 0.15f;
         private const float HuntDrag = 0.95f;
         private const float LoseRange = 480f;
+        private const float HuntLeadTicks = 30f;
+        private const float HuntLeadLimit = 90f;
+        private const float HuntSpread = 0.55f;       // охотясь вместе, заходят с разных сторон
+        private const float HuntSpreadRange = 150f;
+        private const float WallLook = 44f;
+
+        // Ранили издали: столько тиков видит дальше обычного
+        private const int AlarmTicks = 300;
+        private const float AlarmRange = 760f;
 
         // Заряд и разряд
         private const float TriggerRange = 110f;
         public const float DischargeRadius = 125f;
         private const int ChargeTicks = 54;
         private const int DimTicks = 18;              // первая треть заряда — свет гаснет
+        private const int LungeTick = 24;             // тут подаётся за игроком
+        private const float LungeSpeed = 7.5f;
+        private const float ChargeDrag = 0.93f;
         public const int DischargeTicks = 90;         // поле держится полторы секунды
         private const int SpentTicks = 100;
-        private const int CooldownTicks = 140;
+        private const int CooldownTicks = 110;
+
+        // Пока копит заряд, отплывает от игрока
+        private const int RetreatUntil = 25;
+        private const float RetreatRange = 270f;
+        private const int RetreatPeriod = 38;
+        private const float RetreatImpulse = 5f;
 
         private const int ContactDamage = 14;
         private const int DischargeDamage = 22;
@@ -110,16 +134,30 @@ namespace SoADev.Content.NPCs.Enemies
         private const float RingMinRadius = 60f;
         private const int ShrinkTicks = 360;
         private const int RingHoldTicks = 40;
-        private const float OrbitSpeed = 0.03f;
+        private const float OrbitSpeed = 0.024f;
+        private const float DomeRoom = 130f;          // дно или поверхность ближе этого — вместо круга дуга
+        private const float DomeEdge = 0.35f;         // рад от дна или поверхности у крайних: мимо них можно выскочить
+        private const int NetStuckTicks = 40;
+        private const int DryLoseTicks = 60;          // игрок вышел из воды — строй расходится
+        private const float DomeSwing = 0.28f;
         private const float RingSteer = 0.2f;
-        private const float RingMaxSpeed = 12f;
+        private const float RingMaxSpeed = 9f;        // px за тик на деле, не NPC.velocity
         private const int RingPulsePeriod = 30;
         private const float RingLinkRange = 380f;
         public const float RingBreakRange = 420f;
+
+        // Невод: пара встаёт поперёк пути игрока, дуга между ними разгорается, потом идут на него.
+        // За уходящим вверх или вниз доворачивают медленнее, чем он плывёт
+        private const float NetDistance = 210f;
+        private const float NetHalfWidth = 92f;
+        private const int NetHoldTicks = 46;          // дольше разгорания дуги
+        private const int NetSweepTicks = 130;
+        private const float NetSpeed = 3f;
+        private const float NetTrack = 0.8f;
+        private const int NetCooldown = 80;
         private const int RingLinkCheckTicks = 5;
 
         private static readonly Color GlowColor = new(180, 80, 230);
-        private static readonly Color SparkColor = new(146, 220, 186);
         private static readonly Color ArcColor = new(190, 170, 255);
         private static Asset<Texture2D> _glowMask;
 
@@ -153,15 +191,34 @@ namespace SoADev.Content.NPCs.Enemies
         // Угол кольца идёт по часам сервера: GameUpdateCount у каждой машины свой
         private uint _clockShift;
 
-        public override void SendExtraAI(BinaryWriter writer) => writer.Write(Main.GameUpdateCount);
+        private float _netAngle;     // от игрока к неводу
+        private byte _netMate;
+        private int _dryTicks;       // сколько цель уже не в воде
+        private int _alarm;          // только сервер
 
-        public override void ReceiveExtraAI(BinaryReader reader) => _clockShift = reader.ReadUInt32() - Main.GameUpdateCount;
+        private bool InFormation => State is JellyState.Encircle or JellyState.Net;
+
+        public override void SendExtraAI(BinaryWriter writer)
+        {
+            writer.Write(Main.GameUpdateCount);
+            writer.Write(_netAngle);
+            writer.Write(_netMate);
+        }
+
+        public override void ReceiveExtraAI(BinaryReader reader)
+        {
+            _clockShift = reader.ReadUInt32() - Main.GameUpdateCount;
+            _netAngle = reader.ReadSingle();
+            _netMate = reader.ReadByte();
+        }
 
         private float ChargeProgress => State == JellyState.Charge ? 1f - Timer / ChargeTicks : 0f;
 
         public override void SetStaticDefaults()
         {
             Main.npcFrameCount[Type] = FrameCount;
+            NPCID.Sets.TrailCacheLength[Type] = GhostCount * GhostStep;
+            NPCID.Sets.TrailingMode[Type] = 1;
         }
 
         public override void SetDefaults()
@@ -225,7 +282,7 @@ namespace SoADev.Content.NPCs.Enemies
             // От defDamage, а не константой: в нём уже масштаб Expert/Master
             NPC.damage = State == JellyState.Spent ? 0 : NPC.defDamage;
             // В кольце цель зафиксирована — по ней считаются места на круге
-            if (State != JellyState.Encircle)
+            if (!InFormation)
                 NPC.TargetClosest(faceTarget: false);
             Player target = Main.player[NPC.target];
             UpdateRotation(target);
@@ -246,6 +303,7 @@ namespace SoADev.Content.NPCs.Enemies
 
             if (Cooldown > 0f)
                 Cooldown--;
+            UpdateAlarm();
 
             switch (State)
             {
@@ -256,7 +314,7 @@ namespace SoADev.Content.NPCs.Enemies
                     UpdateHunt(target);
                     break;
                 case JellyState.Charge:
-                    UpdateCharge();
+                    UpdateCharge(target);
                     break;
                 case JellyState.Discharge:
                     UpdateDischarge();
@@ -266,6 +324,9 @@ namespace SoADev.Content.NPCs.Enemies
                     break;
                 case JellyState.Encircle:
                     UpdateEncircle(target);
+                    break;
+                case JellyState.Net:
+                    UpdateNet(target);
                     break;
             }
 
@@ -277,12 +338,28 @@ namespace SoADev.Content.NPCs.Enemies
         // Пока гаснет, проступает и собирается кольцо — тоже: старые дуги рвутся, клетка
         // разгорается заново, только когда все на орбите (сужение уже пошло)
         public bool CanTether => NPC.wet && State != JellyState.Spent
-            && !(State == JellyState.Encircle && (Timer <= GatherTick || InOrbit == 0f));
+            && !(InFormation && (Timer <= GatherTick || InOrbit == 0f));
+
+        // Удар поднимает и раненую, и соседок: издали безнаказанно не перестрелять
+        private void UpdateAlarm()
+        {
+            if (_alarm > 0)
+                _alarm--;
+            if (!NPC.justHit || Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+            foreach (NPC other in Main.ActiveNPCs)
+            {
+                if (other.ModNPC is ShadowJelly jelly && other.Distance(NPC.Center) < RecruitRange)
+                    jelly._alarm = AlarmTicks;
+            }
+        }
+
+        private float Alarmed(float range) => _alarm > 0 ? Math.Max(range, AlarmRange) : range;
 
         // Дугу заводит медуза с меньшим whoAmI — у пары она одна
         private void LinkSchool()
         {
-            int every = State == JellyState.Encircle ? RingLinkCheckTicks : LinkCheckTicks;
+            int every = InFormation ? RingLinkCheckTicks : LinkCheckTicks;
             if (Main.netMode == NetmodeID.MultiplayerClient || (Main.GameUpdateCount + NPC.whoAmI) % every != 0
                 || !CanTether || ShadowJellyTether.LinksOf(NPC.whoAmI) >= MaxLinks)
                 return;
@@ -294,9 +371,9 @@ namespace SoADev.Content.NPCs.Enemies
                     continue;
 
                 // В кольце — только с соседями по кругу, иначе дуга прошла бы через игрока;
-                // с медузами вне кольца не связывается
-                bool ring = SameRing(NPC, other, out bool neighbors);
-                if (ring ? !neighbors : (State == JellyState.Encircle || jelly.State == JellyState.Encircle))
+                // в неводе — только со своей парой, с медузами вне строя не связывается
+                bool ring = SameFormation(NPC, other, out bool neighbors);
+                if (ring ? !neighbors : InFormation || jelly.InFormation)
                     continue;
 
                 if (Vector2.Distance(NPC.Center, other.Center) > (ring ? RingLinkRange : LinkRange)
@@ -317,16 +394,20 @@ namespace SoADev.Content.NPCs.Enemies
             Drift(Drag);
 
             // Толчок колокола: направление случайное, поэтому решает сервер и шлёт скорость
+            bool retreat = Retreats(target);
             PulseTimer++;
-            if (PulseTimer >= PulsePeriod)
+            if (PulseTimer >= (retreat ? RetreatPeriod : PulsePeriod))
             {
                 PulseTimer = 0f;
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    NPC.velocity += WanderDirection();
+                    if (retreat)
+                        NPC.velocity = RetreatDirection(target) * RetreatImpulse;
+                    else
+                        NPC.velocity += WanderDirection();
                     NPC.netUpdate = true;
                 }
-                PlayPulseEffects(false);
+                PlayPulseEffects(retreat ? PulseKind.Retreat : PulseKind.Drift);
             }
 
             if (!target.active || target.dead)
@@ -335,14 +416,24 @@ namespace SoADev.Content.NPCs.Enemies
                 return;
             }
 
-            if (TryStartCharge(target) || Main.netMode == NetmodeID.MultiplayerClient || !CanSee(target, NoticeRange)
-                || TryFormRing(target))
+            if (TryStartCharge(target) || Main.netMode == NetmodeID.MultiplayerClient || Cooldown > RetreatUntil
+                || !CanSee(target, Alarmed(NoticeRange)) || TryFormRing(target))
                 return;
 
             // Заметила одна — сразу замах, без долгой паузы
             State = JellyState.Hunt;
             PulseTimer = HuntPeriod - WindupTicks - 6;
             NPC.netUpdate = true;
+        }
+
+        private bool Retreats(Player target) => Cooldown > RetreatUntil && CanSee(target, RetreatRange);
+
+        private Vector2 RetreatDirection(Player target)
+        {
+            Vector2 away = (NPC.Center - target.Center).SafeNormalize(Vector2.UnitY).RotatedByRandom(0.35f);
+            if (away.Y < 0f && NearSurface())
+                away.Y = -away.Y;
+            return SeaHunting.SteerClear(NPC, away, WallLook * 1.5f);
         }
 
         // Рывки к игроку. Направление — в момент рывка, с небольшим разбросом: от рывка уходят вбок
@@ -359,22 +450,41 @@ namespace SoADev.Content.NPCs.Enemies
                     return;
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    Vector2 toward = (target.Center - NPC.Center).SafeNormalize(-Vector2.UnitY);
-                    NPC.velocity = toward.RotatedBy(Main.rand.NextFloat(-DashJitter, DashJitter)) * DashSpeed;
+                    NPC.velocity = HuntDirection(target).RotatedBy(Main.rand.NextFloat(-DashJitter, DashJitter)) * DashSpeed;
                     NPC.netUpdate = true;
                 }
-                PlayPulseEffects(true);
+                PlayPulseEffects(PulseKind.Hunt);
             }
 
             if (TryStartCharge(target) || Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            if (!target.active || target.dead || !CanSee(target, LoseRange))
+            if (!target.active || target.dead || !CanSee(target, Alarmed(LoseRange)))
             {
                 State = JellyState.Drift;
                 PulseTimer = 0f;
                 NPC.netUpdate = true;
             }
+        }
+
+        // Бросается туда, куда игрок плывёт. Несколько охотниц издали расходятся веером
+        private Vector2 HuntDirection(Player target)
+        {
+            Vector2 toward = (SeaHunting.Lead(target, HuntLeadTicks, HuntLeadLimit) - NPC.Center).SafeNormalize(-Vector2.UnitY);
+            if (NPC.Distance(target.Center) > HuntSpreadRange)
+            {
+                int before = 0, count = 0;
+                foreach (NPC other in Main.ActiveNPCs)
+                {
+                    if (other.ModNPC is not ShadowJelly { State: JellyState.Hunt } || other.target != NPC.target)
+                        continue;
+                    count++;
+                    if (other.whoAmI < NPC.whoAmI)
+                        before++;
+                }
+                toward = toward.RotatedBy((before - (count - 1) / 2f) * HuntSpread);
+            }
+            return SeaHunting.SteerClear(NPC, toward, WallLook);
         }
 
         private bool TryStartCharge(Player target)
@@ -394,11 +504,12 @@ namespace SoADev.Content.NPCs.Enemies
         // в него с общим таймером. Одна медуза кольца не строит — охотится
         private bool TryFormRing(Player target)
         {
-            if (!CanJoinRing)
+            if (!CanJoinRing || !target.wet)
                 return false;
 
             float ringTimer = -1f;
             int recruits = 0;
+            NPC mate = null;
             foreach (NPC other in Main.ActiveNPCs)
             {
                 if (other.whoAmI == NPC.whoAmI || other.ModNPC is not ShadowJelly jelly)
@@ -406,10 +517,15 @@ namespace SoADev.Content.NPCs.Enemies
                 if (jelly.State == JellyState.Encircle && other.target == target.whoAmI)
                     ringTimer = Math.Max(ringTimer, jelly.Timer);
                 else if (jelly.CanJoinRing && other.Distance(NPC.Center) < RecruitRange)
+                {
                     recruits++;
+                    mate = other;
+                }
             }
             if (ringTimer < 0f && recruits == 0)
                 return false;
+            if (ringTimer < 0f && recruits == 1 && !Main.rand.NextBool(3) && TryCastNet(target, mate))
+                return true;
 
             float timer = Math.Max(ringTimer, 0f);
             JoinRing(target, timer);
@@ -422,13 +538,16 @@ namespace SoADev.Content.NPCs.Enemies
             return true;
         }
 
-        private void JoinRing(Player target, float timer)
+        private void JoinRing(Player target, float timer) => Join(JellyState.Encircle, target, timer);
+
+        private void Join(JellyState formation, Player target, float timer)
         {
-            State = JellyState.Encircle;
+            State = formation;
             Timer = timer;
             PulseTimer = Main.rand.Next(RingPulsePeriod);
             InOrbit = 0f;
             GatherWait = 0f;
+            _dryTicks = 0;
             NPC.target = target.whoAmI;
             NPC.netUpdate = true;
         }
@@ -452,7 +571,114 @@ namespace SoADev.Content.NPCs.Enemies
             return slot;
         }
 
-        // Обе в одном кольце; neighbors — соседки по кругу (только между ними бывает дуга)
+        // --- Невод ---
+
+        // Сначала — наперерез: туда, куда игрок плывёт. Обеим нужна открытая вода и прямая видимость
+        private bool TryCastNet(Player target, NPC mate)
+        {
+            Vector2 motion = SeaHunting.Motion(target);
+            float ahead = Math.Abs(motion.X) > 0.8f ? Math.Sign(motion.X) : Main.rand.NextBool() ? 1f : -1f;
+            foreach (Vector2 side in new[] { new Vector2(ahead, 0f), new Vector2(-ahead, 0f), new Vector2(0f, 1f), new Vector2(0f, -1f) })
+            {
+                Vector2 across = new(-side.Y, side.X);
+                Vector2 middle = target.Center + side * NetDistance;
+                if (!RoomAt(target, middle + across * NetHalfWidth) || !RoomAt(target, middle - across * NetHalfWidth))
+                    continue;
+                var other = (ShadowJelly)mate.ModNPC;
+                _netAngle = other._netAngle = side.ToRotation();
+                _netMate = (byte)mate.whoAmI;
+                other._netMate = (byte)NPC.whoAmI;
+                Join(JellyState.Net, target, 0f);
+                other.Join(JellyState.Net, target, 0f);
+                return true;
+            }
+            return false;
+        }
+
+        private bool RoomAt(Player target, Vector2 at)
+        {
+            Vector2 corner = at - NPC.Size / 2f;
+            return Collision.WetCollision(corner, NPC.width, NPC.height) && !Collision.SolidCollision(corner, NPC.width, NPC.height)
+                && Collision.CanHitLine(target.Center, 1, 1, at, 1, 1);
+        }
+
+        private void UpdateNet(Player target)
+        {
+            NPC mate = Main.npc[_netMate];
+            bool paired = mate.active && mate.ModNPC is ShadowJelly { State: JellyState.Net } other && other._netMate == NPC.whoAmI;
+            _dryTicks = target.wet ? 0 : _dryTicks + 1;
+            bool lost = !target.active || target.dead || NPC.Distance(target.Center) > AlarmRange || _dryTicks > DryLoseTicks;
+            bool torn = Timer == GatherTick && GatherWait >= GatherMaxTicks;
+            if (!paired || lost || torn)
+            {
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    State = lost ? JellyState.Drift : JellyState.Hunt;
+                    PulseTimer = 0f;
+                    NPC.netUpdate = true;
+                }
+                return;
+            }
+
+            // Ждёт пару на месте, таймер стоит, как у кольца
+            if (Timer == GatherTick && (InOrbit == 0f || mate.localAI[0] == 0f))
+                GatherWait++;
+            else
+                Timer++;
+
+            Vector2 side = _netAngle.ToRotationVector2();
+            Vector2 across = new Vector2(-side.Y, side.X) * (NPC.whoAmI < mate.whoAmI ? 1f : -1f);
+            Vector2 place = target.Center + side * NetDistance + across * NetHalfWidth;
+            if (Timer < BlinkTicks)
+            {
+                FadeOut();
+                return;
+            }
+            if (Timer == BlinkTicks)
+                BlinkTo(target, place);
+
+            int sweep = (int)Timer - GatherTick - NetHoldTicks;
+            // Прошли игрока и упёрлись в поверхность или стену — невод окончен
+            bool stuck = sweep > NetStuckTicks && NPC.velocity.Length() < 1f && Vector2.Dot(NPC.Center - target.Center, side) < 0f;
+            if (sweep >= NetSweepTicks || stuck)
+            {
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    State = JellyState.Drift;
+                    Cooldown = NetCooldown;
+                    PulseTimer = 0f;
+                    NPC.netUpdate = true;
+                }
+                return;
+            }
+
+            // Пока дуга разгорается, держится у места; потом пара идёт строем на игрока
+            Vector2 step;
+            if (sweep < 0)
+            {
+                if (NPC.Distance(place) < OrbitTolerance)
+                    InOrbit = 1f;
+                step = (place - NPC.Center) * RingSteer + SeaHunting.Motion(target);
+            }
+            else
+            {
+                Vector2 middle = (NPC.Center + mate.Center) / 2f;
+                Vector2 line = new(-side.Y, side.X);
+                float drift = MathHelper.Clamp(Vector2.Dot(target.Center - middle, line) * 0.04f, -NetTrack, NetTrack);
+                step = -side * NetSpeed + line * drift + (middle + across * NetHalfWidth - NPC.Center) * RingSteer;
+            }
+            Follow(step);
+
+            PulseTimer++;
+            if (PulseTimer >= RingPulsePeriod)
+            {
+                PulseTimer = 0f;
+                PlayPulseEffects(PulseKind.Drift);
+            }
+        }
+
+        // --- Кольцо ---
+
         // Все медузы кольца встали на свои места
         private static bool RingAssembled(NPC npc)
         {
@@ -465,16 +691,38 @@ namespace SoADev.Content.NPCs.Enemies
             return true;
         }
 
-        public static bool SameRing(NPC a, NPC b, out bool neighbors)
+        // Обе в одном строю; neighbors — между ними бывает дуга: соседки по кругу или пара с неводом
+        public static bool SameFormation(NPC a, NPC b, out bool neighbors)
         {
             neighbors = false;
+            if (a.ModNPC is ShadowJelly { State: JellyState.Net } first && b.ModNPC is ShadowJelly { State: JellyState.Net } second)
+            {
+                neighbors = first._netMate == b.whoAmI && second._netMate == a.whoAmI;
+                return neighbors;
+            }
             if (a.ModNPC is not ShadowJelly { State: JellyState.Encircle } || b.ModNPC is not ShadowJelly { State: JellyState.Encircle }
                 || a.target != b.target)
                 return false;
             int gap = Math.Abs(RingSlot(a, out int count, out _) - RingSlot(b, out _, out _));
-            neighbors = gap == 1 || gap == count - 1;
+            // У купола и чаши края не замкнуты: дуга между ними прошла бы сквозь игрока
+            neighbors = gap == 1 || gap == count - 1 && DomeSide(Main.player[a.target]) == 0;
             return true;
         }
+
+        // 1 — дно близко, встают куполом над игроком; -1 — близко поверхность или свод, чашей под ним; 0 — круг
+        private static int DomeSide(Player target)
+        {
+            Vector2 core = Core(target);
+            float down = SeaHunting.WaterRun(core, Vector2.UnitY, DomeRoom, 8);
+            float up = SeaHunting.WaterRun(core, -Vector2.UnitY, DomeRoom, 8);
+            if (down >= DomeRoom && up >= DomeRoom)
+                return 0;
+            return down <= up ? 1 : -1;
+        }
+
+        // Середина круга; у плывущего по поверхности грудь сухая — тогда по ногам
+        private static Vector2 Core(Player target)
+            => Collision.WetCollision(target.Center - new Vector2(4f), 8, 8) ? target.Center : target.Bottom - new Vector2(0f, 8f);
 
         // Точка на круге через ticksAhead тиков: круг вращается и сужается, центр — игрок
         private Vector2 RingPoint(Player target, int slot, int count, int leader, int ticksAhead)
@@ -483,7 +731,16 @@ namespace SoADev.Content.NPCs.Enemies
             float radius = MathHelper.Lerp(RingStartRadius, RingMinRadius, shrink);
             float spin = (Main.GameUpdateCount + _clockShift + ticksAhead) * OrbitSpeed * (leader % 2 == 0 ? 1f : -1f);
             float angle = spin + MathHelper.TwoPi * slot / Math.Max(count, 3);
-            return target.Center + target.velocity * ticksAhead + angle.ToRotationVector2() * radius;
+            int dome = DomeSide(target);
+            if (dome != 0)
+            {
+                // Половина круга ушла бы в дно или в воздух: встают дугой от края до края и качаются
+                float along = count > 1 ? slot / (count - 1f) : 0.5f;
+                angle = MathHelper.Lerp(-MathHelper.Pi + DomeEdge, -DomeEdge, along) * dome + DomeSwing * (float)Math.Sin(spin);
+            }
+            Vector2 core = Core(target), ray = angle.ToRotationVector2();
+            radius = Math.Max(Math.Min(radius, SeaHunting.WaterRun(core, ray, radius, NPC.width) - 4f), RingMinRadius);
+            return core + SeaHunting.Motion(target) * ticksAhead + ray * radius;
         }
 
         private void UpdateEncircle(Player target)
@@ -508,7 +765,7 @@ namespace SoADev.Content.NPCs.Enemies
             }
 
             int slot = RingSlot(NPC, out int count, out int leader);
-            bool lost = !target.active || target.dead || NPC.Distance(target.Center) > LoseRange;
+            bool lost = !target.active || target.dead || NPC.Distance(target.Center) > LoseRange || _dryTicks > DryLoseTicks;
             if (lost || count < 2)
             {
                 // Кольцо распалось: последняя охотится, потерявшие цель — дрейфуют
@@ -524,14 +781,15 @@ namespace SoADev.Content.NPCs.Enemies
             // Гаснет и стягивается в точку, тень втягивает свет
             if (Timer < BlinkTicks)
             {
-                NPC.velocity *= 0.85f;
-                if (Main.netMode != NetmodeID.Server && Main.rand.NextBool(2))
-                {
-                    Vector2 from = NPC.Center + Main.rand.NextVector2CircularEdge(30f, 30f);
-                    Dust shade = Dust.NewDustPerfect(from, DustID.PurpleTorch, (NPC.Center - from) * 0.1f);
-                    shade.noGravity = true;
-                    shade.scale = 1.1f;
-                }
+                FadeOut();
+                return;
+            }
+
+            // Выскочил из воды — ждут под ним, за ним не прыгают
+            _dryTicks = target.wet ? 0 : _dryTicks + 1;
+            if (!target.wet)
+            {
+                Follow(Vector2.Zero);
                 return;
             }
 
@@ -543,40 +801,52 @@ namespace SoADev.Content.NPCs.Enemies
 
             // Скорость места на круге плюс подтяжка к нему — держит строй и на ходу игрока
             Vector2 slotNext = RingPoint(target, slot, count, leader, 1);
-            Vector2 desired = slotNext - slotNow + (slotNow - NPC.Center) * RingSteer;
-            if (desired.Length() > RingMaxSpeed)
-                desired = desired.SafeNormalize(Vector2.Zero) * RingMaxSpeed;
-            NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.3f);
-            if (NPC.velocity.Y < 0f && NearSurface())
-                NPC.velocity.Y *= 0.8f;
+            Follow(slotNext - slotNow + (slotNow - NPC.Center) * RingSteer);
 
             PulseTimer++;
             if (PulseTimer >= RingPulsePeriod)
             {
                 PulseTimer = 0f;
-                PlayPulseEffects(false);
+                PlayPulseEffects(PulseKind.Drift);
             }
+        }
+
+        // step — на сколько px сдвинуться за тик. В воде игра проходит половину velocity, без поправки
+        // строй отставал от своих мест и дуги не загорались
+        private void Follow(Vector2 step)
+        {
+            if (step.Length() > RingMaxSpeed)
+                step = step.SafeNormalize(Vector2.Zero) * RingMaxSpeed;
+            NPC.velocity = Vector2.Lerp(NPC.velocity, step / NPC.waterMovementSpeed, 0.3f);
+            StayUnder();
+        }
+
+        // Через поверхность не выскакивает: вверх — только пока над шляпой ещё вода
+        private void StayUnder()
+        {
+            if (NPC.velocity.Y >= 0f)
+                return;
+            float rise = NPC.velocity.Y * NPC.waterMovementSpeed;
+            if (!Collision.WetCollision(NPC.position + new Vector2(0f, rise - 8f), NPC.width, 6))
+                NPC.velocity.Y = 0f;
+        }
+
+        private void FadeOut()
+        {
+            NPC.velocity *= 0.85f;
+            if (Main.netMode != NetmodeID.Server)
+                FadeOutFx();
         }
 
         // Проступает на своём месте круга. Место в стене, вне воды или за стеной от игрока —
         // остаётся где была и доплывает
         private void BlinkTo(Player target, Vector2 to)
         {
-            Vector2 corner = to - NPC.Size / 2f;
-            if (!Collision.WetCollision(corner, NPC.width, NPC.height) || Collision.SolidCollision(corner, NPC.width, NPC.height)
-                || !Collision.CanHitLine(target.Center, 1, 1, to, 1, 1))
+            if (!RoomAt(target, to))
                 return;
 
             if (Main.netMode != NetmodeID.Server)
-            {
-                SoundEngine.PlaySound(BlinkSound, to);
-                for (int i = 0; i < 14; i++)
-                {
-                    Dust shade = Dust.NewDustPerfect(to, DustID.PurpleTorch, Main.rand.NextVector2Circular(3f, 3f));
-                    shade.noGravity = true;
-                    shade.scale = 1.2f;
-                }
-            }
+                BlinkFx(NPC.Center, to);
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
@@ -610,7 +880,7 @@ namespace SoADev.Content.NPCs.Enemies
             float goal;
             if (State == JellyState.Hunt && PulseTimer > HuntPeriod - WindupTicks)
                 goal = (target.Center - NPC.Center).ToRotation() + MathHelper.PiOver2;
-            else if ((State == JellyState.Hunt || State == JellyState.Encircle) && NPC.velocity.Length() > 1f)
+            else if ((State == JellyState.Hunt || InFormation) && NPC.velocity.Length() > 1f)
                 goal = NPC.velocity.ToRotation() + MathHelper.PiOver2;
             else
                 goal = MathHelper.Clamp(NPC.velocity.X * 0.08f, -0.3f, 0.3f);
@@ -629,33 +899,27 @@ namespace SoADev.Content.NPCs.Enemies
                 NPC.velocity.Y *= 0.8f;
         }
 
-        // Замирает, свет гаснет, потом разгорается с дрожью, искры стягиваются к колоколу
-        private void UpdateCharge()
+        // Замирает, свет гаснет, потом разгорается с дрожью, искры стягиваются к колоколу.
+        // Как только загорелась — один толчок вслед за игроком, дальше стоит
+        private void UpdateCharge(Player target)
         {
             Timer--;
-            NPC.velocity *= 0.9f;
+            NPC.velocity *= ChargeDrag;
 
-            if (Main.netMode != NetmodeID.Server)
+            if (Timer == ChargeTicks - LungeTick && Main.netMode != NetmodeID.MultiplayerClient && target.active && !target.dead)
             {
-                if (Timer == ChargeTicks - 1)
-                    SoundEngine.PlaySound(SoundID.DD2_LightningBugZap with { Volume = 0.6f, Pitch = -0.5f }, NPC.Center);
-
-                if (ChargeTicks - Timer > DimTicks && Main.rand.NextBool(2))
-                {
-                    Vector2 from = NPC.Center + Main.rand.NextVector2CircularEdge(DischargeRadius * 0.7f, DischargeRadius * 0.7f);
-                    Dust spark = Dust.NewDustPerfect(from, DustID.TintableDustLighted, (NPC.Center - from) * 0.08f,
-                        newColor: SparkColor);
-                    spark.noGravity = true;
-                    spark.scale = 0.9f;
-                }
+                Vector2 toward = SeaHunting.Lead(target, HuntLeadTicks, HuntLeadLimit) - NPC.Center;
+                NPC.velocity = SeaHunting.SteerClear(NPC, toward.SafeNormalize(Vector2.Zero) * LungeSpeed, WallLook);
+                NPC.netUpdate = true;
             }
+            if (Main.netMode != NetmodeID.Server)
+                ChargeFx();
 
             if (Timer > 0f)
                 return;
 
             State = JellyState.Discharge;
             Timer = DischargeTicks;
-            SoundEngine.PlaySound(DischargeSound, NPC.Center);
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
@@ -691,7 +955,7 @@ namespace SoADev.Content.NPCs.Enemies
 
             State = JellyState.Drift;
             Cooldown = CooldownTicks;
-            PulseTimer = PulsePeriod - 10; // первый толчок — сразу, «ожила»
+            PulseTimer = RetreatPeriod - 10; // первый толчок — сразу, «ожила»
         }
 
         // Поле разряда держится, только пока медуза в разряде
@@ -728,8 +992,8 @@ namespace SoADev.Content.NPCs.Enemies
                     return 1.6f + 0.4f * (float)Math.Sin(time * 50f);
                 case JellyState.Spent:
                     float recover = Math.Max(0f, 1f - Timer / SpentTicks);
-                    return 0.05f + recover * recover * 0.5f;
-                case JellyState.Encircle when Timer < BlinkTicks:
+                    return SpentGlow + recover * recover * 0.5f;
+                case JellyState.Encircle or JellyState.Net when Timer < BlinkTicks:
                     return MathHelper.Lerp(1f, 0.1f, Timer / BlinkTicks);
                 default:
                     return 0.85f + 0.15f * (float)Math.Sin(time * 2f + NPC.whoAmI);
@@ -739,25 +1003,6 @@ namespace SoADev.Content.NPCs.Enemies
         private void EmitLight()
         {
             Lighting.AddLight(NPC.Center, GlowColor.ToVector3() * (0.55f * GlowIntensity()));
-        }
-
-        private void PlayPulseEffects(bool dash)
-        {
-            if (Main.netMode == NetmodeID.Server)
-                return;
-
-            if (dash)
-                SoundEngine.PlaySound(SoundID.SplashWeak with { Volume = 0.6f, Pitch = 0.4f }, NPC.Center);
-
-            // Колокол выталкивает воду назад — пузырьки из-под юбки, с поворотом
-            Vector2 back = (NPC.rotation + MathHelper.PiOver2).ToRotationVector2();
-            Vector2 side = back.RotatedBy(MathHelper.PiOver2);
-            for (int i = 0; i < (dash ? 5 : 2); i++)
-            {
-                Dust bubble = Dust.NewDustPerfect(NPC.Center + back * 14f + side * Main.rand.NextFloat(-10f, 10f),
-                    DustID.BreatheBubble, back * Main.rand.NextFloat(0.5f, dash ? 2.5f : 1.2f) + side * Main.rand.NextFloat(-0.3f, 0.3f));
-                bubble.scale = 0.7f;
-            }
         }
 
         public override void FindFrame(int frameHeight)
@@ -797,14 +1042,14 @@ namespace SoADev.Content.NPCs.Enemies
             float stretch = 0f;
             if (State == JellyState.Hunt && PulseTimer > HuntPeriod - WindupTicks)
                 stretch = -WindupSpread * (PulseTimer - (HuntPeriod - WindupTicks)) / WindupTicks;
-            else if (State is JellyState.Drift or JellyState.Hunt or JellyState.Encircle && PulseTimer < PulseSquashTicks)
+            else if (State is JellyState.Drift or JellyState.Hunt or JellyState.Encircle or JellyState.Net && PulseTimer < PulseSquashTicks)
                 stretch = PulseSquash * (1f - PulseTimer / PulseSquashTicks);
 
             // Кольцо: гаснет, стягиваясь в точку, и разворачивается уже на новом месте
             float blink = 1f;
-            if (State == JellyState.Encircle && Timer < BlinkTicks)
+            if (InFormation && Timer < BlinkTicks)
                 blink = MathHelper.Lerp(1f, 0.3f, Timer / BlinkTicks);
-            else if (State == JellyState.Encircle && Timer < BlinkTicks + AppearTicks)
+            else if (InFormation && Timer < BlinkTicks + AppearTicks)
                 blink = MathHelper.Lerp(0.3f, 1f, (Timer - BlinkTicks) / AppearTicks);
             return NPC.scale * blink * new Vector2(1f - stretch, 1f + stretch);
         }
@@ -835,8 +1080,13 @@ namespace SoADev.Content.NPCs.Enemies
                 SoAVfx.EndAdditive(spriteBatch);
             }
 
+            // Днём на суше собственный свет не выжигает рисунок
+            float day = (drawColor.R + drawColor.G + drawColor.B) / 765f;
+            float own = glow * MathHelper.Lerp(1f, 0.45f, day);
+            DrawGhosts(spriteBatch, texture, screenPos, origin, own);
+
             // Ореол вокруг колокола
-            spriteBatch.Draw(soft, at, null, SoAVfx.Additive(GlowColor * (0.3f * glow)), 0f, soft.Size() / 2f,
+            spriteBatch.Draw(soft, at, null, SoAVfx.Additive(GlowColor * (0.3f * own)), 0f, soft.Size() / 2f,
                 (56f + 30f * glow) / soft.Width, SpriteEffects.None, 0f);
 
             // Медуза светится сама: в чёрной воде её видно силуэтом своего цвета
@@ -845,9 +1095,9 @@ namespace SoADev.Content.NPCs.Enemies
             BuffedBody.Draw(spriteBatch, NPC, texture, at, NPC.frame, NPC.GetAlpha(NPC.GetNPCColorTintedByBuffs(body)), NPC.rotation,
                 origin, scale, SpriteEffects.None);
 
-            // Органы, кромка и кончики щупалец светятся сами и разгораются вместе с зарядом
+            // Огонь под шляпой, пятна, кромка купола и края лент светятся сами и разгораются вместе с зарядом
             _glowMask ??= ModContent.Request<Texture2D>(Texture + "_Glow");
-            spriteBatch.Draw(_glowMask.Value, at, NPC.frame, SoAVfx.Additive(Color.White * MathHelper.Clamp(0.7f * glow, 0f, 1f)),
+            spriteBatch.Draw(_glowMask.Value, at, NPC.frame, SoAVfx.Additive(Color.White * MathHelper.Clamp(0.7f * own + HurtFlash, 0f, 1f)),
                 NPC.rotation, origin, scale, SpriteEffects.None, 0f);
 
             if (glow > 1f)
@@ -856,6 +1106,7 @@ namespace SoADev.Content.NPCs.Enemies
                     origin, scale, SpriteEffects.None, 0f);
             }
 
+            DrawCharge(spriteBatch);
             return false;
         }
 
@@ -867,20 +1118,6 @@ namespace SoADev.Content.NPCs.Enemies
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<DarkLumen>(), 1, 1, 2));
-        }
-
-        public override void HitEffect(NPC.HitInfo hit)
-        {
-            if (Main.netMode == NetmodeID.Server)
-                return;
-
-            int count = NPC.life <= 0 ? 18 : 3;
-            for (int i = 0; i < count; i++)
-            {
-                Dust d = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.PurpleTorch);
-                d.noGravity = true;
-                d.velocity *= NPC.life <= 0 ? 1.8f : 0.8f;
-            }
         }
     }
 }

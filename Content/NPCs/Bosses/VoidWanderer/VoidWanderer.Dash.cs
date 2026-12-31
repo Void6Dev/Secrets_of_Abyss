@@ -12,6 +12,7 @@ namespace SoADev.Content.NPCs.Bosses
     // Рывок: нацеливает посох, и по воздуху ложится строчка — по ней ночь сейчас разойдётся. Приседает, нитки
     // натягиваются, срывается стрелой и рвёт небо насквозь; тормозит посохом, поправляет шляпу, а прореха за ним
     // зашивается (NightRifts). Строчка — настоящий путь: его считает тот же шаг (Sprint), которым он бежит.
+    // Пока целится, линия идёт чуть впереди игрока (Ahead); путь выбран — вспыхивает и до самого рывка истончается (DrawAim).
     // Бег фигуры — прореха, тени и нити звёзд — общий с тройным рывком (.Three.cs).
     public partial class VoidWanderer
     {
@@ -29,6 +30,9 @@ namespace SoADev.Content.NPCs.Bosses
         private const float DashBeyond = 290f, DashLead = 44f, DashShortest = 0.9f, DashLongest = 1.6f;
         private const float DashSteepest = 0.55f;   // бежит, а не падает: предел наклона
         private const float DashLift = 78f;         // середина тела над целью: ступни — вровень с её ногами
+        private const float DashAhead = 14f;        // на столько тиков бега линия впереди игрока
+        private const float LeadMost = 13f;         // рывок и телепорт линию не забрасывают, px за тик
+        private const float LeadHeight = 0.4f;      // прыжок сам свернёт вниз: по высоте упреждение меньше
 
         private const float DashCut = 54f;          // ниже середины тела: там нижний конец посоха, им он и режет — сквозь игрока
 
@@ -36,6 +40,18 @@ namespace SoADev.Content.NPCs.Bosses
         private float _dashPass;        // промчавшись мимо этой точки, выравнивается
         private float _dashPower;       // во сколько раз этот рывок длиннее обычного
         private Sprint _sprint;
+        private Vector2 _lead;          // скорость цели, сглаженная: линия плывёт за ней, а не дёргается на каждом шаге
+
+        private void WatchLead(Player target)
+        {
+            Vector2 run = target.velocity;
+            if (run.Length() > LeadMost)
+                run = Vector2.Normalize(run) * LeadMost;
+            _lead = Vector2.Lerp(_lead, run, 0.22f);
+        }
+
+        // Где цель окажется через столько тиков, если не свернёт
+        private Vector2 Ahead(Player target, float ticks) => target.Center + new Vector2(_lead.X, _lead.Y * LeadHeight) * ticks;
 
         private static float Rush(float t, float fast, float slow, float tau) => slow + (fast - slow) * MathF.Exp(-t / tau);
 
@@ -85,8 +101,9 @@ namespace SoADev.Content.NPCs.Bosses
                 if (Timer <= DashLock)
                 {
                     NPC.direction = SideOf(target.Center.X - NPC.Center.X);
-                    Vector2 way = target.Center - new Vector2(0f, DashLift) - NPC.Center;
+                    Vector2 way = Ahead(target, DashAhead) - new Vector2(0f, DashLift) - NPC.Center;
                     way.Y = MathHelper.Clamp(way.Y, -MathF.Abs(way.X) * DashSteepest, MathF.Abs(way.X) * DashSteepest);
+                    way.X = MathF.Max(MathF.Abs(way.X), 1f) * NPC.direction;       // упреждение не разворачивает его спиной к игроку
                     _dash = way.SafeNormalize(new Vector2(NPC.direction, 0f));
                     // Столько он успеет убежать, пока его догоняют
                     float flees = MathF.Max(0f, target.velocity.X * NPC.direction) * DashLead;
@@ -136,7 +153,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         // Тянут нить те звёзды, что на бегу не мельтешат
         private static readonly Star[] StreakStars = { Star.StaffTop, Star.CrownFront, Star.BrimBack, Star.ShoulderNear, Star.Hip, Star.StaffFoot };
-        private const int StreakLength = 20;
+        private const int StreakLength = 30;
         private const int ShadeEvery = 5, ShadeTicks = 22, ShadeCount = 6;
 
         private struct Shade
@@ -210,7 +227,7 @@ namespace SoADev.Content.NPCs.Bosses
                     run.Rift = null;
                 }
                 run.Running = false;
-                run.Length = Math.Max(0, run.Length - 2);
+                run.Length = Math.Max(0, run.Length - 3);
                 return;
             }
 
@@ -345,7 +362,21 @@ namespace SoADev.Content.NPCs.Bosses
                     path[n++] = ahead.At + new Vector2(0f, DashCut);
                     ahead.Step(s + 1f);
                 }
-                DrawSeam(sb, path[..n], Ease(Ramp(Timer, 2f, DashLock - 4)), Ramp(Timer, DashLock, DashWindup), Pulse(Ramp(Timer, DashLock - 2, DashLock + 9)), Timer, false, 1f);
+                float grown = Ease(Ramp(Timer, 2f, DashLock - 8)), locked = Ramp(Timer, DashLock, DashWindup);
+                if (t <= 0f)
+                {
+                    // Бежит почти по прямой: линия — ломаная того же пути
+                    const int link = 5;
+                    float before = 0f;
+                    for (int i = 0; i + 1 < n * grown; i += link)
+                    {
+                        Vector2 a = path[i], b = path[Math.Min(i + link, n - 1)];
+                        DrawAim(sb, a, b, 1f, locked, Pulse(Ramp(Timer, DashLock - 1, DashLock + 9)), Timer, false, 1f, i, before);
+                        before += Vector2.Distance(a, b);
+                    }
+                }
+                if (locked > SeamTorn)
+                    DrawSeam(sb, path[..n], Ease(Ramp(Timer, 2f, DashLock - 4)), Ramp(Timer, DashLock, DashWindup), Pulse(Ramp(Timer, DashLock - 2, DashLock + 9)), Timer, false, 1f);
             }
             DrawLaunch(sb, _runs[0], 1f);
             if (t > 0f && t <= DashRun + 4)
@@ -362,12 +393,49 @@ namespace SoADev.Content.NPCs.Bosses
             }
         }
 
+        // Линия прицела. grown — сколько вытянулось; locked — путь выбран: 0 — только что, 1 — сейчас сорвётся, и линия
+        // к этому мигу сходится в нить; flash — сам миг выбора. По линии бегут уголки: видно, откуда и куда.
+        // before — сколько линии уже нарисовано до этого отрезка, если она ломаная
+        private static void DrawAim(SpriteBatch sb, Vector2 from, Vector2 to, float grown, float locked, float flash, float clock, bool cold, float alpha, int salt, float before = 0f)
+        {
+            float hot = MathF.Max(flash, locked > 0f ? 1f : 0f);
+            int thick = locked > 0f ? 1 + (int)MathF.Round(5f * (1f - locked)) : 1;
+            Color rim = Color.Lerp(cold ? RayTip : IrisColors[0], cold ? RayColor : IrisColors[2], hot);
+            DrawBeam(sb, from, to, 0f, grown, thick + 6, NightEdge * (0.40f * alpha), 0f, salt);
+            DrawBeam(sb, from, to, 0f, grown, thick + 3, rim * ((0.42f + 0.40f * hot) * alpha), 0f, salt);
+            DrawBeam(sb, from, to, 0f, grown, thick, Color.Lerp(LineColor, Color.White, hot) * ((0.70f + 0.30f * hot) * alpha), 0f, salt);
+
+            const float gap = 84f;
+            Vector2 way = to - from;
+            float length = way.Length();
+            if (length < 1f)
+                return;
+            way /= length;
+            Vector2 side = new(-way.Y, way.X);
+            for (float s = ((clock * (locked > 0f ? 11f : 5f) - before) % gap + gap) % gap; s < length * grown; s += gap)
+            {
+                Vector2 tip = from + way * s;
+                if (!Shown(tip, 40f))
+                    continue;
+                for (int k = 1; k <= 5; k++)
+                {
+                    foreach (int turn in (ReadOnlySpan<int>)[-1, 1])
+                        Pixels(sb, Snap(tip - way * (k * 2f) + side * (turn * (k * 2f + 2f))), 4, 4, Color.Lerp(rim, Color.White, 0.45f) * ((1f - k * 0.13f) * alpha));
+                }
+            }
+        }
+
+        private static bool Shown(Vector2 at, float slack) => at.X > Eye.X - slack && at.Y > Eye.Y - slack
+            && at.X < Eye.X + Main.screenWidth + slack && at.Y < Eye.Y + Main.screenHeight + slack;
+
+        private const float SeamTorn = 0.35f;       // до этого путь показывает одна линия прицела
+
         // Строчка будущей прорехи. grown — сколько прошито; tight — нитки натянуты: ткань под ними уже расходится
         // щелью, и держат её одни стежки накрест; flash — путь только что выбран
         private static void DrawSeam(SpriteBatch sb, ReadOnlySpan<Vector2> path, float grown, float tight, float flash, float clock, bool cold, float alpha)
         {
             const float step = 10f, stitch = 6f;        // шаг и длина стежка, арт-пиксели
-            bool torn = tight > 0.35f;                  // расходится вся разом, а не кусками
+            bool torn = tight > SeamTorn;               // расходится вся разом, а не кусками
             float total = 0f;
             for (int i = 1; i < path.Length; i++)
                 total += Vector2.Distance(path[i - 1], path[i]) / 2f;
@@ -415,7 +483,7 @@ namespace SoADev.Content.NPCs.Bosses
             }
         }
 
-        private static void Stroke(SpriteBatch sb, Vector2 a, Vector2 b, Color color, int edge)
+        internal static void Stroke(SpriteBatch sb, Vector2 a, Vector2 b, Color color, int edge)
         {
             Vector2 d = (b - a) / 2f;
             int steps = Math.Max(1, (int)MathF.Round(MathF.Max(MathF.Abs(d.X), MathF.Abs(d.Y))));
@@ -484,7 +552,7 @@ namespace SoADev.Content.NPCs.Bosses
             }
         }
 
-        // Звёзды тянут за собой свет, как на снимке с долгой выдержкой
+        // Звёзды тянут за собой свет, как на снимке с долгой выдержкой: широкое цветное зарево, по нему — белая жила
         private void DrawStreaks(SpriteBatch sb, int i)
         {
             RunTrail run = _runs[i];
@@ -495,8 +563,9 @@ namespace SoADev.Content.NPCs.Bosses
                 for (int k = 1; k < run.Length; k++)
                 {
                     float left = 1f - k / (float)StreakLength;
-                    Color tone = Color.Lerp(i > 0 ? RayTip : IrisColor(s * 0.17f + k * 0.03f), head, left * left) * (left * (bright ? 0.95f : 0.7f));
-                    Stroke(sb, run.Streak[s, k - 1], run.Streak[s, k], tone, bright && k < 5 ? 1 : 0);
+                    Color glow = i > 0 ? RayTip : IrisColor(s * 0.17f + k * 0.03f);
+                    Stroke(sb, run.Streak[s, k - 1], run.Streak[s, k], glow * (left * (bright ? 0.42f : 0.30f)), left > 0.55f ? 4 : 2);
+                    Stroke(sb, run.Streak[s, k - 1], run.Streak[s, k], Color.Lerp(glow, head, MathF.Sqrt(left)) * MathF.Min(1f, left * 1.5f), left > (bright ? 0.45f : 0.75f) ? 1 : 0);
                 }
             }
         }

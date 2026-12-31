@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
@@ -78,6 +79,7 @@ namespace SoADev.Content.Projectiles
 
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
+            SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.35f, Pitch = 0.2f, PitchVariance = 0.15f, MaxInstances = 3 }, Projectile.Center);
             for (int i = 0; i < 10; i++)
             {
                 Dust d = Dust.NewDustPerfect(Projectile.Center, DustID.Torch, Main.rand.NextVector2Circular(4f, 4f));

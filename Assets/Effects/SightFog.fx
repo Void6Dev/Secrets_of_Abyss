@@ -1,4 +1,4 @@
-// Screen-фильтр зрения (SightVision.cs): внутри зоны зрения темнеет всё, чего персонаж
+// Screen-фильтр зрения (SightVision.cs): в помещениях из зон зрения темнеет всё, чего персонаж
 // не видит по прямой, — тайлы, мобы, свет. Маска видимости — тексель на тайл, читается
 // со сглаживанием, поэтому край тени мягкий, а не ступенькой.
 // Стандартный набор параметров ScreenShaderData — объявлены ВСЕ, которые ставит ваниль
@@ -7,7 +7,7 @@ sampler uImage0 : register(s0); // экран
 sampler uImage1 : register(s1); // маска видимости: R = 1 видно, 0 нет
 float3 uColor;
 float3 uSecondaryColor;
-float uOpacity;         // сила тьмы: плавно растёт при входе в зону
+float uOpacity;         // сила тьмы
 float2 uScreenResolution;
 float2 uScreenPosition;
 float2 uTargetPosition;

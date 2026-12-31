@@ -9,6 +9,7 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
+using SoADev.Common.Graphics.Atmosphere;
 using SoADev.Common.Systems;
 using SoADev.Content.Items.Consumables.Keys;
 
@@ -18,6 +19,7 @@ namespace SoADev.Content.Tiles.Shrines
     // по ПКМ (ShimmerVaultSystem). Тайл обычный, без кадров: спрайт 3x7 рисует SpecialDraw по
     // прямоугольнику врат. Свет идёт из жемчужины (Assets/Effects/AetherGate.fx), рельеф и материалы
     // для него — AetherGate_Map.png. Рядом с игроком, у которого есть ключ, врата разгораются.
+    // Пока врата открываются, их рисует AetherGateView теми же DrawHalo и DrawSlice.
     // Арт: Docs/art_sources/AetherGate.aseprite
     public class AetherGate_tile : ModTile
     {
@@ -30,6 +32,14 @@ namespace SoADev.Content.Tiles.Shrines
         private static readonly Vector3 LightRgb = new(0.46f, 0.32f, 0.58f);
 
         private static Asset<Texture2D> _map;
+
+        // Состояние сцены открытия для шейдера, см. AetherGate.fx. У запертых врат всё по нулям
+        internal struct Look
+        {
+            public float Awake, Turn, Charge, Dissolve;
+            public Vector2 Cut;
+            public int Half;
+        }
 
         public override void SetStaticDefaults()
         {
@@ -75,6 +85,8 @@ namespace SoADev.Content.Tiles.Shrines
         private static float Awake()
         {
             Player player = Main.LocalPlayer;
+            if (AetherGateView.IsPlaying)
+                return 1f;
             if (!player.active || player.dead || !player.HasItem(ModContent.ItemType<AetherKey>()))
                 return 0f;
             float distance = player.Distance(ShimmerVaultSystem.Gate.Center.ToWorldCoordinates());
@@ -93,46 +105,84 @@ namespace SoADev.Content.Tiles.Shrines
         {
             Rectangle gate = ShimmerVaultSystem.Gate;
             Tile tile = Main.tile[i, j];
-            if (!tile.HasTile || tile.TileType != Type || !gate.Contains(i, j))
+            // Со стартом сцены врата рисует AetherGateView, а после неё рисовать нечего: клиент сервера
+            // мог просто ещё не получить снятые тайлы
+            if (!tile.HasTile || tile.TileType != Type || !gate.Contains(i, j)
+                || AetherGateView.IsPlaying || ShimmerVaultSystem.Opened)
                 return;
 
-            Texture2D texture = TextureAssets.Tile[Type].Value;
-            Rectangle row = new(0, (j - gate.Y) * TilePx, texture.Width, TilePx);
-            Vector2 at = new Vector2(i, j) * TilePx - Main.screenPosition.Floor();
-            float awake = Awake();
-
+            var look = new Look { Awake = Awake() };
+            int row = j - gate.Y;
             SoAVfx.BeginPixelImmediate(spriteBatch);
+            DrawHalo(spriteBatch, gate, row, 1, look, 1f);
+            DrawSlice(spriteBatch, gate, row, 0, look);
+            SoAVfx.EndPixelBatch(spriteBatch);
+        }
+
+        // Лучи и свечение для рядов врат. Батч — Immediate + AlphaBlend + PointClamp
+        internal static void DrawHalo(SpriteBatch spriteBatch, Rectangle gate, int fromRow, int rows, in Look look, float opacity)
+        {
+            Texture2D texture = TextureAssets.Tile[ModContent.TileType<AetherGate_tile>()].Value;
             MiscShaderData halo = GameShaders.Misc["SoADev:AetherGateHalo"];
-            halo.UseOpacity(1f);
-            halo.Shader.Parameters["uAwake"]?.SetValue(awake);
+            halo.UseOpacity(opacity);
+            SetLook(halo.Shader.Parameters, look);
             halo.Shader.Parameters["uQuad"]?.SetValue(new Vector2(HaloWidthPx, texture.Height));
             halo.Apply();
-            int haloX = (int)at.X + (texture.Width - HaloWidthPx) / 2;
-            spriteBatch.Draw(texture, new Rectangle(haloX, (int)at.Y, HaloWidthPx, TilePx), row, Color.White);
+
+            Vector2 at = new Vector2(gate.X, gate.Y + fromRow) * TilePx - Main.screenPosition.Floor();
+            var source = new Rectangle(0, fromRow * TilePx, texture.Width, rows * TilePx);
+            spriteBatch.Draw(texture, new Rectangle((int)at.X + (texture.Width - HaloWidthPx) / 2, (int)at.Y, HaloWidthPx, source.Height),
+                source, Color.White);
+        }
+
+        // Ряд спрайта, сдвинутый на shiftPx вниз; что вышло за проём врат, уже в камне и не рисуется.
+        // Свет мира — четыре угла ряда там, где он сейчас стоит. Батч — тот же, что у DrawHalo
+        internal static void DrawSlice(SpriteBatch spriteBatch, Rectangle gate, int row, int shiftPx, in Look look)
+        {
+            Texture2D texture = TextureAssets.Tile[ModContent.TileType<AetherGate_tile>()].Value;
+            int top = (gate.Y + row) * TilePx + shiftPx;
+            int cutTop = Math.Max(0, gate.Y * TilePx - top);
+            int cutBottom = Math.Max(0, top + TilePx - gate.Bottom * TilePx);
+            if (cutTop + cutBottom >= TilePx)
+                return;
 
             MiscShaderData lit = GameShaders.Misc["SoADev:AetherGate"];
             lit.UseOpacity(1f);
             EffectParameterCollection parameters = lit.Shader.Parameters;
+            SetLook(parameters, look);
             int right = gate.Right - 1;
-            parameters["uLightTL"]?.SetValue(EdgeLight(gate.X, j - 1, j));
-            parameters["uLightTR"]?.SetValue(EdgeLight(right, j - 1, j));
-            parameters["uLightBL"]?.SetValue(EdgeLight(gate.X, j, j + 1));
-            parameters["uLightBR"]?.SetValue(EdgeLight(right, j, j + 1));
+            parameters["uLightTL"]?.SetValue(EdgeLight(gate.X, top));
+            parameters["uLightTR"]?.SetValue(EdgeLight(right, top));
+            parameters["uLightBL"]?.SetValue(EdgeLight(gate.X, top + TilePx));
+            parameters["uLightBR"]?.SetValue(EdgeLight(right, top + TilePx));
             lit.Apply();
             GraphicsDevice device = Main.graphics.GraphicsDevice;
             device.Textures[1] = _map.Value;
             device.SamplerStates[1] = SamplerState.PointClamp;
-            spriteBatch.Draw(texture, at, row, Color.White);
-            SoAVfx.EndPixelBatch(spriteBatch);
 
-            // Свет на стыке двух рядов: среднее, чтобы между рядами не было ступеньки. За краем
-            // врат уже камень, он темнее, — там берётся сам ряд
-            Vector3 EdgeLight(int x, int above, int below)
+            var source = new Rectangle(0, row * TilePx + cutTop, texture.Width, TilePx - cutTop - cutBottom);
+            spriteBatch.Draw(texture, new Vector2(gate.X * TilePx, top + cutTop) - Main.screenPosition.Floor(), source, Color.White);
+
+            // Свет на высоте y (px мира) между серединами двух рядов тайлов: без ступеньки на стыке. За краем
+            // врат уже камень, он темнее, — там берётся крайний ряд
+            Vector3 EdgeLight(int x, int y)
             {
-                above = Math.Max(above, gate.Y);
-                below = Math.Min(below, gate.Bottom - 1);
-                return (Lighting.GetColor(x, above).ToVector3() + Lighting.GetColor(x, below).ToVector3()) * 0.5f;
+                float middle = y / (float)TilePx - 0.5f;
+                int above = (int)MathF.Floor(middle);
+                Vector3 upper = Lighting.GetColor(x, Math.Clamp(above, gate.Y, gate.Bottom - 1)).ToVector3();
+                Vector3 lower = Lighting.GetColor(x, Math.Clamp(above + 1, gate.Y, gate.Bottom - 1)).ToVector3();
+                return Vector3.Lerp(upper, lower, middle - above);
             }
+        }
+
+        private static void SetLook(EffectParameterCollection parameters, in Look look)
+        {
+            parameters["uAwake"]?.SetValue(look.Awake);
+            parameters["uTurn"]?.SetValue(look.Turn);
+            parameters["uCharge"]?.SetValue(look.Charge);
+            parameters["uDissolve"]?.SetValue(look.Dissolve);
+            parameters["uCut"]?.SetValue(look.Cut);
+            parameters["uHalf"]?.SetValue((float)look.Half);
         }
 
         public override bool RightClick(int i, int j)
@@ -143,6 +193,8 @@ namespace SoADev.Content.Tiles.Shrines
 
         public override void MouseOver(int i, int j)
         {
+            if (ShimmerVaultSystem.Opened)
+                return;
             Player player = Main.LocalPlayer;
             player.noThrow = 2;
             player.cursorItemIconEnabled = true;

@@ -12,15 +12,17 @@ using SoADev.Content.Projectiles.VoidWandererFight;
 namespace SoADev.Content.NPCs.Bosses
 {
     // Комета: снимает шляпу, припадает к земле — и нет его. Дальше он росчерк: CometCount раз пролетает через весь
-    // экран сквозь то место, где игрок будет, каждый раз под новым углом. Тонкий луч показывает путь заранее.
+    // экран сквозь то место, где игрок будет, каждый раз под новым углом. Путь показывает линия: сперва она едет вместе с
+    // игроком, чуть впереди него, потом вспыхивает и стоит — отсюда и надо уйти.
     // След от него ещё горит, потом рассыпается пылью, и пыль летит за игроком (StarMote).
     public partial class VoidWanderer
     {
         private const int CometFirst = 32, CometCount = 5;
-        private const int CometAim = 18, CometFly = 6, CometRest = 5, CometStep = CometAim + CometFly + CometRest;
+        private const int CometAim = 27, CometLock = 14, CometFly = 6, CometRest = 5, CometStep = CometAim + CometFly + CometRest;
         private const int CometLand = CometFirst + CometStep * CometCount, CometEnd = CometLand + 32;
         private const float CometReach = 1060f;         // от середины росчерка до его конца: за край экрана
         private const float CometWidth = 30f;
+        private const float CometAhead = 15f;           // на столько тиков бега линия впереди игрока
         private const float CometTurn = 0.6f;           // угол от прошлого росчерка не меньше
         private const int CometRibbon = 46, CometCrumble = 12;      // сколько живёт след и когда сыплется пыль
         private const int CometMotes = 8;
@@ -103,6 +105,15 @@ namespace SoADev.Content.NPCs.Bosses
                 AimComet(target, k);
             if (_cometFrom[k] == Vector2.Zero)
                 return;             // точки ещё не доехали
+            if (t is > 0f and <= CometLock)
+            {
+                // Линия едет за игроком, угол прежний; последнее слово — за сервером
+                Vector2 half = (_cometTo[k] - _cometFrom[k]) / 2f, middle = Ahead(target, CometAhead);
+                _cometFrom[k] = middle - half;
+                _cometTo[k] = middle + half;
+                if (t == CometLock && Server)
+                    NPC.netUpdate = true;
+            }
             NPC.Center = _cometFrom[k];
             if (t < CometAim)
                 return;
@@ -119,7 +130,7 @@ namespace SoADev.Content.NPCs.Bosses
                 CrumbleComet(target, k);
         }
 
-        // Угол — любой, но заметно другой, чем прошлый; середина — там, где игрок окажется к пролёту
+        // Угол — любой, но заметно другой, чем прошлый; середина — чуть впереди игрока
         private void AimComet(Player target, int k)
         {
             float last = k > 0 ? (_cometTo[k - 1] - _cometFrom[k - 1]).ToRotation() : 10f, angle;
@@ -127,7 +138,7 @@ namespace SoADev.Content.NPCs.Bosses
             do
                 angle = Main.rand.NextFloat(MathHelper.TwoPi);
             while (k > 0 && MathF.Abs(MathF.Sin(angle - last)) < MathF.Sin(CometTurn) && ++tries < 20);
-            Vector2 way = angle.ToRotationVector2(), middle = target.Center + target.velocity * (CometAim + CometFly * 0.5f) * 0.9f;
+            Vector2 way = angle.ToRotationVector2(), middle = Ahead(target, CometAhead);
             _cometFrom[k] = middle - way * CometReach;
             _cometTo[k] = middle + way * CometReach;
             NPC.netUpdate = true;
@@ -174,15 +185,31 @@ namespace SoADev.Content.NPCs.Bosses
             Vector2 middle = (_cometFrom[k] + _cometTo[k]) / 2f;
             if (CometClock(k) == 2f)
                 SoundEngine.PlaySound(SoundID.Item25 with { Pitch = 0.1f + k * 0.12f, Volume = 0.6f, MaxInstances = 3 }, middle);
+            else if (CometClock(k) == CometLock)
+                SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.45f + k * 0.08f, Volume = 0.6f, MaxInstances = 3 }, middle);
             else if (CometClock(k) == CometAim)
             {
                 SoundEngine.PlaySound(SoundID.DD2_BetsyWindAttack with { Pitch = 0.35f + k * 0.06f, Volume = 1f, MaxInstances = 3 }, middle);
                 SoundEngine.PlaySound(SoundID.Item9 with { Pitch = -0.4f, Volume = 0.7f, MaxInstances = 3 }, middle);
                 ScreenShake.Punch(middle, Vector2.Normalize(_cometTo[k] - _cometFrom[k]), 9f, 10f, 14, 2200f, "SoADev:WandererComet");
                 CameraFocusFx.ZoomPunch(0.025f);
+                WandererNight.Pulse(middle, 0.7f);
+                SowAlong(_cometFrom[k], _cometTo[k]);
             }
         }
 
+        // Где росчерк вошёл в землю возле игрока, вспыхивает трава
+        private static void SowAlong(Vector2 from, Vector2 to)
+        {
+            if (MathF.Abs(to.Y - from.Y) < 40f)
+                return;
+            int row = WandererNight.SurfaceAt((int)(Main.LocalPlayer.Center.X / 16f), (int)(Main.LocalPlayer.Center.Y / 16f) - 6, 40);
+            float t = (row * 16f - from.Y) / (to.Y - from.Y);
+            if (row > 0 && t is > 0f and < 1f)
+                WandererSteps.Sow(new Vector2(MathHelper.Lerp(from.X, to.X, t), row * 16f - 20f), 90f, 7);
+        }
+
+        // Тело и след рисует шейдер (WandererNight.DrawComet), голову — звезда. Без шейдера остаются полосы света
         private void DrawComet(SpriteBatch sb)
         {
             for (int i = 0; i < CometCount; i++)
@@ -192,13 +219,17 @@ namespace SoADev.Content.NPCs.Bosses
                     continue;
                 if (t < CometAim)
                 {
-                    // луч вытягивается с той стороны, откуда он выйдет, и перед пролётом белеет
-                    float grown = Ease(Ramp(t, 0f, 9f)), warn = t / CometAim;
-                    DrawBeam(sb, _cometFrom[i], _cometTo[i], 0f, grown, 3 + (int)(warn * 3f), RayTip * (0.15f + 0.3f * warn), 0f, i);
-                    DrawBeam(sb, _cometFrom[i], _cometTo[i], 0f, grown, 1, Color.Lerp(LineColor, Color.White, warn) * (0.6f + 0.4f * warn), 0f, i);
+                    // линия вытягивается с той стороны, откуда он выйдет
+                    DrawAim(sb, _cometFrom[i], _cometTo[i], Ease(Ramp(t, 0f, 9f)), Ramp(t, CometLock, CometAim), Pulse(Ramp(t, CometLock - 1, CometLock + 9)), t, false, 1f, i);
                     continue;
                 }
                 float head = MathHelper.Clamp((t - CometAim + 1f) / CometFly, 0f, 1f), age = MathF.Max(0f, t - CometAim - CometFly) / CometRibbon;
+                if (WandererNight.DrawComet(sb, _cometFrom[i], _cometTo[i], head < 1f ? head : 1.2f, age, CometWidth, i * 0.37f + 0.11f))
+                {
+                    if (head < 1f)
+                        DrawStar(sb, Snap(Vector2.Lerp(_cometFrom[i], _cometTo[i], head)), 9, false, 1f, 1f, 1f);
+                    continue;
+                }
                 float thin = 1f - age;
                 DrawBeam(sb, _cometFrom[i], _cometTo[i], 0f, head, (int)(30f * thin * thin) + 2, IrisColor(i * 0.21f + age) * (0.42f * thin), age, i);
                 DrawBeam(sb, _cometFrom[i], _cometTo[i], 0f, head, (int)(17f * thin * thin) + 1, RayColor * (0.8f * thin), age, i + 7);

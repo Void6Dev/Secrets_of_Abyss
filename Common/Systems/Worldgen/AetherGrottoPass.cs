@@ -8,6 +8,7 @@ using Terraria.ModLoader;
 using Terraria.WorldBuilding;
 using SoADev.Common.Utils;
 using SoADev.Content.Items.Consumables.Keys;
+using SoADev.Content.Tiles.Furniture.Sets;
 
 namespace SoADev.Common.Systems
 {
@@ -158,7 +159,6 @@ namespace SoADev.Common.Systems
         private const int ChWalls = 971;
         private const int ChTunnel = 977;
 
-        private const int GoldChestStyle = 1;
         private const int AetherTorchStyle = 23;
 
         public AetherGrottoPass(string name, float loadWeight) : base(name, loadWeight)
@@ -341,7 +341,7 @@ namespace SoADev.Common.Systems
             foreach (int dx in new[] { -3, 3 })
                 WorldGen.PlaceTile(centerX + dx, roofY + 3, TileID.Torches, true, true, -1, AetherTorchStyle);
 
-            int index = WorldGen.PlaceChest(centerX, floorY, TileID.Containers, false, GoldChestStyle);
+            int index = WorldGen.PlaceChest(centerX, floorY, (ushort)FurnitureSets.Aetherium.TileType(FurnitureKind.Chest));
             if (index < 0)
                 return false;
             FillChest(Main.chest[index]);

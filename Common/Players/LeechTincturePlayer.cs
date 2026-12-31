@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Content.Buffs;
@@ -22,6 +23,7 @@ namespace SoADev.Common.Players
         private const int DrainDrops = 4;
         private const int DropGap = 3;              // капли вылетают друг за другом
         private const float DropSpeed = 14f;
+        private static readonly SoundStyle DrainGulp = new("SoADev/Assets/Sounds/Swamp/LeechGulp", 1, 2) { Volume = 0.18f, Pitch = 0.35f, PitchVariance = 0.15f, MaxInstances = 1 };
         private static readonly Color Blood = new(240, 28, 76);
         private static readonly Color BloodDark = new(168, 14, 60);
 
@@ -30,6 +32,7 @@ namespace SoADev.Common.Players
         {
             public Vector2 From, Bend;
             public int Age, Life;
+            public bool First;
         }
 
         private readonly List<Drop> _drops = new();
@@ -93,7 +96,7 @@ namespace SoADev.Common.Players
             for (int i = 0; i < DrainDrops; i++)
             {
                 float bend = (i % 2 == 0 ? 1f : -1f) * Main.rand.NextFloat(24f, 60f);
-                _drops.Add(new Drop { From = _lastWound, Bend = side * bend, Age = -i * DropGap, Life = life });
+                _drops.Add(new Drop { From = _lastWound, Bend = side * bend, Age = -i * DropGap, Life = life, First = i == 0 });
             }
             SoAParticles.SpawnGlow(_lastWound, Vector2.Zero, Blood, 90f, 24f, 14);
         }
@@ -106,6 +109,8 @@ namespace SoADev.Common.Players
                 if (++drop.Age >= drop.Life || Player.dead)
                 {
                     _drops.RemoveAt(i);
+                    if (drop.First && !Player.dead)
+                        SoundEngine.PlaySound(DrainGulp, Player.Center);
                     SoAParticles.SpawnGlow(Player.Center, Player.velocity, Blood * 0.8f, 40f, 120f, 16);
                     continue;
                 }

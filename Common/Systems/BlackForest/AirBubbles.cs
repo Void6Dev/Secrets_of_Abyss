@@ -217,6 +217,19 @@ namespace SoADev.Common.Systems.BlackForest
                     : GrowFrames + bubble.Age / WobbleTicks % WholeFrames;
                 DrawFrame(bubble.Position, frame);
             }
+            foreach (NPC npc in Main.ActiveNPCs)
+                DrawDecoy(npc.ModNPC as IBubbleDecoy);
+            foreach (Projectile projectile in Main.ActiveProjectiles)
+                DrawDecoy(projectile.ModProjectile as IBubbleDecoy);
+        }
+
+        private static void DrawDecoy(IBubbleDecoy decoy)
+        {
+            if (decoy == null || !decoy.TryGetBubble(out Vector2 at, out float growth, out int pop))
+                return;
+            int frame = pop > 0 ? GrowFrames + WholeFrames + Math.Min((pop - 1) * PopFrames / PopTicks, PopFrames - 1)
+                : growth < 1f ? (int)(growth * GrowFrames) : GrowFrames + (int)(Main.GameUpdateCount / WobbleTicks % WholeFrames);
+            DrawFrame(at, frame);
         }
 
         // На пиксельной сетке мира 2x2

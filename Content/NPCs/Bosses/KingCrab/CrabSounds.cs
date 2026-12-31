@@ -78,9 +78,14 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         public static readonly SoundStyle KnightDrag = SoundID.DD2_MonkStaffGroundImpact with { Pitch = -0.1f, Volume = 0.45f, PitchVariance = 0.1f, MaxInstances = 2 };
         public static readonly SoundStyle KnightRush = SoundID.DD2_MonkStaffSwing with { Pitch = -0.4f, Volume = 0.8f, MaxInstances = 2 };
         public static readonly SoundStyle KnightWallHit = SoundID.DD2_OgreGroundPound with { Pitch = 0.45f, Volume = 0.8f, MaxInstances = 2 };
+        public static readonly SoundStyle KnightGuard = new(Path + "KnightGuard") { Volume = 0.5f, PitchVariance = 0.08f, MaxInstances = 2 }; // щит поднят: замах, стойка
+        public static readonly SoundStyle KnightDaze = new(Path + "ShellHit", 2) { Pitch = 0.45f, Volume = 0.35f, PitchVariance = 0.1f, MaxInstances = 1 }; // шатается, панцирь гремит
+        public static readonly SoundStyle KnightDeath = new(Path + "KnightDeath") { Volume = 0.9f, PitchVariance = 0.05f, MaxInstances = 2 }; // тяжело рассыпался
+        public static readonly SoundStyle KnightStrain = SoundID.Item27 with { Pitch = -0.55f, Volume = 0.55f, PitchVariance = 0.1f, MaxInstances = 1 }; // щит на пределе: трещит
 
         // ---------- МАГ: ВОДА ----------
         public static readonly SoundStyle MageCharge = SoundID.DD2_DarkMageCastHeal with { Pitch = 0.2f, Volume = 0.6f, MaxInstances = 2 };
+        public static readonly SoundStyle MageBless = SoundID.DD2_DarkMageHealImpact with { Pitch = 0.15f, Volume = 0.8f, MaxInstances = 2 }; // сила перешла к паладину
         public static readonly SoundStyle MageBreak = SoundID.DD2_WitherBeastCrystalImpact with { Pitch = 0.25f, Volume = 0.8f, MaxInstances = 2 };
         public static readonly SoundStyle GeyserWarn = SoundID.SplashWeak with { Pitch = -0.4f, Volume = 0.55f, MaxInstances = 2 };
         public static readonly SoundStyle GeyserBurst = SoundID.Item96 with { Pitch = -0.3f, Volume = 0.9f, MaxInstances = 3 };

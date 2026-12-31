@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using SoADev.Common.Graphics;
 using SoADev.Common.Graphics.Particles;
@@ -10,13 +11,16 @@ namespace SoADev.Content.NPCs.Enemies
 {
     // Показ угря. Всё здесь — косметика клиента, на бой не влияет; точки берутся с позвоночника,
     // который строит отрисовка, так что эффекты сидят ровно на изогнутом теле.
+    //   • Засада: тлеет один фонарь на хвосте; проснулся — свет пробегает от хвоста к голове (fxAlert).
     //   • Плавание: струйка пузырей с кончика хвоста (чаще на скорости), редкий выдох из жабры,
     //     светлые штрихи кильватера за хвостом. Разгон — хвост бьёт чаще (FindFrame) и след гуще.
     //   • Резкий поворот: на изгибе тела вихрь пузырей и брызги, выброшенные наружу поворота.
     //   • Замах: заряд бежит от хвоста к голове (маска свечения), за фронтом вода «кипит» мелкими
-    //     пузырьками, на фронте проскакивают короткие дуги; в конце искрит раскрытая пасть.
+    //     пузырьками, на фронте проскакивают короткие дуги; пасть втягивает воду. Прицел заперт —
+    //     блик в глазу и щелчок: дальше угорь уже не доворачивает.
     //   • Рывок: кольцо-хлопок у головы и конус пузырей назад, по телу бегут дуги тока,
-    //     за телом — пузырьковый след и штрихи скорости. Вылет из воды — брызги по ходу.
+    //     за телом — пузырьковый след и штрихи скорости, а в воде ещё миг дрожит пробитый током канал.
+    //     Вылет из воды — брызги по ходу. Удар о стену — кольцо, крошка, трещина и фонтан искр.
     //   • Разряд (после рывка): вспышка и искры со всего тела, потом тело вяло потрескивает,
     //     из жабры идут пузыри. Снова заряжен — искра в глазу.
     //   • Удар по игроку: дуга тока от пасти к игроку и искры на нём.
@@ -31,8 +35,8 @@ namespace SoADev.Content.NPCs.Enemies
 
         // Точки тела в px кадра (лицом влево, от кончика морды)
         private const float MouthFrameX = 8f;
-        private const float GillFrameX = 28f;
-        private const float TailFrameX = 188f;
+        private const float GillFrameX = 32f;
+        private const float TailFrameX = 184f;   // фонарь на кончике хвоста
 
         private const float WakeMinSpeed = 2.5f;
         private const float TurnMinSpeed = 3.5f;
@@ -40,6 +44,9 @@ namespace SoADev.Content.NPCs.Enemies
         private const int TurnCooldown = 18;
         private const float AccelThreshold = 0.25f;
         private const int ShockArcTicks = 12;
+        private const float WakeGlowTicks = 24f;
+        private const int ChannelTicks = 16;        // столько канал рывка дотлевает в воде
+        private static readonly Color GritColor = new(176, 160, 132);
 
         private Vector2 fxPrevVelocity;
         private EelState fxPrevState;
@@ -56,6 +63,12 @@ namespace SoADev.Content.NPCs.Enemies
         private int shockTicks;
         private int shockTarget = -1;
 
+        private float fxAlert;          // 0 — огни погашены, 1 — горит весь
+        private bool fxLocked;
+        private bool channelLive;       // рывок ещё идёт, конец канала едет за телом
+        private Vector2 channelFrom, channelTo;
+        private int channelTicks, channelSeed;
+
         private void UpdateFx()
         {
             float speed = NPC.velocity.Length();
@@ -70,6 +83,11 @@ namespace SoADev.Content.NPCs.Enemies
                 if (wet != fxPrevWet && speed > 3f)
                     SurfaceSplash(wet, forward, speed);
             }
+            else
+            {
+                fxAlert = State == EelState.Lurk ? 0f : 1f;
+            }
+            fxAlert = MathHelper.Clamp(fxAlert + (State == EelState.Lurk ? -1f : 1f) / WakeGlowTicks, 0f, 1f);
 
             if (wet)
             {
@@ -90,6 +108,7 @@ namespace SoADev.Content.NPCs.Enemies
                     SputterFx(wet);
                     break;
             }
+            UpdateChannel(wet);
 
             if (fxTurnCooldown > 0)
                 fxTurnCooldown--;
@@ -215,20 +234,29 @@ namespace SoADev.Content.NPCs.Enemies
             switch (to)
             {
                 case EelState.Windup:
-                    // Заряд зарождается в хвосте
-                    SoAParticles.SpawnGlint(FramePoint(TailFrameX), ArcEdge, 12f, 14);
+                    // Заряд зарождается в хвосте. Второй замах злее: вспышка по всему телу
+                    fxLocked = false;
+                    bool second = Attack == Strike.Second;
+                    SoundEngine.PlaySound(SoundID.DD2_LightningBugZap with { Volume = 0.7f, Pitch = second ? 0.2f : -0.3f }, NPC.Center);
+                    SoAParticles.SpawnGlint(FramePoint(TailFrameX), ArcEdge, second ? 18f : 12f, 14);
+                    if (second)
+                    {
+                        SoAParticles.SpawnGlow(FramePoint(90f), Vector2.Zero, GlowColor * 0.4f, 120f, 50f, 14);
+                        SetCrackle(0f, 1f, 1f, 6);
+                    }
                     break;
 
                 case EelState.Dash:
+                    SoundEngine.PlaySound(SoundID.Item96 with { Volume = 0.6f, Pitch = 0.4f }, NPC.Center);
                     // Хлопок: кольцо у головы, вспышка, конус пузырей назад, разлёт искр
                     SoAImpactFx.Arc(head, 70f, ArcCore * 0.9f, ArcEdge * 0.7f, 14);
                     SoAParticles.SpawnGlow(head, Vector2.Zero, GlowColor * 0.6f, 30f, 100f, 14);
                     SoAParticles.AddLight(head, GlowColor, 1.2f, 14);
                     if (NPC.wet)
                     {
-                        for (int i = 0; i < 14; i++)
+                        for (int i = 0; i < 18; i++)
                         {
-                            Vector2 velocity = (-forward).RotatedByRandom(0.7f) * Main.rand.NextFloat(1.5f, 4.5f);
+                            Vector2 velocity = (-forward).RotatedByRandom(0.7f) * Main.rand.NextFloat(1.5f, 5f);
                             SoAParticles.SpawnBubble(FramePoint(Main.rand.NextFloat(0f, 60f)) + Main.rand.NextVector2Circular(6f, 6f),
                                 velocity, Main.rand.NextFloat(2f, 5f), BubbleColor, Main.rand.Next(40, 70));
                         }
@@ -239,6 +267,13 @@ namespace SoADev.Content.NPCs.Enemies
                         spark.noGravity = true;
                     }
                     SetCrackle(0f, 0.4f, 1f, 8);
+                    channelLive = NPC.wet;
+                    channelFrom = channelTo = head;
+                    channelSeed = Main.rand.Next(10000);
+                    break;
+
+                case EelState.Recover when Attack == Strike.Slammed:
+                    SlamFx(fxPrevVelocity.SafeNormalize(forward));
                     break;
 
                 case EelState.Recover when from == EelState.Dash:
@@ -260,6 +295,17 @@ namespace SoADev.Content.NPCs.Enemies
                     fxSputterTimer = 10;
                     break;
 
+                case EelState.Swim when from == EelState.Lurk:
+                    // Проснулся: распрямляется, стряхивая пузыри, глаз вспыхивает последним
+                    SoundEngine.PlaySound(SoundID.DD2_LightningBugZap with { Volume = 0.45f, Pitch = -0.7f }, NPC.Center);
+                    SoAParticles.SpawnGlint(FramePoint(TailFrameX), ArcEdge, 14f, 14);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        SoAParticles.SpawnBubble(BodyPoint(Main.rand.NextFloat()) + Main.rand.NextVector2Circular(6f, 6f),
+                            Main.rand.NextVector2Circular(1.2f, 1.2f), Main.rand.NextFloat(2f, 4f), BubbleColor, Main.rand.Next(50, 90));
+                    }
+                    break;
+
                 case EelState.Swim when from == EelState.Recover:
                     // Снова заряжен — искра в глазу
                     SoAParticles.SpawnGlint(FramePoint(12f), new Color(255, 140, 110), 10f, 12);
@@ -279,6 +325,24 @@ namespace SoADev.Content.NPCs.Enemies
                 SoAParticles.SpawnBubble(FramePoint(x) + Main.rand.NextVector2Circular(5f, 5f),
                     new Vector2(Main.rand.NextFloat(-0.2f, 0.2f), -Main.rand.NextFloat(0.4f, 1f)),
                     Main.rand.NextFloat(1.5f, 2.5f), BubbleColor, Main.rand.Next(30, 55));
+            }
+
+            // Пасть втягивает воду: штрихи сбегаются к ней спереди
+            Vector2 mouth = FramePoint(MouthFrameX);
+            if (wet && WindupProgress > 0.35f && Main.rand.NextBool(2))
+            {
+                Vector2 ahead = (mouth - NPC.Center).SafeNormalize(new Vector2(bodyFacing, 0f)).RotatedByRandom(0.9f);
+                float reach = Main.rand.NextFloat(30f, 54f);
+                SoAParticles.SpawnStreak(mouth + ahead * reach, -ahead * (reach / 13f), WakeColor * (0.25f + 0.35f * WindupProgress), 2f,
+                    gravity: 0f, life: 13, lengthPerSpeed: 3f);
+            }
+
+            if (!fxLocked && Timer <= AimLockTicks)
+            {
+                fxLocked = true;
+                SoundEngine.PlaySound(SoundID.Item93 with { Volume = 0.35f, Pitch = 0.6f, MaxInstances = 2 }, NPC.Center);
+                SoAParticles.SpawnGlint(FramePoint(12f), new Color(255, 140, 110), 16f, AimLockTicks + 4, () => FramePoint(12f));
+                SoAParticles.AddLight(mouth, GlowColor, 0.7f, AimLockTicks);
             }
 
             if (Main.GameUpdateCount % 4 == 0)
@@ -318,6 +382,64 @@ namespace SoADev.Content.NPCs.Enemies
                     -forward * Main.rand.NextFloat(0.3f, 1.2f) + Main.rand.NextVector2Circular(0.4f, 0.4f),
                     Main.rand.NextFloat(2f, 4f), BubbleColor, Main.rand.Next(40, 70));
             }
+        }
+
+        // Канал рывка: от точки броска до хвоста. Рывок кончился — конец стоит, канал гаснет
+        private void UpdateChannel(bool wet)
+        {
+            if (channelLive)
+            {
+                channelTicks = ChannelTicks;
+                channelTo = FramePoint(TailFrameX - 30f);
+                channelLive = State == EelState.Dash && wet;
+            }
+            else if (channelTicks > 0)
+            {
+                channelTicks--;
+            }
+        }
+
+        private void DrawDashChannel()
+        {
+            if (channelTicks <= 0 || Vector2.Distance(channelFrom, channelTo) < 24f)
+                return;
+            // Дотлевая, мигает через раз и рвётся с начала
+            float fade = channelTicks / (float)ChannelTicks;
+            if (!channelLive && channelTicks / 2 % 2 == 0)
+                return;
+            Vector2 from = Vector2.Lerp(channelTo, channelFrom, fade);
+            int seed = channelSeed + (int)(Main.GameUpdateCount / 3);
+            PixelLightning.Draw(from, channelTo, seed, ArcCore * (0.7f * fade), ArcEdge * (0.6f * fade),
+                segment: 18f, jag: 9f, forkChance: 0.3f, width: 1, halo: ArcHalo * (0.6f * fade));
+        }
+
+        // Врезался: вся сила рывка уходит в стену
+        private void SlamFx(Vector2 into)
+        {
+            Vector2 at = NPC.Center + into * (HitboxSize / 2f + 4f);
+            SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.35f, Pitch = 0.5f }, at);
+            SoundEngine.PlaySound(SoundID.DD2_LightningBugZap with { Volume = 0.6f, Pitch = -0.6f }, at);
+            SoAImpactFx.Shock(at, 90f, ArcCore * 0.9f, ArcEdge * 0.7f, 14);
+            SoAParticles.SpawnGlow(at, Vector2.Zero, GlowColor * 0.6f, 40f, 130f, 14);
+            SoAParticles.AddLight(at, GlowColor, 1.2f, 14);
+            ScreenShake.Punch(at, into, 3f, 6f, 10, 700f);
+
+            Point tile = (at + into * 8f).ToTileCoordinates();
+            SoAParticles.SpawnTileCrack(tile.X, tile.Y, 1);
+            for (int i = 0; i < 12; i++)
+            {
+                Vector2 back = (-into).RotatedByRandom(1.1f);
+                SoAParticles.SpawnStreak(at, back * Main.rand.NextFloat(2f, 6f), i % 3 == 0 ? ArcCore : ArcEdge, 2f,
+                    gravity: 0.05f, life: Main.rand.Next(12, 22), lengthPerSpeed: 2.5f);
+                if (i % 2 == 0)
+                    SoAParticles.SpawnClod(at, back * Main.rand.NextFloat(1f, 3.5f), GritColor, Main.rand.NextBool(3) ? 4f : 2f);
+                if (NPC.wet)
+                    SoAParticles.SpawnBubble(at + Main.rand.NextVector2Circular(8f, 8f), back * Main.rand.NextFloat(0.8f, 3f),
+                        Main.rand.NextFloat(2f, 6f), BubbleColor, Main.rand.Next(50, 90));
+            }
+            SoAParticles.SpawnPuff(at, -into * 0.6f, GritColor, opacity: 0.6f, life: 34);
+            SetCrackle(0f, 0.6f, 1f, 8);
+            fxSputterTimer = 8;
         }
 
         // После разряда тело вяло потрескивает, жабры гонят пузыри
@@ -385,6 +507,14 @@ namespace SoADev.Content.NPCs.Enemies
         private void SpawnDeathFx()
         {
             Vector2 mid = BodyPoint(0.4f);
+            SoAImpactFx.Arc(mid, 130f, ArcCore * 0.8f, ArcEdge * 0.6f, 16);
+            for (int i = 0; i < 16; i++)
+            {
+                float x = MathHelper.Lerp(HeadCenterFrameX, TailFrameX, i / 15f);
+                Vector2 outward = BodyNormal(x) * (i % 2 == 0 ? 1f : -1f);
+                SoAParticles.SpawnStreak(FramePoint(x), outward.RotatedByRandom(0.5f) * Main.rand.NextFloat(2f, 5f),
+                    i % 3 == 0 ? ArcCore : ArcEdge, 2f, gravity: 0.05f, life: Main.rand.Next(12, 24), lengthPerSpeed: 2.5f);
+            }
             SoAParticles.SpawnGlow(mid, Vector2.Zero, GlowColor * 0.6f, 80f, 180f, 16);
             SoAParticles.AddLight(mid, GlowColor, 1.3f, 16);
             if (!NPC.wet)

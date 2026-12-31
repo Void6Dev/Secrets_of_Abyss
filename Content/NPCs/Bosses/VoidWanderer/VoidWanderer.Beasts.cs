@@ -10,8 +10,10 @@ namespace SoADev.Content.NPCs.Bosses
     // ни стоять, ни просто бежать нельзя:
     //   кит    — ныряет под круг, пробивает его снизу под игроком, выпрыгивает и рушится обратно: от падения бегут валы;
     //   краб   — поднимается из-за круга во весь рост, три раза бьёт клешнёй сверху, потом сводит обе по кругу — вверх от них;
-    //   змей   — гонится за игроком и бросается; тело длинное, само по себе стена.
-    // Ответ везде один: увести удар и сменить место, когда цель выбрана (метка замерла, пасть раскрылась).
+    //   змей   — кружит рядом, замирает с раскрытой пастью и бросается по прямой. Ранит только бросок, голова и шея:
+    //            остальное время он голубой, и сквозь него можно пройти.
+    // Ответ везде один: увести удар и сменить место, когда цель выбрана (метка замерла, змей застыл). От выбора до удара —
+    // три четверти секунды: игрок с места разгоняется медленно, и за меньшее время не ушёл бы даже тот, кто всё понял. Каждый зверь выходит в долю музыки, и бьют они тоже в неё.
     // Места, куда целятся (_aim), и змей (_serpent) считаются на каждой машине от одной цели, сервер их поправляет.
     // Рисунок и звук — .BeastsVisuals.cs
     public partial class VoidWanderer
@@ -19,20 +21,22 @@ namespace SoADev.Content.NPCs.Bosses
         private enum Beast { Whale, Crab, Serpent }
 
         private const int BeastCall = 45, BeastCount = 3, BeastGone = 10;
-        private static readonly int[] BeastTicks = { 152, 232, 214 };
-        private static int BeastLap(int n) => Late(n) ? 76 : 26;        // на столько следующий выходит раньше
+        private static readonly int[] BeastTicks = { 152, 287, 242 };   // без BeastLap — целое число пар долей (StopBeat)
+        private static int BeastLap(int n) => Late(n) ? 62 : 17;        // на столько следующий выходит раньше
 
         // Кит, тики: метка замерла, вылетел, пробил круг, цель падения замерла, упал, ушёл
-        private const int WhaleLock = 26, WhaleUp = 33, WhaleBreach = 46, WhaleAim = 92, WhaleFall = 116, WhaleDown = 129;
+        private const int WhaleLock = 8, WhaleUp = 33, WhaleBreach = 46, WhaleAim = 76, WhaleFall = 116, WhaleDown = 129;
         private const float WhaleDeep = 470f, WhaleHigh = 600f, WhaleHalf = 190f, WhaleFat = 70f;
 
         // Краб: удары клешнёй, потом обе сходятся
-        private const int CrabRise = 34, CrabSlams = 3, CrabFirst = 78, CrabGap = 38, CrabLock = 15, CrabDrop = 6;
-        private const int PinchSet = 168, PinchGo = 192, PinchHit = 206, CrabSink = 214;
+        private const int CrabRise = 34, CrabSlams = 3, CrabFirst = 90, CrabGap = 45, CrabReach = 66, CrabLock = 47, CrabDrop = 6;     // Reach — рука пошла к цели, Lock — цель выбрана
+        private const int PinchSet = 196, PinchGo = 234, PinchHit = 248, CrabSink = 258;
         private const float ClawReach = 218f;       // от запястья до кончика
+        private const int ClawHalf = 56;            // половина ширины удара сверху
 
-        private const int SerpentLinks = 21, SerpentGone = 184;
-        private const int BiteFirst = 34, BiteGap = 50, BiteWarn = 17, BiteRun = 18;
+        private const int SerpentLinks = 21, SerpentGone = 222;
+        private const int BiteFirst = 36, BiteGap = 68, BiteAim = 14, BiteWarn = 36, BiteRun = 17, BiteRest = 12;     // Aim — направление выбрано, Warn — бросился, Rest — выдохся
+        private const int BiteLinks = 4;            // звеньев за головой, которые ранят в броске
         private const float SerpentStep = 42f;
 
         private readonly float[] _aim = new float[8];       // от середины круга: 0, 1 — кит; 2..5 — клешни; 6 — тело краба
@@ -143,10 +147,10 @@ namespace SoADev.Content.NPCs.Bosses
             for (int k = 0; k < CrabSlams; k++)
             {
                 float left = SlamAt(k) - t;
-                if (left is > CrabLock and <= CrabGap + 4f)
-                    _aim[2 + k] = left > CrabGap + 2f ? goal : Chase(_aim[2 + k], OnDisc(goal, 60f), 0.22f, 20f);
+                if (left is > CrabLock and <= CrabReach + 4f)
+                    _aim[2 + k] = left > CrabReach + 2f ? OnDisc(goal, 120f) : Chase(_aim[2 + k], OnDisc(goal, 120f), 0.22f, 20f);       // у самого края клешня не достаёт
                 if (Due(n, since, i * 5 + k + 8, BeastStart(i, n) + SlamAt(k)))
-                    Hit(_aim[2 + k], Late(n) ? 5 : 4, crest: true, 160f);
+                    Hit(_aim[2 + k], Late(n) ? 4 : 3, crest: true, 160f, high: CrestLow);
             }
             if (t < PinchGo - 4)
                 _aim[5] = t < PinchSet ? OnDisc(goal, 220f) : Chase(_aim[5], OnDisc(goal, 220f), 0.15f, 10f);
@@ -168,12 +172,12 @@ namespace SoADev.Content.NPCs.Bosses
                 if ((k % 2 == 0 ? first : -first) != side)
                     continue;
                 float left = SlamAt(k) - t;       // тиков до удара
-                if (left > CrabGap || left < -34f)
+                if (left > CrabReach || left < -34f)
                     continue;
-                float reach = Ease(Ramp(left, CrabGap, CrabLock + 5f)) * (1f - Ease(Ramp(-left, 14f, 34f)));
+                float reach = Ease(Ramp(left, CrabReach, CrabLock + 5f)) * (1f - Ease(Ramp(-left, 14f, 34f)));
                 float drop = Ramp(left, CrabDrop, 0f), cock = Ramp(left, CrabLock, CrabDrop) * (left > 0f ? 1f - drop : 0f);
                 var over = new Vector2(_aim[2 + k], MathHelper.Lerp(-470f - 50f * cock, -ClawReach + 14f, left < 0f ? 1f : drop * drop));
-                at = Vector2.Lerp(rest, over, reach);
+                at = Vector2.Lerp(at, over, reach);        // от прошлого удара, а не из покоя: та же клешня могла ещё не вернуться
                 turn = MathHelper.Lerp(turn, MathHelper.PiOver2 * (side > 0 ? 1f : -3f), reach);
                 open = MathHelper.Lerp(open, left > 0f ? 0.75f : 0f, reach);
             }
@@ -200,12 +204,17 @@ namespace SoADev.Content.NPCs.Bosses
                 _serpentTurn = way > 0 ? 0.35f : MathHelper.Pi - 0.35f;
                 _serpentPath.Clear();
             }
-            float bite = BiteClock(t), speed = Late(n) ? 14.5f : 13f, agile = Late(n) ? 0.082f : 0.072f;
-            if (bite is >= 0f and < BiteWarn)
-                (speed, agile) = (7f, 0.16f);            // целится: почти встал, пасть раскрыта
+            Vector2 goal = target.Center + target.velocity * 6f - SceneAt;
+            // издалека догоняет, рядом ходит кругами медленнее, чем бежит игрок
+            float bite = BiteClock(t), speed = MathHelper.Clamp((Vector2.Distance(goal, _serpent) - 300f) * 0.05f, Late(n) ? 8.5f : 7.5f, 24f), agile = 0.06f;
+            if (bite is >= 0f and < BiteAim)
+                (speed, agile) = (5f, 0.17f);            // целится: почти встал, пасть раскрыта
+            else if (bite is >= BiteAim and < BiteWarn)
+                (speed, agile) = (0f, 0f);               // выбрал и застыл: туда и бросится
             else if (bite is >= BiteWarn and < BiteWarn + BiteRun)
-                (speed, agile) = (Late(n) ? 29f : 26f, 0.008f);
-            Vector2 goal = target.Center + target.velocity * 8f - SceneAt;
+                (speed, agile) = (Late(n) ? 27f : 24f, 0f);
+            else if (bite is >= BiteWarn + BiteRun and < BiteWarn + BiteRun + BiteRest)
+                (speed, agile) = (6f, 0.03f);
             if (t > SerpentGone)
                 (goal, speed, agile) = (_serpent + new Vector2(MathF.Cos(_serpentTurn) * 200f, -500f), 24f, 0.08f);
             float turn = MathHelper.WrapAngle((goal - _serpent).ToRotation() - _serpentTurn);
@@ -271,7 +280,7 @@ namespace SoADev.Content.NPCs.Bosses
                             continue;
                         Vector2 wrist = SceneAt + ClawPose(k % 2 == 0 ? first : -first, first, t).At;
                         from = _aim[2 + k];
-                        if (body.Intersects(new Rectangle((int)wrist.X - 66, (int)wrist.Y - 20, 132, (int)ClawReach + 20)))
+                        if (body.Intersects(new Rectangle((int)wrist.X - ClawHalf, (int)wrist.Y - 20, ClawHalf * 2, (int)ClawReach + 20)))
                             return true;
                     }
                     if (t is < PinchGo or > PinchHit + 5)
@@ -285,10 +294,10 @@ namespace SoADev.Content.NPCs.Bosses
                     }
                     return false;
                 default:
-                    if (t < 4f)
+                    if (BiteClock(t) is < BiteWarn or > BiteWarn + BiteRun)
                         return false;
                     from = _serpent.X;
-                    for (int link = 0; link <= SerpentLinks; link++)
+                    for (int link = 0; link <= BiteLinks; link++)
                     {
                         Vector2 at = SceneAt + SerpentPoint(link * SerpentStep, out _);
                         if (body.Intersects(Utils.CenteredRectangle(at, new Vector2(link == 0 ? 62f : 46f * LinkFat(link)))))

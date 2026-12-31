@@ -1,29 +1,31 @@
 using Terraria;
-using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using SoADev.Common.Players;
 
 namespace SoADev.Content.Buffs
 {
-    // Давление глубины. Вешается и снимается каждый тик из TidePressurePlayer:
-    // сам по себе ничего не делает, это индикатор для игрока — иконка и подсказка,
-    // почему уходит воздух и тают жизни. Числа эффекта живут в TidePressurePlayer.
+    // Давление глубины. Вешается и снимается каждый тик из TidePressurePlayer: сам по себе ничего не делает,
+    // это значок для игрока — здесь воздух уходит быстрее, а без костюма разорвёт
     public class CrushingPressureDebuff : ModBuff
     {
-        public override string Texture => "Terraria/Images/Buff_" + BuffID.Weak;
-
         public override void SetStaticDefaults()
         {
+            SuitedText = this.GetLocalization("Suited");
             Main.debuff[Type] = true;
             Main.buffNoSave[Type] = true;
             Main.buffNoTimeDisplay[Type] = true;   // держится, пока игрок на глубине
         }
 
-        // В подсказке — текущая сила давления, чтобы было видно, что дают жемчужины
+        public static LocalizedText SuitedText { get; private set; }
+
+        // Костюм снимает угрозу — в подсказке остаётся один воздух
         public override void ModifyBuffText(ref string buffName, ref string tip, ref int rare)
         {
-            float pressure = Main.LocalPlayer.GetModPlayer<TidePressurePlayer>().Pressure;
-            tip = string.Format(tip, pressure.ToString("0.00"));
+            var pressure = Main.LocalPlayer.GetModPlayer<TidePressurePlayer>();
+            if (!pressure.Exposed)
+                tip = SuitedText.Value;
+            tip = string.Format(tip, pressure.AirHaste.ToString("0.0"));
         }
     }
 }

@@ -198,7 +198,10 @@ namespace SoADev.Content.NPCs.Enemies
             _rope ??= new HarpoonRope();
             _rope.Update(_hand, _end, Taut ? 1.01f : 1.12f, 0.35f, Taut);
             if (first)
+            {
                 _rope.Twang(5f);
+                SoundEngine.PlaySound(SoundID.DD2_BallistaTowerShot with { Pitch = -0.5f, Volume = 0.4f, MaxInstances = 2 }, _hand);
+            }
             if (Main.rand.NextBool(7))
                 _rope.Drip();
 

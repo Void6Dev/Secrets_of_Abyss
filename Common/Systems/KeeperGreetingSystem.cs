@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics;
@@ -39,6 +40,9 @@ namespace SoADev.Common.Systems
         private const int BoostOut = 30;
         private const int UnlockAt = ReleaseAt - 5;
         private const float CloseUpZoom = 1.2f;
+
+        // Механизм щёлкает, пока луч доворачивается, и стихает вместе с ним (SwingTicks)
+        private static readonly SoundStyle LampTurn = new("SoADev/Assets/Sounds/Lighthouse/LampTurn") { Volume = 0.65f, MaxInstances = 1 };
 
         private static int _timer = -1;
         private static int _seen;
@@ -173,6 +177,7 @@ namespace SoADev.Common.Systems
             _angle = _fromAngle;
             _timer = 0;
             _seen = 0;
+            SoundEngine.PlaySound(LampTurn, lamp.Center);
         }
 
         // Для проверки (dev-команда): сцену можно показать ещё раз

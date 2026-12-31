@@ -73,18 +73,24 @@ namespace SoADev.Content.Projectiles
         public override bool PreDraw(ref Color lightColor)
         {
             Texture2D tex = TextureAssets.Projectile[Type].Value;
-            Texture2D glow = SilhouetteCache.Get(tex);
-            for (int i = Projectile.oldPos.Length - 1; i >= 1; i--)
-            {
-                if (Projectile.oldPos[i] == Vector2.Zero)
-                    continue;
-                float t = 1f - i / (float)Projectile.oldPos.Length;
-                Main.EntitySpriteDraw(glow, Projectile.oldPos[i] + Projectile.Size / 2f - Main.screenPosition, null,
-                    TrailGlow * (t * 0.5f), Projectile.oldRot[i], tex.Size() / 2f, 0.6f + 0.4f * t, SpriteEffects.None, 0);
-            }
+            DrawTrail(Projectile, tex);
             Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, null, lightColor, Projectile.rotation,
                 tex.Size() / 2f, 1f, SpriteEffects.None, 0);
             return false;
+        }
+
+        // Голубой след летящего зуба: силуэт спрайта по старым местам. Им же летит зуб с ожерелья (AncientTooth)
+        internal static void DrawTrail(Projectile projectile, Texture2D tex)
+        {
+            Texture2D glow = SilhouetteCache.Get(tex);
+            for (int i = projectile.oldPos.Length - 1; i >= 1; i--)
+            {
+                if (projectile.oldPos[i] == Vector2.Zero)
+                    continue;
+                float t = 1f - i / (float)projectile.oldPos.Length;
+                Main.EntitySpriteDraw(glow, projectile.oldPos[i] + projectile.Size / 2f - Main.screenPosition, null,
+                    TrailGlow * (t * 0.5f), projectile.oldRot[i], tex.Size() / 2f, 0.6f + 0.4f * t, SpriteEffects.None, 0);
+            }
         }
     }
 }

@@ -23,7 +23,7 @@ namespace SoADev.Content.Items.Consumables.Keys
 
         private static readonly Vector3 LightRgb = new(0.5f, 0.3f, 0.6f);
 
-        private static readonly Color GlowColor = new(215, 150, 235);
+        internal static readonly Color GlowColor = new(215, 150, 235);
 
         public override void SetStaticDefaults()
         {
@@ -87,7 +87,7 @@ namespace SoADev.Content.Items.Consumables.Keys
             return false;
         }
 
-        private static void ApplyShader()
+        internal static void ApplyShader()
         {
             MiscShaderData shader = GameShaders.Misc["SoADev:AetherKey"];
             shader.UseOpacity(1f);

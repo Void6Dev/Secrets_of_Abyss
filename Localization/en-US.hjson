@@ -178,9 +178,9 @@ Mods: {
 				Tooltip: Your line heats up slower and you have more time to jerk the rod when fighting a fish
 			}
 
-			DeepBreathPotion: {
-				DisplayName: Deep Breath Potion
-				Tooltip: The depths of the Tide eat your air more slowly
+			DeepBreathingTechniquePotion: {
+				DisplayName: Deep Breathing Technique Potion
+				Tooltip: Increases breath capacity by {0}%
 			}
 
 			Leech: {
@@ -278,6 +278,21 @@ Mods: {
 				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
 			}
 
+			CaptainChest: {
+				DisplayName: Captain's Chest
+				Tooltip: ""
+			}
+
+			AetheriumChest: {
+				DisplayName: Aetherium Chest
+				Tooltip: ""
+			}
+
+			AbyssChest: {
+				DisplayName: Abyss Chest
+				Tooltip: ""
+			}
+
 			HermitCrabItem: {
 				DisplayName: Hermit Crab
 				Tooltip: ""
@@ -310,7 +325,7 @@ Mods: {
 					Hold to heat, release to throw
 					An early release ricochets between enemies
 					Release when white-hot to saw through an enemy and leave a fire wheel
-					Burning kills give embers, 3 embers call down fire comets
+					Hits give embers, white-hot ones give twice as many; 3 embers call down fire comets
 					Overheating burns your hand but pierces enemies
 					'''
 			}
@@ -340,6 +355,11 @@ Mods: {
 				Tooltip: Black boulders in the grip of old roots
 			}
 
+			SwollenStone: {
+				DisplayName: Swollen Stone
+				Tooltip: No pickaxe will take it, but it is about to burst on its own
+			}
+
 			Kelpwood: {
 				DisplayName: Kelpwood
 				Tooltip: Twisted stems, turned to timber in the dark
@@ -358,6 +378,11 @@ Mods: {
 			RiftSlate: {
 				DisplayName: Rift Slate
 				Tooltip: Don't stare back
+			}
+
+			Agate: {
+				DisplayName: Agate
+				Tooltip: Every ring took a thousand years
 			}
 
 			TidestoneBrick: {
@@ -595,6 +620,15 @@ Mods: {
 				Tooltip: ""
 			}
 
+			RoomDoor: {
+				DisplayName: Room Door
+				Tooltip:
+					'''
+					Dev tool: a door to a room that is not on the world map
+					Keeps its room when moved
+					'''
+			}
+
 			StructureWand: {
 				DisplayName: Structure Wand
 				Tooltip:
@@ -650,7 +684,7 @@ Mods: {
 				DisplayName: Mermaid's Wreath
 				Tooltip:
 					'''
-					Air lasts 3 times longer in deep water
+					Allows breathing underwater, but not below the first seal of Nobody's Shore
 					Lights the water around you
 					'''
 			}
@@ -665,6 +699,11 @@ Mods: {
 				DisplayName: Rubber
 			}
 
+			SteelBar: {
+				Tooltip: ""
+				DisplayName: Steel Bar
+			}
+
 			WeddingRing: {
 				DisplayName: Wedding Ring
 				Tooltip:
@@ -677,6 +716,95 @@ Mods: {
 			RubberGlove: {
 				DisplayName: Rubber Glove
 				Tooltip: Immunity to Electrified
+			}
+
+			AncientToothNecklace: {
+				DisplayName: Ancient Tooth Necklace
+				Tooltip:
+					'''
+					Increases armor penetration by 10
+					Hits leave teeth in the enemy, up to five: each lowers its defense by 2
+					When the enemy dies, the teeth fly at others nearby and get stuck in them
+					'''
+			}
+
+			BlueEyedBerry: {
+				DisplayName: Blue-Eyed Berry
+				Tooltip: Grows on the vines of the Black Forest
+			}
+
+			BerryBunch: {
+				DisplayName: Berry Bunch
+				Tooltip:
+					'''
+					Hangs in the water and glows
+					Bursts when hit with a slingshot
+					Mothfish prefer it to a lamp
+					'''
+			}
+
+			Headlamp: {
+				DisplayName: Headlamp
+				Tooltip:
+					'''
+					Shines farther and brighter than the lamp on a helmet
+					Enemies in its beam take 12% more damage from you
+					Mothfish take no interest in it
+					'''
+			}
+
+			Slingshot: {
+				DisplayName: Slingshot
+				Tooltip:
+					'''
+					Shoots blue-eyed berries that stick and glow
+					The third berry on one enemy bursts them all
+					Makes no noise
+					'''
+			}
+
+			FalseBubble: {
+				DisplayName: False Bubble
+				Tooltip:
+					'''
+					Hangs a bubble in the water that draws enemies in
+					Bites everyone nearby when touched
+					Up to three bubbles at once
+					'''
+			}
+
+			GorgonHead: {
+				DisplayName: Gorgon Head
+				Tooltip:
+					'''
+					Latches onto an enemy and squeezes it
+					Ends with one crushing squeeze
+					Leaps to another enemy if its prey dies
+					'''
+			}
+
+			RagCloak: {
+				DisplayName: Rag Cloak
+				Tooltip:
+					'''
+					Stay still in water and you will pass for seaweed
+					Your lamp goes out while you do
+					30% more damage from hiding and for 3 seconds after
+					'''
+			}
+
+			MothfishItem: {
+				DisplayName: Mothfish
+				Tooltip: Gets into any lamp
+			}
+
+			Stingaree: {
+				DisplayName: Stingaree
+				Tooltip:
+					'''
+					The stingray's tail stings enemies that come close and poisons them
+					Stings more often in water
+					'''
 			}
 
 			BalloonWings: {
@@ -703,6 +831,30 @@ Mods: {
 			SoulOfFusion: {
 				DisplayName: Soul of Fusion
 				Tooltip: Binds the strongest of trinkets into one
+			}
+
+			DiverHelmet: {
+				DisplayName: Diver's Helmet
+				Tooltip:
+					'''
+					Increases breath capacity by {0}%
+					Provides light when worn
+					'''
+				SetBonus:
+					'''
+					Withstands the pressure of the deep
+					Swim quickly in any direction
+					'''
+			}
+
+			DiverSuit: {
+				DisplayName: Diver's Wetsuit
+				Tooltip: Increases breath capacity by {0}%
+			}
+
+			DiverFins: {
+				DisplayName: Diver's Fins
+				Tooltip: Grants the ability to swim
 			}
 
 			ChitinHelmet: {
@@ -903,6 +1055,15 @@ Mods: {
 					'''
 			}
 
+			SparkGap: {
+				DisplayName: Spark Gap
+				Tooltip:
+					'''
+					Summons a pair of shadow jellies
+					They flank an enemy and strike an arc between themselves
+					'''
+			}
+
 			SingingConch: {
 				DisplayName: Singing Conch
 				Tooltip:
@@ -941,6 +1102,7 @@ Mods: {
 					'''
 					Water no longer slows you down
 					Hold jump underwater to shoot up out of the water
+					Briefly bear the pressure of the deep, making the next launch stronger
 					No fall damage from water landings
 					'''
 			}
@@ -974,8 +1136,10 @@ Mods: {
 				DisplayName: Depth Pearl
 				Tooltip:
 					'''
-					Permanently eases the pressure of the deep (up to 4)
+					The deep permanently takes your air more slowly (up to 4)
 					The deep never lets go completely
+					Hold %KEY% in the deep to draw its pressure into the pearl
+					Press again to let it all out towards the cursor
 					'''
 			}
 
@@ -1043,7 +1207,7 @@ Mods: {
 				DisplayName: Telescope
 				Tooltip:
 					'''
-					Right-click to look at the sky
+					Right-click to look at the sky, scroll to zoom
 					Someone has scratched a star over the twelve on its eyepiece
 					'''
 			}
@@ -1184,6 +1348,14 @@ Mods: {
 			KingCrabBubble.DisplayName: Royal Bubble
 			ShadowJellyDischarge.DisplayName: Shadow Discharge
 			ShadowJellyTether.DisplayName: Shadow Current
+			StingrayBolt.DisplayName: Stingray Bolt
+			AncientTooth.DisplayName: Ancient Tooth
+			SlingBerry.DisplayName: Blue-Eyed Berry
+			BerryBunchLight.DisplayName: Berry Bunch
+			FalseBubbleRod.DisplayName: False Bubble
+			FalseBubbleTrap.DisplayName: False Bubble
+			GorgonHeadProjectile.DisplayName: Gorgon Head
+			StingareeSting.DisplayName: Stingaree
 			FireTornadoProjectile.DisplayName: Lava Maelstrom
 			TidesandBallFalling.DisplayName: Tidesand Ball
 			AbyssArrowProjectile.DisplayName: Abyss Arrow
@@ -1214,6 +1386,7 @@ Mods: {
 			CrabStaffCharge.DisplayName: Water Column
 			CrabStaffGeyser.DisplayName: Water Column
 			CrabPaladinMinion.DisplayName: Crab Paladin
+			SparkGapPair.DisplayName: Shadow Jellies
 			CrabStaffHoldout.DisplayName: Crab Staff Holdout
 			BarnaclePlug.DisplayName: Lime Plug
 			HarpoonerHarpoon.DisplayName: Harpooner Harpoon
@@ -1244,6 +1417,8 @@ Mods: {
 			LobbingMortarHoldout.DisplayName: Lob Mortar Holdout
 			ToothbreakerFang.DisplayName: Toothbreaker Fang
 			ArcherfishHoldout.DisplayName: Archerfish Holdout
+			PearlJet.DisplayName: Pearl Jet
+			SlingshotHoldout.DisplayName: Slingshot Holdout
 		}
 
 		DeathMessages: {
@@ -1296,7 +1471,8 @@ Mods: {
 
 			CrushingPressureDebuff: {
 				DisplayName: Crushing Pressure
-				Description: The crushing depths (pressure {0}) drain your air faster and weaken your defense and speed. Leave the water, and the pressure grows deadlier by the second
+				Description: Air runs out {0} times faster. Without the full Diver's set your body will burst
+				Suited: Air runs out {0} times faster
 			}
 
 			KnockedDownDebuff: {
@@ -1309,6 +1485,11 @@ Mods: {
 				Description: Dazzled for a few seconds
 			}
 
+			SparkGapBuff: {
+				DisplayName: Shadow Jellies
+				Description: Keep out of the middle
+			}
+
 			CrabPaladinBuff: {
 				DisplayName: Crab Paladin
 				Description: Your very own armored crustacean. Try not to waste its loyalty
@@ -1319,9 +1500,9 @@ Mods: {
 				Description: Your line is {0}% tougher, and you have {1}% more time to jerk the rod when fighting a fish
 			}
 
-			DeepBreathBuff: {
-				DisplayName: Deep Breath
-				Description: Depth pressure consumes {0}% less air
+			DeepBreathingTechniqueBuff: {
+				DisplayName: Deep Breathing Technique
+				Description: Increases breath capacity by {0}%
 			}
 
 			FishOilBuff: {
@@ -1385,10 +1566,16 @@ Mods: {
 			Tidestone_tile.MapEntry: Tidestone
 			Sealstone_tile.MapEntry: Sealstone
 			Rootstone_tile.MapEntry: Rootstone
+			SwollenStone_tile.MapEntry: Swollen Stone
 			Kelpwood_tile.MapEntry: Kelpwood
 			AbyssStone_tile.MapEntry: Abyss Stone
 			Shellstone_tile.MapEntry: Shellstone
 			RiftSlate_tile.MapEntry: Rift Slate
+			Agate_tile.MapEntry: Agate
+			QuartzSpire_tile.MapEntry: Quartz
+			QuartzClump_tile.MapEntry: Quartz
+			QuartzPendant_tile.MapEntry: Quartz
+			QuartzShard_tile.MapEntry: Quartz
 			TidestoneBrick_tile.MapEntry: Tidestone Brick
 			Flotsam_tile.MapEntry: Washed Ashore
 			Driftwood_tile.MapEntry: Driftwood
@@ -1397,6 +1584,7 @@ Mods: {
 			LighthouseChain_tile.MapEntry: Lighthouse Chain
 			BloodBell_tile.MapEntry: Blood Bell
 			CursedSkull_tile.MapEntry: Cursed Skull
+			RoomDoor_tile.MapEntry: Room Door
 			Telescope_tile.MapEntry: Telescope
 			CrabRoyalAltar_tile.MapEntry: Royal Tide Altar
 			ShadowCoral_tile.MapEntry: Shadow Coral
@@ -1411,6 +1599,8 @@ Mods: {
 			TideSeal_tile.MapEntry: Tide Seal
 			TideSealBarrier_tile.MapEntry: Sealed Passage
 			AetherGate_tile.MapEntry: Aether Gate
+			PressureGate_tile.MapEntry: Pressure Gate
+			CheckValve_tile.MapEntry: Check Valve
 			DepthPearlShrine_tile.MapEntry: Pearl Shrine
 			VerseShell_tile.MapEntry: Singing Shell
 			VerseAltar_tile.MapEntry: Verse Altar
@@ -1421,13 +1611,15 @@ Mods: {
 
 		Misc: {
 			IdeaItem: Idea item
-			GillsDepth: Does not work below the first seal of Nobody's Shore
+			NoDeepAir: Does not allow breathing below the first seal of Nobody's Shore
+			DiverPartSource: Can be dug up with a Treasure Detector or found in Tide Crates
 			WorkInProgress: Work in progress
 			CaptainsKeyDrop: Carried by the Thieving Crab while the captain's cabin is locked
 			StrangeMatterDrop: In the Dungeon after Golem is defeated
 			AetherKeyDrop: While the Aether Gate is locked
 			ResidentKeyDrop: While its owner's house is locked
 			AnyWings: Any Wings
+			AnyLamp: Any Lamp
 
 			BalloonWings: {
 				Bound: Wings: {0}
@@ -1439,7 +1631,7 @@ Mods: {
 			KingCrabSubtitle: Lord of the Seas
 			DrownedElderSubtitle: Strongest in the Village
 			VoidWandererSubtitle: Creature from the Other World
-			PressureDeath: "{0} was crushed by the weight of the deep"
+			PressureDeath: "{0} was torn apart by the pressure of the deep"
 			DeepBeastDeath: Something saw {0}
 			RespawnSkip: "{0} to skip"
 		}
@@ -1478,6 +1670,26 @@ Mods: {
 
 			TideBeast.DisplayName: Deep Beast
 
+			Fibber: {
+				DisplayName: Fibber
+				Bestiary: It hangs a bubble in front of its jaws, just like the ones bubble shells blow. A real bubble rises. This one does not.
+			}
+
+			AirHog: {
+				DisplayName: Air Hog
+				Bestiary: It stands head down in the weeds for days, and nobody can tell it from a vine. It draws water through its snout, and other people's air along with it.
+			}
+
+			GorgonStar: {
+				DisplayName: Gorgon Star
+				Bestiary: It settles in a narrow passage and spreads its arms. Light makes it curl up and wait until the light is gone.
+			}
+
+			Mothfish: {
+				DisplayName: Mothfish
+				Bestiary: A small fish with wide fins. It swims to any light, and a lamp under a flock of them soon goes dim.
+			}
+
 			ShadowJelly: {
 				DisplayName: Shadow Jelly
 				Bestiary: It drifts through the black water like a sunken lantern. Its glowing ichor is prized by those who dare the tide.
@@ -1486,6 +1698,11 @@ Mods: {
 			MireLeech: {
 				DisplayName: Mire Leech
 				Bestiary: It thrived when the stilt village drowned. Now it owns the still water, and it remembers the taste of the people who built the piers.
+			}
+
+			Stingray: {
+				DisplayName: Stingray
+				Bestiary: It glides past as if you were not worth the turn. By the time the spots on its wings light up, the sting is already pointing at you.
 			}
 
 			SwampPiranha: {
@@ -1919,6 +2136,15 @@ Mods: {
 					Label: "[i:LaserRuler] Show Boss Hitboxes"
 					Tooltip: Draws the hitboxes of the King Crab's body, crown, claws and projectiles over the world.
 				}
+
+				ForestDarkness: {
+					Label: "[i:Torch] Black Forest Darkness"
+					Tooltip:
+						'''
+						0 is the forest as drawn, 100 leaves only what real light touches.
+						/soaforest dark opens the same slider over the game.
+						'''
+				}
 			}
 		}
 
@@ -1929,6 +2155,7 @@ Mods: {
 			ShellfishCrownJet.DisplayName: Shellfish Crown jet (rise / dash)
 			GamblingGlove.DisplayName: Gambling Glove: place a bet
 			ArmorAbility.DisplayName: Armor set ability
+			PearlPressure.DisplayName: Depth Pearl: gather and release pressure
 		}
 
 		StructureTool: {
@@ -2179,6 +2406,95 @@ Mods: {
 				Quest: Angler's quests
 				SmallPond: Small ponds
 				BloodMoon: Blood Moon
+			}
+		}
+
+		Telescope: {
+			Fish: {
+				Name: The Fish
+				Text: People check it before casting. It is right about as often as a guess.
+			}
+
+			Anchor: {
+				Name: The Anchor
+				Text: The only anchor on this shore that nobody has lost.
+			}
+
+			Lighthouse: {
+				Name: The Lighthouse
+				Text: Older than the one on the breakwater. Nobody has to keep it lit.
+			}
+
+			Crab: {
+				Name: The Crab
+				Text: Its claws are up. Some say it is a threat, some say it is giving in.
+			}
+
+			Hook: {
+				Name: The Hook
+				Text: Only the Lighthouse stands between it and the Fish. Not a bite in all these years.
+			}
+
+			Eel: {
+				Name: The Eel
+				Text: Fishermen are sure it is an eel. The ones who sailed farthest would rather not say.
+			}
+
+			PoleStar: {
+				Name: The Pole Star
+				Text: The whole sky walks around it while it stays put. Sailors steer by it when the shore is out of sight.
+			}
+
+			Mercury: {
+				Name: Mercury
+				Text: Never strays far from the sun, so it is never up for long.
+			}
+
+			Venus: {
+				Name: Venus
+				Text: Lights up before the stars or goes out after them. Has a crescent, like the moon.
+			}
+
+			Mars: {
+				Name: Mars
+				Text: Red with dust. Sometimes it feels like someone there is looking back.
+				TextAfter: Red with dust. They have already paid a visit.
+			}
+
+			Jupiter: {
+				Name: Jupiter
+				Text: The biggest of the planets. Its four moons trade places in a single night.
+			}
+
+			Saturn: {
+				Name: Saturn
+				Text: The ring is thin. When it turns edge-on, there is no ring at all.
+			}
+
+			Uranus: {
+				Name: Uranus
+				Text: Lies on its side. Before telescopes everyone took it for a star.
+			}
+
+			Neptune: {
+				Name: Neptune
+				Text: No planets past this one. Sailors claim it for its color.
+			}
+
+			Moon: {
+				Name: The Moon
+				Text: Always shows the same side. The other one can't be seen from here.
+			}
+
+			Comet: {
+				Name: Comet
+				Text: Stays for a few nights and leaves. The tail always points away from the sun.
+			}
+
+			Wanderer: {
+				Name: The Traveler
+				Text: Not on any star chart. Crosses the whole sky in a night and never sits down.
+				TextAfter: Not on any star chart. No sack on his back anymore, either.
 			}
 		}
 

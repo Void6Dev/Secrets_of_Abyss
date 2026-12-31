@@ -8,7 +8,6 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Systems;
 using SoADev.Common.Graphics;
-using SoADev.Common.Graphics.Animation;
 using SoADev.Common.Graphics.Particles;
 using SoADev.Common.Utils;
 using SoADev.Content.Projectiles;
@@ -20,7 +19,8 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
     // Вся связка строится на конфликте: пока разбираешь щит паладина, маг бьёт
     // сверху; пока гонишься за магом, паладин догоняет тараном.
     // Связки с паладином отдаёт король из-под земли (King_crab.Court.cs).
-    public class CrabMage : ModNPC, IStagedNpc
+    // Позы и выдержки — CrabMage.Clips.cs, вода и смазы поз — CrabMage.Fx.cs
+    public partial class CrabMage : ModNPC, IStagedNpc
     {
         // Спрайт лежит в Court/ рядом с кодом, а неймспейс общий с королём — см. STRUCTURE.md
         public override string Texture => "SoADev/Content/NPCs/Bosses/KingCrab/Court/CrabMage";
@@ -73,8 +73,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private const int BlinkInTicks = BlinkFrames * BlinkInFrameTicks;
         private const int BlinkCooldownTicks = 150;
         private const int BlinkHitLockTicks = 60;   // столько после удара не может нырнуть
-        private const int StaffHitTick = 15;        // посох входит в песок (кадр 27)
-        private const int StaffPlantTicks = 25;
+        private const int StaffHitTick = 15;        // посох входит в песок (FrameSlam)
         private const int StaffPullTicks = 12;
 
         // ---------- Геометрия способностей ----------
@@ -115,22 +114,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private const int AloneShots = 6;
         private const float AlonePauseMult = 0.6f;
         private const float AloneSecondGeyser = 130f;
-
-        // ---------- Лист ----------
-        private const int FullSheetFrames = 39;   // полный лист мага, раскладка — клипы ниже
-
-        private static readonly SheetClip ClipIdle = new(0, 2, 14);
-        private static readonly SheetClip ClipWalk = new(2, 6, 6);
-        private static readonly SheetClip ClipCastWindup = new(8, 3, 8, loop: false);
-        private static readonly SheetClip ClipCastShot = new(11, 2, 5, loop: false);
-        private static readonly SheetClip ClipChannel = new(13, 3, 7);
-        private const int BlinkFirstFrame = 16;   // 8 кадров погружения, кадр берётся из Timer
-        private static readonly SheetClip ClipStaffPlant = new(24, 5, StaffPlantTicks / 5, loop: false);
-        private static readonly SheetClip ClipStaffHold = new(29, 4, 6);
-        private static readonly SheetClip ClipStaffPull = new(33, 3, StaffPullTicks / 3, loop: false);
-        private static readonly SheetClip ClipDazed = new(36, 3, 9);
-
-        private int _clipStart = -1;
 
         private MageState State
         {
@@ -183,9 +166,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
         public override void SetStaticDefaults()
         {
-            // Считаем кадры по файлу — тем же способом, что паладин: короткий лист
-            // уходит в LegacyFrame, а не читает кадры за его краем
-            Main.npcFrameCount[Type] = CrabKnight.CountSheetFrames(Texture);
+            Main.npcFrameCount[Type] = SheetFrames;
             NPCID.Sets.NPCBestiaryDrawModifiers hide = new() { Hide = true };
             NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, hide);
         }
@@ -422,15 +403,11 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             if (SubState == 0f)
             {
-                if (!Main.dedServ && Timer % 2f == 0f)
-                {
-                    // Пыль сходится к клешне — видно, что маг набирает залп
-                    Vector2 muzzle = Muzzle();
-                    Vector2 offset = Main.rand.NextVector2CircularEdge(40f, 40f);
-                    Dust gather = Dust.NewDustPerfect(muzzle + offset, DustID.Water, -offset * 0.06f);
-                    gather.noGravity = true;
-                }
+                if (!Main.dedServ)
+                    ChargeFx();
                 Lighting.AddLight(Muzzle(), 0.15f, 0.3f, 0.5f);
+                if (Timer == VolleyWindupTicks - 1f)
+                    SoundEngine.PlaySound(CrabSounds.MageCharge with { Volume = 0.35f, Pitch = 0.5f }, NPC.Center);
 
                 if (Timer <= 0f)
                 {
@@ -442,6 +419,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             if (Timer > 0f)
                 return;
+
+            if (!_ricochet && StateData > 0f) // первый пузырь уходит под звук самого залпа
+                SoundEngine.PlaySound(CrabSounds.BubbleShot with { Volume = 0.45f, Pitch = 0.15f }, Muzzle());
 
             if (_ricochet)
             {
@@ -536,16 +516,11 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         // Посох входит в песок, пока стоит — у основания бьёт вода, на выходе летит песок
         private void StaffFx()
         {
-            Vector2 foot = NPC.Bottom + new Vector2(NPC.direction * 24f, -4f);
+            Vector2 foot = StaffFoot();
             if (SubState == 0f && Timer == GeyserTelegraphTicks - StaffHitTick)
             {
-                SoundEngine.PlaySound(CrabSounds.GroundCrack, foot);
                 ScreenShake.Punch(foot, Vector2.UnitY, 1.5f, 8f, 8, 700f);
-                SoAParticles.SpawnGlint(foot - new Vector2(0f, 24f), new Color(190, 235, 255), 90f, 10);
-                StaffSand(foot, 10);
-                for (int i = 0; i < 8; i++)
-                    SoAParticles.SpawnDroplet(foot, new Vector2(Main.rand.NextFloatDirection() * 2.5f, -Main.rand.NextFloat(2f, 5f)),
-                        new Color(150, 220, 255), 2f, Main.rand.Next(18, 30));
+                StaffHitFx(foot);
                 return;
             }
 
@@ -553,19 +528,11 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             if (planted && Timer % 5f == 0f)
                 SoAParticles.SpawnDroplet(foot + new Vector2(Main.rand.NextFloatDirection() * 6f, 0f),
                     new Vector2(Main.rand.NextFloatDirection(), -Main.rand.NextFloat(1.5f, 3.5f)), new Color(150, 220, 255), 2f, Main.rand.Next(14, 24));
-            if (SubState != 0f && Timer == StaffPullTicks - 4f)
-                StaffSand(foot, 6);
         }
 
         private static void StaffSand(Vector2 foot, int count)
         {
-            int type = King_crab.GroundDustType(foot + new Vector2(0f, 4f));
-            for (int i = 0; i < count; i++)
-            {
-                Dust sand = Dust.NewDustDirect(foot - new Vector2(6f, 4f), 12, 6, type);
-                sand.velocity = new Vector2(Main.rand.NextFloatDirection() * 2.2f, -Main.rand.NextFloat(1f, 3.5f));
-                sand.scale = Main.rand.NextFloat(0.9f, 1.4f);
-            }
+            GroundKick.Grains(foot, new Vector2(0f, -2.6f), count);
         }
 
         // Столб теперь один снаряд на весь цикл: предупреждение, подъём, спад — всё у него
@@ -687,7 +654,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             Walk(0f);
             NPC guard = NearestPaladin();
             if (guard != null && !Main.dedServ && Timer % 2f == 0f)
-                WaterBeam(Muzzle(), guard.Center, 3);
+                WaterBeam(OrbNow(), guard.Center, 3);
             Lighting.AddLight(Muzzle(), 0.15f, 0.3f, 0.5f);
             if (!Main.dedServ && Timer == BlessChannelTicks - 1f)
                 SoundEngine.PlaySound(CrabSounds.MageCharge, NPC.Center);
@@ -886,7 +853,10 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         {
             DrawTelegraphs(spriteBatch);
             if (State != MageState.Entrance)
+            {
+                DrawSmear(spriteBatch, screenPos, drawColor);
                 return true;
+            }
 
             int t = EntranceElapsed;
             if (t < EntranceGeyserTick)
@@ -904,6 +874,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
                 SoAVfx.BeginClippedAbove(spriteBatch, NPC.Bottom.Y + 2f);
                 _clipDraw = true;
             }
+            DrawSmear(spriteBatch, screenPos, drawColor);
             return true;
         }
 
@@ -931,7 +902,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
             Color color = Color.White * (pulse * (1f - NPC.alpha / 255f));
             SpriteEffects flip = NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
             spriteBatch.Draw(_glow.Value, at, frame, color, 0f, Vector2.Zero, NPC.scale, flip, 0f);
-            Lighting.AddLight(Muzzle() + new Vector2(0f, -4f), 0.08f, 0.22f, 0.3f);
+            Lighting.AddLight(OrbNow(), 0.08f, 0.22f, 0.3f);
         }
 
         public override bool CanHitPlayer(Player target, ref int cooldownSlot) => State != MageState.Entrance;
@@ -1168,12 +1139,9 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
         private void SandPuff(int count)
         {
-            for (int i = 0; i < count; i++)
-            {
-                Dust sand = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, King_crab.GroundDustType(NPC.Bottom));
-                sand.velocity = new Vector2(Main.rand.NextFloatDirection() * 2f, -Main.rand.NextFloat(0.5f, 3f));
-                sand.scale = Main.rand.NextFloat(1f, 1.7f);
-            }
+            GroundKick.Grains(NPC.Bottom, new Vector2(0f, -2.8f), count, NPC.width * 0.6f);
+            if (count > 2 || Main.rand.NextBool(4))
+                GroundKick.Clods(NPC.Bottom, new Vector2(0f, -2.6f), Math.Max(1, count / 4));
         }
 
         // --- Служебное ---
@@ -1208,75 +1176,6 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
         private int ProjDamage(int normalDamage)
             => NPC.GetAttackDamage_ForProjectiles(normalDamage, normalDamage * 0.75f);
 
-        public override void FindFrame(int frameHeight)
-        {
-            if (Main.npcFrameCount[Type] < FullSheetFrames)
-            {
-                LegacyFrame(frameHeight);
-                return;
-            }
-
-            if (State == MageState.Blink)
-            {
-                _clipStart = -1;
-                NPC.frame.Y = BlinkFrame() * frameHeight;
-                return;
-            }
-
-            SheetClip clip = ClipForState(out bool walking);
-            if (clip.Start != _clipStart)
-            {
-                _clipStart = clip.Start;
-                NPC.frameCounter = 0;
-            }
-
-            double delta = walking ? Math.Abs(NPC.velocity.X) * 0.6 : 1.0;
-            NPC.frame.Y = clip.Advance(ref NPC.frameCounter, delta) * frameHeight;
-        }
-
-        private SheetClip ClipForState(out bool walking)
-        {
-            walking = false;
-
-            switch (State)
-            {
-                case MageState.Entrance:
-                    return EntranceElapsed < EntranceLandTick ? ClipChannel : EntranceElapsed < EntranceTicks ? ClipCastShot : ClipIdle;
-                case MageState.Channel:
-                    return ClipChannel;
-                case MageState.Dazed:
-                    return ClipDazed;
-                case MageState.Volley:
-                    return SubState == 0f ? ClipCastWindup : ClipCastShot;
-                case MageState.Geyser:
-                    if (SubState == 0f)
-                        return Timer > GeyserTelegraphTicks - StaffPlantTicks ? ClipStaffPlant : ClipStaffHold;
-                    return Timer > StaffPullTicks ? ClipStaffHold : ClipStaffPull;
-                default:
-                    if (Math.Abs(NPC.velocity.X) < 0.15f)
-                        return ClipIdle;
-                    walking = true;
-                    return ClipWalk;
-            }
-        }
-
-        private void LegacyFrame(int frameHeight)
-        {
-            if (Math.Abs(NPC.velocity.X) < 0.1f || State == MageState.Blink)
-            {
-                NPC.frameCounter = 0;
-                NPC.frame.Y = 0;
-                return;
-            }
-
-            NPC.frameCounter += Math.Abs(NPC.velocity.X) * 0.35;
-            if (NPC.frameCounter > 1000)
-                NPC.frameCounter = 0;
-
-            int index = 1 + (int)NPC.frameCounter % (Main.npcFrameCount[Type] - 1);
-            NPC.frame.Y = index * frameHeight;
-        }
-
         public override Color? GetAlpha(Color drawColor)
         {
             if (State == MageState.Dazed)
@@ -1308,7 +1207,7 @@ namespace SoADev.Content.NPCs.Bosses.KingCrab
 
             // Кадр рисует ваниль (DrawOffsetY -4: низ кадра на ступнях), PNG смотрит вправо, отражён при spriteDirection 1
             BodyGores.Burst(NPC, "CrabMage", BodyGores.CrabMage, NPC.Bottom + new Vector2(0f, NPC.gfxOffY),
-                new Vector2(33f, 47f), 66, NPC.spriteDirection == 1, hit);
+                new Vector2(SheetWidth / 2f, 75f), SheetWidth, NPC.spriteDirection == 1, hit);
         }
 
         public override void SendExtraAI(System.IO.BinaryWriter writer)

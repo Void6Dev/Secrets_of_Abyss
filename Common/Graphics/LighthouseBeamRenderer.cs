@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.Graphics.Shaders;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using SoADev.Common.Graphics.Particles;
@@ -52,6 +53,8 @@ namespace SoADev.Common.Graphics
         private const float LightSideShare = 0.3f;     // боковые огни — на трети ширины от оси
         private const float LightSideStrength = 0.6f;
         private const float ScreenMarginPx = MaxBeamLengthPx;
+
+        private static readonly SoundStyle LampLight = new("SoADev/Assets/Sounds/Lighthouse/LampLight") { Volume = 0.5f, PitchVariance = 0.06f, MaxInstances = 2 };
 
         // Разгорание и угасание
         private const int IgniteTicks = 40;            // от погашенной до полного света
@@ -198,6 +201,7 @@ namespace SoADev.Common.Graphics
                 d.noGravity = true;
             }
             SoAParticles.AddLight(lamp.Center, BeamColor, 1.6f, FlashTicks);
+            SoundEngine.PlaySound(LampLight, lamp.Center);
         }
 
         // Какая доля луча уже вышла из линзы

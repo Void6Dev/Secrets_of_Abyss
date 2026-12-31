@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
@@ -13,9 +12,10 @@ namespace SoADev.Common.Systems.Telescope
 {
     // Вид в телескоп (Tiles/Furniture/Telescope_tile): круглый окуляр на весь экран, в нём то же небо, что
     // над головой, — день, закат, ночь, погода, луна со своей фазой. Труба тянется за мышью. Любое движение,
-    // ПКМ, Esc или удар — оторваться от окуляра. Обод — часы: по нему ползёт бусина, над двенадцатью
-    // выцарапана звезда.
-    // Всё только у своего клиента. Что на небе — .Sky.cs, рисунок — .Draw.cs, призыв — .Scene.cs.
+    // ПКМ, Esc или удар — оторваться от окуляра. Колёсико приближает. Обод — часы: по нему ползёт бусина, над
+    // двенадцатью выцарапана звезда, внизу — ползунок приближения.
+    // Всё только у своего клиента. Мышь и приближение — .Aim.cs, что на небе — .Sky.cs, планеты, Полярная и
+    // комета — .Bodies.cs, подписи — .Caption.cs, рисунок — .Draw.cs, призыв — .Scene.cs.
     public partial class TelescopeView : ModSystem
     {
         private const float OpenStep = 1f / 26f, CloseStep = 1f / 15f;
@@ -43,7 +43,7 @@ namespace SoADev.Common.Systems.Telescope
             _released = false;
             _age = 0;
             _from = Main.LocalPlayer.Center;
-            _aim = MouseAim;
+            ResetAim();
             Main.playerInventory = false;
             Main.LocalPlayer.SetTalkNPC(-1);
             SoundEngine.PlaySound(SoundID.MenuOpen with { Pitch = -0.5f, Volume = 0.8f });
@@ -64,18 +64,7 @@ namespace SoADev.Common.Systems.Telescope
             _scene = -1;
             _caught = 0;
             _gazed = 0;
-        }
-
-        // Край экрана — край неба
-        private static Vector2 MouseAim
-        {
-            get
-            {
-                Vector2 half = new(PlayerInput.RealScreenWidth / 2f, PlayerInput.RealScreenHeight / 2f);
-                Vector2 off = (new Vector2(PlayerInput.MouseX, PlayerInput.MouseY) - half) / half;
-                off = Vector2.Clamp(off, -Vector2.One, Vector2.One);
-                return new Vector2(off.X * AimWide, MathHelper.Lerp(AimTop, AimLow, off.Y * 0.5f + 0.5f));
-            }
+            _caption = null;
         }
 
         public override void PostUpdateEverything()
@@ -103,9 +92,10 @@ namespace SoADev.Common.Systems.Telescope
                 UpdateScene();
             else
             {
-                _aim = Vector2.Lerp(_aim, MouseAim, AimPull);
+                UpdateAim();
                 Watch();
             }
+            UpdateCaption();
         }
 
         // ---------- интерфейс ----------

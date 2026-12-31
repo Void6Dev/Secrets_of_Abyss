@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.IO;
 using Terraria.ModLoader;
@@ -36,8 +37,9 @@ namespace SoADev.Common.Systems.TideOcean
         }
     }
 
-    // Галеон и арка правят дно уже после посадки и могут срезать часть коралла.
-    // Обрубок из двух клеток сам не исчезнет, пока его не тронут, поэтому убираем такие в конце
+    // Галеон, устье камеры с мерцанием и арка правят дно уже после посадки: срезают часть коралла
+    // или грунт под ним и под ламинарией. Сами такие остатки не исчезнут, пока их не тронут, поэтому
+    // убираем их в конце
     public class ReefCleanupPass : GenPass
     {
         public ReefCleanupPass(string name, float loadWeight) : base(name, loadWeight)
@@ -58,7 +60,8 @@ namespace SoADev.Common.Systems.TideOcean
                     removed++;
                 }
 
-            SoALog.Info("Reef", $"убрано обрезанных клеток коралла: {removed}");
+            int kelp = Tidekelp_tile.ClearUprooted(new Rectangle(10, 10, Main.maxTilesX - 20, Main.maxTilesY - 20));
+            SoALog.Info("Reef", $"убрано обрезанных клеток коралла: {removed}, ламинарии без грунта: {kelp}");
         }
 
         private static bool IsWhole(int x, int y)

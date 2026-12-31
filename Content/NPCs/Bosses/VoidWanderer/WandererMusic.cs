@@ -12,17 +12,18 @@ namespace SoADev.Content.NPCs.Bosses
     //   Sack     — внутри мешка: его мотив в зеркале, 174 удара;
     //   Ascent   — вознесение: 160 ударов, доля — ровно ступень (StepTicks);
     //   Road     — снова она, сразу с темы: врата захлопнулись, и до конца танца у полюса;
-    //   Farewell — конец по тикам сцены (.End.cs); доигрывает, когда его уже нет.
+    //   Farewell — падение по тикам сцены (.End.cs), а с её конца — петля ожидания (.Plea.cs);
+    //   Slain, Spared — приговор, тоже по тикам (.Verdict.cs); доигрывают, когда его уже нет.
     // Как части переходят друг в друга — WandererScore. Здесь — что сейчас играть и громкость; общее с игрой — SongTrack.
     public class WandererMusic : ModSystem
     {
         private const int FramesPerTick = WandererScore.Rate / 60;
         private const string Path = "Assets/Music/WandererTheme";
-        private const int FarewellTicks = 1200;         // дальше в ней тишина
         private const float Quiet = 0.05f;              // совсем в ноль нельзя: замолчавший трек ваниль заводит с начала
 
         private static int _afterglow;                  // тиков последней части ещё звучать
         private static float _duck;                     // 0 — в полный голос, 1 — почти тишина
+        private static float _hush;                     // то же после удара по лежачему: проходит само
         private static Cue _cue;                        // что играть
         private static uint _cueAt;                     // тик игры, на котором эта часть началась
         private static bool _again;                     // дорога — уже вторая, с темы
@@ -61,8 +62,11 @@ namespace SoADev.Content.NPCs.Bosses
             return least + (int)Math.Round(left / (double)FramesPerTick);
         }
 
-        // Последняя часть дозвучит, даже когда босса уже нет. played — сколько тиков оно идёт
-        internal static void KeepFarewell(int played) => _afterglow = FarewellTicks - played;
+        // Последняя часть дозвучит, даже когда босса уже нет: ещё ticks тиков
+        internal static void Linger(int ticks) => _afterglow = ticks;
+
+        // Замолчать на полуслове; вернётся сама
+        internal static void Hush() => _hush = 1.5f;
 
         public override void Load()
         {
@@ -82,7 +86,7 @@ namespace SoADev.Content.NPCs.Bosses
         public override void OnWorldUnload()
         {
             _afterglow = 0;
-            _duck = 0f;
+            _duck = _hush = 0f;
             _cue = Cue.None;
         }
 
@@ -93,11 +97,12 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (_afterglow > 0)
                 _afterglow--;
+            _hush = MathF.Max(0f, _hush - 1f / 60f);
         }
 
         private static void Conduct(On_Main.orig_UpdateAudio orig, Main self)
         {
-            if (!SongTrack.Conduct(orig, self, Slot, MathHelper.Lerp(1f, Quiet, _duck)))
+            if (!SongTrack.Conduct(orig, self, Slot, MathHelper.Lerp(1f, Quiet, MathF.Max(_duck, MathF.Min(1f, _hush)))))
                 _cue = Cue.None;
         }
 
@@ -111,7 +116,7 @@ namespace SoADev.Content.NPCs.Bosses
 
             private WandererTrack(WandererScore score) : base(score) => _score = score;
 
-            internal override bool Timed => base.Timed || _score.Now is Cue.Ascent or Cue.Farewell;
+            internal override bool Timed => base.Timed || _score.Now >= Cue.Ascent;
 
             internal long ToPhrase(long ahead, int bars) => !IsPlaying || _score.Now != _cue ? -1 : PhraseAfter(ahead, bars);
 

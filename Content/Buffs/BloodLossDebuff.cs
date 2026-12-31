@@ -8,11 +8,8 @@ namespace SoADev.Content.Buffs
 {
     // «Обескровлен»: только показывает, сколько выпили пиявки и когда вернётся.
     // Само здоровье режет LeechDrainPlayer — он же каждый тик ставит и время дебаффа.
-    // Иконка — ванильное «Кровотечение» как заглушка до своего арта
     public class BloodLossDebuff : ModBuff
     {
-        public override string Texture => "Terraria/Images/Buff_" + BuffID.Bleeding;
-
         public override void SetStaticDefaults()
         {
             Main.debuff[Type] = true;

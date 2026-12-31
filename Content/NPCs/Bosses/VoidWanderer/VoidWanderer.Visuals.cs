@@ -89,7 +89,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             EState.Arrive => Ramp(Timer, 70f, 112f),
             EState.Leave => _fleshWas * (1f - Ramp(Timer, 0f, 44f)),
-            EState.End => EndFlesh,
+            >= EState.End => EndFlesh,
             EState.Pole => PoleFlesh,
             EState.Three => Dissolving ? 1f - Ramp(Timer, 0f, 12f) : Ramp(Timer, 48f, 63f),
             _ => 1f,
@@ -102,7 +102,7 @@ namespace SoADev.Content.NPCs.Bosses
         private bool Scattered => State == EState.Three && Timer > 5f && Timer < 54f || Unseen;
 
         // Его самого сейчас не видно: он между росчерками кометы
-        private bool Unseen => State == EState.Comet && CometGone;
+        private bool Unseen => State == EState.Comet && CometGone || Gone;
 
         // Бежит сквозь игрока: касание ранит, за телом тянется шлейф
         private bool Charging => State switch
@@ -120,10 +120,10 @@ namespace SoADev.Content.NPCs.Bosses
             {
                 if (State == EState.Swallow && InCloak)
                     return 1f - Ramp(Timer, SwallowSwap + 2f, SwallowSwap + HoldTicks + 16f);
-                if (State == EState.Release && !InCloak)
-                    return Ramp(Timer, ReleaseSwap + 2f, ReleaseSwap + HoldTicks + 16f);
-                if (State == EState.End)
-                    return 1f - Ramp(Timer, EndOff + 4, EndOff + 14);       // мешок остаётся игроку
+                if (Breaching && !InCloak)
+                    return Ramp(Timer, BreachSwap + 2f, BreachSwap + HoldTicks + 16f);
+                if (Finale)
+                    return State == EState.End ? 1f - Ramp(Timer, EndOff + 4, EndOff + 14) : 0f;       // мешок остаётся игроку
                 return InCloak ? 0f : 1f;
             }
         }
@@ -131,7 +131,6 @@ namespace SoADev.Content.NPCs.Bosses
         private EPose Pose => State switch
         {
             EState.Swallow when Timer >= SwallowOpen && Timer < SwallowSwap + HoldTicks + 18f => EPose.Open,
-            EState.Release when Timer < ReleaseSwap + HoldTicks + RevealTicks * 0.6f => EPose.Open,
             EState.Sack when Timer < SackEnd - 12 => EPose.Open,
             EState.Patches when Timer < PatchEnd - 16 => EPose.Open,
             EState.Stars when Timer > FigureLock && Timer < FigureStrike => EPose.Open,
@@ -152,7 +151,7 @@ namespace SoADev.Content.NPCs.Bosses
             int act = ActFrame();
             if (act >= 0)
             {
-                if (act != _frame || !_acting)
+                if (act != _frame || !_acting || Finale || Slamming)
                     _facing = NPC.direction == 0 ? _facing : NPC.direction;     // смена позы прячет разворот
                 _acting = true;
                 _frame = act;
@@ -275,21 +274,25 @@ namespace SoADev.Content.NPCs.Bosses
 
         // ---------- КАЖДЫЙ ТИК ----------
 
-        // Мешок начинает глотать — музыка уже его; выпускает — снова дорога. О смене она узнаёт заранее (.Turn.cs)
+        // Мешок начинает глотать — музыка уже его; рвётся — уже вознесение. О смене она узнаёт заранее (.Turn.cs)
         private void Conduct()
         {
             if (Main.dedServ && State == EState.Arrive && Timer <= 1f)
                 WandererMusic.Forget();
-            bool inside = State == EState.Swallow || InCloak && State != EState.Release;
-            if (State == EState.End)
-                WandererMusic.Play(WandererScore.Cue.Farewell, Timer);
+            bool inside = State == EState.Swallow || InCloak;
+            if (Finale)
+                WandererMusic.Play(State switch
+                {
+                    EState.Slain => WandererScore.Cue.Slain,
+                    EState.Spared => WandererScore.Cue.Spared,
+                    _ => WandererScore.Cue.Farewell,
+                }, State == EState.Plea ? EndCall + Timer : Timer);
             else if (State == EState.Ladder && _slip >= SlipShut - TurnCall)
                 WandererMusic.Play(WandererScore.Cue.Road, _slip - SlipShut);       // врата захлопнулись — и сразу тема
             else if (_turnCalled && State != EState.Ladder)
                 WandererMusic.Play(State == EState.Pole ? WandererScore.Cue.Farewell : Stage switch
                 {
                     EStage.Road => WandererScore.Cue.Sack,
-                    EStage.Cloak => WandererScore.Cue.Road,
                     _ => WandererScore.Cue.Ascent,
                 }, -_turnIn);
             else if (State == EState.Ladder)
@@ -329,6 +332,7 @@ namespace SoADev.Content.NPCs.Bosses
             Sounds();
             Conduct();
 
+            ShowNight();
             float flesh = Flesh;
             Lighting.AddLight(NPC.Center, 0.30f * flesh, 0.30f * flesh, 0.62f * flesh);
             // Звёздный свет вокруг тех, с кем он дерётся: бой идёт в полночь, а героя должно быть видно
@@ -358,6 +362,7 @@ namespace SoADev.Content.NPCs.Bosses
 
         private void StepDust(Star foot)
         {
+            WandererSteps.Step(StarWorld(foot) + new Vector2(0f, 4f));
             for (int i = 0; i < 3; i++)
                 Spark(StarWorld(foot) + new Vector2(Main.rand.NextFloat(-10f, 10f), 4f), new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), 0.2f), 0.7f);
         }
@@ -394,6 +399,8 @@ namespace SoADev.Content.NPCs.Bosses
 
         public override void HitEffect(NPC.HitInfo hit)
         {
+            if (State == EState.Plea)
+                StrikeFx(hit.HitDirection);
             if (Main.dedServ)
                 return;
             if (NPC.life > 0)
@@ -403,9 +410,9 @@ namespace SoADev.Content.NPCs.Bosses
                 DragSparks();
                 return;
             }
-            if (State == EState.End)
-                SackGone();             // сам он уже погас, рассыпается мешок
-            else if (!InCloak)
+            if (Settled)
+                SackGone();             // его самого уже нет, рассыпается мешок
+            else if (!InCloak && !Finale)
                 Burst(_frame, _facing, CornerAt(NPC.Center, _facing), 9, 6f);
         }
 
@@ -450,10 +457,6 @@ namespace SoADev.Content.NPCs.Bosses
                         SoundEngine.PlaySound(SoundID.DD2_EtherianPortalOpen with { Pitch = -0.35f, Volume = 0.9f }, NPC.Center);
                     else if (Timer == SwallowCover)
                         SoundEngine.PlaySound(SoundID.DD2_BetsyWindAttack with { Pitch = -0.4f, Volume = 0.8f }, NPC.Center);
-                    break;
-                case EState.Release:
-                    if (Timer == 2f)
-                        SoundEngine.PlaySound(SoundID.DD2_EtherianPortalOpen with { Pitch = -0.1f, Volume = 0.9f }, NPC.Center);
                     break;
                 default:
                     AttackSounds();
@@ -614,8 +617,8 @@ namespace SoADev.Content.NPCs.Bosses
                     float grown = LinkGrowth((int)a, (int)b) * (here[(int)a] > 0f && here[(int)b] > 0f ? 1f : 0f);
                     if (State == EState.Leave)
                         grown = 1f - Ramp(Timer, 20f, 50f);
-                    if (State == EState.End)
-                        grown = Ramp(MathF.Min(OutAt((int)a), OutAt((int)b)) - Timer, 0f, 14f);     // звезда гаснет — и нить к ней втягивается
+                    if (Finale)
+                        grown = LinkLeft((int)a, (int)b);
                     if (grown <= 0f)
                         continue;
                     // Поверх газа линии тише и только добавляют света, чтобы не читались скелетом; посох —
@@ -640,12 +643,14 @@ namespace SoADev.Content.NPCs.Bosses
                 float flare = State == EState.Arrive ? MathF.Max(0f, 1f - StarLit(i) / 12f) : 0f;
                 if (State == EState.Dash)
                     flare = DashFlare(i);
+                else if (State == EState.Spared)
+                    flare = 1f - Ramp(Timer, i == (int)Star.Face ? SparedMeet : RelitAt(i), (i == (int)Star.Face ? SparedMeet : RelitAt(i)) + 16f) is var glow and < 1f ? glow : 0f;
                 else if (i == (int)Star.StaffTop)
                     flare = MathF.Max(flare, AttackFlare);
                 int size = StarSize[i] + (Flight(i) is > 0f and < 1f ? 1 : 0);      // в полёте ярче: видно, куда соберётся
                 DrawStar(sb, at[i], size, Warm(i), twinkle, flare, fade * left);
             }
-            if (Cloak > 0.5f && Flesh >= 1f && State != EState.End)
+            if (Cloak > 0.5f && Flesh >= 1f && !Finale)
                 DrawClasp(sb, PointIn(corner, _facing, StarAt(_frame, (int)Star.Clasp)));
         }
 

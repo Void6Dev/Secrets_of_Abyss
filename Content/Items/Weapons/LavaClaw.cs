@@ -517,6 +517,7 @@ namespace SoADev.Content.Items.Weapons
         {
             isDashing = false;
             Player.velocity = _dashDir * DashExitSpeed;
+            SoundEngine.PlaySound(SoundID.Item20 with { Volume = 0.4f, Pitch = 0.3f }, Player.Center);
             if (!Main.dedServ)
                 SpawnDashEnd(Player.Center + Player.velocity);
         }

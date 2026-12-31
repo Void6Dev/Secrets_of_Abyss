@@ -263,7 +263,7 @@ namespace SoADev.Common.Systems.Loot
                     Add(ItemID.EyePatch, 2);
                     Add(ModContent.ItemType<WineCask>(), 3);
                     Add(ModContent.ItemType<SunkenTackle>(), 4, 3, 6);
-                    Add(ModContent.ItemType<DeepBreathPotion>(), 4, 1, 3);
+                    Add(ModContent.ItemType<DeepBreathingTechniquePotion>(), 4, 1, 3);
                     Add(ModContent.ItemType<GripPotion>(), 4, 1, 3);
                     if (Main.hardMode)
                     {

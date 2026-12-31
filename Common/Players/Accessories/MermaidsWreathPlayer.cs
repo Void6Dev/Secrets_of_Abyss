@@ -4,21 +4,16 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using SoADev.Common.Graphics.Particles;
+using SoADev.Common.Systems;
 using SoADev.Content.Items.Accessories;
 
 namespace SoADev.Common.Players
 {
-    // Венок Русалки. Работает только в большом и глубоком водоёме: под водой воздух тратится
-    // втрое медленнее, вокруг носителя мягкий золотистый свет. Плавать не учит.
+    // Венок Русалки. Под водой дышится без конца, вокруг носителя мягкий золотистый свет. Ниже первой
+    // печати Ничьего берега обычный воздух не годится (PlayerAir), там венок только светит. Плавать не учит.
     public class MermaidsWreathPlayer : AccessoryPlayer
     {
-        private const int DeepCheckInterval = 10;      // водоём пересчитываем не каждый тик
-        private const int ScanHalfWidth = 12;          // область 25 × 21 тайлов вокруг головы
-        private const int ScanHalfHeight = 10;
-        private const float RequiredWaterShare = 0.45f;
-        private const int MinColumnDepth = 10;         // тайлов воды по вертикали через голову
-        private const int MaxColumnScan = 40;
-        private const int BreathSlowdown = 3;          // во сколько раз медленнее тратится воздух
+        private const int BreathPerTick = 3;           // как у ванильного вдоха над водой
         private const float FadeSpeed = 0.05f;
         private const int FrameTicks = 6;
 
@@ -28,38 +23,34 @@ namespace SoADev.Common.Players
         public int haloFrame;
         public int haloFrameCounter;
 
-        private int _checkTimer;
-        private int _breathTick;
+        // Голова под водой
+        public bool Submerged { get; private set; }
 
-        public bool InDeepWater { get; private set; }
-
-        // 0..1 — нимб плавно разгорается в глубокой воде и гаснет вне её
+        // 0..1 — нимб плавно разгорается под водой и гаснет вне её
         public float Glow { get; private set; }
 
         // Воздуха меньше трети — нимб пульсирует чаще
-        public bool LowBreath => InDeepWater && Player.breath < Player.breathMax / 3;
+        public bool LowBreath => Submerged && Player.breath < Player.breathMax / 3;
 
         public override void PostUpdate()
         {
             if (!Equipped)
             {
-                InDeepWater = false;
+                Submerged = false;
                 Glow = 0f;
                 return;
             }
 
-            if (++_checkTimer >= DeepCheckInterval)
-            {
-                _checkTimer = 0;
-                bool deep = IsInDeepWater();
-                if (deep && !InDeepWater && ShowVisual && !Main.dedServ)
-                    PlayActivationEffect();
-                InDeepWater = deep;
-            }
+            // Дыхание — забота владельца персонажа
+            if (Player.whoAmI == Main.myPlayer && PlayerAir.Ordinary(Player))
+                PlayerAir.Give(Player, BreathPerTick);
 
-            SlowBreathLoss();
+            Submerged = Player.wet && !Player.lavaWet && Collision.DrownCollision(Player.position, Player.width, Player.height, Player.gravDir);
+            // Качаясь на волнах, голова ныряет снова и снова: вспышка только у погасшего нимба
+            if (Submerged && Glow <= 0f && ShowVisual && !Main.dedServ)
+                PlayActivationEffect();
 
-            Glow = MathHelper.Clamp(Glow + (InDeepWater ? FadeSpeed : -FadeSpeed), 0f, 1f);
+            Glow = MathHelper.Clamp(Glow + (Submerged ? FadeSpeed : -FadeSpeed), 0f, 1f);
             if (Glow <= 0f)
                 return;
 
@@ -76,57 +67,8 @@ namespace SoADev.Common.Players
         // PostUpdate мёртвому не зовётся: нимб горел бы до возрождения
         public override void UpdateDead()
         {
-            InDeepWater = false;
+            Submerged = false;
             Glow = MathHelper.Max(0f, Glow - FadeSpeed);
-        }
-
-        // Ванильный отсчёт дыхания растёт на 1 за тик; откатываем его в двух тиках из трёх,
-        // и воздух уходит втрое медленнее. Дыхание — забота владельца персонажа
-        private void SlowBreathLoss()
-        {
-            if (Player.whoAmI != Main.myPlayer || !InDeepWater || Player.breathCD <= 0)
-                return;
-
-            _breathTick = (_breathTick + 1) % BreathSlowdown;
-            if (_breathTick != 0)
-                Player.breathCD--;
-        }
-
-        // Голова под водой, через неё проходит толща воды не меньше MinColumnDepth,
-        // и вода занимает заметную часть области вокруг — лужи и узкие колодцы не считаются
-        private bool IsInDeepWater()
-        {
-            Point head = (Player.Top + new Vector2(0f, 6f)).ToTileCoordinates();
-            if (!IsWater(head.X, head.Y))
-                return false;
-
-            int column = 1;
-            for (int y = head.Y - 1; column < MaxColumnScan && IsWater(head.X, y); y--)
-                column++;
-            for (int y = head.Y + 1; column < MaxColumnScan && IsWater(head.X, y); y++)
-                column++;
-            if (column < MinColumnDepth)
-                return false;
-
-            int water = 0;
-            int total = (ScanHalfWidth * 2 + 1) * (ScanHalfHeight * 2 + 1);
-            for (int x = -ScanHalfWidth; x <= ScanHalfWidth; x++)
-            {
-                for (int y = -ScanHalfHeight; y <= ScanHalfHeight; y++)
-                {
-                    if (IsWater(head.X + x, head.Y + y))
-                        water++;
-                }
-            }
-            return water >= total * RequiredWaterShare;
-        }
-
-        private static bool IsWater(int x, int y)
-        {
-            if (!WorldGen.InWorld(x, y))
-                return false;
-            Tile tile = Main.tile[x, y];
-            return tile.LiquidAmount > 128 && tile.LiquidType == LiquidID.Water;
         }
 
         public Vector2 HaloWorldPosition => (Player.gravDir < 0f ? Player.Bottom : Player.Top) + new Vector2(0f, -8f * Player.gravDir + Player.gfxOffY);
@@ -152,7 +94,7 @@ namespace SoADev.Common.Players
             }
         }
 
-        // Вход в глубокую воду: кольцо золотых искр от нимба, вспышка и перезвон
+        // Голова ушла под воду: кольцо золотых искр от нимба, вспышка и перезвон
         private void PlayActivationEffect()
         {
             Vector2 halo = HaloWorldPosition;

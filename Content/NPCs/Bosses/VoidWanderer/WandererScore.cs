@@ -12,12 +12,13 @@ namespace SoADev.Content.NPCs.Bosses
     //      такт уходит под подводку связки: тише и глуше. Узнала поздно — подводка короче, без предупреждения — её нет;
     //   2) на черте — удар связки, а от старой остаётся только эхо (Echo);
     //   3) новая вступает исподтишка заранее, чтобы её сильная доля пришлась на событие сцены (Turn.Land).
-    //      Второй дороге события не нужно: связка ровно в такт, и за ней сразу тема.
+    //      Дороге после вознесения события не нужно: связка ровно в такт, и за ней сразу тема.
+    // Приговор (Slain, Spared) решает игрок, узнать о нём заранее нельзя: ожидание обрывается без связки, остаётся одно эхо.
     // Чтение, петли и эхо — PartedSong; об игре здесь ничего: файл собирает и проверочный стенд.
     // Ноты, сборка файла и стенд — Docs/art_sources/WandererMusic.
     internal sealed class WandererScore : PartedSong
     {
-        internal enum Cue { None, Road, Sack, Ascent, Farewell }
+        internal enum Cue { None, Road, Sack, Ascent, Farewell, Slain, Spared }
 
         private const int PhraseBars = 2;
         private const int Near = 20 * Rate / 60;        // черта на столько раньше события — ещё его черта (сервер считает песню по тикам)
@@ -48,7 +49,7 @@ namespace SoADev.Content.NPCs.Bosses
             }
         }
 
-        // Step — где можно оборвать старую; Land — тик события; Rest и Muffle — громкость и верх (Гц), с которыми она доходит до черты
+        // Link — связка, null — без неё; Step — где можно оборвать старую; Land — тик события; Rest и Muffle — громкость и верх (Гц), с которыми она доходит до черты
         private readonly record struct Turn(string Link, double Step, int Land, float Rest, float Muffle);
 
         private static Turn To(Cue cue) => cue switch
@@ -56,6 +57,8 @@ namespace SoADev.Content.NPCs.Bosses
             Cue.Sack => new("TOSACK", 0, 248, 0.75f, 3000f),          // мешок раскрылся изнутри
             Cue.Ascent => new("TOASCENT", 2, 160, 0.95f, 12000f),      // первая ступень (LadderStart)
             Cue.Farewell => new("TOFAREWELL", 1, 170, 0.8f, 5000f),  // упал на землю (EndLand)
+            Cue.Slain => new(null, 0.25, 0, 1f, 0f),
+            Cue.Spared => new(null, 0.5, 40, 1f, 0f),                  // лицо на месте (SparedMeet)
             _ => new("TOROAD", 0, -1, 0.96f, 12000f),
         };
 
@@ -76,7 +79,7 @@ namespace SoADev.Content.NPCs.Bosses
         {
             if (cue == Now || cue == Cue.None)
                 return;
-            bool first = Now == Cue.None, again = Now == Cue.Farewell;
+            bool first = Now == Cue.None, again = Now >= Cue.Farewell;
             Now = cue;
             Part part = _parts[cue.ToString().ToUpperInvariant()];
             long due = Head - queued - since;
@@ -88,6 +91,13 @@ namespace SoADev.Content.NPCs.Bosses
             }
 
             Turn turn = To(cue);
+            if (turn.Link == null)
+            {
+                _settled = CutAll(turn.Step, due);
+                long at = Math.Min(part.Start + Math.Max(0, Head - due), part.End - 1);
+                Start(part, at, Math.Max(Head, due));
+                return;
+            }
             Part link = _parts[turn.Link];
             long cut = CutAll(turn.Step, due);
             long lead = link.At(link.EnterBeat) - link.Start, late = Math.Max(0, Head - (cut - lead));
